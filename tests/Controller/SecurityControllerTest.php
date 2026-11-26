@@ -6,13 +6,14 @@ namespace App\Tests\Controller;
 
 use App\DataFixtures\UserFixtures;
 use App\Entity\User;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Tests\Support\CreatesUsers;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class SecurityControllerTest extends WebTestCase
 {
+    use CreatesUsers;
+
     private const string EMAIL = 'login-test@sport-tracking.test';
 
     private KernelBrowser $client;
@@ -23,16 +24,7 @@ final class SecurityControllerTest extends WebTestCase
         // The stateless "authenticate" CSRF token is validated against the Origin header.
         $this->client->setServerParameter('HTTP_ORIGIN', 'http://localhost');
 
-        $container = static::getContainer();
-        $em = $container->get(EntityManagerInterface::class);
-        $em->createQuery('DELETE FROM '.User::class.' u WHERE u.email = :email')
-            ->setParameter('email', self::EMAIL)
-            ->execute();
-
-        $user = (new User())->setEmail(self::EMAIL)->setRoles([User::ROLE_COACH]);
-        $user->setPassword($container->get(UserPasswordHasherInterface::class)->hashPassword($user, UserFixtures::PASSWORD));
-        $em->persist($user);
-        $em->flush();
+        self::createUser(self::EMAIL, [User::ROLE_COACH]);
     }
 
     public function testLoginPageRendersLogin02BlockWithoutGithub(): void

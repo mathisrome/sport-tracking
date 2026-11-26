@@ -1,0 +1,52 @@
+{#- Signed-in user menu, based on the NavUser component of the shadcn "sidebar-16" block. -#}
+{%- props
+    ## App\Entity\User The signed-in user.
+    user
+-%}
+{%- set email = user.userIdentifier -%}
+{%- set name = email|split('@')|first -%}
+{%- set initials = name|slice(0, 2)|upper -%}
+{%- set avatar -%}
+    <twig:Avatar class="h-8 w-8 rounded-lg">
+        <twig:Avatar:Fallback class="rounded-lg">{{ initials }}</twig:Avatar:Fallback>
+    </twig:Avatar>
+{%- endset -%}
+<twig:Sidebar:Menu>
+    <twig:Sidebar:MenuItem>
+        <twig:DropdownMenu id="nav-user" side="right" align="end" class="block w-full">
+            <twig:DropdownMenu:Trigger>
+                <twig:Sidebar:MenuButton
+                    {{ ...dropdown_menu_trigger_attrs }}
+                    size="lg"
+                    class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                >
+                    {{ avatar }}
+                    <div class="grid flex-1 text-start text-sm leading-tight">
+                        <span class="truncate font-medium">{{ name }}</span>
+                        <span class="truncate text-xs" data-test="current-user">{{ email }}</span>
+                    </div>
+                    <twig:ux:icon name="lucide:chevrons-up-down" class="ms-auto size-4" />
+                </twig:Sidebar:MenuButton>
+            </twig:DropdownMenu:Trigger>
+            <twig:DropdownMenu:Content class="w-(--dropdown-menu-trigger-width) min-w-56 rounded-lg">
+                <twig:DropdownMenu:Label class="p-0 font-normal">
+                    <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+                        {{ avatar }}
+                        <div class="grid flex-1 text-start text-sm leading-tight">
+                            <span class="truncate font-medium">{{ email }}</span>
+                            <span class="truncate text-xs text-muted-foreground">{{ user.roleLabel }}</span>
+                        </div>
+                    </div>
+                </twig:DropdownMenu:Label>
+                <twig:DropdownMenu:Separator />
+                <form method="post" action="{{ path('app_logout') }}">
+                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                    <twig:DropdownMenu:Item type="submit">
+                        <twig:ux:icon name="lucide:log-out" />
+                        Se déconnecter
+                    </twig:DropdownMenu:Item>
+                </form>
+            </twig:DropdownMenu:Content>
+        </twig:DropdownMenu>
+    </twig:Sidebar:MenuItem>
+</twig:Sidebar:Menu>

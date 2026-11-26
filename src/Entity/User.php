@@ -77,6 +77,20 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
+     * Human-readable (French) label of the user's main role.
+     */
+    public function getRoleLabel(): string
+    {
+        $roles = $this->getRoles();
+
+        return match (true) {
+            \in_array(self::ROLE_ADMIN, $roles, true) => 'Administrateur',
+            \in_array(self::ROLE_COACH, $roles, true) => 'Coach',
+            default => 'Sportif',
+        };
+    }
+
+    /**
      * @param list<string> $roles
      */
     public function setRoles(array $roles): static

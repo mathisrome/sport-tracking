@@ -22,6 +22,7 @@
         },
     },
 ) -%}
+{#- Project change: `type` is an overridable attribute default (like Button), so an item can submit its form. -#}
 <{{ as }}
     role="menuitem"
     tabindex="-1"
@@ -31,11 +32,11 @@
     data-close-on-select="{{ closeOnSelect ? 'true' : 'false' }}"
     data-disabled="{{ disabled ? 'true' : 'false' }}"
     aria-disabled="{{ disabled ? 'true' : 'false' }}"
-    {% if as == 'button' %}type="button"{% endif %}
     {%- if as == 'button' and disabled %} disabled{% endif %}
     {{ attributes.defaults({
         class: style.apply({variant: variant, inset: inset ? 'true' : 'false'})|tailwind_classes,
         'data-action': 'click->dropdown-menu#closeFromItem',
+        type: as == 'button' ? 'button' : false,
     }) }}
 >
     {##- The item label. -#}
