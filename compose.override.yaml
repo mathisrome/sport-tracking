@@ -26,6 +26,30 @@ services:
       # Ensure that host.docker.internal is correctly defined on Linux
       - host.docker.internal:host-gateway
     tty: true
+
+  # Rebuilds Tailwind CSS (var/tailwind/) on every template or CSS change.
+  # Shares the php volumes so FrankenPHP serves the freshly built file.
+  tailwind:
+    image: ${IMAGES_PREFIX:-}app-php-dev
+    build:
+      context: .
+      target: frankenphp_dev
+    # Bypass the app entrypoint (composer install, migrations): php already did it.
+    entrypoint: ["docker-php-entrypoint"]
+    command: ["php", "bin/console", "tailwind:build", "--watch"]
+    volumes_from:
+      - php
+    environment:
+      APP_ENV: "${APP_ENV:-dev}"
+    depends_on:
+      php:
+        condition: service_healthy
+    # The Tailwind CLI stops watching when stdin closes.
+    tty: true
+    stdin_open: true
+    healthcheck:
+      disable: true
+    restart: unless-stopped
 ###> symfony/mercure-bundle ###
 ###< symfony/mercure-bundle ###
 
