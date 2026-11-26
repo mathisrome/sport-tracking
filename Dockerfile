@@ -61,12 +61,20 @@ ENV APP_ENV=dev
 ENV XDEBUG_MODE=off
 ENV FRANKENPHP_WORKER_CONFIG=watch
 
+# Run as the host user so files written to the bind-mounted project aren't owned by root
+ARG USER_UID=1000
+ARG USER_GID=1000
+
 # dev dependencies
 RUN <<-EOF
 	mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
 	install-php-extensions xdebug
-	useradd -m -s /bin/bash nonroot
+	groupadd -g "$USER_GID" nonroot
+	useradd -m -s /bin/bash -u "$USER_UID" -g "$USER_GID" nonroot
 	git config --system --add safe.directory /app
+	# Caddy state (certificates, config) and the var/ volume must be writable by nonroot
+	mkdir -p /app/var
+	chown -R nonroot:nonroot /data /config /app/var
 EOF
 
 # Symfony Language Server, for editors and AI agents that don't bundle it themselves
@@ -85,6 +93,9 @@ RUN <<-EOF
 EOF
 
 COPY --link frankenphp/conf.d/20-app.dev.ini $PHP_INI_DIR/app.conf.d/
+
+# frankenphp has cap_net_bind_service, so it can still listen on 80/443
+USER nonroot
 
 CMD [ "frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--watch" ]
 

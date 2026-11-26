@@ -6,6 +6,10 @@ services:
     build:
       context: .
       target: frankenphp_dev
+      args:
+        # Match your host user (`id -u` / `id -g`) if it isn't 1000
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
     volumes:
       - ./:/app
       - ./frankenphp/Caddyfile:/etc/frankenphp/Caddyfile:ro
@@ -34,6 +38,10 @@ services:
     build:
       context: .
       target: frankenphp_dev
+      args:
+        # Match your host user (`id -u` / `id -g`) if it isn't 1000
+        USER_UID: ${USER_UID:-1000}
+        USER_GID: ${USER_GID:-1000}
     # Bypass the app entrypoint (composer install, migrations): php already did it.
     entrypoint: ["docker-php-entrypoint"]
     command: ["php", "bin/console", "tailwind:build", "--watch"]
