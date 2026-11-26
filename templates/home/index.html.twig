@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Accueil{% endblock %}
+
+{% block body %}
+    <main class="flex min-h-svh flex-col items-center justify-center gap-4 p-6">
+        <h1 class="text-2xl font-bold">Bonjour {{ app.user.userIdentifier }}</h1>
+        <form method="post" action="{{ path('app_logout') }}">
+            <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+            <twig:Button type="submit" variant="outline">Se déconnecter</twig:Button>
+        </form>
+    </main>
+{% endblock %}

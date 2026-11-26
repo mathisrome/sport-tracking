@@ -1,0 +1,75 @@
+{%- props
+    ## string The `action` URL the form posts to (the firewall's `check_path`).
+    action,
+    ## string The last username entered by the user, to refill the email field.
+    lastUsername = '',
+    ## string|null The translated authentication error message, if any.
+    error = null,
+-%}
+{##- Optional content to override the entire form. -#}
+{%- block content -%}
+    <form
+        method="post"
+        action="{{ action }}"
+        {{ attributes.defaults({
+            class: 'flex flex-col gap-6'|tailwind_classes,
+        }) }}
+    >
+        <twig:Field:Group>
+            <div class="flex flex-col items-center gap-1 text-center">
+                <h1 class="text-2xl font-bold">Connexion à votre compte</h1>
+                <p class="text-sm text-balance text-muted-foreground">
+                    Saisissez votre email pour vous connecter à votre compte
+                </p>
+            </div>
+            {% if error %}
+                <twig:Field:Error id="login-error">{{ error }}</twig:Field:Error>
+            {% endif %}
+            <twig:Field data-invalid="{{ error ? 'true' : false }}">
+                <twig:Field:Label for="email">Email</twig:Field:Label>
+                <twig:Input
+                    id="email"
+                    name="_username"
+                    type="email"
+                    value="{{ lastUsername }}"
+                    placeholder="john.doe@example.com"
+                    autocomplete="email"
+                    required
+                    autofocus
+                    aria-invalid="{{ error ? 'true' : false }}"
+                    aria-describedby="{{ error ? 'login-error' : false }}"
+                    class="bg-background"
+                />
+            </twig:Field>
+            <twig:Field>
+                <div class="flex items-center">
+                    <twig:Field:Label for="password">Mot de passe</twig:Field:Label>
+                    <a
+                        href="#"
+                        class="ms-auto text-sm underline-offset-4 hover:underline"
+                    >
+                        Mot de passe oublié ?
+                    </a>
+                </div>
+                <twig:Input
+                    id="password"
+                    name="_password"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    class="bg-background"
+                />
+            </twig:Field>
+            <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+            <twig:Field>
+                <twig:Button type="submit">Se connecter</twig:Button>
+                <twig:Field:Description class="text-center">
+                    Pas encore de compte ?
+                    <a href="#" class="underline underline-offset-4">
+                        Créer un compte
+                    </a>
+                </twig:Field:Description>
+            </twig:Field>
+        </twig:Field:Group>
+    </form>
+{%- endblock -%}
