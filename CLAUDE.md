@@ -24,6 +24,10 @@ generate its config. Don't hand-edit `config/bundles.php` or hand-write a bundle
 base config; that's what the recipe is for. Don't skip a good-fit component just
 because it isn't installed yet; installing it is one command.
 
+Contrib recipes are enabled (`extra.symfony.allow-contrib: true`); if a bundle isn't
+registered after `composer require`, check for "IGNORING" in the output and run
+`composer recipes:install <package> --force`.
+
 ## Conventions
 
 Follow https://symfony.com/doc/current/best_practices.html to write idiomatic
@@ -61,8 +65,14 @@ Three specifics worth spelling out, because they are easy to get wrong:
 
 ## Everyday workflow
 
-- Run the app with `symfony serve -d`, and commands with `symfony console ...`
-  (or `bin/console` when the Symfony CLI isn't available).
+- No PHP/Composer/Symfony CLI on the host: everything runs in Docker (FrankenPHP).
+  Start with `docker compose up -d --wait`, run `docker compose exec php bin/console ...`
+  and `docker compose exec php composer ...`.
+- `var/` is a container-only volume: files there are invisible from the host. To run an
+  ad-hoc PHP script, pipe it: `docker compose exec -T php php < script.php`.
+- After a Dockerfile change (e.g. a recipe adding a PHP extension), rebuild with
+  `docker compose up -d --build`. Symptom of a stale image: `php` stuck "health: starting"
+  on "Waiting for database" (`could not find driver`).
 - When something fails, read `var/log/dev.log` and the web profiler
   (`/_profiler`) before changing code.
 - If `maker-bundle` is installed, prefer `bin/console make:*` with every argument
@@ -75,6 +85,18 @@ Three specifics worth spelling out, because they are easy to get wrong:
 - `.env` is committed and holds defaults only. Real secrets belong in `.env.local`
   (git-ignored) or the secrets vault (`bin/console secrets:set`), read via
   `%env(...)%`.
+
+## Front-end
+
+- AssetMapper + Tailwind v4 (`symfonycasts/tailwind-bundle`). In dev, the `tailwind`
+  compose service runs `tailwind:build --watch`; built CSS lands in `var/tailwind/`.
+- UI = Symfony UX Toolkit **shadcn** kit: anonymous Twig components in
+  `templates/components/` (`<twig:Button>`), Stimulus controllers in `assets/controllers/`.
+  Use these before writing custom UI.
+- Add/refresh a component: `bin/console ux:install <name> --kit=shadcn --no-interaction`,
+  then run the dependency commands it prints. Kit docs: `vendor/symfony/ux-toolkit/kits/shadcn/`.
+- Icons (`symfony/ux-icons`, Lucide): after using a new icon, run `bin/console ux:icons:lock`
+  to store it in `assets/icons/` instead of fetching Iconify at runtime.
 
 ## Testing
 
