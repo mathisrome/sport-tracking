@@ -27,7 +27,7 @@ Remplacer le fichier Excel de programmation musculation par une application web 
 | Blocs `Day 1 : FULL BODY / UPPER`, `Day 2 …` (jusqu'à 6 jours, 16 lignes A→P chacun) | **Jours** du programme (1 à 7), chacun avec un nom libre et une liste ordonnée d'exercices (lettres A, B, C…). |
 | Colonnes prescription : `Slot` (muscle), `Exercice`, `Vidéo`, `Technique`, `Warm-up`, `Sets`, `Reps`, `Tempo`, `Repos`, `%RM`, `RPE`, `Notes` | Champs d'un **exercice prescrit** (voir §5.4). |
 | Colonnes saisie : `SET 1..5` × (`Reps`, `Load`, `RPE`) + `NOTES` | **Séries réalisées** saisies pendant la séance + note athlète par exercice. |
-| `Load` contient parfois du texte (« 1 noir + 1 rouge », « PDC ») ou des valeurs cassées (46154 = « 16,5 » converti en date) | La charge accepte un **nombre décimal (kg)** *ou* un **libellé libre** (élastiques, poids du corps). Saisie numérique avec virgule ou point. |
+| `Load` contient parfois du texte (« 1 noir + 1 rouge », « PDC ») ou des valeurs cassées (46154 = « 16,5 » converti en date) | La charge accepte un **nombre décimal (kg ou lb)** *ou* un **libellé libre** (élastiques, poids du corps). Saisie numérique avec virgule ou point. |
 | Notes athlète du type « J'ai trop chargé », « 9 sensation merguez réduire » | Commentaire libre par exercice, visible du coach. |
 | Notes coach qui évoluent d'une semaine à l'autre (« Prochaine semaine faire 30 puis 25 ») ; certaines semaines changent un exercice (PROG 1) | Chaque semaine a sa propre prescription, éditable. Les séances déjà faites conservent la prescription d'origine (copie au lancement), même si le coach corrige la semaine après coup. |
 | Lignes consécutives `APS`, `Bi Set`, `Giant set` (ex. H Hammer Curl + I Overhead Extension) | **Bloc groupé** : les exercices s'enchaînent **en alternance** (H S1 → I S1 → H S2 → I S2…), pas l'un après l'autre. |
@@ -54,6 +54,7 @@ Remplacer le fichier Excel de programmation musculation par une application web 
 |---|---|---|---|
 | Gérer les utilisateurs | ✅ | — | — |
 | Bibliothèque d'exercices globale | ✅ CRUD | lecture + ses exercices privés | lecture (+ ses exercices privés s'il est autonome) |
+| Remplacer la vidéo d'un exercice global | (vidéo par défaut) | ✅ la sienne | — |
 | Lier un athlète | ✅ | inviter / retirer ses athlètes | accepter une invitation |
 | Créer un programme | — | pour **ses** athlètes **et pour lui-même**, sans limite | pour lui-même, **1 seul au total** (même archivé ou supprimé ; hors programmes créés par son coach) |
 | Modifier un programme | — | ceux qu'il a créés | uniquement celui qu'il a créé |
@@ -118,18 +119,27 @@ coach (User), athlete (User), statut (`pending` | `active` | `ended`), invitedAt
 
 ### 5.2 `Exercise` (bibliothèque)
 nom FR / nom EN (au moins un obligatoire, l'autre sert de repli ; voir §8 i18n), muscle principal* (enum `Muscle`), muscles secondaires (liste, optionnel), URL YouTube
-(validée, l'ID est extrait pour l'iframe `youtube-nocookie.com/embed/{id}`), consignes par
+(validée, l'ID est extrait à l'affichage, non stocké, pour l'iframe `youtube-nocookie.com/embed/{id}`), consignes par
 défaut FR / EN (texte), matériel ❓, propriétaire (null = global, sinon coach/athlète), createdAt.
+
+**Vidéo personnalisée par coach** (`ExerciseVideo` : coach, exercice, URL YouTube) : les
+exercices pré-remplis depuis l'Excel ont des vidéos tournées par un coach précis ; chaque
+coach peut remplacer la vidéo d'un exercice global par la sienne, sans modifier la
+bibliothèque partagée (une seule par coach et par exercice). Vidéo affichée = celle de
+l'auteur du programme, sinon celle du coach actif de l'athlète, sinon la vidéo par défaut.
+Supprimer la vidéo personnalisée fait revenir à la vidéo par défaut. **Réservé aux coachs** :
+un athlète ne peut pas changer la vidéo d'un exercice global, il voit celle de son coach ou,
+à défaut, la vidéo par défaut.
 
 ### 5.3 `Program` / `ProgramWeek` / `ProgramDay`
 **Program** : nom*, athlète*, auteur*, objectif (texte), statut (`draft` | `active` |
 `archived`), date de début, nb de semaines prévues (**indicatif** : sert à afficher
-« S2/4 », le programme continue tant qu'il n'est pas archivé), createdAt/updatedAt,
-deletedAt (archivage logique, pour le quota).
+« S2/4 », le programme continue tant qu'il n'est pas archivé), createdAt/updatedAt.
+Supprimer un programme = l'archiver (statut `archived`) ; il reste compté dans le quota.
 Un athlète a **au plus un programme actif** à la fois.
 
-**ProgramWeek** : programme, numéro (1, 2, 3…), statut (`draft` | `published`), dupliquée
-depuis (semaine source, optionnel), publishedAt. **Dupliquer** copie profondément tous les
+**ProgramWeek** : programme, numéro (1, 2, 3…), dupliquée depuis (semaine source,
+optionnel), publishedAt (vide = brouillon, rempli = publiée). **Dupliquer** copie profondément tous les
 jours et exercices prescrits de la semaine source dans une nouvelle semaine brouillon.
 Semaine jouée par l'athlète = la plus récente publiée dont le numéro ≤ semaine courante
 (calculée depuis la date de début) ; à défaut de nouvelle semaine, la dernière publiée est
@@ -156,7 +166,7 @@ suggéré (optionnel, ex. lundi).
 | notes coach | texte | « Siège = 3, profondeur = 4 » |
 
 ### 5.5 Exécution
-**WorkoutSession** : programme, jour (ProgramDay, donc sa semaine), athlète, n° de semaine
+**WorkoutSession** : jour (ProgramDay, donc sa semaine, son programme et son athlète), n° de semaine
 calendaire du programme (peut différer de la semaine prescrite si elle est rejouée),
 startedAt, finishedAt, statut (`in_progress` | `completed` | `abandoned`), RPE séance
 (1–10), durée (min), note athlète, commentaire coach.
@@ -164,8 +174,8 @@ startedAt, finishedAt, statut (`in_progress` | `completed` | `abandoned`), RPE s
 **SessionExercise** : séance, exercice, **copie de la prescription** au lancement (pour que
 les modifications du coach n'altèrent pas l'historique), ordre, note athlète, ignoré (bool).
 
-**SetLog** : sessionExercise, n° de série, reps (int), charge en kg (décimal, nullable,
-toujours stockée en kg), unité de saisie (`kg` | `lb`, pour réafficher exactement ce que
+**SetLog** : sessionExercise, n° de série, reps (int), charge (décimal, nullable,
+valeur telle que tapée), unité de saisie (`kg` | `lb`, pour réafficher exactement ce que
 l'athlète a tapé sans arrondi parasite), libellé de charge (texte, nullable : « PDC »,
 « 1 noir + 2 rouges »), RPE (décimal), type (`warmup` | `work`). Les séries
 d'échauffement sont **optionnelles** (bouton « + Échauffement ») et sont exclues du
@@ -174,8 +184,9 @@ volume, des stats, des records et de la « semaine précédente ».
 **WellnessCheckIn** : séance, humeur, sommeil, énergie, courbatures haut, courbatures bas,
 nutrition, stress, motivation (1–5 chacun), note.
 
-**RestTimer** : séance, setLog déclencheur, durée (s), startedAt, endsAt, statut
-(`running` | `skipped` | `finished`), libellé de l'étape suivante. Un seul minuteur actif
+**RestTimer** : séance, setLog déclencheur, startedAt, endsAt (durée = endsAt − startedAt),
+statut (`running` | `skipped` | `finished`). Le libellé de l'étape suivante est calculé à
+l'envoi de la notification, dans la langue de l'athlète. Un seul minuteur actif
 par séance.
 
 ### 5.6 Blocs groupés (APS, Bi Set, Giant Set, Superset)
@@ -261,7 +272,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | **C2 · Fiche athlète** 🖥️ | Onglets : Programmes, Séances, Bien-être (courbes check-in), Progression. | Nouveau programme, dupliquer un programme |
 | **C3 · Éditeur de programme** 🖥️ | Infos générales ; **sélecteur de semaine** (S1, S2… avec statut brouillon/publiée) et bouton **« Dupliquer la semaine »** (choix de la semaine source) ; onglets jours (ajout jusqu'à 7, renommer, réordonner, dupliquer) ; tableau des exercices éditable en ligne (ajout via `Combobox` de la bibliothèque, glisser-déposer, grouper en Bi/Giant set) ; panneau latéral **récap volume** (sets / muscle, % du total, comme l'Excel). | Enregistrer brouillon, publier la semaine, dupliquer une semaine, archiver / dupliquer le programme |
 | **C4 · Revue de séance** 🖥️ | Check-in, puis par exercice : prescription, séries réalisées, delta vs semaine précédente (↑ ↓), notes athlète ; stats de séance. | Commenter, ajuster le programme |
-| **C5 · Bibliothèque d'exercices** 🖥️ | Tableau filtrable (muscle, recherche, global/privé). | Créer, modifier, supprimer (si non utilisé) |
+| **C5 · Bibliothèque d'exercices** 🖥️ | Tableau filtrable (muscle, recherche, global/privé), indicateur « vidéo perso ». | Créer, modifier, supprimer (si non utilisé), **remplacer la vidéo** d'un exercice global par la sienne / revenir à la vidéo par défaut |
 | **C6 · Mes athlètes** 🖥️ | Liste + invitations en attente. | Inviter par email, retirer |
 
 ### 6.4 Admin
@@ -303,7 +314,8 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   - contenu saisi librement (notes coach, notes athlète, noms de programmes et de jours) :
     affiché tel quel, non traduit ;
   - formats : nombres décimaux (16,5 / 16.5), dates selon la langue.
-- **Unités** : charge stockée en kg ; saisie et affichage dans l'unité du profil (kg ou
+- **Unités** : charge stockée telle que saisie avec son unité, convertie en kg à la volée
+  pour les calculs (stats, records) ; saisie et affichage dans l'unité du profil (kg ou
   lb, 1 lb = 0,45359237 kg). La « semaine précédente » et la revue coach s'affichent dans
   l'unité de celui qui regarde.
 - **Notifications** (Symfony Notifier, canaux push + email, préférences par utilisateur) :
@@ -349,5 +361,5 @@ Plus aucune question bloquante pour la V1. Décisions prises (26/11/2026) :
 | Démarrage du repos | Manuel par défaut, option « auto » dans le profil |
 | Séries d'échauffement | Saisie optionnelle, exclues des stats |
 | Notifications de repos | Rappel 10 s avant + fin |
-| Unité de charge | kg ou lb au choix (stockage en kg) |
+| Unité de charge | kg ou lb au choix (stockage valeur + unité saisies) |
 | Semaine publiée / commentaire coach | Push + mail |

@@ -1,0 +1,330 @@
+# MCD — Sport Tracking
+
+> Version 0.1 (26/11/2026). Dérivé du [cahier des charges](cahier-des-charges.md) §5.
+> Cible : Doctrine ORM 3 sur **PostgreSQL 16**. Les points marqués **❓** sont à valider.
+
+## 1. Diagramme
+
+```mermaid
+erDiagram
+    USER ||--o{ COACH_ATHLETE : "coache (coach)"
+    USER |o--o{ COACH_ATHLETE : "est coaché (athlete)"
+    USER |o--o{ EXERCISE : "possède (privé)"
+    USER ||--o{ EXERCISE_VIDEO : "personnalise (coach)"
+    EXERCISE ||--o{ EXERCISE_VIDEO : "remplacée par"
+    USER ||--o{ PROGRAM : "suit (athlete)"
+    USER ||--o{ PROGRAM : "écrit (author)"
+    USER ||--o{ PUSH_SUBSCRIPTION : "abonne"
+
+    PROGRAM ||--|{ PROGRAM_WEEK : "contient"
+    PROGRAM_WEEK |o--o{ PROGRAM_WEEK : "dupliquée depuis"
+    PROGRAM_WEEK ||--|{ PROGRAM_DAY : "contient"
+    PROGRAM_DAY ||--o{ PROGRAM_EXERCISE : "prescrit"
+    EXERCISE ||--o{ PROGRAM_EXERCISE : "référencé par"
+    PROGRAM_EXERCISE ||--|| PRESCRIPTION : "embarque"
+
+    PROGRAM_DAY ||--o{ WORKOUT_SESSION : "joué en"
+    WORKOUT_SESSION ||--o| WELLNESS_CHECK_IN : "précédée de"
+    WORKOUT_SESSION ||--o{ SESSION_EXERCISE : "comprend"
+    EXERCISE ||--o{ SESSION_EXERCISE : "référencé par"
+    PROGRAM_EXERCISE |o--o{ SESSION_EXERCISE : "copié depuis"
+    SESSION_EXERCISE ||--|| PRESCRIPTION : "embarque (copie)"
+    SESSION_EXERCISE ||--o{ SET_LOG : "séries"
+    WORKOUT_SESSION ||--o{ REST_TIMER : "minuteurs"
+    SET_LOG |o--o{ REST_TIMER : "déclenche"
+
+    USER {
+        int id PK
+        string email UK
+        json roles
+        string password
+        string first_name
+        string last_name
+        string locale "fr | en"
+        string weight_unit "kg | lb"
+        bool auto_start_rest "défaut false"
+        json notification_prefs "push/mail par événement"
+        string avatar_path "nullable"
+        bool is_active
+        datetime created_at
+    }
+
+    COACH_ATHLETE {
+        int id PK
+        int coach_id FK
+        int athlete_id FK "nullable tant que non acceptée"
+        string invited_email
+        string token UK "lien d'invitation"
+        string status "pending | active | ended"
+        datetime invited_at
+        datetime accepted_at "nullable"
+        datetime ended_at "nullable"
+    }
+
+    EXERCISE {
+        int id PK
+        int owner_id FK "null = global"
+        string name_fr "nullable, un des deux requis"
+        string name_en "nullable"
+        string primary_muscle "enum Muscle"
+        json secondary_muscles "liste de Muscle"
+        string youtube_url "nullable, vidéo par défaut"
+        text instructions_fr "nullable"
+        text instructions_en "nullable"
+        string equipment "nullable ❓"
+        datetime created_at
+    }
+
+    EXERCISE_VIDEO {
+        int id PK
+        int exercise_id FK
+        int coach_id FK
+        string youtube_url
+        datetime created_at
+        datetime updated_at
+    }
+
+    PROGRAM {
+        int id PK
+        int athlete_id FK "propriétaire"
+        int author_id FK "athlète lui-même ou son coach"
+        string name
+        text goal "nullable"
+        string status "draft | active | archived"
+        date start_date
+        int planned_weeks "indicatif"
+        datetime created_at
+        datetime updated_at
+    }
+
+    PROGRAM_WEEK {
+        int id PK
+        int program_id FK
+        int number "1, 2, 3…"
+        int duplicated_from_id FK "nullable"
+        datetime published_at "nullable, null = brouillon"
+    }
+
+    PROGRAM_DAY {
+        int id PK
+        int week_id FK
+        int position "1–7"
+        string name
+        int suggested_weekday "nullable, ISO 1–7"
+    }
+
+    PROGRAM_EXERCISE {
+        int id PK
+        int day_id FK
+        int exercise_id FK
+        int position "1 = A, 2 = B… (lettre calculée)"
+    }
+
+    PRESCRIPTION {
+        string target_muscle "enum Muscle, défaut = muscle de l'exo"
+        string technique "enum SetTechnique"
+        int group_key "nullable, lie les exos consécutifs"
+        string warmup "nullable"
+        int sets "1–10"
+        int reps_min "nullable"
+        int reps_max "nullable"
+        bool amrap
+        string tempo "nullable"
+        int rest_seconds "0–600, après l'exo"
+        int percent_rm "nullable"
+        decimal target_rpe "nullable, 1–10 pas 0,5"
+        text coach_notes "nullable"
+    }
+
+    WORKOUT_SESSION {
+        int id PK
+        int program_day_id FK
+        int program_week_number "semaine calendaire, figée au lancement"
+        string status "in_progress | completed | abandoned"
+        datetime started_at
+        datetime finished_at "nullable"
+        int session_rpe "nullable, 1–10"
+        int duration_minutes "nullable"
+        text athlete_note "nullable"
+        text coach_comment "nullable"
+        datetime coach_commented_at "nullable"
+        datetime corrected_at "nullable, modif. < 24 h"
+    }
+
+    WELLNESS_CHECK_IN {
+        int id PK
+        int session_id FK,UK
+        int mood "1–5, nullable"
+        int sleep "1–5, nullable"
+        int energy "1–5, nullable"
+        int soreness_upper "1–5, nullable"
+        int soreness_lower "1–5, nullable"
+        int nutrition "1–5, nullable"
+        int stress "1–5, nullable"
+        int motivation "1–5, nullable"
+        text note "nullable"
+    }
+
+    SESSION_EXERCISE {
+        int id PK
+        int session_id FK
+        int exercise_id FK
+        int source_program_exercise_id FK "nullable"
+        int position "1 = A, 2 = B…"
+        text athlete_note "nullable"
+        bool skipped
+    }
+
+    SET_LOG {
+        int id PK
+        int session_exercise_id FK
+        string type "warmup | work"
+        int set_number
+        int reps "nullable, 0–200"
+        decimal load "nullable, valeur tapée"
+        string load_unit "nullable, kg | lb, requis si load"
+        string load_label "nullable : PDC, élastiques"
+        decimal rpe "nullable, 1–10 pas 0,5"
+        datetime logged_at
+    }
+
+    REST_TIMER {
+        int id PK
+        int session_id FK
+        int trigger_set_log_id FK "nullable"
+        datetime started_at
+        datetime ends_at "+15 s repousse cette date"
+        string status "running | skipped | finished"
+    }
+
+    PUSH_SUBSCRIPTION {
+        int id PK
+        int user_id FK
+        text endpoint UK
+        string p256dh_key
+        string auth_key
+        string user_agent "nullable"
+        datetime created_at
+        datetime last_used_at "nullable"
+    }
+```
+
+`PRESCRIPTION` n'est **pas une table** : c'est un `#[ORM\Embeddable]` dont les colonnes
+(préfixées `prescription_`) sont dupliquées dans `program_exercise` et `session_exercise`.
+Un seul objet valeur, une seule série de contraintes `#[Assert\...]`, et la copie au
+lancement de séance devient un simple `clone`.
+
+## 2. Énumérations (PHP `enum` backed string, `TranslatableInterface`)
+
+| Enum | Valeurs |
+|---|---|
+| `Muscle` | quadriceps, chest, hamstrings, glutes, back, triceps, shoulders, spinal, biceps, calves, abs, traps |
+| `SetTechnique` | straight_set, top_set, back_off_set, aps, bi_set, giant_set, superset ❓, drop_set ❓, rest_pause ❓, myo_reps ❓ |
+| `CoachAthleteStatus` | pending, active, ended |
+| `ProgramStatus` | draft, active, archived |
+| `WorkoutSessionStatus` | in_progress, completed, abandoned |
+| `SetType` | warmup, work |
+| `WeightUnit` | kg, lb |
+| `RestTimerStatus` | running, skipped, finished |
+| `Locale` | fr, en |
+
+## 3. Contraintes d'intégrité
+
+| Table | Contrainte | Règle métier (CDC) |
+|---|---|---|
+| `coach_athlete` | unique partiel `(athlete_id) WHERE status = 'active'` | 0 ou 1 coach à la fois (§3) |
+| `coach_athlete` | `CHECK (coach_id <> athlete_id)` | pas son propre coach (§3) |
+| `exercise` | unique `(owner_id, name_fr)` et `(owner_id, name_en)` `NULLS NOT DISTINCT` | nom unique par propriétaire, global compris (§7) |
+| `exercise` | `CHECK (name_fr IS NOT NULL OR name_en IS NOT NULL)` | au moins un nom (§5.2) |
+| `exercise_video` | unique `(coach_id, exercise_id)` | une seule vidéo personnalisée par coach et par exercice (§5.2) |
+| `program` | unique partiel `(athlete_id) WHERE status = 'active'` | au plus 1 programme actif (§5.3) |
+| `program_week` | unique `(program_id, number)` | |
+| `program_day` | unique `(week_id, position)`, `CHECK position BETWEEN 1 AND 7` | 1 à 7 jours (§7) |
+| `program_exercise` | unique `(day_id, position)` | ordre / lettre |
+| `wellness_check_in` | unique `(session_id)` | 1–1 optionnel |
+| `set_log` | unique `(session_exercise_id, type, set_number)` | numérotation séparée échauffement / travail |
+| `set_log` | `CHECK ((load IS NULL) = (load_unit IS NULL))` | une unité seulement s'il y a une charge chiffrée (« PDC » n'en a pas) |
+| `rest_timer` | unique partiel `(session_id) WHERE status = 'running'` | un seul minuteur actif (§5.5) |
+| `push_subscription` | unique `(endpoint)` | un abonnement par appareil |
+
+Les uniques partiels / `NULLS NOT DISTINCT` se déclarent via `#[ORM\UniqueConstraint(..., options: ['where' => ...])]`
+ou, à défaut, dans la migration. Les règles non exprimables en SQL (quota athlète = 1
+programme dont il est l'auteur, `reps_min ≤ reps_max`, AMRAP exclut les reps, athlète ∈
+athlètes du coach) restent dans le Validator / les Voters.
+
+**Index utiles** : `program (athlete_id)` + `workout_session (program_day_id, status, finished_at)`
+pour le tableau de bord et la « semaine précédente » (§5.8) ; `session_exercise (exercise_id)` pour la
+progression par exercice (A7).
+
+## 4. Choix de modélisation (validés le 26/11/2026)
+
+1. **Invitation avant création de compte** : `coach_athlete.athlete_id` est nullable et
+   `invited_email` + `token` portent l'invitation, pour couvrir « lien mail → création de
+   compte » (§6.1). Pas de table `Invitation` séparée.
+2. **Pas d'`athlete_id` sur `workout_session`** (diffère du CDC) : l'athlète se retrouve via
+   `program_day → program_week → program.athlete_id`, qui ne change jamais. Une seule source
+   de vérité, pas d'invariant à maintenir. La requête « séances d'un athlète » est écrite
+   une seule fois dans `WorkoutSessionRepository`. Idem pour le programme : pas de
+   `program_id` sur la séance.
+3. **Charge = `set_log.load` + `load_unit`** (diffère du CDC, qui stockait tout en kg) : on
+   garde la valeur tapée et son unité, sans colonne en kg. La conversion est une donnée
+   calculable, peu coûteuse vu le volume (quelques milliers de séries par athlète et par
+   an), et elle est centralisée à un seul endroit : l'enum `WeightUnit` (`toKg()` /
+   `fromKg()`) côté PHP, et une seule méthode de repository pour l'expression SQL des
+   stats (records, progression, volume). Si les stats deviennent lentes, on pourra
+   ajouter une colonne générée PostgreSQL (`GENERATED ALWAYS AS … STORED`) sans changer
+   la saisie.
+4. **`session_exercise.source_program_exercise_id`** (ajouté) : lien nullable vers la ligne
+   prescrite d'origine, pour la recherche « même jour, même lettre » de la semaine
+   précédente (§5.8). `ON DELETE SET NULL` : l'historique reste intact via la copie
+   embarquée.
+5. **Groupes (APS / Bi Set…)** : simple `group_key` entier partagé par des exercices
+   consécutifs d'un même jour, plutôt qu'une entité `ExerciseGroup`. Suffisant tant qu'un
+   groupe n'a pas d'attributs propres.
+6. **Préférences de notification** en JSON sur `user` plutôt qu'une table dédiée : peu
+   d'événements, jamais requêtées en SQL.
+7. **Suppression** : `ProgramWeek`, `ProgramDay`, `ProgramExercise`, `SessionExercise`,
+   `SetLog`, `WellnessCheckIn`, `RestTimer` en cascade (`orphanRemoval`) depuis leur parent ;
+   `Exercise` en `RESTRICT` (suppression interdite si utilisé, §6.3 C5) ;
+   `workout_session.program_day_id` en `RESTRICT` (un jour déjà joué ne peut plus être
+   supprimé) ; `Program` jamais supprimé physiquement : « supprimer » = `status = archived`,
+   compté dans le quota.
+8. **Hors MCD** : table `messenger_messages` (transport Doctrine), gérée par Messenger.
+9. **Pas de données recalculables stockées** (révision du 27/11/2026) :
+   - `youtube_id` est extrait de `youtube_url` en PHP (méthode de l'entité / un service),
+     jamais stocké : impossible d'avoir une URL et un ID qui divergent ;
+   - une semaine est publiée si `published_at` est rempli (pas de colonne `status`) ;
+   - un programme supprimé est un programme `archived` (pas de `deleted_at`) ;
+   - la durée d'un repos = `ends_at - started_at` (pas de `duration_seconds`) ;
+   - le libellé « à toi : I · Overhead Cable Extension, série 2 » est calculé à l'envoi de
+     la notification, dans la langue du destinataire (pas de `next_step_label`).
+10. **Exception volontaire : `workout_session.program_week_number`** est stocké alors qu'il
+    se calcule depuis `started_at` et `program.start_date`. Si le coach modifie la date de
+    début, un numéro recalculé changerait pour toutes les anciennes séances ; le stocker
+    fige la semaine au moment de la séance (comme la copie de la prescription).
+
+## 5. Vidéos personnalisées par coach (ajout du 26/11/2026)
+
+Les exercices globaux importés de l'Excel portent des vidéos tournées par un coach précis.
+Chaque coach peut **remplacer la vidéo d'un exercice par la sienne** sans toucher à la
+bibliothèque partagée : c'est `EXERCISE_VIDEO` (une ligne par coach et par exercice).
+
+- **Réservé aux coachs** : seul un utilisateur `ROLE_COACH` peut créer une ligne
+  `EXERCISE_VIDEO` (règle vérifiée par un Voter, non exprimable en SQL). Un athlète ne
+  peut jamais changer la vidéo d'un exercice global : il voit la vidéo de son coach si
+  celui-ci en a mis une, sinon la vidéo par défaut.
+
+- **Résolution de la vidéo affichée** pour un exercice prescrit, dans cet ordre :
+  1. la vidéo personnalisée de l'**auteur du programme** (`program.author_id`), s'il est
+     coach (y compris un coach qui s'entraîne avec son propre programme) ;
+  2. à défaut, celle du **coach actif de l'athlète** (cas d'un programme créé par
+     l'athlète lui-même, qui n'a pas de vidéos à lui) ;
+  3. à défaut, la vidéo par défaut de l'exercice (`exercise.youtube_url`).
+- Pour ses **exercices privés**, le coach modifie directement `exercise.youtube_url` ;
+  `EXERCISE_VIDEO` ne sert qu'aux exercices dont il n'est pas propriétaire (globaux).
+- La vidéo n'est **pas copiée** dans `session_exercise` : changer de vidéo n'altère pas
+  l'historique des performances, l'historique affiche donc la vidéo actuelle.
+- Supprimer la vidéo personnalisée fait revenir à la vidéo par défaut. Suppression en
+  cascade si l'exercice ou le coach est supprimé.
+- Seule la vidéo est personnalisable ; les consignes restent celles de l'exercice (les
+  notes coach de la prescription couvrent les ajustements).
