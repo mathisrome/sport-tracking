@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Enum\CoachAthleteStatus;
+use App\Repository\CoachAthleteRepository;
+use App\Validator\OneActiveCoachPerAthlete;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Link between a coach and an athlete (§3, §5.1).
+ *
+ * The invitation is created before the athlete may even have an account (MCD §4.1): it is
+ * addressed to an email and carries a token, and the athlete is only set on acceptance.
+ *
+ * Rules (§3), enforced by the Validator and, as a last resort, by the database:
+ * - an athlete has 0 or 1 active coach (partial unique index UNIQ_COACH_ATHLETE_ACTIVE_ATHLETE);
+ * - a coach can be coached by another coach, but not by themselves (CHECK CHK_COACH_ATHLETE_NOT_SELF,
+ *   declared in the migration: the ORM mapping cannot express it).
+ *
+ * The partial index predicate is written the way PostgreSQL returns it (pg_get_expr): DBAL compares
+ * it as a string, so any other spelling makes schema:validate report a perpetual difference.
+ */
+#[ORM\Entity(repositoryClass: CoachAthleteRepository::class)]
+#[ORM\UniqueConstraint(name: self::UNIQUE_ACTIVE_ATHLETE, fields: ['athlete'], options: ['where' => "((status)::text = 'active'::text)"])]
+#[ORM\UniqueConstraint(name: 'UNIQ_COACH_ATHLETE_TOKEN', fields: ['token'])]
+#[OneActiveCoachPerAthlete]
+#[Assert\Expression(
+    'this.getAthlete() !== this.getCoach()',
+    message: 'coach_athlete.self_coaching',
+)]
+class CoachAthlete
+{
+    public const string UNIQUE_ACTIVE_ATHLETE = 'UNIQ_COACH_ATHLETE_ACTIVE_ATHLETE';
+    public const string CHECK_NOT_SELF = 'CHK_COACH_ATHLETE_NOT_SELF';
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private User $coach;
+
+    /** Null until the invitation is accepted. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    private ?User $athlete = null;
+
+    #[ORM\Column(length: 180)]
+    #[Assert\NotBlank]
+    #[Assert\Email]
+    private string $invitedEmail;
+
+    /** Secret of the invitation link (§6.1). */
+    #[ORM\Column(length: 64)]
+    private string $token;
+
+    #[ORM\Column(length: 10, enumType: CoachAthleteStatus::class)]
+    private CoachAthleteStatus $status = CoachAthleteStatus::Pending;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $invitedAt;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $acceptedAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $endedAt = null;
+
+    public function __construct(User $coach, string $invitedEmail, ?\DateTimeImmutable $invitedAt = null)
+    {
+        $this->coach = $coach;
+        $this->invitedEmail = $invitedEmail;
+        $this->token = bin2hex(random_bytes(32));
+        $this->invitedAt = $invitedAt ?? new \DateTimeImmutable();
+    }
+
+    /**
+     * The invited person accepts: the link becomes active. Validate the entity afterwards,
+     * the athlete may already have an active coach.
+     */
+    public function accept(User $athlete, ?\DateTimeImmutable $acceptedAt = null): static
+    {
+        if (CoachAthleteStatus::Pending !== $this->status) {
+            throw new \LogicException(\sprintf('Only a pending invitation can be accepted, this one is "%s".', $this->status->value));
+        }
+
+        $this->athlete = $athlete;
+        $this->status = CoachAthleteStatus::Active;
+        $this->acceptedAt = $acceptedAt ?? new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    /**
+     * The coach removes the athlete, cancels the invitation, or the athlete leaves.
+     */
+    public function end(?\DateTimeImmutable $endedAt = null): static
+    {
+        if (CoachAthleteStatus::Ended === $this->status) {
+            throw new \LogicException('This coach/athlete link has already ended.');
+        }
+
+        $this->status = CoachAthleteStatus::Ended;
+        $this->endedAt = $endedAt ?? new \DateTimeImmutable();
+
+        return $this;
+    }
+
+    public function isActive(): bool
+    {
+        return CoachAthleteStatus::Active === $this->status;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getCoach(): User
+    {
+        return $this->coach;
+    }
+
+    public function getAthlete(): ?User
+    {
+        return $this->athlete;
+    }
+
+    public function getInvitedEmail(): string
+    {
+        return $this->invitedEmail;
+    }
+
+    public function getToken(): string
+    {
+        return $this->token;
+    }
+
+    public function getStatus(): CoachAthleteStatus
+    {
+        return $this->status;
+    }
+
+    public function getInvitedAt(): \DateTimeImmutable
+    {
+        return $this->invitedAt;
+    }
+
+    public function getAcceptedAt(): ?\DateTimeImmutable
+    {
+        return $this->acceptedAt;
+    }
+
+    public function getEndedAt(): ?\DateTimeImmutable
+    {
+        return $this->endedAt;
+    }
+}

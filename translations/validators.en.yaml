@@ -1,2 +1,6 @@
 tempo:
     invalid: '{{ value }} is not a valid tempo: pick a preset or use a notation such as 3-1-1-0.'
+
+coach_athlete:
+    already_coached: This athlete already has a coach.
+    self_coaching: You cannot be your own coach.

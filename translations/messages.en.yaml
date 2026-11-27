@@ -84,3 +84,9 @@ tempo:
 weight_unit:
     kg: Kilograms (kg)
     lb: Pounds (lb)
+
+coach_athlete:
+    status:
+        pending: Invitation sent
+        active: Active
+        ended: Ended
