@@ -6,6 +6,7 @@ namespace App\Exercise;
 
 use App\Enum\ExerciseScope;
 use App\Enum\Muscle;
+use App\Text\BlankText;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -27,8 +28,6 @@ final readonly class ExerciseFilter
      */
     public function search(): ?string
     {
-        $q = trim((string) $this->q);
-
-        return '' === $q ? null : $q;
+        return BlankText::toNull($this->q);
     }
 }

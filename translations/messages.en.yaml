@@ -86,6 +86,12 @@ weight_unit:
     kg: Kilograms (kg)
     lb: Pounds (lb)
 
+program:
+    status:
+        draft: Draft
+        active: Active
+        archived: Archived
+
 coach_athlete:
     status:
         pending: Invitation sent

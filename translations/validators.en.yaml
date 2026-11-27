@@ -12,3 +12,16 @@ exercise:
     name_required: Fill in the French or the English name.
     name_taken: An exercise with this name already exists in this library.
     secondary_contains_primary: The primary muscle cannot also be a secondary muscle.
+
+program_week:
+    too_many_days: A week has at most {{ limit }} days.
+    day_position_taken: Two days cannot share the same position in the week.
+
+program_day:
+    exercise_position_taken: Two exercises cannot share the same position in the day.
+
+prescription:
+    reps_required: Enter the reps or tick AMRAP.
+    amrap_excludes_reps: An AMRAP exercise has no target reps.
+    reps_max_below_min: The maximum reps must be greater than or equal to the minimum.
+    rpe_step: RPE goes by steps of 0.5.

@@ -12,3 +12,16 @@ exercise:
     name_required: Renseignez le nom en français ou en anglais.
     name_taken: Un exercice porte déjà ce nom dans cette bibliothèque.
     secondary_contains_primary: Le muscle principal ne peut pas être aussi un muscle secondaire.
+
+program_week:
+    too_many_days: Une semaine compte au plus {{ limit }} jours.
+    day_position_taken: Deux jours ne peuvent pas occuper la même position dans la semaine.
+
+program_day:
+    exercise_position_taken: Deux exercices ne peuvent pas occuper la même position dans la journée.
+
+prescription:
+    reps_required: Indiquez les répétitions ou cochez AMRAP.
+    amrap_excludes_reps: Un exercice en AMRAP n'a pas de répétitions cibles.
+    reps_max_below_min: Le maximum de répétitions doit être supérieur ou égal au minimum.
+    rpe_step: Le RPE se règle par pas de 0,5.

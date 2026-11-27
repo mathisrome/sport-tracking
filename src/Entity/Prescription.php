@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Enum\Muscle;
+use App\Enum\SetTechnique;
+use App\Prescription\Tempo;
+use App\Text\BlankText;
+use App\Validator\ValidTempo;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * What the coach prescribes for one exercise of a day (§5.4), with its validation rules (§7).
+ *
+ * Embedded (columns prefixed "prescription_") in ProgramExercise and, later, copied into
+ * SessionExercise when a session starts (MCD §1): one value object, one set of constraints, and
+ * the copy is a plain clone.
+ *
+ * Reps are a range (repsMin – repsMax), a fixed value (repsMin only) or AMRAP (no reps at all).
+ */
+#[ORM\Embeddable]
+class Prescription
+{
+    /** Muscle targeted by this slot (Excel "Slot"), defaults to the exercise's primary muscle. */
+    #[ORM\Column(length: 20, enumType: Muscle::class)]
+    private Muscle $targetMuscle;
+
+    #[ORM\Column(length: 20, enumType: SetTechnique::class)]
+    private SetTechnique $technique = SetTechnique::StraightSet;
+
+    /** Shared by consecutive exercises of a day performed in alternation (APS, Bi Set…, §5.6). */
+    #[ORM\Column(nullable: true)]
+    #[Assert\Positive]
+    private ?int $groupKey = null;
+
+    /** Warm-up sets, as written by the coach (e.g. "2-3"). */
+    #[ORM\Column(length: 30, nullable: true)]
+    #[Assert\Length(max: 30)]
+    private ?string $warmup = null;
+
+    #[ORM\Column(type: Types::SMALLINT)]
+    #[Assert\Range(min: 1, max: 10)]
+    private int $sets = 1;
+
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    #[Assert\Range(min: 1, max: 200)]
+    #[Assert\Expression('value !== null or this.isAmrap()', message: 'prescription.reps_required')]
+    #[Assert\Expression('value === null or !this.isAmrap()', message: 'prescription.amrap_excludes_reps')]
+    private ?int $repsMin = null;
+
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    #[Assert\Range(min: 1, max: 200)]
+    #[Assert\Expression('value === null or !this.isAmrap()', message: 'prescription.amrap_excludes_reps')]
+    #[Assert\Expression(
+        'value === null or this.getRepsMin() === null or this.getRepsMin() <= value',
+        message: 'prescription.reps_max_below_min',
+    )]
+    private ?int $repsMax = null;
+
+    #[ORM\Column]
+    private bool $amrap = false;
+
+    /** A preset value or a notation, canonicalised by Tempo when valid. */
+    #[ORM\Column(length: 20, nullable: true)]
+    #[Assert\Length(max: 20)]
+    #[ValidTempo]
+    private ?string $tempo = null;
+
+    /** Rest after this exercise; 0 = go straight to the next one (§5.6). */
+    #[ORM\Column(type: Types::SMALLINT)]
+    #[Assert\Range(min: 0, max: 600)]
+    private int $restSeconds = 0;
+
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    #[Assert\Range(min: 1, max: 100)]
+    private ?int $percentRm = null;
+
+    /** @var numeric-string|null 1 to 10, by steps of 0.5 */
+    #[ORM\Column(type: Types::DECIMAL, precision: 3, scale: 1, nullable: true)]
+    #[Assert\Range(min: 1, max: 10)]
+    #[Assert\DivisibleBy(value: 0.5, message: 'prescription.rpe_step')]
+    private ?string $targetRpe = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $coachNotes = null;
+
+    public function __construct(Muscle $targetMuscle)
+    {
+        $this->targetMuscle = $targetMuscle;
+    }
+
+    public function getTargetMuscle(): Muscle
+    {
+        return $this->targetMuscle;
+    }
+
+    public function setTargetMuscle(Muscle $targetMuscle): static
+    {
+        $this->targetMuscle = $targetMuscle;
+
+        return $this;
+    }
+
+    public function getTechnique(): SetTechnique
+    {
+        return $this->technique;
+    }
+
+    public function setTechnique(SetTechnique $technique): static
+    {
+        $this->technique = $technique;
+
+        return $this;
+    }
+
+    public function getGroupKey(): ?int
+    {
+        return $this->groupKey;
+    }
+
+    public function setGroupKey(?int $groupKey): static
+    {
+        $this->groupKey = $groupKey;
+
+        return $this;
+    }
+
+    public function getWarmup(): ?string
+    {
+        return $this->warmup;
+    }
+
+    public function setWarmup(?string $warmup): static
+    {
+        $this->warmup = BlankText::toNull($warmup);
+
+        return $this;
+    }
+
+    public function getSets(): int
+    {
+        return $this->sets;
+    }
+
+    public function setSets(int $sets): static
+    {
+        $this->sets = $sets;
+
+        return $this;
+    }
+
+    public function getRepsMin(): ?int
+    {
+        return $this->repsMin;
+    }
+
+    public function setRepsMin(?int $repsMin): static
+    {
+        $this->repsMin = $repsMin;
+
+        return $this;
+    }
+
+    public function getRepsMax(): ?int
+    {
+        return $this->repsMax;
+    }
+
+    public function setRepsMax(?int $repsMax): static
+    {
+        $this->repsMax = $repsMax;
+
+        return $this;
+    }
+
+    /**
+     * Shortcut for a range ("8 - 12") or, with $max omitted, a fixed value ("100").
+     */
+    public function setReps(int $min, ?int $max = null): static
+    {
+        $this->amrap = false;
+        $this->repsMin = $min;
+        $this->repsMax = $max === $min ? null : $max;
+
+        return $this;
+    }
+
+    public function isAmrap(): bool
+    {
+        return $this->amrap;
+    }
+
+    public function setAmrap(bool $amrap): static
+    {
+        $this->amrap = $amrap;
+
+        return $this;
+    }
+
+    public function getTempo(): ?Tempo
+    {
+        return null === $this->tempo ? null : Tempo::tryFromString($this->tempo);
+    }
+
+    /**
+     * Stored canonicalised when valid ("3 - 1 - 1" → "3-1-1"), as typed otherwise so that
+     * ValidTempo reports it.
+     */
+    public function setTempo(Tempo|string|null $tempo): static
+    {
+        if (\is_string($tempo) && null !== $tempo = BlankText::toNull($tempo)) {
+            $tempo = Tempo::tryFromString($tempo) ?? $tempo;
+        }
+
+        $this->tempo = null === $tempo ? null : (string) $tempo;
+
+        return $this;
+    }
+
+    public function getRestSeconds(): int
+    {
+        return $this->restSeconds;
+    }
+
+    public function setRestSeconds(int $restSeconds): static
+    {
+        $this->restSeconds = $restSeconds;
+
+        return $this;
+    }
+
+    public function getPercentRm(): ?int
+    {
+        return $this->percentRm;
+    }
+
+    public function setPercentRm(?int $percentRm): static
+    {
+        $this->percentRm = $percentRm;
+
+        return $this;
+    }
+
+    /**
+     * @return numeric-string|null
+     */
+    public function getTargetRpe(): ?string
+    {
+        return $this->targetRpe;
+    }
+
+    /**
+     * @param numeric-string|int|float|null $targetRpe "8", "8.5" or "8,5"
+     */
+    public function setTargetRpe(string|int|float|null $targetRpe): static
+    {
+        $targetRpe = \is_string($targetRpe) ? BlankText::toNull(str_replace(',', '.', $targetRpe)) : $targetRpe;
+        // A non-numeric string is kept as-is for the Validator to report.
+        $this->targetRpe = null === $targetRpe ? null : (string) $targetRpe;
+
+        return $this;
+    }
+
+    public function getCoachNotes(): ?string
+    {
+        return $this->coachNotes;
+    }
+
+    public function setCoachNotes(?string $coachNotes): static
+    {
+        $this->coachNotes = BlankText::toNull($coachNotes);
+
+        return $this;
+    }
+}

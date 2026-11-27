@@ -1,0 +1,232 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Enum\ProgramStatus;
+use App\Repository\ProgramRepository;
+use App\Text\BlankText;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * A training program (§5.3): written by its author (the athlete themself or their coach) for one
+ * athlete, made of weeks (S1, S2…), each of 1 to 7 days.
+ *
+ * Never deleted: "deleting" archives it, and it still counts in the quota. An athlete has at most
+ * one active program (partial unique index UNIQ_PROGRAM_ACTIVE_ATHLETE, predicate spelled the way
+ * pg_get_expr returns it, see CoachAthlete).
+ */
+#[ORM\Entity(repositoryClass: ProgramRepository::class)]
+#[ORM\HasLifecycleCallbacks]
+#[ORM\UniqueConstraint(name: self::UNIQUE_ACTIVE_ATHLETE, fields: ['athlete'], options: ['where' => "((status)::text = 'active'::text)"])]
+class Program
+{
+    public const string UNIQUE_ACTIVE_ATHLETE = 'UNIQ_PROGRAM_ACTIVE_ATHLETE';
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private User $athlete;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private User $author;
+
+    #[ORM\Column(length: 100)]
+    #[Assert\NotBlank]
+    #[Assert\Length(min: 3, max: 100)]
+    private string $name;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $goal = null;
+
+    #[ORM\Column(length: 10, enumType: ProgramStatus::class)]
+    private ProgramStatus $status = ProgramStatus::Draft;
+
+    #[ORM\Column(type: Types::DATE_IMMUTABLE)]
+    private \DateTimeImmutable $startDate;
+
+    /** Indicative only, to show "S2/4": the program goes on until it is archived. */
+    #[ORM\Column(type: Types::SMALLINT)]
+    #[Assert\Range(min: 1, max: 52)]
+    private int $plannedWeeks = 4;
+
+    /** @var Collection<int, ProgramWeek> */
+    #[ORM\OneToMany(targetEntity: ProgramWeek::class, mappedBy: 'program', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['number' => 'ASC'])]
+    #[Assert\Valid]
+    private Collection $weeks;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $createdAt;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $updatedAt;
+
+    public function __construct(User $athlete, User $author, string $name, \DateTimeImmutable $startDate, ?\DateTimeImmutable $createdAt = null)
+    {
+        $this->athlete = $athlete;
+        $this->author = $author;
+        $this->setName($name);
+        $this->startDate = $startDate;
+        $this->weeks = new ArrayCollection();
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
+        $this->updatedAt = $this->createdAt;
+    }
+
+    #[ORM\PreUpdate]
+    public function touch(): void
+    {
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getAthlete(): User
+    {
+        return $this->athlete;
+    }
+
+    public function getAuthor(): User
+    {
+        return $this->author;
+    }
+
+    public function getName(): string
+    {
+        return $this->name;
+    }
+
+    public function setName(string $name): static
+    {
+        $this->name = trim($name);
+
+        return $this;
+    }
+
+    public function getGoal(): ?string
+    {
+        return $this->goal;
+    }
+
+    public function setGoal(?string $goal): static
+    {
+        $this->goal = BlankText::toNull($goal);
+
+        return $this;
+    }
+
+    public function getStatus(): ProgramStatus
+    {
+        return $this->status;
+    }
+
+    public function isActive(): bool
+    {
+        return ProgramStatus::Active === $this->status;
+    }
+
+    public function isArchived(): bool
+    {
+        return ProgramStatus::Archived === $this->status;
+    }
+
+    /**
+     * Validate the entity afterwards (or rely on the database): the athlete may already have an
+     * active program.
+     */
+    public function activate(): static
+    {
+        if ($this->isArchived()) {
+            throw new \LogicException('An archived program cannot be activated again.');
+        }
+
+        $this->status = ProgramStatus::Active;
+
+        return $this;
+    }
+
+    /**
+     * "Deleting" a program (§5.3): it is kept, and still counts in the quota.
+     */
+    public function archive(): static
+    {
+        $this->status = ProgramStatus::Archived;
+
+        return $this;
+    }
+
+    public function getStartDate(): \DateTimeImmutable
+    {
+        return $this->startDate;
+    }
+
+    public function setStartDate(\DateTimeImmutable $startDate): static
+    {
+        $this->startDate = $startDate;
+
+        return $this;
+    }
+
+    public function getPlannedWeeks(): int
+    {
+        return $this->plannedWeeks;
+    }
+
+    public function setPlannedWeeks(int $plannedWeeks): static
+    {
+        $this->plannedWeeks = $plannedWeeks;
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, ProgramWeek>
+     */
+    public function getWeeks(): Collection
+    {
+        return $this->weeks;
+    }
+
+    /**
+     * Appends a new draft week, numbered after the last one.
+     */
+    public function addWeek(?ProgramWeek $duplicatedFrom = null): ProgramWeek
+    {
+        $number = max([0, ...$this->weeks->map(static fn (ProgramWeek $week): int => $week->getNumber())]) + 1;
+
+        $week = new ProgramWeek($this, $number, $duplicatedFrom);
+        $this->weeks->add($week);
+
+        return $week;
+    }
+
+    public function removeWeek(ProgramWeek $week): static
+    {
+        $this->weeks->removeElement($week);
+
+        return $this;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getUpdatedAt(): \DateTimeImmutable
+    {
+        return $this->updatedAt;
+    }
+}

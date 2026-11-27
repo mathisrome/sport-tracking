@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Enum\Locale;
 use App\Enum\Muscle;
 use App\Repository\ExerciseRepository;
+use App\Text\BlankText;
 use App\Validator\YouTubeUrl;
 use App\Video\YouTubeVideo;
 use Doctrine\DBAL\Types\Types;
@@ -128,7 +129,7 @@ class Exercise
 
     public function setNameFr(?string $nameFr): static
     {
-        $this->nameFr = self::normalize($nameFr);
+        $this->nameFr = BlankText::toNull($nameFr);
 
         return $this;
     }
@@ -140,7 +141,7 @@ class Exercise
 
     public function setNameEn(?string $nameEn): static
     {
-        $this->nameEn = self::normalize($nameEn);
+        $this->nameEn = BlankText::toNull($nameEn);
 
         return $this;
     }
@@ -186,7 +187,7 @@ class Exercise
 
     public function setYoutubeUrl(?string $youtubeUrl): static
     {
-        $this->youtubeUrl = self::normalize($youtubeUrl);
+        $this->youtubeUrl = BlankText::toNull($youtubeUrl);
 
         return $this;
     }
@@ -206,7 +207,7 @@ class Exercise
 
     public function setInstructionsFr(?string $instructionsFr): static
     {
-        $this->instructionsFr = self::normalize($instructionsFr);
+        $this->instructionsFr = BlankText::toNull($instructionsFr);
 
         return $this;
     }
@@ -218,7 +219,7 @@ class Exercise
 
     public function setInstructionsEn(?string $instructionsEn): static
     {
-        $this->instructionsEn = self::normalize($instructionsEn);
+        $this->instructionsEn = BlankText::toNull($instructionsEn);
 
         return $this;
     }
@@ -228,13 +229,4 @@ class Exercise
         return $this->createdAt;
     }
 
-    /**
-     * Blank text means "not provided", so that the other language takes over.
-     */
-    private static function normalize(?string $value): ?string
-    {
-        $value = null === $value ? null : trim($value);
-
-        return '' === $value ? null : $value;
-    }
 }

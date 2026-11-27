@@ -1,0 +1,111 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Repository\ProgramExerciseRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * An exercise prescribed on a program day (§5.4): its order (letter A, B… computed from the
+ * position) and its prescription.
+ *
+ * A library exercise in use cannot be deleted (C5): reported to ExerciseUsage by
+ * ProgramExerciseRepository and, as a last resort, refused by the database. The foreign key is
+ * checked at commit (DEFERRABLE INITIALLY DEFERRED, the "initially deferred" part being declared in
+ * the migration: the ORM mapping cannot express it): deleting a coach cascades both to their
+ * programs and to their private exercises, in no guaranteed order, and an immediate check
+ * (RESTRICT, or even NO ACTION) would fail half-way through.
+ */
+#[ORM\Entity(repositoryClass: ProgramExerciseRepository::class)]
+#[ORM\UniqueConstraint(name: 'UNIQ_PROGRAM_EXERCISE_POSITION', fields: ['day', 'position'])]
+class ProgramExercise
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne(inversedBy: 'exercises')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    private ProgramDay $day;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'NO ACTION', deferrable: true)]
+    private Exercise $exercise;
+
+    /** 1 = A, 2 = B… */
+    #[ORM\Column(type: Types::SMALLINT)]
+    #[Assert\Positive]
+    private int $position;
+
+    #[ORM\Embedded(class: Prescription::class, columnPrefix: 'prescription_')]
+    #[Assert\Valid]
+    private Prescription $prescription;
+
+    /**
+     * Use ProgramDay::addExercise(), which picks the position.
+     */
+    public function __construct(ProgramDay $day, Exercise $exercise, int $position)
+    {
+        $this->day = $day;
+        $this->exercise = $exercise;
+        $this->position = $position;
+        $this->prescription = new Prescription($exercise->getPrimaryMuscle());
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getDay(): ProgramDay
+    {
+        return $this->day;
+    }
+
+    public function getExercise(): Exercise
+    {
+        return $this->exercise;
+    }
+
+    public function setExercise(Exercise $exercise): static
+    {
+        $this->exercise = $exercise;
+
+        return $this;
+    }
+
+    public function getPosition(): int
+    {
+        return $this->position;
+    }
+
+    public function setPosition(int $position): static
+    {
+        $this->position = $position;
+
+        return $this;
+    }
+
+    /**
+     * A, B… Z, then AA, AB… like spreadsheet columns.
+     */
+    public function getLetter(): string
+    {
+        $letter = '';
+        for ($n = $this->position; $n > 0; $n = intdiv($n - 1, 26)) {
+            $letter = \chr(65 + ($n - 1) % 26).$letter;
+        }
+
+        return $letter;
+    }
+
+    public function getPrescription(): Prescription
+    {
+        return $this->prescription;
+    }
+}

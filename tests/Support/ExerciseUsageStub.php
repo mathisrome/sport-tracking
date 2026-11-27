@@ -9,7 +9,9 @@ use App\Exercise\ExerciseUsage;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Declares exercises as used, until the entities referencing them (prescriptions, sessions) exist.
+ * Declares exercises as used without building a program around them. Real usage (ProgramExercise)
+ * is covered by ProgramModelTest; switching the controller and voter tests to real programs would
+ * let this stub go.
  *
  * Install it before anything asks whether an exercise is used: the container refuses to replace an
  * initialized service. With a WebTestCase client, call $client->disableReboot() first, a kernel

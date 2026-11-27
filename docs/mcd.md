@@ -286,7 +286,9 @@ progression par exercice (A7).
    d'événements, jamais requêtées en SQL.
 7. **Suppression** : `ProgramWeek`, `ProgramDay`, `ProgramExercise`, `SessionExercise`,
    `SetLog`, `WellnessCheckIn`, `RestTimer` en cascade (`orphanRemoval`) depuis leur parent ;
-   `Exercise` en `RESTRICT` (suppression interdite si utilisé, §6.3 C5) ;
+   `Exercise` en `NO ACTION DEFERRABLE INITIALLY DEFERRED` (suppression interdite si utilisé,
+   §6.3 C5 ; vérifié au commit et non immédiatement comme `RESTRICT`, sinon supprimer un coach
+   échoue en cascade quand ses exercices privés servent dans ses propres programmes) ;
    `workout_session.program_day_id` en `RESTRICT` (un jour déjà joué ne peut plus être
    supprimé) ; `Program` jamais supprimé physiquement : « supprimer » = `status = archived`,
    compté dans le quota.
