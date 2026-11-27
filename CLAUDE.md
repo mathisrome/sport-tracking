@@ -93,6 +93,11 @@ Three specifics worth spelling out, because they are easy to get wrong:
 - UI = Symfony UX Toolkit **shadcn** kit: anonymous Twig components in
   `templates/components/` (`<twig:Button>`), Stimulus controllers in `assets/controllers/`.
   Use these before writing custom UI.
+- Twig only renders, never logic: data (menus, lists), filtering, `is_granted` checks and
+  derived state live in PHP (a service, exposed via an `#[AsTwigComponent]` class in
+  `src/Twig/Components/` or the controller), e.g. `App\Navigation\SidebarProvider` → `AppSidebar`.
+- Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
+  scope: read them into a variable before the component tag.
 - Add/refresh a component: `bin/console ux:install <name> --kit=shadcn --no-interaction`,
   then run the dependency commands it prints. Kit docs: `vendor/symfony/ux-toolkit/kits/shadcn/`.
 - Icons (`symfony/ux-icons`, Lucide): after using a new icon, run `bin/console ux:icons:lock`
