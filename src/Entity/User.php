@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Enum\Locale;
+use App\Enum\WeightUnit;
 use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -42,6 +43,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     /** Preferred interface language; null = follow the browser (Accept-Language). */
     #[ORM\Column(length: 2, nullable: true, enumType: Locale::class)]
     private ?Locale $locale = null;
+
+    /** Unit loads are typed and displayed in (§8). */
+    #[ORM\Column(length: 2, enumType: WeightUnit::class, options: ['default' => WeightUnit::Kg->value])]
+    private WeightUnit $weightUnit = WeightUnit::Kg;
 
     public function getId(): ?int
     {
@@ -129,6 +134,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setLocale(?Locale $locale): static
     {
         $this->locale = $locale;
+
+        return $this;
+    }
+
+    public function getWeightUnit(): WeightUnit
+    {
+        return $this->weightUnit;
+    }
+
+    public function setWeightUnit(WeightUnit $weightUnit): static
+    {
+        $this->weightUnit = $weightUnit;
 
         return $this;
     }

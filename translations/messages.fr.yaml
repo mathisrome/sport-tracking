@@ -80,3 +80,7 @@ set_technique:
 tempo:
     control: Contrôlé
     paused: Avec pause
+
+weight_unit:
+    kg: Kilogrammes (kg)
+    lb: Livres (lb)

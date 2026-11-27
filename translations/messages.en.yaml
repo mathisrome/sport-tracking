@@ -80,3 +80,7 @@ set_technique:
 tempo:
     control: Control
     paused: Paused
+
+weight_unit:
+    kg: Kilograms (kg)
+    lb: Pounds (lb)

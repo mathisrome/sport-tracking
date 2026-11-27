@@ -8,16 +8,17 @@ use App\Entity\User;
 use App\Navigation\SidebarItem;
 use App\Navigation\SidebarProvider;
 use App\Navigation\SidebarSection;
+use App\Tests\Support\AuthenticatesAs;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\RouterInterface;
-use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 final class SidebarProviderTest extends KernelTestCase
 {
+    use AuthenticatesAs;
+
     /**
      * @return iterable<string, array{string, list<string>}>
      */
@@ -84,9 +85,7 @@ final class SidebarProviderTest extends KernelTestCase
         self::bootKernel();
         $container = self::getContainer();
 
-        $user = (new User())->setEmail('sidebar@sport-tracking.test')->setRoles($roles);
-        $container->get(TokenStorageInterface::class)
-            ->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+        self::authenticateAs((new User())->setEmail('sidebar@sport-tracking.test')->setRoles($roles));
 
         if (null !== $route) {
             $container->get(RequestStack::class)->push(new Request(attributes: ['_route' => $route]));
