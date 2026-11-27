@@ -27,8 +27,8 @@ final class LocaleSwitcher
         return Locale::cases();
     }
 
-    public function isCurrent(Locale $locale): bool
+    public function getCurrentLocale(): Locale
     {
-        return $locale->value === $this->localeSwitcher->getLocale();
+        return Locale::from($this->localeSwitcher->getLocale());
     }
 }

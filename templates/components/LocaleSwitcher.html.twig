@@ -1,20 +1,19 @@
-{#- Language selector (shadcn ButtonGroup); locales and the current one come from App\Twig\Components\LocaleSwitcher. -#}
-{#- Read here: inside the <twig:ButtonGroup> content, `this` is the ButtonGroup. -#}
+{#- Language selector styled as a shadcn Tabs list; each trigger submits the form to its locale.
+    Locales and the current one come from App\Twig\Components\LocaleSwitcher. -#}
+{#- Read here: inside the <twig:Tabs> content, `this` is the Tabs component. -#}
 {%- set component = this -%}
-<twig:ButtonGroup {{ ...attributes.defaults({'aria-label': 'locale.switcher_label'|trans, 'data-test': 'locale-switcher'}) }}>
-    <twig:ButtonGroup:Text>
-        <twig:ux:icon name="lucide:languages" aria-hidden="true" />
-    </twig:ButtonGroup:Text>
-    {%- for locale in component.locales %}
-        {%- set current = component.current(locale) %}
-        <twig:Button
-            as="a"
-            href="{{ path('app_locale_switch', {locale: locale.value}) }}"
-            variant="{{ current ? 'secondary' : 'outline' }}"
-            size="sm"
-            hreflang="{{ locale.value }}"
-            lang="{{ locale.value }}"
-            aria-current="{{ current ? 'true' : false }}"
-        >{{ locale.nativeName }}</twig:Button>
-    {%- endfor %}
-</twig:ButtonGroup>
+<form method="get" {{ attributes.defaults({'aria-label': 'locale.switcher_label'|trans, 'data-test': 'locale-switcher'}) }}>
+    <twig:Tabs defaultValue="{{ component.currentLocale.value }}">
+        <twig:Tabs:List>
+            <twig:ux:icon name="lucide:languages" class="mx-1.5 size-4" aria-hidden="true" />
+            {%- for locale in component.locales %}
+                <twig:Tabs:Trigger
+                    value="{{ locale.value }}"
+                    type="submit"
+                    formaction="{{ path('app_locale_switch', {locale: locale.value}) }}"
+                    lang="{{ locale.value }}"
+                >{{ locale.nativeName }}</twig:Tabs:Trigger>
+            {%- endfor %}
+        </twig:Tabs:List>
+    </twig:Tabs>
+</form>

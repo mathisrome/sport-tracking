@@ -41,17 +41,18 @@ final class LocaleTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists(\sprintf('html[lang="%s"]', $lang));
         self::assertSelectorTextContains('form h1', $heading);
-        self::assertSelectorExists(\sprintf('[data-test="locale-switcher"] a[aria-current="true"][hreflang="%s"]', $lang));
+        self::assertSelectorExists(\sprintf('[data-test="locale-switcher"] [data-slot="tabs-trigger"][aria-selected="true"][lang="%s"]', $lang));
     }
 
     public function testLoginPageSelectorSwitchesLanguageForTheSession(): void
     {
         $client = static::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $crawler = $client->request('GET', '/login');
-        self::assertSelectorTextContains('[data-test="locale-switcher"] a[hreflang="en"]', 'English');
-        self::assertSelectorTextContains('[data-test="locale-switcher"] a[hreflang="fr"]', 'Français');
+        self::assertSelectorTextContains('[data-test="locale-switcher"] button[lang="en"]', 'English');
+        self::assertSelectorTextContains('[data-test="locale-switcher"] button[lang="fr"]', 'Français');
 
-        $client->click($crawler->filter('[data-test="locale-switcher"] a[hreflang="en"]')->link());
+        // submit() keeps the form's GET method (submitForm() would force POST).
+        $client->submit($crawler->selectButton('English')->form());
 
         self::assertResponseRedirects('/login');
         $client->followRedirect();
