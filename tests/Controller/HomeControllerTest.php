@@ -5,16 +5,18 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\User;
+use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class HomeControllerTest extends WebTestCase
 {
+    use CreatesFrenchClient;
     use CreatesUsers;
 
     public function testAuthenticatedHomeRendersSidebarLayout(): void
     {
-        $client = static::createClient();
+        $client = self::createFrenchClient();
         $user = self::createUser('sidebar-test@sport-tracking.test', [User::ROLE_ATHLETE]);
         $client->loginUser($user);
 

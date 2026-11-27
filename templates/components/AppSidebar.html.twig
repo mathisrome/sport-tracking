@@ -2,7 +2,7 @@
     Sections come from App\Twig\Components\AppSidebar (SidebarProvider): filtered by role, with open/active state. -#}
 {#- Read here: inside nested component tags, `this` is the inner component. -#}
 {%- set sections = this.sections -%}
-<twig:Sidebar {{ ...attributes.defaults({collapsible: 'offcanvas'}) }}>
+<twig:Sidebar label="{{ 'sidebar.label'|trans }}" {{ ...attributes.defaults({collapsible: 'offcanvas'}) }}>
     <twig:Sidebar:Header>
         <twig:Sidebar:Menu>
             <twig:Sidebar:MenuItem>
@@ -11,8 +11,8 @@
                         <twig:ux:icon name="lucide:dumbbell" class="size-4" />
                     </div>
                     <div class="flex flex-col gap-0.5 leading-none">
-                        <span class="font-medium">Sport Tracking</span>
-                        <span class="text-xs text-muted-foreground">Suivi d'entraînement</span>
+                        <span class="font-medium">{{ 'app.name'|trans }}</span>
+                        <span class="text-xs text-muted-foreground">{{ 'app.tagline'|trans }}</span>
                     </div>
                 </twig:Sidebar:MenuButton>
             </twig:Sidebar:MenuItem>
@@ -26,7 +26,7 @@
                         <twig:Collapsible :open="item.open" class="group/collapsible">
                             <twig:Collapsible:Trigger>
                                 <twig:Sidebar:MenuButton {{ ...collapsible_trigger_attrs }}>
-                                    {{ item.title }}
+                                    {{ item.title|trans }}
                                     <twig:ux:icon name="lucide:plus" class="ms-auto group-data-[state=open]/collapsible:hidden" />
                                     <twig:ux:icon name="lucide:minus" class="ms-auto group-data-[state=closed]/collapsible:hidden" />
                                 </twig:Sidebar:MenuButton>
@@ -37,7 +37,7 @@
                                         {%- for subItem in item.items %}
                                             <twig:Sidebar:MenuSubItem>
                                                 <twig:Sidebar:MenuSubButton href="{{ path(subItem.route) }}" :active="subItem.active">
-                                                    {{- subItem.title -}}
+                                                    {{- subItem.title|trans -}}
                                                 </twig:Sidebar:MenuSubButton>
                                             </twig:Sidebar:MenuSubItem>
                                         {%- endfor %}
@@ -55,5 +55,5 @@
             <twig:NavUser :user="app.user" />
         </twig:Sidebar:Footer>
     {%- endif %}
-    <twig:Sidebar:Rail />
+    <twig:Sidebar:Rail label="{{ 'sidebar.toggle'|trans }}" />
 </twig:Sidebar>

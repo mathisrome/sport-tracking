@@ -1,8 +1,8 @@
 {% extends 'layout/app.html.twig' %}
 
-{% block title %}Administration{% endblock %}
+{% block title %}{{ 'admin.title'|trans }}{% endblock %}
 
 {% block main %}
-    <h1 class="text-2xl font-bold">Administration</h1>
-    <twig:ComingSoon icon="lucide:shield" description="La gestion des utilisateurs et de la bibliothèque arrive bientôt." />
+    <h1 class="text-2xl font-bold">{{ 'admin.title'|trans }}</h1>
+    <twig:ComingSoon icon="lucide:shield" description="{{ 'admin.coming_soon'|trans }}" />
 {% endblock %}

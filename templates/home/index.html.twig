@@ -1,7 +1,7 @@
 {% extends 'layout/app.html.twig' %}
 
-{% block title %}Tableau de bord{% endblock %}
+{% block title %}{{ 'home.title'|trans }}{% endblock %}
 
 {% block main %}
-    <h1 class="text-2xl font-bold">Bonjour {{ app.user.userIdentifier }}</h1>
+    <h1 class="text-2xl font-bold">{{ 'home.greeting'|trans({'%name%': app.user.userIdentifier}) }}</h1>
 {% endblock %}

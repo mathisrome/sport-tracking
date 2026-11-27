@@ -1,0 +1,16 @@
+{#- Language selector; locales and the current one come from App\Twig\Components\LocaleSwitcher. -#}
+<nav {{ attributes.defaults({class: 'flex items-center gap-1', 'aria-label': 'locale.switcher_label'|trans, 'data-test': 'locale-switcher'}) }}>
+    <twig:ux:icon name="lucide:languages" class="size-4 text-muted-foreground" aria-hidden="true" />
+    {%- for locale in this.locales %}
+        {%- set current = this.current(locale) %}
+        <twig:Button
+            as="a"
+            href="{{ path('app_locale_switch', {locale: locale.value}) }}"
+            variant="{{ current ? 'secondary' : 'ghost' }}"
+            size="xs"
+            hreflang="{{ locale.value }}"
+            lang="{{ locale.value }}"
+            aria-current="{{ current ? 'true' : false }}"
+        >{{ locale.nativeName }}</twig:Button>
+    {%- endfor %}
+</nav>

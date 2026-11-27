@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\User;
+use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -15,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class RoleAccessTest extends WebTestCase
 {
+    use CreatesFrenchClient;
     use CreatesUsers;
 
     private const array SECTIONS = ['training', 'coaching', 'admin'];
@@ -99,7 +101,7 @@ final class RoleAccessTest extends WebTestCase
 
     private function loginAs(string $role): KernelBrowser
     {
-        $client = static::createClient();
+        $client = self::createFrenchClient();
         $client->loginUser(self::createUser(strtolower($role).'@role-access.test', [$role]));
 
         return $client;

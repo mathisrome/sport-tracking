@@ -6,12 +6,14 @@ namespace App\Tests\Controller;
 
 use App\DataFixtures\UserFixtures;
 use App\Entity\User;
+use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class SecurityControllerTest extends WebTestCase
 {
+    use CreatesFrenchClient;
     use CreatesUsers;
 
     private const string EMAIL = 'login-test@sport-tracking.test';
@@ -20,9 +22,8 @@ final class SecurityControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
         // The stateless "authenticate" CSRF token is validated against the Origin header.
-        $this->client->setServerParameter('HTTP_ORIGIN', 'http://localhost');
+        $this->client = self::createFrenchClient(['HTTP_ORIGIN' => 'http://localhost']);
 
         self::createUser(self::EMAIL, [User::ROLE_COACH]);
     }

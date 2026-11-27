@@ -103,6 +103,22 @@ Three specifics worth spelling out, because they are easy to get wrong:
 - Icons (`symfony/ux-icons`, Lucide): after using a new icon, run `bin/console ux:icons:lock`
   to store it in `assets/icons/` instead of fetching Iconify at runtime.
 
+## Internationalisation (FR / EN)
+
+- No hardcoded UI text: keys in `translations/messages.{fr,en}.yaml` (`'key'|trans` in Twig,
+  `new TranslatableMessage('key')` in PHP, rendered with `|trans`). Add every key to both files.
+  Pass translated `label` props to kit components whose defaults are English.
+- Free-text user content (notes, program/day names) is displayed as-is, never translated.
+- Locale is "sticky" in the session (`App\EventListener\LocaleListener`): login-page choice,
+  overwritten at login by the profile language (`User::$locale`); otherwise the framework
+  negotiates `Accept-Language`, then `fr`. Anything that changes `User::$locale` must also
+  write the session key. Supported locales: `App\Enum\Locale` (= `framework.enabled_locales`).
+- Numbers/dates: `format_number` / `format_date` (twig/intl-extra) follow the current locale.
+- Check with `bin/console lint:translations` and `debug:translation <fr|en> --only-missing`.
+- Test requests default to `Accept-Language: en`: functional tests asserting French text use
+  `App\Tests\Support\CreatesFrenchClient`. `loginUser()` skips `LoginSuccessEvent`, so test
+  the profile language through the real login form.
+
 ## Testing
 
 Install `symfony/test-pack` if it isn't already. Functional/HTTP tests extend

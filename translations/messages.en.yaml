@@ -1,0 +1,52 @@
+app:
+    name: Sport Tracking
+    tagline: Training tracker
+
+locale:
+    switcher_label: Language
+
+security:
+    login:
+        title: Sign in
+        heading: Sign in to your account
+        intro: Enter your email below to sign in to your account
+        email: Email
+        password: Password
+        forgot_password: Forgot your password?
+        submit: Sign in
+        no_account: Don't have an account?
+        sign_up: Sign up
+    logout: Sign out
+
+sidebar:
+    label: Navigation
+    toggle: Toggle navigation
+    section:
+        training: My training
+        coaching: Coaching
+        admin: Administration
+    item:
+        home: Dashboard
+        coaching_dashboard: Coach dashboard
+        admin_dashboard: Admin dashboard
+
+user:
+    role:
+        admin: Administrator
+        coach: Coach
+        athlete: Athlete
+
+home:
+    title: Dashboard
+    greeting: Hello %name%
+
+coaching:
+    title: Coaching
+    coming_soon: Tracking your athletes is coming soon.
+
+admin:
+    title: Administration
+    coming_soon: User and library management is coming soon.
+
+coming_soon:
+    title: Coming soon

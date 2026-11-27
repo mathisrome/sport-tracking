@@ -1,8 +1,8 @@
 {% extends 'layout/app.html.twig' %}
 
-{% block title %}Coaching{% endblock %}
+{% block title %}{{ 'coaching.title'|trans }}{% endblock %}
 
 {% block main %}
-    <h1 class="text-2xl font-bold">Coaching</h1>
-    <twig:ComingSoon icon="lucide:users" description="Le suivi de vos athlètes arrive bientôt." />
+    <h1 class="text-2xl font-bold">{{ 'coaching.title'|trans }}</h1>
+    <twig:ComingSoon icon="lucide:users" description="{{ 'coaching.coming_soon'|trans }}" />
 {% endblock %}

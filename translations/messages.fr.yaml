@@ -1,0 +1,52 @@
+app:
+    name: Sport Tracking
+    tagline: Suivi d'entraînement
+
+locale:
+    switcher_label: Langue
+
+security:
+    login:
+        title: Connexion
+        heading: Connexion à votre compte
+        intro: Saisissez votre email pour vous connecter à votre compte
+        email: Email
+        password: Mot de passe
+        forgot_password: Mot de passe oublié ?
+        submit: Se connecter
+        no_account: Pas encore de compte ?
+        sign_up: Créer un compte
+    logout: Se déconnecter
+
+sidebar:
+    label: Navigation
+    toggle: Afficher/masquer la navigation
+    section:
+        training: Mon entraînement
+        coaching: Coaching
+        admin: Administration
+    item:
+        home: Tableau de bord
+        coaching_dashboard: Tableau de bord coach
+        admin_dashboard: Tableau de bord admin
+
+user:
+    role:
+        admin: Administrateur
+        coach: Coach
+        athlete: Sportif
+
+home:
+    title: Tableau de bord
+    greeting: Bonjour %name%
+
+coaching:
+    title: Coaching
+    coming_soon: Le suivi de vos athlètes arrive bientôt.
+
+admin:
+    title: Administration
+    coming_soon: La gestion des utilisateurs et de la bibliothèque arrive bientôt.
+
+coming_soon:
+    title: À venir

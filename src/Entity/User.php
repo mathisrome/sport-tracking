@@ -2,10 +2,12 @@
 
 namespace App\Entity;
 
+use App\Enum\Locale;
 use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Translation\TranslatableMessage;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
@@ -36,6 +38,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     #[ORM\Column]
     private ?string $password = null;
+
+    /** Preferred interface language; null = follow the browser (Accept-Language). */
+    #[ORM\Column(length: 2, nullable: true, enumType: Locale::class)]
+    private ?Locale $locale = null;
 
     public function getId(): ?int
     {
@@ -77,16 +83,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * Human-readable (French) label of the user's main role.
+     * Translatable label of the user's main role.
      */
-    public function getRoleLabel(): string
+    public function getRoleLabel(): TranslatableMessage
     {
         $roles = $this->getRoles();
 
         return match (true) {
-            \in_array(self::ROLE_ADMIN, $roles, true) => 'Administrateur',
-            \in_array(self::ROLE_COACH, $roles, true) => 'Coach',
-            default => 'Sportif',
+            \in_array(self::ROLE_ADMIN, $roles, true) => new TranslatableMessage('user.role.admin'),
+            \in_array(self::ROLE_COACH, $roles, true) => new TranslatableMessage('user.role.coach'),
+            default => new TranslatableMessage('user.role.athlete'),
         };
     }
 
@@ -111,6 +117,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setPassword(string $password): static
     {
         $this->password = $password;
+
+        return $this;
+    }
+
+    public function getLocale(): ?Locale
+    {
+        return $this->locale;
+    }
+
+    public function setLocale(?Locale $locale): static
+    {
+        $this->locale = $locale;
 
         return $this;
     }

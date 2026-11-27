@@ -6,6 +6,7 @@ namespace App\Tests\Support;
 
 use App\DataFixtures\UserFixtures;
 use App\Entity\User;
+use App\Enum\Locale;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -16,8 +17,9 @@ trait CreatesUsers
 {
     /**
      * @param list<string> $roles
+     * @param ?Locale     $locale profile language (null = browser language)
      */
-    private static function createUser(string $email, array $roles): User
+    private static function createUser(string $email, array $roles, ?Locale $locale = null): User
     {
         $container = static::getContainer();
         $em = $container->get(EntityManagerInterface::class);
@@ -25,7 +27,7 @@ trait CreatesUsers
             ->setParameter('email', $email)
             ->execute();
 
-        $user = (new User())->setEmail($email)->setRoles($roles);
+        $user = (new User())->setEmail($email)->setRoles($roles)->setLocale($locale);
         $user->setPassword($container->get(UserPasswordHasherInterface::class)->hashPassword($user, UserFixtures::PASSWORD));
         $em->persist($user);
         $em->flush();

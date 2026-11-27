@@ -7,6 +7,7 @@ namespace App\Navigation;
 use App\Entity\User;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Builds the application sidebar for the current user and page: one section per role
@@ -15,25 +16,6 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  */
 final readonly class SidebarProvider
 {
-    /** @var array<string, array{title: string, role: string, items: array<string, string>}> key => section (items: route => title) */
-    private const array SECTIONS = [
-        'training' => [
-            'title' => 'Mon entraînement',
-            'role' => User::ROLE_ATHLETE,
-            'items' => ['app_home' => 'Tableau de bord'],
-        ],
-        'coaching' => [
-            'title' => 'Coaching',
-            'role' => User::ROLE_COACH,
-            'items' => ['app_coaching_dashboard' => 'Tableau de bord coach'],
-        ],
-        'admin' => [
-            'title' => 'Administration',
-            'role' => User::ROLE_ADMIN,
-            'items' => ['app_admin_dashboard' => 'Tableau de bord admin'],
-        ],
-    ];
-
     public function __construct(
         private AuthorizationCheckerInterface $authorizationChecker,
         private RequestStack $requestStack,
@@ -48,7 +30,7 @@ final readonly class SidebarProvider
         $currentRoute = $this->requestStack->getMainRequest()?->attributes->get('_route');
         $sections = [];
 
-        foreach (self::SECTIONS as $key => $section) {
+        foreach (self::sections() as $key => $section) {
             if (!$this->authorizationChecker->isGranted($section['role'])) {
                 continue;
             }
@@ -63,5 +45,31 @@ final readonly class SidebarProvider
         }
 
         return $sections;
+    }
+
+    /**
+     * Literal TranslatableMessage keys so that translation:extract / debug:translation see them.
+     *
+     * @return array<string, array{title: TranslatableMessage, role: string, items: array<string, TranslatableMessage>}> key => section (items: route => title)
+     */
+    private static function sections(): array
+    {
+        return [
+            'training' => [
+                'title' => new TranslatableMessage('sidebar.section.training'),
+                'role' => User::ROLE_ATHLETE,
+                'items' => ['app_home' => new TranslatableMessage('sidebar.item.home')],
+            ],
+            'coaching' => [
+                'title' => new TranslatableMessage('sidebar.section.coaching'),
+                'role' => User::ROLE_COACH,
+                'items' => ['app_coaching_dashboard' => new TranslatableMessage('sidebar.item.coaching_dashboard')],
+            ],
+            'admin' => [
+                'title' => new TranslatableMessage('sidebar.section.admin'),
+                'role' => User::ROLE_ADMIN,
+                'items' => ['app_admin_dashboard' => new TranslatableMessage('sidebar.item.admin_dashboard')],
+            ],
+        ];
     }
 }

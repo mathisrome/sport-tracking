@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Navigation;
 
+use Symfony\Contracts\Translation\TranslatableInterface;
+
 final readonly class SidebarSection
 {
     /**
@@ -13,7 +15,7 @@ final readonly class SidebarSection
      */
     public function __construct(
         public string $key,
-        public string $title,
+        public TranslatableInterface $title,
         public array $items,
         public bool $open = false,
     ) {
