@@ -53,7 +53,7 @@ Remplacer le fichier Excel de programmation musculation par une application web 
 | | Admin | Coach | Athlète |
 |---|---|---|---|
 | Gérer les utilisateurs | ✅ | — | — |
-| Bibliothèque d'exercices globale | ✅ CRUD | lecture + ses exercices privés | lecture (+ ses exercices privés s'il est autonome) |
+| Bibliothèque d'exercices globale | ✅ CRUD | lecture + ses exercices privés | lecture seule (exercices privés : V2, avec le paiement) |
 | Remplacer la vidéo d'un exercice global | (vidéo par défaut) | ✅ la sienne | — |
 | Lier un athlète | ✅ | inviter / retirer ses athlètes | accepter une invitation |
 | Créer un programme | — | pour **ses** athlètes **et pour lui-même**, sans limite | pour lui-même, **1 seul au total** (même archivé ou supprimé ; hors programmes créés par son coach) |
@@ -120,7 +120,11 @@ coach (User), athlete (User), statut (`pending` | `active` | `ended`), invitedAt
 ### 5.2 `Exercise` (bibliothèque)
 nom FR / nom EN (au moins un obligatoire, l'autre sert de repli ; voir §8 i18n), muscle principal* (enum `Muscle`), muscles secondaires (liste, optionnel), URL YouTube
 (validée, l'ID est extrait à l'affichage, non stocké, pour l'iframe `youtube-nocookie.com/embed/{id}`), consignes par
-défaut FR / EN (texte), matériel ❓, propriétaire (null = global, sinon coach/athlète), createdAt.
+défaut FR / EN (texte), matériel ❓, propriétaire (null = global, sinon le coach), createdAt.
+
+**Athlète = lecture seule** : en V1, un athlète (avec ou sans coach) ne crée ni ne modifie
+aucun exercice ; il consulte la bibliothèque globale. Les exercices privés d'athlète
+arriveront avec le paiement (V2).
 
 **Vidéo personnalisée par coach** (`ExerciseVideo` : coach, exercice, URL YouTube) : les
 exercices pré-remplis depuis l'Excel ont des vidéos tournées par un coach précis ; chaque
@@ -341,7 +345,7 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
 |---|---|
 | **V1 — MVP** | Liaison coach/athlète, bibliothèque d'exercices, éditeur de programme (avec blocs groupés), lancement de séance avec semaine précédente et alternance, minuteur de repos serveur + notification push (PWA), fin de séance, historique, revue coach. |
 | **V1.1** | Check-in bien-être, récap volume, progression par exercice, commentaires coach, alertes. |
-| **V2** | Paiement (déblocage programmes athlète), hors-ligne/PWA, notifications. |
+| **V2** | Paiement (déblocage programmes athlète et exercices privés d'athlète), hors-ligne/PWA, notifications. |
 | **V3** | Suivi poids de corps, mensurations, photos d'évolution, nutrition (onglets Excel restants). |
 
 ## 10. Questions ouvertes
@@ -352,6 +356,7 @@ Plus aucune question bloquante pour la V1. Décisions prises (26/11/2026) :
 |---|---|
 | Quota athlète autonome | 1 programme créé par lui-même **au total** ; la suite passera par le paiement |
 | Quota coach pour lui-même | Illimité |
+| Bibliothèque d'exercices côté athlète | Lecture seule en V1 ; exercices privés d'athlète débloqués par le paiement (V2) (27/11/2026) |
 | Nombre de coachs par athlète | 0 ou 1 |
 | Coach suivi par un coach | Oui |
 | Évolution du programme | Une prescription par semaine ; le coach **duplique** une semaine précédente puis l'adapte |
