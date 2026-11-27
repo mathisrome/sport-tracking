@@ -43,8 +43,8 @@ Remplacer le fichier Excel de programmation musculation par une application web 
 - **Muscles** : Quadriceps, Pectoraux (Chest), Ischios (Hamstrings), Fessiers (Glutes),
   Dos (Back), Triceps, Épaules (Shoulders), Lombaires (Spinal), Biceps, Mollets (Calves),
   Abdominaux, Trapèzes (Traps).
-- **Techniques** : Straight Set, Top Set, Back Off Set, APS, Bi Set, Giant Set
-  (+ prévoir Superset, Drop Set, Rest-Pause, Myo-reps ❓).
+- **Techniques** : Straight Set, Top Set, Back Off Set, APS, Bi Set, Giant Set,
+  Superset, Drop Set, Rest-Pause, Myo-reps.
 - **Tempo** : Control, Paused, ou notation chiffrée libre (ex. `3-1-1-0`).
 - **Reps** : fourchette (`8 - 12`), valeur fixe (`100`), ou `AMRAP`.
 

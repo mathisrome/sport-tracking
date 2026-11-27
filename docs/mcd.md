@@ -219,7 +219,7 @@ lancement de séance devient un simple `clone`.
 | Enum | Valeurs |
 |---|---|
 | `Muscle` | quadriceps, chest, hamstrings, glutes, back, triceps, shoulders, spinal, biceps, calves, abs, traps |
-| `SetTechnique` | straight_set, top_set, back_off_set, aps, bi_set, giant_set, superset ❓, drop_set ❓, rest_pause ❓, myo_reps ❓ |
+| `SetTechnique` | straight_set, top_set, back_off_set, aps, bi_set, giant_set, superset, drop_set, rest_pause, myo_reps |
 | `CoachAthleteStatus` | pending, active, ended |
 | `ProgramStatus` | draft, active, archived |
 | `WorkoutSessionStatus` | in_progress, completed, abandoned |
@@ -227,6 +227,7 @@ lancement de séance devient un simple `clone`.
 | `WeightUnit` | kg, lb |
 | `RestTimerStatus` | running, skipped, finished |
 | `Locale` | fr, en |
+| `TempoPreset` | control, paused (sinon notation libre `3-1-1-0`, objet valeur `App\Prescription\Tempo`) |
 
 ## 3. Contraintes d'intégrité
 

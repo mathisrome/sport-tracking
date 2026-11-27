@@ -50,3 +50,33 @@ admin:
 
 coming_soon:
     title: À venir
+
+muscle:
+    quadriceps: Quadriceps
+    chest: Pectoraux
+    hamstrings: Ischios
+    glutes: Fessiers
+    back: Dos
+    triceps: Triceps
+    shoulders: Épaules
+    spinal: Lombaires
+    biceps: Biceps
+    calves: Mollets
+    abs: Abdominaux
+    traps: Trapèzes
+
+set_technique:
+    straight_set: Séries classiques
+    top_set: Top set
+    back_off_set: Back-off set
+    aps: APS
+    bi_set: Bi-set
+    giant_set: Giant set
+    superset: Superset
+    drop_set: Drop set
+    rest_pause: Rest-pause
+    myo_reps: Myo-reps
+
+tempo:
+    control: Contrôlé
+    paused: Avec pause
