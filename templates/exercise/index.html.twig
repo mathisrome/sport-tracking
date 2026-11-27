@@ -1,0 +1,106 @@
+{#- C5 · Exercise library: rows and allowed actions come from App\Exercise\ExerciseLibrary. -#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'exercise.library.title'|trans }}{% endblock %}
+
+{% block main %}
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-2xl font-bold">{{ 'exercise.library.title'|trans }}</h1>
+        <twig:Button as="a" href="{{ path('app_exercise_new') }}" data-test="exercise-new">
+            <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
+            {{ 'exercise.action.new'|trans }}
+        </twig:Button>
+    </div>
+
+    <form method="get" action="{{ path('app_exercise_index') }}" class="flex flex-wrap items-center gap-2" data-test="exercise-filters">
+        <twig:Input
+            type="search"
+            name="q"
+            value="{{ filter.q }}"
+            placeholder="{{ 'exercise.filter.search'|trans }}"
+            aria-label="{{ 'exercise.filter.search'|trans }}"
+            class="sm:w-64"
+        />
+        <twig:NativeSelect name="muscle" aria-label="{{ 'exercise.filter.muscle'|trans }}">
+            <twig:NativeSelect:Option value="">{{ 'exercise.filter.all_muscles'|trans }}</twig:NativeSelect:Option>
+            {% for muscle in muscles %}
+                <twig:NativeSelect:Option value="{{ muscle.value }}" :selected="muscle is same as(filter.muscle)">{{ muscle|trans }}</twig:NativeSelect:Option>
+            {% endfor %}
+        </twig:NativeSelect>
+        <twig:NativeSelect name="scope" aria-label="{{ 'exercise.filter.scope'|trans }}">
+            <twig:NativeSelect:Option value="">{{ 'exercise.filter.all_scopes'|trans }}</twig:NativeSelect:Option>
+            {% for scope in scopes %}
+                <twig:NativeSelect:Option value="{{ scope.value }}" :selected="scope is same as(filter.scope)">{{ scope|trans }}</twig:NativeSelect:Option>
+            {% endfor %}
+        </twig:NativeSelect>
+        <twig:Button type="submit" variant="outline">
+            <twig:ux:icon name="lucide:list-filter" data-icon="inline-start" />
+            {{ 'exercise.filter.submit'|trans }}
+        </twig:Button>
+    </form>
+
+    {% if rows is empty %}
+        <twig:Empty class="border">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon">
+                    <twig:ux:icon name="lucide:dumbbell" />
+                </twig:Empty:Media>
+                <twig:Empty:Title>{{ 'exercise.library.empty'|trans }}</twig:Empty:Title>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% else %}
+        <twig:Table data-test="exercise-table">
+            <twig:Table:Header>
+                <twig:Table:Row>
+                    <twig:Table:Head>{{ 'exercise.field.name'|trans }}</twig:Table:Head>
+                    <twig:Table:Head>{{ 'exercise.field.primary_muscle'|trans }}</twig:Table:Head>
+                    <twig:Table:Head>{{ 'exercise.field.secondary_muscles'|trans }}</twig:Table:Head>
+                    <twig:Table:Head>{{ 'exercise.field.library'|trans }}</twig:Table:Head>
+                    <twig:Table:Head>{{ 'exercise.field.video'|trans }}</twig:Table:Head>
+                    <twig:Table:Head class="text-end">{{ 'exercise.field.actions'|trans }}</twig:Table:Head>
+                </twig:Table:Row>
+            </twig:Table:Header>
+            <twig:Table:Body>
+                {% for row in rows %}
+                    <twig:Table:Row data-test="exercise-row-{{ row.id }}">
+                        <twig:Table:Cell class="font-medium">{{ row.name }}</twig:Table:Cell>
+                        <twig:Table:Cell>
+                            <twig:Badge variant="secondary">{{ row.primaryMuscle|trans }}</twig:Badge>
+                        </twig:Table:Cell>
+                        <twig:Table:Cell>
+                            <div class="flex flex-wrap gap-1">
+                                {% for muscle in row.secondaryMuscles %}
+                                    <twig:Badge variant="outline">{{ muscle|trans }}</twig:Badge>
+                                {% endfor %}
+                            </div>
+                        </twig:Table:Cell>
+                        <twig:Table:Cell>
+                            {{ row.scope|trans }}
+                        </twig:Table:Cell>
+                        <twig:Table:Cell>
+                            {% if row.video %}
+                                <twig:Button as="a" href="{{ row.video.watchUrl }}" target="_blank" rel="noopener noreferrer" variant="ghost" size="icon-sm" aria-label="{{ 'exercise.action.watch_video'|trans }}">
+                                    <twig:ux:icon name="lucide:youtube" />
+                                </twig:Button>
+                            {% endif %}
+                        </twig:Table:Cell>
+                        <twig:Table:Cell class="text-end">
+                            <div class="flex items-center justify-end gap-1">
+                                {% if row.editable %}
+                                    <twig:Button as="a" href="{{ path('app_exercise_edit', {id: row.id}) }}" variant="ghost" size="icon-sm" aria-label="{{ 'exercise.action.edit'|trans }}" data-test="exercise-edit">
+                                        <twig:ux:icon name="lucide:pencil" />
+                                    </twig:Button>
+                                {% endif %}
+                                {% if row.deletable %}
+                                    {{ include('exercise/_delete_dialog.html.twig', {row: row, token_id: delete_token_id}) }}
+                                {% elseif row.editable %}
+                                    <span class="text-xs text-muted-foreground" data-test="exercise-used">{{ 'exercise.library.used'|trans }}</span>
+                                {% endif %}
+                            </div>
+                        </twig:Table:Cell>
+                    </twig:Table:Row>
+                {% endfor %}
+            </twig:Table:Body>
+        </twig:Table>
+    {% endif %}
+{% endblock %}

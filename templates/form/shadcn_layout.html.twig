@@ -1,0 +1,87 @@
+{#- Symfony Form theme rendering the shadcn kit components (Input, Textarea, NativeSelect, Checkbox,
+    Field:Error), so that the kit stays the only place their styles are defined. Each widget block
+    turns the attributes the base theme prints as a string (widget_attributes) into a map for them. -#}
+{% extends 'form_div_layout.html.twig' %}
+
+{%- block form_row -%}
+    {%- set row_attr = row_attr|merge({class: ('group/field grid gap-2 ' ~ (row_attr.class ?? ''))|trim, 'data-slot': 'field', 'data-invalid': errors|length > 0 ? 'true' : 'false'}) -%}
+    {%- set widget_attr = {} -%}
+    {%- if help is not empty -%}
+        {%- set widget_attr = {attr: {'aria-describedby': id ~ '_help'}} -%}
+    {%- endif -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+        {{- form_errors(form) -}}
+    </div>
+{%- endblock form_row -%}
+
+{%- block form_label -%}
+    {#- The label of a choice (checkbox) stays neutral: only the field's own label turns red. -#}
+    {%- set is_choice = form.parent is not null and form.parent.vars.expanded|default(false) -%}
+    {%- set label_attr = label_attr|merge({class: ('flex items-center gap-2 text-sm leading-none font-medium select-none ' ~ (is_choice ? '' : 'group-data-[invalid=true]/field:text-destructive ') ~ (label_attr.class ?? ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_label -%}
+
+{%- block form_help -%}
+    {%- set help_attr = help_attr|merge({class: ('text-sm text-muted-foreground ' ~ (help_attr.class ?? ''))|trim}) -%}
+    {{- parent() -}}
+{%- endblock form_help -%}
+
+{%- block form_errors -%}
+    <twig:Field:Error :errors="errors" />
+{%- endblock form_errors -%}
+
+{%- block form_widget_simple -%}
+    {%- set widget_attrs = attr|merge({id: id, name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}
+    {%- if attr.placeholder is defined and translation_domain is not same as(false) -%}
+        {%- set widget_attrs = widget_attrs|merge({placeholder: attr.placeholder|trans(attr_translation_parameters, translation_domain)}) -%}
+    {%- endif -%}
+    {%- if value is not empty -%}{%- set widget_attrs = widget_attrs|merge({value: value}) -%}{%- endif -%}
+    <twig:Input type="{{ type|default('text') }}" {{ ...widget_attrs }} />
+{%- endblock form_widget_simple -%}
+
+{%- block textarea_widget -%}
+    {%- set widget_attrs = attr|merge({id: id, name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}
+    {%- if attr.placeholder is defined and translation_domain is not same as(false) -%}
+        {%- set widget_attrs = widget_attrs|merge({placeholder: attr.placeholder|trans(attr_translation_parameters, translation_domain)}) -%}
+    {%- endif -%}
+    <twig:Textarea {{ ...widget_attrs }}>{{ value }}</twig:Textarea>
+{%- endblock textarea_widget -%}
+
+{%- block choice_widget_collapsed -%}
+    {%- if required and placeholder is none and not placeholder_in_choices and not multiple and (attr.size is not defined or attr.size <= 1) -%}
+        {%- set required = false -%}
+    {%- endif -%}
+    {%- set widget_attrs = attr|merge({id: id, name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}
+    {%- set widget_attrs = widget_attrs|merge({class: ('w-full sm:w-64 ' ~ (attr.class ?? ''))|trim, multiple: multiple}) -%}
+    {#- Rendered here: inside the component tag, block() would look in the component's template. -#}
+    {%- set options_html -%}
+        {%- if placeholder is not none -%}
+            <option value=""{% if required and value is empty %} selected="selected"{% endif %}>{{ placeholder != '' ? (translation_domain is same as(false) ? placeholder : placeholder|trans({}, translation_domain)) }}</option>
+        {%- endif -%}
+        {%- set options = choices -%}
+        {%- set render_preferred_choices = false -%}
+        {{- block('choice_widget_options') -}}
+    {%- endset -%}
+    <twig:NativeSelect {{ ...widget_attrs }}>{{ options_html }}</twig:NativeSelect>
+{%- endblock choice_widget_collapsed -%}
+
+{%- block choice_widget_expanded -%}
+    <div {{ block('widget_container_attributes') }} class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+        {%- for child in form %}
+            <div class="flex items-center gap-2">
+                {{- form_widget(child) -}}
+                {{- form_label(child, null, {translation_domain: choice_translation_domain, label_attr: {class: 'font-normal'}}) -}}
+            </div>
+        {% endfor -%}
+    </div>
+{%- endblock choice_widget_expanded -%}
+
+{%- block checkbox_widget -%}
+    {%- set widget_attrs = attr|merge({id: id, name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}
+    {%- set widget_attrs = widget_attrs|merge({checked: checked}) -%}
+    {%- if value is defined -%}{%- set widget_attrs = widget_attrs|merge({value: value}) -%}{%- endif -%}
+    <twig:Checkbox {{ ...widget_attrs }} />
+{%- endblock checkbox_widget -%}

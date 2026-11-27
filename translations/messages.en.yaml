@@ -28,6 +28,7 @@ sidebar:
     item:
         home: Dashboard
         coaching_dashboard: Coach dashboard
+        exercises: Exercise library
         admin_dashboard: Admin dashboard
 
 user:
@@ -90,3 +91,52 @@ coach_athlete:
         pending: Invitation sent
         active: Active
         ended: Ended
+
+exercise:
+    library:
+        title: Exercise library
+        empty: No exercise matches these filters.
+        used: In use
+    new:
+        title: New exercise
+    edit:
+        title: Edit exercise
+    delete:
+        title: Delete "%name%"?
+        description: The exercise will be removed from your library. This cannot be undone.
+    field:
+        name: Name
+        name_fr: Name (French)
+        name_en: Name (English)
+        instructions_fr: Instructions (French)
+        instructions_en: Instructions (English)
+        primary_muscle: Primary muscle
+        secondary_muscles: Secondary muscles
+        youtube_url: YouTube video
+        library: Library
+        video: Video
+        actions: Actions
+    help:
+        youtube_url: A youtube.com/watch, youtu.be or youtube.com/shorts link.
+        names: Fill in at least one name; when the other language is empty, this name is shown instead.
+    scope:
+        global: Global
+        private: Private
+    filter:
+        search: Search an exercise
+        muscle: Muscle
+        all_muscles: All muscles
+        scope: Library
+        all_scopes: All libraries
+        submit: Filter
+    action:
+        new: New exercise
+        edit: Edit
+        delete: Delete
+        save: Save
+        cancel: Cancel
+        watch_video: Watch the video
+    flash:
+        created: Exercise created.
+        updated: Exercise updated.
+        deleted: Exercise deleted.

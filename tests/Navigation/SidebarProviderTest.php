@@ -50,6 +50,18 @@ final class SidebarProviderTest extends KernelTestCase
         self::assertTrue($coaching->items[0]->active);
     }
 
+    public function testAListItemStaysActiveOnItsSubPages(): void
+    {
+        foreach (['app_exercise_index', 'app_exercise_new', 'app_exercise_edit'] as $route) {
+            [, $coaching] = self::sectionsFor([User::ROLE_COACH], $route);
+            $active = array_values(array_filter($coaching->items, static fn (SidebarItem $item): bool => $item->active));
+
+            self::assertTrue($coaching->open, $route);
+            self::assertCount(1, $active, $route);
+            self::assertSame('app_exercise_index', $active[0]->route, $route);
+        }
+    }
+
     public function testOtherSectionsStayClosed(): void
     {
         [$training, $coaching] = self::sectionsFor([User::ROLE_COACH], 'app_home');

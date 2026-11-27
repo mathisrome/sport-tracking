@@ -36,8 +36,9 @@ final readonly class SidebarProvider
             }
 
             $items = [];
-            foreach ($section['items'] as $route => $title) {
-                $items[] = new SidebarItem($title, $route, $route === $currentRoute);
+            foreach ($section['items'] as $route => $item) {
+                [$title, $prefix] = $item instanceof TranslatableMessage ? [$item, $route] : $item;
+                $items[] = new SidebarItem($title, $route, \is_string($currentRoute) && ($route === $prefix ? $route === $currentRoute : str_starts_with($currentRoute, $prefix)));
             }
 
             $open = [] === $sections || array_any($items, static fn (SidebarItem $item): bool => $item->active);
@@ -50,7 +51,10 @@ final readonly class SidebarProvider
     /**
      * Literal TranslatableMessage keys so that translation:extract / debug:translation see them.
      *
-     * @return array<string, array{title: TranslatableMessage, role: string, items: array<string, TranslatableMessage>}> key => section (items: route => title)
+     * An item is route => title, active on that route only; or route => [title, route prefix], active on
+     * every route of the prefix (e.g. a list and its create / edit pages, the controller's route name prefix).
+     *
+     * @return array<string, array{title: TranslatableMessage, role: string, items: array<string, TranslatableMessage|array{TranslatableMessage, string}>}> key => section
      */
     private static function sections(): array
     {
@@ -63,7 +67,10 @@ final readonly class SidebarProvider
             'coaching' => [
                 'title' => new TranslatableMessage('sidebar.section.coaching'),
                 'role' => User::ROLE_COACH,
-                'items' => ['app_coaching_dashboard' => new TranslatableMessage('sidebar.item.coaching_dashboard')],
+                'items' => [
+                    'app_coaching_dashboard' => new TranslatableMessage('sidebar.item.coaching_dashboard'),
+                    'app_exercise_index' => [new TranslatableMessage('sidebar.item.exercises'), 'app_exercise_'],
+                ],
             ],
             'admin' => [
                 'title' => new TranslatableMessage('sidebar.section.admin'),

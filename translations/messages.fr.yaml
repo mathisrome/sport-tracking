@@ -28,6 +28,7 @@ sidebar:
     item:
         home: Tableau de bord
         coaching_dashboard: Tableau de bord coach
+        exercises: Bibliothèque d'exercices
         admin_dashboard: Tableau de bord admin
 
 user:
@@ -90,3 +91,52 @@ coach_athlete:
         pending: Invitation envoyée
         active: Actif
         ended: Terminé
+
+exercise:
+    library:
+        title: Bibliothèque d'exercices
+        empty: Aucun exercice ne correspond à ces filtres.
+        used: Utilisé
+    new:
+        title: Nouvel exercice
+    edit:
+        title: Modifier l'exercice
+    delete:
+        title: Supprimer « %name% » ?
+        description: L'exercice sera retiré de votre bibliothèque. Cette action est irréversible.
+    field:
+        name: Nom
+        name_fr: Nom (français)
+        name_en: Nom (anglais)
+        instructions_fr: Consignes (français)
+        instructions_en: Consignes (anglais)
+        primary_muscle: Muscle principal
+        secondary_muscles: Muscles secondaires
+        youtube_url: Vidéo YouTube
+        library: Bibliothèque
+        video: Vidéo
+        actions: Actions
+    help:
+        youtube_url: Lien youtube.com/watch, youtu.be ou youtube.com/shorts.
+        names: Renseignez au moins un nom ; si l'autre langue est vide, ce nom est affiché à sa place.
+    scope:
+        global: Globale
+        private: Privée
+    filter:
+        search: Rechercher un exercice
+        muscle: Muscle
+        all_muscles: Tous les muscles
+        scope: Bibliothèque
+        all_scopes: Toutes les bibliothèques
+        submit: Filtrer
+    action:
+        new: Nouvel exercice
+        edit: Modifier
+        delete: Supprimer
+        save: Enregistrer
+        cancel: Annuler
+        watch_video: Voir la vidéo
+    flash:
+        created: Exercice créé.
+        updated: Exercice modifié.
+        deleted: Exercice supprimé.

@@ -1,0 +1,21 @@
+{#- Delete confirmation for one library row (row: App\Exercise\ExerciseRow, token_id: CSRF token id). -#}
+<twig:AlertDialog id="delete-exercise-{{ row.id }}">
+    <twig:AlertDialog:Trigger>
+        <twig:Button variant="ghost" size="icon-sm" aria-label="{{ 'exercise.action.delete'|trans }}" data-test="exercise-delete" {{ ...alert_dialog_trigger_attrs }}>
+            <twig:ux:icon name="lucide:trash-2" />
+        </twig:Button>
+    </twig:AlertDialog:Trigger>
+    <twig:AlertDialog:Content>
+        <twig:AlertDialog:Header>
+            <twig:AlertDialog:Title>{{ 'exercise.delete.title'|trans({'%name%': row.name}) }}</twig:AlertDialog:Title>
+            <twig:AlertDialog:Description>{{ 'exercise.delete.description'|trans }}</twig:AlertDialog:Description>
+        </twig:AlertDialog:Header>
+        <form method="post" action="{{ path('app_exercise_delete', {id: row.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
+            <twig:AlertDialog:Footer>
+                <twig:AlertDialog:Cancel type="button">{{ 'exercise.action.cancel'|trans }}</twig:AlertDialog:Cancel>
+                <twig:AlertDialog:Action type="submit" variant="destructive">{{ 'exercise.action.delete'|trans }}</twig:AlertDialog:Action>
+            </twig:AlertDialog:Footer>
+        </form>
+    </twig:AlertDialog:Content>
+</twig:AlertDialog>

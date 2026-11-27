@@ -1,0 +1,8 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'exercise.new.title'|trans }}{% endblock %}
+
+{% block main %}
+    <h1 class="text-2xl font-bold">{{ 'exercise.new.title'|trans }}</h1>
+    {{ include('exercise/_form.html.twig') }}
+{% endblock %}

@@ -4,7 +4,8 @@
 {% block body %}
     {#- Blocks declared inside <twig:...> tags belong to the component, and outerBlocks only reaches one
         component level, so capture the page's blocks here (the breadcrumb is nested 4 levels deep). -#}
-    {% set page_title = block('title') %}
+    {#- Captured as markup: block() returns a plain string, which would be escaped a second time. -#}
+    {% set page_title %}{{ block('title') }}{% endset %}
     {% set page_main %}{% block main %}{% endblock %}{% endset %}
 
     <twig:Sidebar:Provider>
@@ -27,6 +28,7 @@
                 </twig:Breadcrumb>
             </header>
             <main class="flex flex-1 flex-col gap-4 p-4">
+                <twig:FlashMessages />
                 {{ page_main }}
             </main>
         </twig:Sidebar:Inset>

@@ -4,3 +4,11 @@ tempo:
 coach_athlete:
     already_coached: This athlete already has a coach.
     self_coaching: You cannot be your own coach.
+
+youtube_url:
+    invalid: '{{ value }} is not a YouTube video link (youtube.com/watch, youtu.be or youtube.com/shorts).'
+
+exercise:
+    name_required: Fill in the French or the English name.
+    name_taken: An exercise with this name already exists in this library.
+    secondary_contains_primary: The primary muscle cannot also be a secondary muscle.

@@ -1,0 +1,19 @@
+{#- Flash messages (App\Twig\Components\FlashMessages) as shadcn Alerts, one color and icon per
+    App\Enum\FlashType. -#}
+{%- set style = html_cva(
+    variants: {
+        type: {
+            success: 'border-emerald-600/30 bg-emerald-50 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-950/40 dark:text-emerald-200',
+            info: 'border-sky-600/30 bg-sky-50 text-sky-900 dark:border-sky-400/30 dark:bg-sky-950/40 dark:text-sky-200',
+            destructive: 'border-destructive/30 bg-destructive/10 text-destructive dark:bg-destructive/20',
+        },
+    },
+) -%}
+{%- set icons = {success: 'lucide:circle-check', info: 'lucide:info', destructive: 'lucide:trash-2'} -%}
+{%- set messages = this.messages -%}
+{%- for flash in messages %}
+    <twig:Alert class="{{ style.apply({type: flash.type.value}) }}" data-test="flash-{{ flash.type.value }}">
+        <twig:ux:icon name="{{ icons[flash.type.value] }}" />
+        <twig:Alert:Title>{{ flash.message|trans }}</twig:Alert:Title>
+    </twig:Alert>
+{%- endfor %}
