@@ -11,6 +11,13 @@ security:
                 class: App\Entity\User
                 property: email
 
+    # A coach is also an athlete (training on their own programs). The admin manages the
+    # platform only and does not inherit the athlete/coach capabilities.
+    role_hierarchy:
+        ROLE_ATHLETE: [ROLE_USER]
+        ROLE_COACH: [ROLE_ATHLETE]
+        ROLE_ADMIN: [ROLE_USER]
+
     firewalls:
         dev:
             # Ensure dev tools and static assets are always allowed
@@ -38,8 +45,7 @@ security:
     # Note: Only the *first* matching rule is applied
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        # Area roles are declared on the controllers with #[IsGranted].
 
 when@test:
     security:

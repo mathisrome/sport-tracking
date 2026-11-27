@@ -1,15 +1,7 @@
-{#- Application sidebar, based on the shadcn "sidebar-05" block (collapsible submenus). -#}
-{%- set current_route = app.request.attributes.get('_route') -%}
-{%- set data = {
-    navMain: [
-        {
-            title: 'Général',
-            items: [
-                {title: 'Tableau de bord', route: 'app_home'},
-            ],
-        },
-    ],
-} -%}
+{#- Application sidebar, based on the shadcn "sidebar-05" block (collapsible submenus).
+    Sections come from App\Twig\Components\AppSidebar (SidebarProvider): filtered by role, with open/active state. -#}
+{#- Read here: inside nested component tags, `this` is the inner component. -#}
+{%- set sections = this.sections -%}
 <twig:Sidebar {{ ...attributes.defaults({collapsible: 'offcanvas'}) }}>
     <twig:Sidebar:Header>
         <twig:Sidebar:Menu>
@@ -29,10 +21,9 @@
     <twig:Sidebar:Content>
         <twig:Sidebar:Group>
             <twig:Sidebar:Menu>
-                {%- for item in data.navMain %}
-                    {%- set section_active = item.items|filter(i => i.route == current_route) is not empty %}
-                    <twig:Sidebar:MenuItem>
-                        <twig:Collapsible :open="section_active or loop.first" class="group/collapsible">
+                {%- for item in sections %}
+                    <twig:Sidebar:MenuItem data-test="sidebar-section-{{ item.key }}">
+                        <twig:Collapsible :open="item.open" class="group/collapsible">
                             <twig:Collapsible:Trigger>
                                 <twig:Sidebar:MenuButton {{ ...collapsible_trigger_attrs }}>
                                     {{ item.title }}
@@ -40,12 +31,12 @@
                                     <twig:ux:icon name="lucide:minus" class="ms-auto group-data-[state=closed]/collapsible:hidden" />
                                 </twig:Sidebar:MenuButton>
                             </twig:Collapsible:Trigger>
-                            {%- if item.items|default([]) is not empty %}
+                            {%- if item.items is not empty %}
                                 <twig:Collapsible:Content>
                                     <twig:Sidebar:MenuSub>
                                         {%- for subItem in item.items %}
                                             <twig:Sidebar:MenuSubItem>
-                                                <twig:Sidebar:MenuSubButton href="{{ path(subItem.route) }}" :active="subItem.route == current_route">
+                                                <twig:Sidebar:MenuSubButton href="{{ path(subItem.route) }}" :active="subItem.active">
                                                     {{- subItem.title -}}
                                                 </twig:Sidebar:MenuSubButton>
                                             </twig:Sidebar:MenuSubItem>
