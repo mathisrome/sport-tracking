@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sport-tracking · stacks de dev</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%2316a34a'/></svg>">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fafafa; --card: #fff; --fg: #18181b; --muted: #71717a; --border: #e4e4e7;
+    --accent: #2563eb; --ok: #16a34a; --chip: #f4f4f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #09090b; --card: #18181b; --fg: #fafafa; --muted: #a1a1aa; --border: #27272a;
+      --accent: #60a5fa; --ok: #4ade80; --chip: #27272a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 40px 0 12px; }
+  p.lead { color: var(--muted); margin: 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--chip); padding: 1px 6px; border-radius: 4px; }
+  .stack { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin-bottom: 12px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+  .stack .name { font-weight: 600; flex: 1 1 220px; display: flex; align-items: center; gap: 8px; }
+  .stack .name small { font-weight: 400; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .empty, .error { color: var(--muted); }
+  ul.plain { list-style: none; padding: 0; margin: 0; }
+  ul.plain li { padding: 4px 0; }
+  ul.plain li.muted { color: var(--muted); font-size: 13px; padding-top: 10px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stacks de dev</h1>
+  <p class="lead">Le checkout principal et chaque worktree lancé avec <code>docker compose up -d --wait</code>, routés par le Traefik partagé.</p>
+
+  <h2>En cours</h2>
+  <div id="stacks"><p class="empty">Chargement…</p></div>
+
+  <h2>Outils</h2>
+  <ul class="plain">
+    <li><a href="http://traefik.localhost/dashboard/">Dashboard Traefik</a> : routeurs et services</li>
+  </ul>
+
+  <h2>Comptes de test (fixtures)</h2>
+  <ul class="plain">
+    <li><code>admin@admin.com</code> : admin</li>
+    <li><code>coach@coach.com</code> : coach</li>
+    <li><code>sportif@sportif.com</code> : sportif</li>
+    <li>Mot de passe de tous : <code>password</code> (<code>UserFixtures::PASSWORD</code>)</li>
+    <li class="muted">Réservés aux tests de Claude : <code>claude.admin</code>, <code>claude.coach</code>, <code>claude.sportif</code> <code>@sport-tracking.test</code></li>
+  </ul>
+
+  <footer>Mis à jour toutes les 5 secondes depuis l'API Traefik.</footer>
+</main>
+
+<script>
+  const MAIN = 'sport-tracking';
+  const hostOf = (rule) => (rule.match(/Host\(`([^`]+)`\)/) || [])[1];
+
+  function group(routers) {
+    const stacks = {};
+    for (const r of routers) {
+      if (r.provider !== 'docker' || r.status !== 'enabled') continue;
+      const host = hostOf(r.rule || '');
+      if (!host || !host.endsWith('.localhost') || host === 'traefik.localhost') continue;
+      const isMail = host.startsWith('mail.');
+      const project = host.slice(isMail ? 5 : 0, -'.localhost'.length);
+      (stacks[project] ??= {})[isMail ? 'mail' : 'app'] = 'http://' + host;
+    }
+    return Object.entries(stacks)
+      .filter(([, s]) => s.app)
+      .sort(([a], [b]) => (a === MAIN ? -1 : b === MAIN ? 1 : a.localeCompare(b)));
+  }
+
+  function link(href, label) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.textContent = label;
+    return a;
+  }
+
+  function render(stacks) {
+    const root = document.getElementById('stacks');
+    root.replaceChildren();
+    if (!stacks.length) {
+      root.innerHTML = '<p class="empty">Aucune stack lancée.</p>';
+      return;
+    }
+    for (const [project, s] of stacks) {
+      const card = document.createElement('div');
+      card.className = 'stack';
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.innerHTML = '<span class="dot"></span>';
+      name.append(project);
+      if (project === MAIN) {
+        const small = document.createElement('small');
+        small.textContent = 'checkout principal';
+        name.append(small);
+      }
+      const links = document.createElement('div');
+      links.className = 'links';
+      links.append(link(s.app, 'App'), link(s.app + '/login', 'Connexion'), link(s.app + '/_profiler', 'Profiler'));
+      if (s.mail) links.append(link(s.mail, 'Mails'));
+      card.append(name, links);
+      root.append(card);
+    }
+  }
+
+  async function refresh() {
+    try {
+      const res = await fetch('/api/http/routers', { cache: 'no-store' });
+      render(group(await res.json()));
+    } catch (e) {
+      document.getElementById('stacks').innerHTML = '<p class="error">API Traefik injoignable.</p>';
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 5000);
+</script>
+</body>
+</html>
