@@ -155,6 +155,8 @@ a controller or a service call for a service, not just "it didn't throw."
   `chore`, `ci`, `perf`, `style`), e.g. `feat(exercises): let the admin manage the global library`.
 - Branches: `<type>/<issue>-<short-slug>` (issue number when there is one), e.g.
   `feat/5-program-builder`, `fix/login-redirect`.
+- Working on an issue (a User Story) always happens in a git worktree, never in the main
+  checkout: if the session isn't already in one, enter a worktree (`EnterWorktree`) first.
 - A session worktree starts on an app-generated `claude/<name>` branch: rename it to the
   convention with `git branch -m <type>/<issue>-<slug>` before the first commit or push.
 
