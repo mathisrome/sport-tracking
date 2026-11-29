@@ -208,6 +208,7 @@ program:
     show:
         general: Informations générales
         for_by: "Pour %athlete% · écrit par %author%"
+        general_summary: "Début %date% · %weeks%"
     field:
         name: Nom
         athlete: Athlète
@@ -222,6 +223,8 @@ program:
         planned_weeks: "Indicatif : le programme continue tant qu'il n'est pas archivé."
     action:
         new: Nouveau programme
+        edit: Modifier
+        view: Voir
         create: Créer le programme
         save: Enregistrer
         cancel: Annuler
@@ -243,26 +246,96 @@ program:
         duplicated: "Programme dupliqué : voici la copie."
     week:
         selector: Semaines
+        title: "Semaine %number%"
         label: "S%number%"
         draft: brouillon
         published: publiée
     day:
-        title: "Jours (%count%/%max%)"
+        selector: Jours de la semaine
+        count: "%count%/%max% jours"
+        count_full: "%count%/%max% jours · maximum atteint"
         empty: Aucun jour pour l'instant.
-        label: "Jour %number%"
+        empty_editable: "Aucun jour pour l'instant : ajoutez le premier jour d'entraînement de la semaine."
         default_name: "Jour %number%"
         no_weekday: Aucun jour suggéré
+        suggested_on: "Suggéré le %weekday%"
         saved: Enregistré
-        unsaved: "Non enregistré : corrigez les erreurs ci-dessous"
+        unsaved: "Non enregistré : corrigez l'erreur"
         field:
             name: Nom du jour
             suggested_weekday: Jour suggéré
         action:
             add: Ajouter un jour
-            move_up: Monter
-            move_down: Descendre
+            menu: Options du jour
+            move_left: Déplacer à gauche
+            move_right: Déplacer à droite
             duplicate: Dupliquer le jour
             remove: Supprimer le jour
+        remove:
+            title: "Supprimer « %name% » ?"
+            description: '{0}Ce jour ne contient aucun exercice.|{1}Son exercice sera supprimé aussi.|]1,Inf[Ses %count% exercices seront supprimés aussi.'
+    exercise:
+        empty: Aucun exercice pour ce jour.
+        empty_editable: "Aucun exercice pour ce jour : ajoutez-en un depuis la bibliothèque ci-dessous."
+        add: Ajouter un exercice
+        add_placeholder: Ajouter un exercice de la bibliothèque…
+        no_match: Aucun exercice trouvé.
+        sets_reps: "%sets% × %reps%"
+        sets_reps_range: "%sets% × %min%–%max%"
+        sets_amrap: "%sets% × AMRAP"
+        rest_none: Sans repos
+        rest_seconds: "%seconds% s"
+        rest_minutes: "%minutes% min"
+        rpe: "RPE %rpe%"
+        warmup: "Échauffement %warmup%"
+        removed: "« %name% » supprimé."
+        column:
+            exercise: Exercice
+            sets_reps: Séries × reps
+            rest: Repos
+            intensity: RPE · %RM
+        action:
+            drag: Glisser pour réordonner
+            menu: "Actions pour %name%"
+            edit: Modifier la prescription
+            move_up: Monter
+            move_down: Descendre
+            remove: Supprimer l'exercice
+            undo: Annuler
+        panel:
+            reps:
+                label: Répétitions
+                range: Fourchette
+                fixed: Fixe
+                amrap: AMRAP
+                from: De
+                to: À
+                amrap_hint: Autant de répétitions que possible à chaque série.
+            autosave: Enregistré automatiquement à chaque modification
+            saving: Enregistrement…
+            saved_at: "Enregistré à %time%"
+            unsaved: "Non enregistré : corrigez l'erreur ou annulez les modifications"
+            discard: Annuler les modifications
+            rest_presets: Repos fréquents
+            details: Détails
+            previous: Précédent
+            next: Suivant
+            done: Terminé
+            close: Fermer
+
+prescription:
+    help:
+        tempo: "Contrôlé, Avec pause, ou en chiffres : 3-1-1"
+    field:
+        target_muscle: Muscle ciblé
+        technique: Technique
+        warmup: Échauffement
+        sets: Séries
+        tempo: Tempo
+        rest_seconds: Repos (s)
+        percent_rm: "%RM"
+        target_rpe: RPE cible
+        coach_notes: Notes pour l'athlète
 
 weekday:
     1: Lundi

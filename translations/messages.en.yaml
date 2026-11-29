@@ -208,6 +208,7 @@ program:
     show:
         general: General information
         for_by: "For %athlete% · written by %author%"
+        general_summary: "Starts %date% · %weeks%"
     field:
         name: Name
         athlete: Athlete
@@ -222,6 +223,8 @@ program:
         planned_weeks: "Indicative: the program goes on until it is archived."
     action:
         new: New program
+        edit: Edit
+        view: View
         create: Create the program
         save: Save
         cancel: Cancel
@@ -243,26 +246,96 @@ program:
         duplicated: "Program duplicated: here is the copy."
     week:
         selector: Weeks
+        title: "Week %number%"
         label: "W%number%"
         draft: draft
         published: published
     day:
-        title: "Days (%count%/%max%)"
+        selector: Days of the week
+        count: "%count%/%max% days"
+        count_full: "%count%/%max% days · maximum reached"
         empty: No day yet.
-        label: "Day %number%"
+        empty_editable: "No day yet: add the week's first training day."
         default_name: "Day %number%"
         no_weekday: No suggested day
+        suggested_on: "Suggested on %weekday%"
         saved: Saved
-        unsaved: "Not saved: fix the errors below"
+        unsaved: "Not saved: fix the error"
         field:
             name: Day name
             suggested_weekday: Suggested day
         action:
             add: Add a day
-            move_up: Move up
-            move_down: Move down
+            menu: Day options
+            move_left: Move left
+            move_right: Move right
             duplicate: Duplicate the day
             remove: Remove the day
+        remove:
+            title: "Remove “%name%”?"
+            description: '{0}This day has no exercise.|{1}Its exercise will be removed too.|]1,Inf[Its %count% exercises will be removed too.'
+    exercise:
+        empty: No exercise for this day yet.
+        empty_editable: "No exercise for this day yet: add one from the library below."
+        add: Add an exercise
+        add_placeholder: Add an exercise from the library…
+        no_match: No exercise found.
+        sets_reps: "%sets% × %reps%"
+        sets_reps_range: "%sets% × %min%–%max%"
+        sets_amrap: "%sets% × AMRAP"
+        rest_none: No rest
+        rest_seconds: "%seconds% s"
+        rest_minutes: "%minutes% min"
+        rpe: "RPE %rpe%"
+        warmup: "Warm-up %warmup%"
+        removed: "“%name%” removed."
+        column:
+            exercise: Exercise
+            sets_reps: Sets × reps
+            rest: Rest
+            intensity: RPE · %RM
+        action:
+            drag: Drag to reorder
+            menu: "Actions for %name%"
+            edit: Edit the prescription
+            move_up: Move up
+            move_down: Move down
+            remove: Remove the exercise
+            undo: Undo
+        panel:
+            reps:
+                label: Reps
+                range: Range
+                fixed: Fixed
+                amrap: AMRAP
+                from: From
+                to: To
+                amrap_hint: As many reps as possible on every set.
+            autosave: Saved automatically on every change
+            saving: Saving…
+            saved_at: "Saved at %time%"
+            unsaved: "Not saved: fix the error or discard the changes"
+            discard: Discard the changes
+            rest_presets: Common rests
+            details: Details
+            previous: Previous
+            next: Next
+            done: Done
+            close: Close
+
+prescription:
+    help:
+        tempo: "Control, Paused, or digits: 3-1-1"
+    field:
+        target_muscle: Target muscle
+        technique: Technique
+        warmup: Warm-up
+        sets: Sets
+        tempo: Tempo
+        rest_seconds: Rest (s)
+        percent_rm: "%RM"
+        target_rpe: Target RPE
+        coach_notes: Notes for the athlete
 
 weekday:
     1: Monday

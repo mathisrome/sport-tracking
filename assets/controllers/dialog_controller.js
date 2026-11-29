@@ -42,6 +42,15 @@ export default class extends Controller {
     }
 
     disconnect() {
+        // Project fix: a Live Component re-render (or Turbo) can remove the <dialog> before its controller.
+        if (!this.hasDialogTarget) {
+            this.#wasOpen = false;
+            this.#closing = null;
+            this.#invoker?.setAttribute('aria-expanded', 'false');
+
+            return;
+        }
+
         // A <dialog> taken out of the DOM comes back open but no longer modal, so reopen it on reconnect.
         this.#wasOpen = this.dialogTarget.open && !this.dialogTarget.hasAttribute('data-closing');
         this.#closing = null;

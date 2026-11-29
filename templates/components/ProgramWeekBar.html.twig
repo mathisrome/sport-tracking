@@ -1,0 +1,34 @@
+{#- The program's weeks, above the day tabs: a plain "Week 1 · Draft" line while there is one week, links to
+    each week when there are several (a duplicated program). #16 adds its actions here (duplicate, publish). -#}
+{%- props
+    ## Program The program shown.
+    program,
+    ## list<ProgramWeek> Its weeks, in order.
+    weeks,
+    ## ProgramWeek The week shown.
+    week
+-%}
+<div {{ attributes.defaults({class: 'flex flex-wrap items-center gap-2', 'data-test': 'program-weeks'}) }}>
+    {% if weeks|length > 1 %}
+        <nav class="flex flex-wrap gap-1" aria-label="{{ 'program.week.selector'|trans }}">
+            {% for w in weeks %}
+                {%- set current = w is same as(week) -%}
+                <twig:Button
+                    as="a"
+                    href="{{ path('app_program_show', {id: program.id, week: w.number}) }}"
+                    variant="{{ current ? 'secondary' : 'ghost' }}"
+                    size="sm"
+                    aria-current="{{ current ? 'page' : 'false' }}"
+                >
+                    {{ 'program.week.label'|trans({'%number%': w.number}) }}
+                    <span class="text-xs text-muted-foreground">{{ (w.published ? 'program.week.published' : 'program.week.draft')|trans }}</span>
+                </twig:Button>
+            {% endfor %}
+        </nav>
+    {% else %}
+        <h2 class="text-lg font-semibold">{{ 'program.week.title'|trans({'%number%': week.number}) }}</h2>
+        <twig:Badge variant="{{ week.published ? 'default' : 'outline' }}" data-test="week-status">
+            {{- ('program.week.' ~ (week.published ? 'published' : 'draft'))|trans|capitalize -}}
+        </twig:Badge>
+    {% endif %}
+</div>

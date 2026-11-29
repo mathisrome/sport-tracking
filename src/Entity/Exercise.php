@@ -115,6 +115,20 @@ class Exercise
     }
 
     /**
+     * The name shown to a user: getName(), followed for a global exercise by its English name in
+     * parentheses ("Développé couché (Bench Press)"), the one coaches know from their spreadsheets and
+     * videos. Not repeated when it is already the name shown.
+     */
+    public function getDisplayName(Locale $locale): string
+    {
+        $name = $this->getName($locale);
+
+        return $this->isGlobal() && null !== $this->nameEn && $this->nameEn !== $name
+            ? \sprintf('%s (%s)', $name, $this->nameEn)
+            : $name;
+    }
+
+    /**
      * The instructions in $locale, or in the other language when they are missing (§8).
      */
     public function getInstructions(Locale $locale): ?string

@@ -50,6 +50,18 @@ final class ExerciseTest extends KernelTestCase
         self::assertSame('Pull Up', $both->getName(Locale::En));
     }
 
+    public function testAGlobalExerciseShowsItsEnglishNameInParentheses(): void
+    {
+        $global = (new Exercise(null, Muscle::Chest))->setNameFr('Développé couché')->setNameEn('Bench Press');
+        $onlyEn = (new Exercise(null, Muscle::Back))->setNameEn('Pull Up');
+        $private = (new Exercise((new User())->setEmail('coach@exercise-test.test'), Muscle::Chest))->setNameFr('Mon développé')->setNameEn('My press');
+
+        self::assertSame('Développé couché (Bench Press)', $global->getDisplayName(Locale::Fr));
+        self::assertSame('Bench Press', $global->getDisplayName(Locale::En), 'Not repeated when it is the name shown.');
+        self::assertSame('Pull Up', $onlyEn->getDisplayName(Locale::Fr));
+        self::assertSame('Mon développé', $private->getDisplayName(Locale::Fr), 'A private exercise is shown as its owner named it.');
+    }
+
     public function testAtLeastOneNameIsRequired(): void
     {
         $exercise = (new Exercise($this->coach, Muscle::Back))->setNameFr('   ')->setNameEn('');

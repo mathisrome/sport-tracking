@@ -23,6 +23,14 @@ enum Locale: string
     }
 
     /**
+     * The supported locale for a locale code (LocaleSwitcher::getLocale()), French when it is not one.
+     */
+    public static function resolve(string $locale): self
+    {
+        return self::tryFrom($locale) ?? self::Fr;
+    }
+
+    /**
      * @return list<string>
      */
     public static function values(): array

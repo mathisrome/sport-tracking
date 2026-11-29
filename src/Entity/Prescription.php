@@ -21,6 +21,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  * the copy is a plain clone.
  *
  * Reps are a range (repsMin – repsMax), a fixed value (repsMin only) or AMRAP (no reps at all).
+ *
+ * @phpstan-type PrescriptionValues array{targetMuscle: string, technique: string, groupKey: ?int, warmup: ?string, sets: int, repsMin: ?int, repsMax: ?int, amrap: bool, tempo: ?string, restSeconds: int, percentRm: ?int, targetRpe: ?string, coachNotes: ?string}
  */
 #[ORM\Embeddable]
 class Prescription
@@ -91,6 +93,52 @@ class Prescription
     public function __construct(Muscle $targetMuscle)
     {
         $this->targetMuscle = $targetMuscle;
+    }
+
+    /**
+     * Its values as scalars, e.g. to undo a removal (fromArray()).
+     *
+     * @return PrescriptionValues
+     */
+    public function toArray(): array
+    {
+        return [
+            'targetMuscle' => $this->targetMuscle->value,
+            'technique' => $this->technique->value,
+            'groupKey' => $this->groupKey,
+            'warmup' => $this->warmup,
+            'sets' => $this->sets,
+            'repsMin' => $this->repsMin,
+            'repsMax' => $this->repsMax,
+            'amrap' => $this->amrap,
+            'tempo' => $this->tempo,
+            'restSeconds' => $this->restSeconds,
+            'percentRm' => $this->percentRm,
+            'targetRpe' => $this->targetRpe,
+            'coachNotes' => $this->coachNotes,
+        ];
+    }
+
+    /**
+     * @param PrescriptionValues $values from toArray()
+     */
+    public static function fromArray(array $values): self
+    {
+        $prescription = new self(Muscle::from($values['targetMuscle']));
+        $prescription->technique = SetTechnique::from($values['technique']);
+        $prescription->groupKey = $values['groupKey'];
+        $prescription->warmup = $values['warmup'];
+        $prescription->sets = $values['sets'];
+        $prescription->repsMin = $values['repsMin'];
+        $prescription->repsMax = $values['repsMax'];
+        $prescription->amrap = $values['amrap'];
+        $prescription->tempo = $values['tempo'];
+        $prescription->restSeconds = $values['restSeconds'];
+        $prescription->percentRm = $values['percentRm'];
+        $prescription->setTargetRpe($values['targetRpe']);
+        $prescription->coachNotes = $values['coachNotes'];
+
+        return $prescription;
     }
 
     public function getTargetMuscle(): Muscle

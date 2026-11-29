@@ -165,8 +165,8 @@ Symfony's default structure: `src/` is organised **by type, never by feature/dom
 - Add/refresh a component: `bin/console ux:install <name> --kit=shadcn --no-interaction`,
   then run the dependency commands it prints. Kit docs: `vendor/symfony/ux-toolkit/kits/shadcn/`.
 - Kit files carry local fixes; re-apply them after a `ux:install` overwrites them:
-  `alert_dialog_controller.js` `disconnect()` returns early without a `dialog` target (Turbo removes
-  the dialog first).
+  `alert_dialog_controller.js` and `dialog_controller.js` `disconnect()` return early without a `dialog`
+  target (Turbo or a Live re-render removes the dialog first).
 - Symfony UX agent skills (live-component, twig-component, stimulus, turbo, ux-icons, ux-map) live in
   `.claude/skills/`, copied from `smnandre/symfony-ux-skills` (MIT). They target UX 2.x: when they
   disagree with the installed UX 3 code, `vendor/symfony/ux-*/` wins (e.g. `submitForm()` throws a

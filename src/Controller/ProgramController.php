@@ -80,6 +80,7 @@ final class ProgramController extends AbstractController
             'program' => $program,
             'weeks' => $weeks,
             'week' => $current,
+            'has_days' => null !== $current && !$current->getDays()->isEmpty(),
             'editable' => $this->isGranted(ProgramVoter::EDIT, $program),
             'can_archive' => $this->isGranted(ProgramVoter::ARCHIVE, $program),
             'can_duplicate' => $this->isGranted(ProgramVoter::DUPLICATE, $program),

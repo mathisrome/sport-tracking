@@ -46,9 +46,15 @@
             </twig:Table:Header>
             <twig:Table:Body>
                 {% for row in rows %}
-                    <twig:Table:Row data-test="program-row-{{ row.id }}">
+                    {#- The whole row opens the program: the name's link stretches over it (after:inset-0), the
+                        action buttons sit above it (relative z-10). One link per row for keyboards and screen readers. -#}
+                    <twig:Table:Row class="relative cursor-pointer" data-test="program-row-{{ row.id }}">
                         <twig:Table:Cell class="font-medium">
-                            <a href="{{ path('app_program_show', {id: row.id}) }}" class="hover:underline" data-test="program-open">{{ row.name }}</a>
+                            <a
+                                href="{{ path('app_program_show', {id: row.id}) }}"
+                                class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
+                                data-test="program-open"
+                            >{{ row.name }}</a>
                         </twig:Table:Cell>
                         <twig:Table:Cell>{{ row.athleteName ?? 'program.me'|trans }}</twig:Table:Cell>
                         <twig:Table:Cell>{{ row.authorName ?? 'program.me'|trans }}</twig:Table:Cell>
@@ -58,7 +64,7 @@
                         <twig:Table:Cell>{{ row.startDate|format_date('medium') }}</twig:Table:Cell>
                         <twig:Table:Cell>{{ 'program.weeks_count'|trans({'%count%': row.plannedWeeks}) }}</twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
-                            <div class="flex items-center justify-end gap-1">
+                            <div class="relative z-10 flex items-center justify-end gap-1">
                                 {% if row.duplicable %}
                                     {{ include('program/_duplicate_form.html.twig', {id: row.id}) }}
                                 {% endif %}
@@ -74,6 +80,19 @@
                                         testId="program-archive"
                                     />
                                 {% endif %}
+                                {#- Says what a click on the row does; out of the tab order (the name's link is the row's link). -#}
+                                <twig:Button
+                                    as="a"
+                                    href="{{ path('app_program_show', {id: row.id}) }}"
+                                    variant="outline"
+                                    size="sm"
+                                    tabindex="-1"
+                                    aria-hidden="true"
+                                    data-test="program-open-button"
+                                >
+                                    {{ (row.editable ? 'program.action.edit' : 'program.action.view')|trans }}
+                                    <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
+                                </twig:Button>
                             </div>
                         </twig:Table:Cell>
                     </twig:Table:Row>

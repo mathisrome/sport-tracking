@@ -33,7 +33,8 @@ class ProgramExercise
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ProgramDay $day;
 
-    #[ORM\ManyToOne]
+    /** Eager: every row shows its name, loaded with the day's exercises instead of one query each. */
+    #[ORM\ManyToOne(fetch: 'EAGER')]
     #[ORM\JoinColumn(nullable: false, onDelete: 'NO ACTION', deferrable: true)]
     private Exercise $exercise;
 
@@ -47,14 +48,15 @@ class ProgramExercise
     private Prescription $prescription;
 
     /**
-     * Use ProgramDay::addExercise(), which picks the position.
+     * Use ProgramDay::addExercise(), which picks the position. Without $prescription, the default one for
+     * the exercise's primary muscle.
      */
-    public function __construct(ProgramDay $day, Exercise $exercise, int $position)
+    public function __construct(ProgramDay $day, Exercise $exercise, int $position, ?Prescription $prescription = null)
     {
         $this->day = $day;
         $this->exercise = $exercise;
         $this->position = $position;
-        $this->prescription = new Prescription($exercise->getPrimaryMuscle());
+        $this->prescription = $prescription ?? new Prescription($exercise->getPrimaryMuscle());
     }
 
     public function getId(): ?int

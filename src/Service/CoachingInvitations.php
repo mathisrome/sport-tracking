@@ -111,6 +111,6 @@ final readonly class CoachingInvitations
 
     private function currentLocale(): Locale
     {
-        return Locale::tryFrom($this->localeSwitcher->getLocale()) ?? Locale::Fr;
+        return Locale::resolve($this->localeSwitcher->getLocale());
     }
 }

@@ -33,14 +33,41 @@
         </div>
     </div>
 
-    <twig:Card class="max-w-3xl">
-        <twig:Card:Header>
-            <twig:Card:Title>{{ 'program.show.general'|trans }}</twig:Card:Title>
-        </twig:Card:Header>
-        <twig:Card:Content>
-            {% if editable %}
+    {% if editable %}
+        {#- Folded once the program has days: the days and their exercises are what the author works on. -#}
+        <twig:Collapsible
+            :open="not has_days"
+            class="group/collapsible max-w-3xl rounded-xl border"
+            data-controller="fold"
+            data-action="program:first-day@window->fold#fold"
+            data-test="program-general"
+        >
+            <twig:Collapsible:Trigger>
+                {#- A header of the box, not a button inside it: no ghost-button fill (it stays grey while expanded), same corners as the box. -#}
+                <twig:Button
+                    type="button"
+                    variant="ghost"
+                    class="h-auto w-full justify-start gap-3 rounded-[inherit] px-4 py-3 text-start aria-expanded:rounded-b-none aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
+                    data-test="program-general-toggle"
+                    {{ ...collapsible_trigger_attrs }}
+                >
+                    <span class="font-medium">{{ 'program.show.general'|trans }}</span>
+                    <span class="truncate text-sm text-muted-foreground">
+                        {{ 'program.show.general_summary'|trans({'%date%': program.startDate|format_date('medium'), '%weeks%': 'program.weeks_count'|trans({'%count%': program.plannedWeeks})}) }}
+                    </span>
+                    <twig:ux:icon name="lucide:chevron-down" class="ms-auto size-4 shrink-0 transition-transform group-data-[state=open]/collapsible:rotate-180" />
+                </twig:Button>
+            </twig:Collapsible:Trigger>
+            <twig:Collapsible:Content class="border-t p-4">
                 <twig:ProgramForm :program="program" />
-            {% else %}
+            </twig:Collapsible:Content>
+        </twig:Collapsible>
+    {% else %}
+        <twig:Card class="max-w-3xl">
+            <twig:Card:Header>
+                <twig:Card:Title>{{ 'program.show.general'|trans }}</twig:Card:Title>
+            </twig:Card:Header>
+            <twig:Card:Content>
                 <dl class="grid gap-3 text-sm sm:grid-cols-2" data-test="program-summary">
                     <div>
                         <dt class="text-muted-foreground">{{ 'program.field.start_date'|trans }}</dt>
@@ -57,26 +84,13 @@
                         </div>
                     {% endif %}
                 </dl>
-            {% endif %}
-        </twig:Card:Content>
-    </twig:Card>
+            </twig:Card:Content>
+        </twig:Card>
+    {% endif %}
 
     {% if week %}
         <section class="flex flex-col gap-3">
-            <nav class="flex flex-wrap gap-1" aria-label="{{ 'program.week.selector'|trans }}" data-test="program-weeks">
-                {% for w in weeks %}
-                    <twig:Button
-                        as="a"
-                        href="{{ path('app_program_show', {id: program.id, week: w.number}) }}"
-                        variant="{{ w is same as(week) ? 'secondary' : 'ghost' }}"
-                        size="sm"
-                        aria-current="{{ w is same as(week) ? 'page' : 'false' }}"
-                    >
-                        {{ 'program.week.label'|trans({'%number%': w.number}) }}
-                        <span class="text-xs text-muted-foreground">{{ (w.published ? 'program.week.published' : 'program.week.draft')|trans }}</span>
-                    </twig:Button>
-                {% endfor %}
-            </nav>
+            <twig:ProgramWeekBar :program="program" :weeks="weeks" :week="week" />
             <twig:ProgramDays :week="week" />
         </section>
     {% endif %}

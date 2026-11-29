@@ -46,8 +46,8 @@ class ProgramDay
     #[Assert\Range(min: 1, max: 7)]
     private ?int $suggestedWeekday = null;
 
-    /** @var Collection<int, ProgramExercise> */
-    #[ORM\OneToMany(targetEntity: ProgramExercise::class, mappedBy: 'day', cascade: ['persist'], orphanRemoval: true)]
+    /** @var Collection<int, ProgramExercise> Extra lazy: the remove-day dialog only counts them. */
+    #[ORM\OneToMany(targetEntity: ProgramExercise::class, mappedBy: 'day', cascade: ['persist'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
     #[ORM\OrderBy(['position' => 'ASC'])]
     #[Assert\Unique(
         message: 'program_day.exercise_position_taken',
@@ -136,6 +136,23 @@ class ProgramDay
     }
 
     /**
+     * Puts an exercise back at $position (1 = A), the following ones moving one letter down: undoing
+     * a removal. A position past the end appends it.
+     */
+    public function insertExercise(Exercise $exercise, int $position, Prescription $prescription): ProgramExercise
+    {
+        $exercises = $this->getOrderedExercises();
+        $position = max(1, min($position, \count($exercises) + 1));
+
+        $programExercise = new ProgramExercise($this, $exercise, $position, $prescription);
+        array_splice($exercises, $position - 1, 0, [$programExercise]);
+        $this->exercises->add($programExercise);
+        $this->renumberExercises($exercises);
+
+        return $programExercise;
+    }
+
+    /**
      * A copy of this day, its prescribed exercises included, at $position of $week (which adds it).
      */
     public function copyTo(ProgramWeek $week, int $position): self
@@ -149,10 +166,74 @@ class ProgramDay
         return $copy;
     }
 
+    /**
+     * Exercises in their order (the collection keeps its loading order when positions change in memory).
+     *
+     * @return list<ProgramExercise>
+     */
+    public function getOrderedExercises(): array
+    {
+        $exercises = $this->exercises->getValues();
+        usort($exercises, static fn (ProgramExercise $a, ProgramExercise $b): int => $a->getPosition() <=> $b->getPosition());
+
+        return $exercises;
+    }
+
+    /**
+     * Removes the exercise and closes the gap it leaves: the next letters move up (C becomes B…).
+     */
     public function removeExercise(ProgramExercise $exercise): static
     {
         $this->exercises->removeElement($exercise);
+        $this->renumberExercises($this->getOrderedExercises());
 
         return $this;
+    }
+
+    /**
+     * Puts the exercises in the given order (drag and drop) and recomputes their letters. Exercises of
+     * this day left out keep their relative order, after the given ones; others are ignored.
+     * Several positions change in one flush: UNIQ_PROGRAM_EXERCISE_POSITION is checked at commit.
+     *
+     * @param list<ProgramExercise> $order
+     */
+    public function reorderExercises(array $order): static
+    {
+        $order = array_values(array_filter($order, fn (ProgramExercise $exercise): bool => $this->exercises->contains($exercise)));
+        $rest = array_filter($this->getOrderedExercises(), static fn (ProgramExercise $exercise): bool => !\in_array($exercise, $order, true));
+        $this->renumberExercises([...$order, ...array_values($rest)]);
+
+        return $this;
+    }
+
+    /**
+     * Swaps the exercise with its neighbour, one place earlier (-1) or later (+1); nothing at either end.
+     */
+    public function moveExercise(ProgramExercise $exercise, int $offset): static
+    {
+        $exercises = $this->getOrderedExercises();
+        $index = array_search($exercise, $exercises, true);
+        $neighbour = false === $index || 0 === $offset ? null : ($exercises[$index + ($offset <=> 0)] ?? null);
+        if (null === $neighbour) {
+            return $this;
+        }
+
+        $position = $exercise->getPosition();
+        $exercise->setPosition($neighbour->getPosition());
+        $neighbour->setPosition($position);
+
+        return $this;
+    }
+
+    /**
+     * Positions 1, 2, 3… (letters A, B, C…) in the given order.
+     *
+     * @param list<ProgramExercise> $exercises
+     */
+    private function renumberExercises(array $exercises): void
+    {
+        foreach ($exercises as $index => $exercise) {
+            $exercise->setPosition($index + 1);
+        }
     }
 }

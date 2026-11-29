@@ -6,8 +6,12 @@ namespace App\Service;
 
 use App\Dto\ProgramData;
 use App\Dto\ProgramRow;
+use App\Dto\RemovedExercise;
+use App\Entity\Exercise;
+use App\Entity\Prescription;
 use App\Entity\Program;
 use App\Entity\ProgramDay;
+use App\Entity\ProgramExercise;
 use App\Entity\ProgramWeek;
 use App\Entity\User;
 use App\Repository\CoachAthleteRepository;
@@ -23,6 +27,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class ProgramEditor
 {
+    /** A newly prescribed exercise (edited afterwards): 3 × 8–12, 90 s of rest. */
+    public const int DEFAULT_SETS = 3;
+    public const array DEFAULT_REPS = [8, 12];
+    public const int DEFAULT_REST_SECONDS = 90;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private CoachAthleteRepository $coachAthleteRepository,
@@ -164,5 +173,70 @@ final readonly class ProgramEditor
     {
         $day->getWeek()->removeDay($day);
         $this->entityManager->flush();
+    }
+
+    /**
+     * Appends a library exercise to the day (next letter); its target muscle is the exercise's own.
+     *
+     * It starts valid and common (DEFAULT_*): reps are required (or AMRAP), and a rest of 0 means
+     * "go straight to the next exercise", a choice the author makes, never a forgotten field.
+     */
+    public function addExercise(ProgramDay $day, Exercise $exercise): ProgramExercise
+    {
+        $programExercise = $day->addExercise($exercise);
+        $programExercise->getPrescription()
+            ->setSets(self::DEFAULT_SETS)
+            ->setReps(...self::DEFAULT_REPS)
+            ->setRestSeconds(self::DEFAULT_REST_SECONDS);
+        $this->entityManager->flush();
+
+        return $programExercise;
+    }
+
+    /**
+     * @param int $offset -1 = one place earlier, +1 = one place later
+     */
+    public function moveExercise(ProgramExercise $exercise, int $offset): void
+    {
+        $exercise->getDay()->moveExercise($exercise, $offset);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @param list<ProgramExercise> $order the day's exercises in their new order (drag and drop)
+     */
+    public function reorderExercises(ProgramDay $day, array $order): void
+    {
+        $day->reorderExercises($order);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @return RemovedExercise what restoreExercise() needs to undo the removal
+     */
+    public function removeExercise(ProgramExercise $exercise): RemovedExercise
+    {
+        $removed = new RemovedExercise((int) $exercise->getExercise()->getId(), $exercise->getPosition(), $exercise->getPrescription()->toArray());
+        $exercise->getDay()->removeExercise($exercise);
+        $this->entityManager->flush();
+
+        return $removed;
+    }
+
+    /**
+     * Undoes a removal: the exercise comes back at its letter with its prescription. Null when its
+     * library exercise is gone in the meantime.
+     */
+    public function restoreExercise(ProgramDay $day, RemovedExercise $removed): ?ProgramExercise
+    {
+        $exercise = $this->entityManager->find(Exercise::class, $removed->exerciseId);
+        if (null === $exercise) {
+            return null;
+        }
+
+        $programExercise = $day->insertExercise($exercise, $removed->position, Prescription::fromArray($removed->prescription));
+        $this->entityManager->flush();
+
+        return $programExercise;
     }
 }

@@ -1,31 +1,37 @@
-{#- Days of a program week (App\Twig\Components\ProgramDays): one form, saved on change; actions per day. -#}
+{#- Days of a program week (App\Twig\Components\ProgramDays): tabs, then the selected day (name, weekday, actions) and its exercises. -#}
 <div {{ attributes.defaults({class: 'flex flex-col gap-3', 'data-test': 'program-days'}) }}>
     {%- set editable = this.editable -%}
     {%- set days = this.days -%}
     {%- set full = this.week.full -%}
     {%- set saved = this.saved -%}
     {%- set unsaved = this.unsaved -%}
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-3">
-            <h2 class="text-lg font-semibold">{{ 'program.day.title'|trans({'%count%': days|length, '%max%': constant('App\\Entity\\ProgramWeek::MAX_DAYS')}) }}</h2>
-            <span class="flex items-center gap-1 text-xs text-muted-foreground" aria-live="polite" data-test="day-saved">
-                {% if saved %}
-                    <twig:ux:icon name="lucide:check" class="size-3" />
-                    {{ 'program.day.saved'|trans }}
-                {% elseif unsaved %}
-                    <span class="flex items-center gap-1 text-destructive" data-test="day-unsaved">
-                        <twig:ux:icon name="lucide:circle-alert" class="size-3" />
-                        {{ 'program.day.unsaved'|trans }}
-                    </span>
-                {% endif %}
-            </span>
-        </div>
-        {% if editable %}
+    {%- set selected = this.selectedDay -%}
+    {%- set max_days = constant('App\\Entity\\ProgramWeek::MAX_DAYS') -%}
+
+    <div class="flex flex-wrap items-center gap-1 border-b" role="tablist" aria-label="{{ 'program.day.selector'|trans }}" data-test="day-tabs">
+        {% for day in days %}
+            {%- set current = day is same as(selected) -%}
+            <button
+                type="button"
+                role="tab"
+                aria-selected="{{ current ? 'true' : 'false' }}"
+                class="-mb-px max-w-48 truncate border-b-2 px-3 py-2 text-sm font-medium transition-colors {{ current ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground' }}"
+                data-action="live#action"
+                data-live-action-param="select"
+                data-live-day-param="{{ day.id }}"
+                {#- One action at a time: a quick second click would act on a re-rendered tab. -#}
+                data-loading="addAttribute(disabled)"
+                data-test="day-tab-{{ day.id }}"
+            >{{ day.name }}</button>
+        {% endfor %}
+        {#- At 7 days the button goes (a disabled one would not say why): the counter says the week is full.
+            No :disabled here: data-loading="addAttribute(disabled)" removes the attribute once the request ends. -#}
+        {% if editable and not full %}
             <twig:Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                :disabled="full"
+                class="mb-1"
                 data-action="live#action"
                 data-live-action-param="add"
                 data-loading="addAttribute(disabled)"
@@ -35,97 +41,96 @@
                 {{ 'program.day.action.add'|trans }}
             </twig:Button>
         {% endif %}
+        <span class="ms-auto mb-1 text-xs text-muted-foreground" data-test="day-count">
+            {{- (full and editable ? 'program.day.count_full' : 'program.day.count')|trans({'%count%': days|length, '%max%': max_days}) -}}
+        </span>
     </div>
 
-    {% if days is empty %}
-        <p class="text-sm text-muted-foreground" data-test="days-empty">{{ 'program.day.empty'|trans }}</p>
-    {% elseif editable %}
-        {{ form_start(form, {attr: {
-            novalidate: 'novalidate',
-            'data-test': 'days-form',
-            'data-action': 'change->live#action submit->live#action:prevent',
-            'data-live-action-param': 'save',
-        }}) }}
-            <ol class="flex flex-col gap-2">
-                {% for day in days %}
-                    {%- set fields = form.days[day.id] -%}
-                    <li id="program-day-{{ day.id }}" class="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-start" data-test="day-{{ day.id }}">
-                        {#- Label and buttons line up with the inputs, under the field labels (14px + 8px gap). -#}
-                        <span class="text-sm font-medium text-muted-foreground sm:mt-[22px] sm:flex sm:h-8 sm:w-16 sm:shrink-0 sm:items-center">{{ 'program.day.label'|trans({'%number%': loop.index}) }}</span>
-                        {{ form_row(fields.name, {row_attr: {class: 'min-w-0 flex-1'}}) }}
-                        {#- The theme gives selects sm:w-64: fill the column instead, or it spills under the buttons. -#}
-                        {{ form_row(fields.suggestedWeekday, {row_attr: {class: 'sm:w-52 sm:shrink-0'}, attr: {class: 'sm:w-full'}}) }}
-                        <div class="flex items-center gap-1 sm:mt-[22px] sm:h-8 sm:shrink-0">
-                            <twig:Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                :disabled="loop.first"
-                                aria-label="{{ 'program.day.action.move_up'|trans }}"
-                                data-action="live#action"
-                                data-live-action-param="move"
-                                data-live-day-param="{{ day.id }}"
-                                data-live-offset-param="-1"
-                                data-test="day-move-up"
-                            >
-                                <twig:ux:icon name="lucide:arrow-up" />
-                            </twig:Button>
-                            <twig:Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                :disabled="loop.last"
-                                aria-label="{{ 'program.day.action.move_down'|trans }}"
-                                data-action="live#action"
-                                data-live-action-param="move"
-                                data-live-day-param="{{ day.id }}"
-                                data-live-offset-param="1"
-                                data-test="day-move-down"
-                            >
-                                <twig:ux:icon name="lucide:arrow-down" />
-                            </twig:Button>
-                            <twig:Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                :disabled="full"
-                                aria-label="{{ 'program.day.action.duplicate'|trans }}"
-                                data-action="live#action"
-                                data-live-action-param="duplicate"
-                                data-live-day-param="{{ day.id }}"
-                                data-test="day-duplicate"
-                            >
-                                <twig:ux:icon name="lucide:copy" />
-                            </twig:Button>
-                            <twig:Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label="{{ 'program.day.action.remove'|trans }}"
-                                data-action="live#action"
-                                data-live-action-param="remove"
-                                data-live-day-param="{{ day.id }}"
-                                data-test="day-remove"
-                            >
-                                <twig:ux:icon name="lucide:trash-2" />
-                            </twig:Button>
-                        </div>
-                    </li>
-                {% endfor %}
-            </ol>
-            {{ form_rest(form) }}
-        {{ form_end(form) }}
+    {% if selected is null %}
+        <p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground" data-test="days-empty">
+            {{ (editable ? 'program.day.empty_editable' : 'program.day.empty')|trans }}
+        </p>
     {% else %}
-        <ol class="flex flex-col gap-2">
-            {% for day in days %}
-                <li class="flex flex-col gap-1 rounded-lg border p-3 sm:flex-row sm:items-center sm:gap-3" data-test="day-{{ day.id }}">
-                    <span class="text-sm font-medium text-muted-foreground sm:w-16 sm:shrink-0">{{ 'program.day.label'|trans({'%number%': loop.index}) }}</span>
-                    <span class="font-medium break-words" data-test="day-name">{{ day.name }}</span>
-                    {% if day.suggestedWeekday %}
-                        <span class="text-sm text-muted-foreground">{{ ('weekday.' ~ day.suggestedWeekday)|trans }}</span>
-                    {% endif %}
-                </li>
-            {% endfor %}
-        </ol>
+        {%- set selected_id = selected.id -%}
+        <section class="flex flex-col gap-4" role="tabpanel" data-test="day-{{ selected_id }}">
+            {% if editable %}
+                <div class="flex flex-wrap items-start gap-3">
+                    {{ form_start(form, {attr: {
+                        class: 'flex min-w-0 flex-1 flex-wrap items-start gap-3',
+                        novalidate: 'novalidate',
+                        'data-test': 'day-form',
+                        'data-action': 'change->live#action submit->live#action:prevent',
+                        'data-live-action-param': 'save',
+                    }}) }}
+                        {{ form_row(form.name, {row_attr: {class: 'min-w-48 flex-1'}}) }}
+                        {#- The theme gives selects sm:w-64: keep it narrower here. -#}
+                        {{ form_row(form.suggestedWeekday, {row_attr: {class: 'w-full sm:w-52'}, attr: {class: 'sm:w-full'}}) }}
+                        {{ form_rest(form) }}
+                    {{ form_end(form) }}
+                    {#- Lined up with the inputs, under the field labels (14px + 8px gap). -#}
+                    <div class="flex items-center gap-2 sm:mt-[22px] sm:h-8">
+                        <span class="flex items-center gap-1 text-xs text-muted-foreground" aria-live="polite" data-test="day-saved">
+                            {% if saved %}
+                                <twig:ux:icon name="lucide:check" class="size-3" />
+                                {{ 'program.day.saved'|trans }}
+                            {% elseif unsaved %}
+                                <span class="flex items-center gap-1 text-destructive" data-test="day-unsaved">
+                                    <twig:ux:icon name="lucide:circle-alert" class="size-3" />
+                                    {{ 'program.day.unsaved'|trans }}
+                                </span>
+                            {% endif %}
+                        </span>
+                        {%- set first = selected is same as(days|first) -%}
+                        {%- set last = selected is same as(days|last) -%}
+                        <twig:DropdownMenu id="day-menu-{{ selected_id }}" align="end">
+                            <twig:DropdownMenu:Trigger>
+                                <twig:Button type="button" variant="outline" size="sm" data-test="day-menu" {{ ...dropdown_menu_trigger_attrs }}>
+                                    {{ 'program.day.action.menu'|trans }}
+                                    <twig:ux:icon name="lucide:chevron-down" data-icon="inline-end" />
+                                </twig:Button>
+                            </twig:DropdownMenu:Trigger>
+                            <twig:DropdownMenu:Content class="w-56">
+                                <twig:DropdownMenu:Item :disabled="full" data-action="live#action" data-live-action-param="duplicate" data-live-day-param="{{ selected_id }}" data-test="day-duplicate">
+                                    <twig:ux:icon name="lucide:copy" />{{ 'program.day.action.duplicate'|trans }}
+                                </twig:DropdownMenu:Item>
+                                <twig:DropdownMenu:Item :disabled="first" data-action="live#action" data-live-action-param="move" data-live-day-param="{{ selected_id }}" data-live-offset-param="-1" data-test="day-move-up">
+                                    <twig:ux:icon name="lucide:arrow-left" />{{ 'program.day.action.move_left'|trans }}
+                                </twig:DropdownMenu:Item>
+                                <twig:DropdownMenu:Item :disabled="last" data-action="live#action" data-live-action-param="move" data-live-day-param="{{ selected_id }}" data-live-offset-param="1" data-test="day-move-down">
+                                    <twig:ux:icon name="lucide:arrow-right" />{{ 'program.day.action.move_right'|trans }}
+                                </twig:DropdownMenu:Item>
+                            </twig:DropdownMenu:Content>
+                        </twig:DropdownMenu>
+                        {#- A day may hold many exercises: removing it is confirmed. -#}
+                        <twig:AlertDialog id="remove-day-{{ selected_id }}">
+                            <twig:AlertDialog:Trigger>
+                                <twig:Button type="button" variant="ghost" size="icon-sm" aria-label="{{ 'program.day.action.remove'|trans }}" data-test="day-remove" {{ ...alert_dialog_trigger_attrs }}>
+                                    <twig:ux:icon name="lucide:trash-2" />
+                                </twig:Button>
+                            </twig:AlertDialog:Trigger>
+                            <twig:AlertDialog:Content>
+                                <twig:AlertDialog:Header>
+                                    <twig:AlertDialog:Title>{{ 'program.day.remove.title'|trans({'%name%': selected.name}) }}</twig:AlertDialog:Title>
+                                    <twig:AlertDialog:Description>{{ 'program.day.remove.description'|trans({'%count%': selected.exercises|length}) }}</twig:AlertDialog:Description>
+                                </twig:AlertDialog:Header>
+                                <twig:AlertDialog:Footer>
+                                    <twig:AlertDialog:Cancel type="button">{{ 'confirm_dialog.cancel'|trans }}</twig:AlertDialog:Cancel>
+                                    <twig:AlertDialog:Action type="button" variant="destructive" data-action="live#action" data-live-action-param="remove" data-live-day-param="{{ selected_id }}" data-test="day-remove-confirm">
+                                        {{ 'program.day.action.remove'|trans }}
+                                    </twig:AlertDialog:Action>
+                                </twig:AlertDialog:Footer>
+                            </twig:AlertDialog:Content>
+                        </twig:AlertDialog>
+                    </div>
+                </div>
+            {% elseif selected.suggestedWeekday %}
+                <p class="text-sm text-muted-foreground" data-test="day-weekday">{{ 'program.day.suggested_on'|trans({'%weekday%': ('weekday.' ~ selected.suggestedWeekday)|trans}) }}</p>
+            {% endif %}
+
+            {#- Inert while another day is loading: an exercise added meanwhile went to the day being left. -#}
+            <div data-loading="action(select)|addAttribute(inert) action(select)|addClass(opacity-50)">
+                <twig:ProgramDayExercises :day="selected" key="day-exercises-{{ selected_id }}" />
+            </div>
+        </section>
     {% endif %}
 </div>

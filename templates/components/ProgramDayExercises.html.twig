@@ -1,0 +1,180 @@
+{#- Exercises of a program day (App\Twig\Components\ProgramDayExercises): compact rows, one exercise edited at a time in a side panel. -#}
+<div {{ attributes.defaults({class: 'flex flex-col gap-3', 'data-test': 'day-exercises'}) }}>
+    {%- set editable = this.editable -%}
+    {%- set rows = this.rows -%}
+    {%- set day_id = this.day.id -%}
+    {%- set removed_name = this.removedName -%}
+    {%- set edited = editable ? this.edited : null -%}
+
+    {% if rows is empty %}
+        <p class="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground" data-test="exercises-empty">
+            {{ (editable ? 'program.exercise.empty_editable' : 'program.exercise.empty')|trans }}
+        </p>
+    {% else %}
+        {#- Columns: [grip] letter | name | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under the name on small screens. -#}
+        {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 md:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
+        <div class="{{ grid }} hidden px-2 text-xs font-medium text-muted-foreground md:grid" aria-hidden="true">
+            <span class="{{ editable ? 'ps-7' : '' }}"></span>
+            <span>{{ 'program.exercise.column.exercise'|trans }}</span>
+            <span>{{ 'program.exercise.column.sets_reps'|trans }}</span>
+            <span>{{ 'prescription.field.tempo'|trans }}</span>
+            <span>{{ 'program.exercise.column.rest'|trans }}</span>
+            <span>{{ 'program.exercise.column.intensity'|trans }}</span>
+            <span class="w-8"></span>
+        </div>
+        <ol class="flex flex-col divide-y rounded-lg border" {% if editable %}data-controller="sortable" data-sortable-action-value="reorder"{% endif %} data-test="exercise-rows">
+            {% for row in rows %}
+                {%- set p = row.prescription -%}
+                {%- set first = loop.first -%}
+                {%- set last = loop.last -%}
+                {%- set technique = row.technique -%}
+                {%- set intensity = [p.targetRpe ? 'program.exercise.rpe'|trans({'%rpe%': p.targetRpe|format_number}) : null, p.percentRm ? p.percentRm ~ ' %' : null]|filter(v => v) -%}
+                <li
+                    id="program-exercise-{{ row.id }}"
+                    class="{{ grid }} bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg data-[dragging=true]:opacity-50"
+                    {% if editable %}data-sortable-target="item" data-sortable-id-param="{{ row.id }}" data-action="dragover->sortable#over"{% endif %}
+                    data-test="exercise-{{ row.id }}"
+                >
+                    <div class="flex items-center gap-1">
+                        {% if editable %}
+                            {#- Drag on a mouse; on a touch screen (no HTML5 drag) the up / down buttons take its place. -#}
+                            <span
+                                draggable="true"
+                                class="flex cursor-grab p-1 text-muted-foreground active:cursor-grabbing pointer-coarse:hidden"
+                                title="{{ 'program.exercise.action.drag'|trans }}"
+                                data-action="dragstart->sortable#start dragend->sortable#end"
+                                data-test="exercise-drag"
+                            ><twig:ux:icon name="lucide:grip-vertical" class="size-4" /></span>
+                        {% endif %}
+                        <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
+                    </div>
+
+                    <div class="min-w-0">
+                        {% if editable %}
+                            <button
+                                type="button"
+                                class="block max-w-full truncate text-start font-medium hover:underline focus-visible:underline focus-visible:outline-none"
+                                data-action="live#action"
+                                data-live-action-param="edit"
+                                data-live-id-param="{{ row.id }}"
+                                data-test="exercise-name"
+                            >{{ row.name }}</button>
+                        {% else %}
+                            <span class="block truncate font-medium" data-test="exercise-name">{{ row.name }}</span>
+                        {% endif %}
+                        <div class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                            <twig:Badge variant="secondary">{{ p.targetMuscle|trans }}</twig:Badge>
+                            {% if technique %}<twig:Badge variant="outline">{{ technique|trans }}</twig:Badge>{% endif %}
+                            {% if p.warmup %}<span>{{ 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) }}</span>{% endif %}
+                            {#- Small screens: the summary the columns show on larger ones. -#}
+                            <span class="md:hidden" data-test="exercise-summary">
+                                {{- [row.volume|trans, p.tempo ? p.tempo|trans : null, row.rest|trans, intensity is empty ? null : intensity|join(' · ')]|filter(v => v)|join(' · ') -}}
+                            </span>
+                        </div>
+                        {% if p.coachNotes %}
+                            <p class="mt-0.5 line-clamp-1 text-xs text-muted-foreground" title="{{ p.coachNotes }}">
+                                <twig:ux:icon name="lucide:sticky-note" class="inline size-3" /> {{ p.coachNotes }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <span class="hidden font-medium tabular-nums md:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
+                    <span class="hidden text-sm md:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
+                    <span class="hidden text-sm md:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
+                    <span class="hidden text-sm md:block">{{ intensity is empty ? '—' : intensity|join(' · ') }}</span>
+
+                    {% if editable %}
+                        <div class="flex items-center">
+                            <div class="hidden pointer-coarse:flex">
+                                <twig:Button type="button" variant="ghost" size="icon-sm" :disabled="first" aria-label="{{ 'program.exercise.action.move_up'|trans }}" data-action="live#action" data-live-action-param="move" data-live-id-param="{{ row.id }}" data-live-offset-param="-1" data-test="exercise-move-up-touch">
+                                    <twig:ux:icon name="lucide:arrow-up" />
+                                </twig:Button>
+                                <twig:Button type="button" variant="ghost" size="icon-sm" :disabled="last" aria-label="{{ 'program.exercise.action.move_down'|trans }}" data-action="live#action" data-live-action-param="move" data-live-id-param="{{ row.id }}" data-live-offset-param="1" data-test="exercise-move-down-touch">
+                                    <twig:ux:icon name="lucide:arrow-down" />
+                                </twig:Button>
+                            </div>
+                            <twig:DropdownMenu id="exercise-menu-{{ row.id }}" align="end">
+                                <twig:DropdownMenu:Trigger>
+                                    <twig:Button type="button" variant="ghost" size="icon-sm" aria-label="{{ 'program.exercise.action.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...dropdown_menu_trigger_attrs }}>
+                                        <twig:ux:icon name="lucide:ellipsis-vertical" />
+                                    </twig:Button>
+                                </twig:DropdownMenu:Trigger>
+                                <twig:DropdownMenu:Content class="w-48">
+                                    <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="edit" data-live-id-param="{{ row.id }}" data-test="exercise-edit">
+                                        <twig:ux:icon name="lucide:pencil" />{{ 'program.exercise.action.edit'|trans }}
+                                    </twig:DropdownMenu:Item>
+                                    <twig:DropdownMenu:Item :disabled="first" data-action="live#action" data-live-action-param="move" data-live-id-param="{{ row.id }}" data-live-offset-param="-1" data-test="exercise-move-up">
+                                        <twig:ux:icon name="lucide:arrow-up" />{{ 'program.exercise.action.move_up'|trans }}
+                                    </twig:DropdownMenu:Item>
+                                    <twig:DropdownMenu:Item :disabled="last" data-action="live#action" data-live-action-param="move" data-live-id-param="{{ row.id }}" data-live-offset-param="1" data-test="exercise-move-down">
+                                        <twig:ux:icon name="lucide:arrow-down" />{{ 'program.exercise.action.move_down'|trans }}
+                                    </twig:DropdownMenu:Item>
+                                    <twig:DropdownMenu:Separator />
+                                    <twig:DropdownMenu:Item variant="destructive" data-action="live#action" data-live-action-param="remove" data-live-id-param="{{ row.id }}" data-test="exercise-remove">
+                                        <twig:ux:icon name="lucide:trash-2" />{{ 'program.exercise.action.remove'|trans }}
+                                    </twig:DropdownMenu:Item>
+                                </twig:DropdownMenu:Content>
+                            </twig:DropdownMenu>
+                        </div>
+                    {% else %}
+                        <span></span>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+
+    {% if removed_name %}
+        <div class="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm" role="status" data-test="exercise-removed">
+            <span>{{ 'program.exercise.removed'|trans({'%name%': removed_name}) }}</span>
+            <twig:Button type="button" variant="outline" size="sm" data-action="live#action" data-live-action-param="undoRemove" data-test="exercise-undo">
+                <twig:ux:icon name="lucide:undo-2" data-icon="inline-start" />
+                {{ 'program.exercise.action.undo'|trans }}
+            </twig:Button>
+        </div>
+    {% endif %}
+
+    {% if editable %}
+        {%- set library = this.library -%}
+        {#- Under the last row, where the eye ends. Picking an item adds the exercise and opens its panel: its click
+            also runs live#action (a list, appended to the kit's own data-action). The id changes with each row, so
+            the re-render replaces the input (emptied) instead of morphing it, which kept the added name. Closing a
+            panel focuses it at once (ProgramExerciseForm): a focused input keeps what is typed across re-renders. -#}
+        <twig:Combobox id="add-exercise-{{ day_id }}-{{ rows|length }}" class="sm:max-w-md" data-test="exercise-add">
+            <twig:Combobox:Input
+                placeholder="{{ 'program.exercise.add_placeholder'|trans }}"
+                aria-label="{{ 'program.exercise.add'|trans }}"
+                data-add-exercise
+            >
+                <twig:InputGroup:Addon>
+                    <twig:ux:icon name="lucide:plus" />
+                </twig:InputGroup:Addon>
+            </twig:Combobox:Input>
+            <twig:Combobox:Content>
+                <twig:Combobox:Empty>{{ 'program.exercise.no_match'|trans }}</twig:Combobox:Empty>
+                <twig:Combobox:List>
+                    {% for option in library %}
+                        <twig:Combobox:Item
+                            value="{{ option.id }}"
+                            label="{{ option.name }}"
+                            :data-action="['click->live#action']"
+                            data-live-action-param="add"
+                            data-live-exercise-param="{{ option.id }}"
+                            data-test="exercise-option-{{ option.id }}"
+                        >
+                            <span class="truncate">{{ option.name }}</span>
+                            <span class="ms-auto text-xs text-muted-foreground">{{ option.primaryMuscle|trans }}</span>
+                        </twig:Combobox:Item>
+                    {% endfor %}
+                </twig:Combobox:List>
+            </twig:Combobox:Content>
+        </twig:Combobox>
+    {% endif %}
+
+    {% if edited %}
+        <twig:ProgramExerciseForm
+            :programExercise="edited"
+            key="exercise-form-{{ edited.id }}"
+        />
+    {% endif %}
+</div>

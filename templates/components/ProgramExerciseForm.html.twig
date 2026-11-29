@@ -1,0 +1,217 @@
+{#- Prescription of one exercise (App\Twig\Components\ProgramExerciseForm), in a side panel opened by the day's list. -#}
+<div {{ attributes.defaults({'data-test': 'exercise-panel'}) }}>
+    {%- set exercise = this.programExercise -%}
+    {%- set name = this.name -%}
+    {%- set saved_at = this.savedAt -%}
+    {%- set unsaved = this.unsaved -%}
+    {%- set previous = this.previous -%}
+    {%- set next = this.next -%}
+    {%- set reps_mode = this.repsMode.value -%}
+    {%- set reps_modes = this.repsModes -%}
+    {%- set rest_value = form.restSeconds.vars.value -%}
+    {%- set tempo_value = form.tempo.vars.value -%}
+    {%- set rest_presets = this.restPresets -%}
+    {%- set tempo_presets = this.tempoPresets -%}
+    {#- The panel opens on the sets, or on the first field in error (a close refused on an invalid value). -#}
+    {%- set errored = form|filter(child => child.vars.errors|length > 0)|first -%}
+    {%- set focus = errored ? errored.vars.name : 'sets' -%}
+    {#- A new element reopens the panel (a closed <dialog> does not reopen on morph). -#}
+    {#- Closed: the focus goes straight to "Add an exercise" (ProgramDayExercises), to add the next one. -#}
+    <div id="exercise-sheet-{{ exercise.id }}-{{ this.openings }}" data-controller="return-focus" data-return-focus-selector-value="[data-add-exercise]">
+        <twig:Sheet id="exercise-{{ exercise.id }}" :open="true">
+            {#- Closing (button, Escape, click outside) goes through the server: stored if valid, reopened otherwise. -#}
+            {#- Closed at once, without the exit slide: the page stays inert while a modal <dialog> is open, so the
+                keys typed for the next exercise during those 200 ms were lost. -#}
+            <twig:Sheet:Content
+                class="w-full gap-0 sm:max-w-lg data-closing:transition-none data-closing:backdrop:transition-none"
+                :showCloseButton="false"
+                data-action="close->live#action close->return-focus#focus"
+                data-live-action-param="close"
+            >
+                <twig:Sheet:Header class="border-b">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex min-w-0 items-center gap-2">
+                            <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold" data-test="panel-letter">{{ exercise.letter }}</span>
+                            <twig:Sheet:Title class="break-words">{{ name }}</twig:Sheet:Title>
+                        </div>
+                        <twig:Sheet:Close>
+                            <twig:Button type="button" variant="ghost" size="icon-sm" aria-label="{{ 'program.exercise.panel.close'|trans }}" {{ ...sheet_close_attrs }}>
+                                <twig:ux:icon name="lucide:x" />
+                            </twig:Button>
+                        </twig:Sheet:Close>
+                    </div>
+                    <twig:Sheet:Description>
+                        {#- data-loading shows an element with `display: revert` (inline for a span): the layout lives on an inner element. -#}
+                        <span aria-live="polite" data-test="panel-status">
+                            <span data-loading="show" class="hidden">
+                                <span class="inline-flex items-center gap-1">
+                                    <twig:Spinner class="size-3" />
+                                    {{ 'program.exercise.panel.saving'|trans }}
+                                </span>
+                            </span>
+                            <span data-loading="hide">
+                                <span class="inline-flex items-center gap-1">
+                                {% if unsaved %}
+                                    <span class="flex items-center gap-1 text-destructive" data-test="panel-unsaved">
+                                        <twig:ux:icon name="lucide:circle-alert" class="size-3" />
+                                        {{ 'program.exercise.panel.unsaved'|trans }}
+                                    </span>
+                                {% elseif saved_at %}
+                                    <twig:ux:icon name="lucide:check" class="size-3" />
+                                    <span data-test="panel-saved">{{ 'program.exercise.panel.saved_at'|trans({'%time%': saved_at}) }}</span>
+                                {% else %}
+                                    {{ 'program.exercise.panel.autosave'|trans }}
+                                {% endif %}
+                                </span>
+                            </span>
+                        </span>
+                    </twig:Sheet:Description>
+                </twig:Sheet:Header>
+
+                {{ form_start(form, {attr: {
+                    class: 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4',
+                    novalidate: 'novalidate',
+                    'data-test': 'exercise-form',
+                    'data-action': 'change->live#action submit->live#action:prevent',
+                    'data-live-action-param': 'save',
+                }}) }}
+                    {#- Volume first, in the order of the coaches' spreadsheet: sets, reps, rest. -#}
+                    <div class="w-24">{{ form_row(form.sets, {attr: {autofocus: focus == 'sets'}}) }}</div>
+
+                    {#- The reps type first, then only its fields: AMRAP is a choice, not a box that empties two fields. -#}
+                    <fieldset class="grid gap-2" data-test="reps">
+                        <legend class="mb-2 text-sm font-medium">{{ 'program.exercise.panel.reps.label'|trans }}</legend>
+                        <div class="flex w-fit rounded-lg border p-0.5" role="radiogroup" aria-label="{{ 'program.exercise.panel.reps.label'|trans }}">
+                            {% for mode in reps_modes|map(m => m.value) %}
+                                {%- set current = mode == reps_mode -%}
+                                <twig:Button
+                                    type="button"
+                                    variant="{{ current ? 'secondary' : 'ghost' }}"
+                                    size="sm"
+                                    role="radio"
+                                    aria-checked="{{ current ? 'true' : 'false' }}"
+                                    data-action="live#action"
+                                    data-live-action-param="reps"
+                                    data-live-mode-param="{{ mode }}"
+                                    data-test="reps-mode-{{ mode }}"
+                                >{{ ('program.exercise.panel.reps.' ~ mode)|trans }}</twig:Button>
+                            {% endfor %}
+                        </div>
+                        {% if reps_mode == 'range' %}
+                            <div class="flex items-start gap-2">
+                                <div class="w-24">{{ form_row(form.repsMin, {label: 'program.exercise.panel.reps.from', attr: {autofocus: focus == 'repsMin'}}) }}</div>
+                                <div class="w-24">{{ form_row(form.repsMax, {label: 'program.exercise.panel.reps.to', attr: {autofocus: focus == 'repsMax'}}) }}</div>
+                            </div>
+                        {% elseif reps_mode == 'fixed' %}
+                            <div class="w-24">{{ form_row(form.repsMin, {label: 'program.exercise.panel.reps.label', attr: {autofocus: focus == 'repsMin'}}) }}</div>
+                            {% do form.repsMax.setRendered() %}
+                        {% else %}
+                            <p class="text-sm text-muted-foreground" data-test="reps-amrap">{{ 'program.exercise.panel.reps.amrap_hint'|trans }}</p>
+                            {% do form.repsMin.setRendered() %}
+                            {% do form.repsMax.setRendered() %}
+                        {% endif %}
+                        {#- Set by the reps type (an action), never typed. -#}
+                        {% do form.amrap.setRendered() %}
+                    </fieldset>
+
+                    <div class="grid gap-2">
+                        {{ form_row(form.restSeconds, {attr: {autofocus: focus == 'restSeconds'}}) }}
+                        <div class="flex flex-wrap gap-1" role="group" aria-label="{{ 'program.exercise.panel.rest_presets'|trans }}">
+                            {% for seconds, label in rest_presets %}
+                                {%- set current = rest_value is same as(seconds ~ '') -%}
+                                <twig:Button
+                                    type="button"
+                                    variant="{{ current ? 'default' : 'outline' }}"
+                                    size="xs"
+                                    aria-pressed="{{ current ? 'true' : 'false' }}"
+                                    data-action="live#action"
+                                    data-live-action-param="rest"
+                                    data-live-seconds-param="{{ seconds }}"
+                                    data-test="rest-preset-{{ seconds }}"
+                                >{{ label|trans }}</twig:Button>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 items-start gap-3">
+                        <div class="grid gap-2">
+                            {{ form_row(form.tempo, {attr: {autofocus: focus == 'tempo'}}) }}
+                            <div class="flex flex-wrap gap-1">
+                                {% for preset in tempo_presets %}
+                                    {%- set label = preset|trans -%}
+                                    {%- set current = tempo_value is same as(label) -%}
+                                    <twig:Button
+                                        type="button"
+                                        variant="{{ current ? 'default' : 'outline' }}"
+                                        size="xs"
+                                        aria-pressed="{{ current ? 'true' : 'false' }}"
+                                        data-action="live#action"
+                                        data-live-action-param="tempo"
+                                        data-live-preset-param="{{ preset.value }}"
+                                        data-test="tempo-preset-{{ preset.value }}"
+                                    >{{ label }}</twig:Button>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 items-start gap-3">
+                            {{ form_row(form.targetRpe, {attr: {autofocus: focus == 'targetRpe'}}) }}
+                            {{ form_row(form.percentRm, {attr: {autofocus: focus == 'percentRm'}}) }}
+                        </div>
+                    </div>
+
+                    <twig:Separator />
+                    <p class="text-sm font-medium text-muted-foreground">{{ 'program.exercise.panel.details'|trans }}</p>
+                    <div class="grid grid-cols-2 items-start gap-3">
+                        {#- The theme gives selects sm:w-64: fill the column instead. -#}
+                        {{ form_row(form.technique, {attr: {class: 'w-full sm:w-full', autofocus: focus == 'technique'}}) }}
+                        {{ form_row(form.targetMuscle, {attr: {class: 'w-full sm:w-full', autofocus: focus == 'targetMuscle'}}) }}
+                    </div>
+                    {{ form_row(form.warmup, {attr: {autofocus: focus == 'warmup'}}) }}
+                    {{ form_row(form.coachNotes, {attr: {autofocus: focus == 'coachNotes'}}) }}
+                    {{ form_rest(form) }}
+                {{ form_end(form) }}
+
+                <twig:Sheet:Footer class="flex-row flex-wrap items-center justify-between border-t">
+                    {% if unsaved %}
+                        <twig:Button type="button" variant="ghost" size="sm" data-action="live#emitUp" data-live-event-param="exercise:closed" data-test="panel-discard">
+                            {{ 'program.exercise.panel.discard'|trans }}
+                        </twig:Button>
+                    {% else %}
+                        <span></span>
+                    {% endif %}
+                    <div class="flex items-center gap-1">
+                        <twig:Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            :disabled="previous is null"
+                            data-action="live#action"
+                            data-live-action-param="go"
+                            data-live-id-param="{{ previous }}"
+                            data-test="panel-previous"
+                        >
+                            <twig:ux:icon name="lucide:chevron-left" data-icon="inline-start" />
+                            {{ 'program.exercise.panel.previous'|trans }}
+                        </twig:Button>
+                        <twig:Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            :disabled="next is null"
+                            data-action="live#action"
+                            data-live-action-param="go"
+                            data-live-id-param="{{ next }}"
+                            data-test="panel-next"
+                        >
+                            {{ 'program.exercise.panel.next'|trans }}
+                            <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
+                        </twig:Button>
+                        <twig:Sheet:Close>
+                            <twig:Button type="button" size="sm" data-test="panel-done" {{ ...sheet_close_attrs }}>{{ 'program.exercise.panel.done'|trans }}</twig:Button>
+                        </twig:Sheet:Close>
+                    </div>
+                </twig:Sheet:Footer>
+            </twig:Sheet:Content>
+        </twig:Sheet>
+    </div>
+</div>

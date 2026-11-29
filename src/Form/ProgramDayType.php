@@ -47,6 +47,8 @@ final class ProgramDayType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => ProgramDay::class,
+            // Created by ProgramWeek::addDay(), never by the form (ProgramDays builds it without a day for an empty week).
+            'empty_data' => null,
         ]);
     }
 }

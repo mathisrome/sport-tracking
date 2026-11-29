@@ -77,50 +77,73 @@ final class ProgramControllerTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Programme créé.');
         self::assertSelectorTextContains('[data-test="program-name"]', 'Hypertrophie');
-        self::assertSelectorTextContains('[data-test="program-weeks"]', 'S1');
+        // One week: a plain line, no selector to click (adding weeks is #16).
+        self::assertSelectorTextContains('[data-test="program-weeks"]', 'Semaine 1');
+        self::assertSelectorTextContains('[data-test="week-status"]', 'Brouillon');
+        self::assertSelectorNotExists('[data-test="program-weeks"] a');
+        // No day yet: the general information is open; the first day folds it.
+        self::assertSelectorExists('[data-test="program-general"][data-collapsible-open-value="true"]');
         self::assertSelectorExists('[data-test="program-form"]');
 
         // Days: add three, rename them, reorder, duplicate one.
         $week = $this->week($program);
         $days = $this->daysComponent($week);
         $days->call('add');
+        $this->assertComponentDispatchBrowserEvent($days, 'program:first-day');
         $days->call('add');
+        $this->assertComponentNotDispatchBrowserEvent($days, 'program:first-day');
         $days->call('add');
         self::assertSame(['Jour 1', 'Jour 2', 'Jour 3'], $this->dayNames($program));
 
         [$first, $second, $third] = $this->week($program)->getOrderedDays();
+        // The last added day is selected; its tab shows, the form edits it.
+        self::assertSelectorExists(\sprintf('[data-test="day-tab-%d"][aria-selected="true"]', $third->getId()));
         $days = $this->daysComponent($this->week($program));
-        $days->submitForm(['program_days' => ['days' => [
-            $first->getId() => ['name' => 'Full Body / Upper', 'suggestedWeekday' => '1'],
-            $second->getId() => ['name' => 'Lower'],
-            $third->getId() => ['name' => 'Arms'],
-        ]]], 'save');
+        self::assertCount(1, $days->render()->crawler()->filter(\sprintf('[data-test="day-tab-%d"][aria-selected="true"]', $first->getId())), 'The first day by default.');
+        $days->submitForm(['program_day' => ['name' => 'Full Body / Upper', 'suggestedWeekday' => '1']], 'save');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="day-saved"]', 'Enregistré');
+        $days->call('select', ['day' => $second->getId()]);
+        self::assertSelectorExists(\sprintf('[data-test="day-tab-%d"][aria-selected="true"]', $second->getId()));
+        $days->submitForm(['program_day' => ['name' => 'Lower']], 'save');
+        $days->call('select', ['day' => $third->getId()]);
+        $days->submitForm(['program_day' => ['name' => 'Arms']], 'save');
         self::assertSame(['Full Body / Upper', 'Lower', 'Arms'], $this->dayNames($program));
+        self::assertSelectorTextContains(\sprintf('[data-test="day-tab-%d"]', $first->getId()), 'Full Body / Upper');
 
-        // A blank name is refused, and nothing of that submission is saved.
-        $days->submitForm(['program_days' => ['days' => [$second->getId() => ['name' => '']]]], 'save');
+        // A blank name is refused on its field, and not saved.
+        $days->submitForm(['program_day' => ['name' => '']], 'save');
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorExists(\sprintf('#program-day-%d [data-slot="field-error"]', $second->getId()));
-        self::assertSelectorTextContains('[data-test="day-unsaved"]', 'Non enregistré', 'The other rows are not saved either: say so.');
+        self::assertSelectorExists('#program_day_name[aria-invalid="true"]');
+        self::assertSelectorTextContains('[data-test="day-unsaved"]', 'Non enregistré');
         self::assertSame(['Full Body / Upper', 'Lower', 'Arms'], $this->dayNames($program));
 
         $days = $this->daysComponent($this->week($program));
         $days->call('move', ['day' => $third->getId(), 'offset' => -1]);
         self::assertSame(['Full Body / Upper', 'Arms', 'Lower'], $this->dayNames($program));
-        // The fields follow their day, not their row.
-        self::assertSelectorExists(\sprintf('input[name="program_days[days][%d][name]"][value="Arms"]', $third->getId()));
-        $days->submitForm(['program_days' => ['days' => [$third->getId() => ['name' => 'Bras']]]], 'save');
+        // The form follows the selected day, wherever it moved.
+        $days->call('select', ['day' => $third->getId()]);
+        self::assertSelectorExists('input[name="program_day[name]"][value="Arms"]');
+        $days->submitForm(['program_day' => ['name' => 'Bras']], 'save');
         self::assertSame(['Full Body / Upper', 'Bras', 'Lower'], $this->dayNames($program));
 
         $days->call('duplicate', ['day' => $first->getId()]);
         self::assertSame(['Full Body / Upper', 'Full Body / Upper', 'Bras', 'Lower'], $this->dayNames($program));
         self::assertSame([1, 1, null, null], array_map(static fn (ProgramDay $day): ?int => $day->getSuggestedWeekday(), $this->week($program)->getOrderedDays()));
+        $copy = $this->week($program)->getOrderedDays()[1];
+        self::assertSelectorExists(\sprintf('[data-test="day-tab-%d"][aria-selected="true"]', $copy->getId()), 'The copy is selected.');
 
+        // Removing is confirmed first (a dialog), then selects the neighbour, not day 1: the last day's
+        // removal selects the one before it…
+        self::assertSelectorTextContains('[data-test="program-days"]', 'Supprimer « Full Body / Upper » ?');
         $days->call('remove', ['day' => $second->getId()]);
         self::assertSame(['Full Body / Upper', 'Full Body / Upper', 'Bras'], $this->dayNames($program));
         self::assertSame([1, 2, 3], array_map(static fn (ProgramDay $day): int => $day->getPosition(), $this->week($program)->getOrderedDays()));
+        self::assertSelectorExists(\sprintf('[data-test="day-tab-%d"][aria-selected="true"]', $third->getId()));
+        // …and a middle day's, the one that takes its place.
+        $days->call('remove', ['day' => $copy->getId()]);
+        self::assertSame(['Full Body / Upper', 'Bras'], $this->dayNames($program));
+        self::assertSelectorExists(\sprintf('[data-test="day-tab-%d"][aria-selected="true"]', $third->getId()));
     }
 
     public function testAWeekHasAtMostSevenDays(): void
@@ -134,8 +157,8 @@ final class ProgramControllerTest extends WebTestCase
         }
 
         self::assertCount(7, $this->dayNames($program));
-        self::assertStringContainsString('Jours (7/7)', $days->render()->toString());
-        self::assertCount(1, $days->render()->crawler()->filter('[data-test="day-add"][disabled]'));
+        self::assertStringContainsString('7/7 jours · maximum atteint', $days->render()->toString());
+        self::assertCount(0, $days->render()->crawler()->filter('[data-test="day-add"]'), 'No "add" button once full: the counter says why.');
     }
 
     public function testCoachCreatesAProgramForThemself(): void
@@ -197,6 +220,8 @@ final class ProgramControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/programs');
         self::assertSelectorExists('[data-test="program-new"]');
         self::assertSelectorTextContains('[data-test="program-table"]', 'Camille Coach');
+        // The whole row opens the program; its button says what the athlete may do there.
+        self::assertSelectorTextContains('[data-test="program-open-button"]', 'Voir');
         self::assertCount(0, $crawler->filter('[data-test="program-archive"]'), 'The athlete does not archive their coach’s program.');
     }
 
@@ -212,7 +237,7 @@ final class ProgramControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-test="program-form"]');
         self::assertSelectorExists('[data-test="program-summary"]');
-        self::assertSelectorTextContains('[data-test="day-name"]', 'Upper');
+        self::assertSelectorTextContains('[data-test="day-tabs"]', 'Upper');
         self::assertSelectorNotExists('[data-test="day-add"]');
         self::assertSelectorNotExists('[data-test="program-archive"]');
 
@@ -220,7 +245,7 @@ final class ProgramControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
         $this->daysComponent($week)->call('add');
         self::assertResponseStatusCodeSame(403);
-        $this->daysComponent($week)->submitForm(['program_days' => ['days' => [$day->getId() => ['name' => 'Piraté']]]], 'save');
+        $this->daysComponent($week)->submitForm(['program_day' => ['name' => 'Piraté']], 'save');
         self::assertResponseStatusCodeSame(403);
         self::assertSame('Program', $this->reload($program)->getName());
         self::assertSame(['Upper'], $this->dayNames($program));

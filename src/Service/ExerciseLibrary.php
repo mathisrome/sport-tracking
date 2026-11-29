@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\ExerciseFilter;
+use App\Dto\ExerciseOption;
 use App\Dto\ExerciseRow;
 use App\Entity\Exercise;
 use App\Entity\User;
@@ -49,7 +50,7 @@ final readonly class ExerciseLibrary
      */
     public function rows(?User $owner, ExerciseFilter $filter): array
     {
-        $locale = Locale::tryFrom($this->localeSwitcher->getLocale()) ?? Locale::Fr;
+        $locale = Locale::resolve($this->localeSwitcher->getLocale());
         $exercises = $this->exerciseRepository->findForLibrary($owner, $filter, $locale);
         $editable = array_filter($exercises, fn (Exercise $exercise): bool => $this->authorizationChecker->isGranted(ExerciseVoter::EDIT, $exercise));
         $used = $this->usage->usedIds($editable);
@@ -57,7 +58,7 @@ final readonly class ExerciseLibrary
         return array_map(
             static fn (Exercise $exercise): ExerciseRow => new ExerciseRow(
                 id: (int) $exercise->getId(),
-                name: $exercise->getName($locale),
+                name: $exercise->getDisplayName($locale),
                 primaryMuscle: $exercise->getPrimaryMuscle(),
                 secondaryMuscles: $exercise->getSecondaryMuscles(),
                 scope: $exercise->isGlobal() ? ExerciseScope::Global : ExerciseScope::Private,
@@ -66,6 +67,22 @@ final readonly class ExerciseLibrary
                 used: isset($used[$exercise->getId()]),
             ),
             $exercises,
+        );
+    }
+
+    /**
+     * The exercises $author may prescribe in a program, by name in the viewer's language: the global
+     * library, plus a coach's private exercises.
+     *
+     * @return list<ExerciseOption>
+     */
+    public function options(User $author): array
+    {
+        $locale = Locale::resolve($this->localeSwitcher->getLocale());
+
+        return array_map(
+            static fn (Exercise $exercise): ExerciseOption => new ExerciseOption((int) $exercise->getId(), $exercise->getDisplayName($locale), $exercise->getPrimaryMuscle()),
+            $this->exerciseRepository->findForLibrary($this->owner($author), new ExerciseFilter(), $locale),
         );
     }
 
