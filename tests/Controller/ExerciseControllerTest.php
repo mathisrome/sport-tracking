@@ -14,16 +14,20 @@ use App\Tests\Support\CreatesUsers;
 use App\Tests\Support\ExerciseUsageStub;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
 /**
  * C5 · Exercise library through HTTP: filterable table, CRUD of private exercises, read-only
- * global exercises, no deletion of a used exercise.
+ * global exercises, no deletion of a used exercise. The create / edit form is the ExerciseForm Live
+ * Component: it is submitted through its own requests (/_components), the way the browser does.
  */
 final class ExerciseControllerTest extends WebTestCase
 {
     use CreatesExercises;
     use CreatesFrenchClient;
     use CreatesUsers;
+    use InteractsWithLiveComponents;
 
     private KernelBrowser $client;
     private User $coach;
@@ -44,19 +48,15 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->client->click($crawler->filter('[data-test="exercise-new"]')->link());
         self::assertResponseIsSuccessful();
-        $form = $this->client->getCrawler()->selectButton('Enregistrer')->form([
-            'exercise[nameFr]' => 'Tirage poitrine',
-            'exercise[nameEn]' => 'Lat Pull Down',
-            'exercise[primaryMuscle]' => Muscle::Back->value,
-            'exercise[youtubeUrl]' => 'https://youtu.be/UD4U-pvhyo0',
-            'exercise[instructionsFr]' => 'Coudes vers les hanches.',
-        ]);
-        foreach ($form['exercise[secondaryMuscles]'] as $checkbox) {
-            if (\in_array(Muscle::Biceps->value, $checkbox->availableOptionValues(), true)) {
-                $checkbox->tick();
-            }
-        }
-        $this->client->submit($form);
+        self::assertSelectorExists('[data-controller~="live"] form [name="exercise[nameFr]"]');
+        $this->exerciseForm()->submitForm(['exercise' => [
+            'nameFr' => 'Tirage poitrine',
+            'nameEn' => 'Lat Pull Down',
+            'primaryMuscle' => Muscle::Back->value,
+            'secondaryMuscles' => [Muscle::Biceps->value],
+            'youtubeUrl' => 'https://youtu.be/UD4U-pvhyo0',
+            'instructionsFr' => 'Coudes vers les hanches.',
+        ]], 'save');
         self::assertResponseRedirects('/exercises');
 
         $exercise = $this->findOwnExercise('Lat Pull Down');
@@ -80,7 +80,7 @@ final class ExerciseControllerTest extends WebTestCase
         $this->client->click($crawler->filter($row.' [data-test="exercise-edit"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('iframe[src="https://www.youtube-nocookie.com/embed/UD4U-pvhyo0"]');
-        $this->client->submitForm('Enregistrer', ['exercise[nameFr]' => 'Tirage vertical']);
+        $this->exerciseForm($exercise)->submitForm(['exercise' => ['nameFr' => 'Tirage vertical']], 'save');
         self::assertResponseRedirects('/exercises');
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('[data-test="flash-info"]', 'Exercice modifié.');
@@ -101,15 +101,35 @@ final class ExerciseControllerTest extends WebTestCase
         $this->client->loginUser($this->coach);
         self::createExercise($this->coach, 'Pull Up', Muscle::Back);
 
-        $this->client->request('GET', '/exercises/new');
-        $this->client->submitForm('Enregistrer', [
-            'exercise[nameEn]' => 'Pull Up',
-            'exercise[youtubeUrl]' => 'https://vimeo.com/123456789',
-        ]);
+        $this->exerciseForm()->submitForm(['exercise' => [
+            'nameEn' => 'Pull Up',
+            'youtubeUrl' => 'https://vimeo.com/123456789',
+        ]], 'save');
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-slot="field-error"]', 'Un exercice porte déjà ce nom dans cette bibliothèque.');
         self::assertAnySelectorTextContains('[data-slot="field-error"]', "n'est pas un lien de vidéo YouTube");
+        self::assertNull($this->findOwnExercise('Pull Up', 2), 'Nothing is saved.');
+    }
+
+    public function testAFieldIsValidatedAndTheVideoPreviewedAsItChanges(): void
+    {
+        $this->client->loginUser($this->coach);
+        self::createExercise($this->coach, 'Pull Up', Muscle::Back);
+        $form = $this->exerciseForm();
+
+        // As the browser does on a field "change": the new value, and that field marked as validated.
+        $form->submitForm(['exercise' => ['nameEn' => 'Pull Up'], 'validatedFields' => ['exercise.nameEn']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-slot="field-error"]', 'Un exercice porte déjà ce nom dans cette bibliothèque.');
+        self::assertSelectorNotExists('iframe');
+
+        $form->submitForm(['exercise' => ['nameEn' => 'Chin Up', 'youtubeUrl' => 'https://youtu.be/UD4U-pvhyo0']]);
+        self::assertSelectorCount(1, 'input[name="exercise[nameEn]"][value="Chin Up"]');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-slot="field-error"]');
+        self::assertSelectorExists('iframe[src="https://www.youtube-nocookie.com/embed/UD4U-pvhyo0"]');
+        self::assertNull($this->findOwnExercise('Chin Up'), 'A re-render does not save.');
     }
 
     public function testCoachCannotEditOrDeleteAGlobalExercise(): void
@@ -127,7 +147,8 @@ final class ExerciseControllerTest extends WebTestCase
         $this->client->request('GET', \sprintf('/exercises/%d/edit', $global->getId()));
         self::assertResponseStatusCodeSame(403);
 
-        $this->client->request('POST', \sprintf('/exercises/%d/edit', $global->getId()), ['exercise' => ['nameFr' => 'Piraté']]);
+        // Even with props the server would sign, saving is checked against ExerciseVoter.
+        $this->exerciseForm($global)->submitForm(['exercise' => ['nameFr' => 'Piraté']], 'save');
         self::assertResponseStatusCodeSame(403);
         self::assertSame(self::GLOBAL_PREFIX.'Développé couché', $this->reload($global)->getNameFr());
     }
@@ -205,6 +226,9 @@ final class ExerciseControllerTest extends WebTestCase
             self::assertResponseStatusCodeSame(403, $path);
         }
 
+        $this->exerciseForm()->response();
+        self::assertResponseStatusCodeSame(403, 'The form component itself requires ROLE_COACH.');
+
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('a[href="/exercises"]');
     }
@@ -230,9 +254,23 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="sidebar-section-training"] a[href="/exercises"]');
     }
 
-    private function findOwnExercise(string $nameEn): ?Exercise
+    /**
+     * The ExerciseForm Live Component, requested through $this->client (its locale and user). Errors
+     * are rendered as for a browser (422, 403) instead of being thrown.
+     */
+    private function exerciseForm(?Exercise $exercise = null): TestLiveComponent
     {
-        return self::getContainer()->get(ExerciseRepository::class)->findOneBy(['owner' => $this->coach, 'nameEn' => $nameEn]);
+        $component = $this->createLiveComponent('ExerciseForm', ['initialFormData' => $exercise], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function findOwnExercise(string $nameEn, int $expected = 1): ?Exercise
+    {
+        $found = self::getContainer()->get(ExerciseRepository::class)->findBy(['owner' => $this->coach, 'nameEn' => $nameEn]);
+
+        return \count($found) >= $expected ? $found[$expected - 1] : null;
     }
 
     private function reload(Exercise $exercise): ?Exercise

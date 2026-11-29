@@ -11,11 +11,9 @@ use App\Enum\FlashType;
 use App\Enum\Muscle;
 use App\Exercise\ExerciseFilter;
 use App\Exercise\ExerciseLibrary;
-use App\Form\ExerciseType;
 use App\Security\Voter\ExerciseVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
@@ -60,20 +58,19 @@ final class ExerciseController extends AbstractController
         ]);
     }
 
-    #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
+    /** The form is the ExerciseForm Live Component, which saves through its own requests. */
+    #[Route('/new', name: 'new', methods: ['GET'])]
     #[IsGranted(ExerciseVoter::CREATE)]
-    public function new(Request $request, #[CurrentUser] ?User $user = null): Response
+    public function new(): Response
     {
-        $exercise = $this->library->newExercise($this->coach($user));
-
-        return $this->handleForm($request, $exercise, 'exercise/new.html.twig', FlashType::Success, 'exercise.flash.created');
+        return $this->render('exercise/new.html.twig');
     }
 
-    #[Route('/{id<\d+>}/edit', name: 'edit', methods: ['GET', 'POST'])]
+    #[Route('/{id<\d+>}/edit', name: 'edit', methods: ['GET'])]
     #[IsGranted(ExerciseVoter::EDIT, 'exercise')]
-    public function edit(Request $request, Exercise $exercise): Response
+    public function edit(Exercise $exercise): Response
     {
-        return $this->handleForm($request, $exercise, 'exercise/edit.html.twig', FlashType::Info, 'exercise.flash.updated');
+        return $this->render('exercise/edit.html.twig', ['exercise' => $exercise]);
     }
 
     #[Route('/{id<\d+>}/delete', name: 'delete', methods: ['POST'])]
@@ -94,24 +91,5 @@ final class ExerciseController extends AbstractController
     private function coach(?User $user): User
     {
         return $user ?? throw $this->createAccessDeniedException();
-    }
-
-    private function handleForm(Request $request, Exercise $exercise, string $template, FlashType $flashType, string $flash): Response
-    {
-        $form = $this->createForm(ExerciseType::class, $exercise);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->entityManager->persist($exercise);
-            $this->entityManager->flush();
-            $this->addFlash($flashType->value, $flash);
-
-            return $this->redirectToRoute('app_exercise_index', status: Response::HTTP_SEE_OTHER);
-        }
-
-        return $this->render($template, [
-            'form' => $form,
-            'video' => $exercise->getVideo(),
-        ]);
     }
 }

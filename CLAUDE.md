@@ -71,8 +71,17 @@ Three specifics worth spelling out, because they are easy to get wrong:
 - `var/` is a container-only volume: files there are invisible from the host. To run an
   ad-hoc PHP script, pipe it: `docker compose exec -T php php < script.php`.
 - After a Dockerfile change (e.g. a recipe adding a PHP extension), rebuild with
-  `docker compose up -d --build`. Symptom of a stale image: `php` stuck "health: starting"
-  on "Waiting for database" (`could not find driver`).
+  `docker compose up -d --build`. Symptoms of a stale image: `php` stuck "health: starting"
+  on "Waiting for database" (`could not find driver`), or restarting on "requires php >=X"
+  (`docker compose logs php`).
+- Caddy "mkdir /data/caddy/pki: permission denied": volumes created by root before the `nonroot`
+  image. Fix once: `docker compose run --rm --no-deps --user root --entrypoint chown php -R nonroot:nonroot /data /config /app/var`.
+- Missing `app_test` DB: `bin/console --env=test doctrine:database:create`, then
+  `--env=test doctrine:migrations:migrate -n`.
+- `doctrine:fixtures:load -n` purges the dev DB. Test accounts `claude.{admin,coach,sportif}@sport-tracking.test`,
+  password `UserFixtures::PASSWORD`.
+- https://localhost uses Caddy's local CA: browsers reject it until its root
+  (`/data/caddy/pki/authorities/local/root.crt` in `php`) is trusted on the host.
 - When something fails, read `var/log/dev.log` and the web profiler
   (`/_profiler`) before changing code.
 - If `maker-bundle` is installed, prefer `bin/console make:*` with every argument
@@ -100,6 +109,14 @@ Three specifics worth spelling out, because they are easy to get wrong:
   scope: read them into a variable before the component tag.
 - Add/refresh a component: `bin/console ux:install <name> --kit=shadcn --no-interaction`,
   then run the dependency commands it prints. Kit docs: `vendor/symfony/ux-toolkit/kits/shadcn/`.
+- Symfony UX agent skills (live-component, twig-component, stimulus, turbo, ux-icons, ux-map) live in
+  `.claude/skills/`, copied from `smnandre/symfony-ux-skills` (MIT). They target UX 2.x: when they
+  disagree with the installed UX 3 code, `vendor/symfony/ux-*/` wins (e.g. `submitForm()` throws a
+  422 on an invalid form, it does not return). Local fix: their `data-loading="attr(disabled)"` was
+  replaced by `addAttribute(disabled)`, the only form `live_controller` accepts (an unknown action
+  stops the whole controller, which PHPUnit cannot see: check Live Components in a real browser).
+- Live Components are served by `/_components`, not by the page's controller: re-check access in
+  the component (`#[IsGranted]` on the class, voters in each `#[LiveAction]`).
 - Icons (`symfony/ux-icons`, Lucide): after using a new icon, run `bin/console ux:icons:lock`
   to store it in `assets/icons/` instead of fetching Iconify at runtime.
 
@@ -126,6 +143,11 @@ Install `symfony/test-pack` if it isn't already. Functional/HTTP tests extend
 `php bin/phpunit` (falls back to `vendor/bin/phpunit`). A feature isn't done
 until it has a test that exercises it the way a caller would, an HTTP request for
 a controller or a service call for a service, not just "it didn't throw."
+
+- Live Components: `InteractsWithLiveComponents::createLiveComponent(..., $this->client)`, then
+  `$this->client->catchExceptions(true)` so 422/403 render instead of throwing. Redirects stay 303.
+- `TestLiveComponent::submitForm()` sends `validatedFields` where the server ignores it: to test
+  per-field validation, pass it in the values (`['exercise' => [...], 'validatedFields' => ['exercise.nameEn']]`).
 
 ## Code style
 

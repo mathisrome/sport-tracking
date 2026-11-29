@@ -31,4 +31,5 @@ return [
     'tw-animate-css/dist/tw-animate.css' => ['version' => '1.4.0', 'type' => 'css'],
     'embla-carousel' => ['version' => '8.6.0'],
     'embla-carousel-autoplay' => ['version' => '8.6.0'],
+    '@symfony/ux-live-component' => ['path' => './vendor/symfony/ux-live-component/assets/dist/live_controller.js'],
 ];

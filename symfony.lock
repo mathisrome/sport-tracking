@@ -296,6 +296,18 @@
             "config/packages/ux_icons.yaml"
         ]
     },
+    "symfony/ux-live-component": {
+        "version": "3.8",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "3.7",
+            "ref": "de0ac47efb64ed383e2cd1ac5ed24fe60d12b481"
+        },
+        "files": [
+            "config/routes/ux_live_component.yaml"
+        ]
+    },
     "symfony/ux-toolkit": {
         "version": "v3.8.0"
     },
