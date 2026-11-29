@@ -27,6 +27,7 @@ sidebar:
         admin: Administration
     item:
         home: Tableau de bord
+        programs: Programmes
         coaching_dashboard: Tableau de bord coach
         athletes: Mes athlètes
         exercises: Bibliothèque d'exercices
@@ -196,6 +197,81 @@ program:
         draft: Brouillon
         active: Actif
         archived: Archivé
+    me: Moi
+    weeks_count: '{1}%count% semaine|]1,Inf[%count% semaines'
+    index:
+        title: Programmes
+        empty: Aucun programme pour l'instant.
+    new:
+        title: Nouveau programme
+        intro: "La semaine 1 est créée avec le programme : vous y ajouterez ensuite les jours."
+    show:
+        general: Informations générales
+        for_by: "Pour %athlete% · écrit par %author%"
+    field:
+        name: Nom
+        athlete: Athlète
+        athlete_self: "Moi-même (%name%)"
+        author: Auteur
+        goal: Objectif
+        start_date: Date de début
+        planned_weeks: Semaines prévues
+        status: Statut
+        actions: Actions
+    help:
+        planned_weeks: "Indicatif : le programme continue tant qu'il n'est pas archivé."
+    action:
+        new: Nouveau programme
+        create: Créer le programme
+        save: Enregistrer
+        cancel: Annuler
+        back: Retour aux programmes
+        archive: Archiver
+        duplicate: Dupliquer
+    archive:
+        title: "Archiver « %name% » ?"
+        description: "Il ne pourra plus être modifié ni suivi. Vous pourrez toujours le consulter ou le dupliquer."
+    duplicate:
+        name: "%name% (copie)"
+    quota:
+        title: Vous avez déjà créé votre programme
+        description: "Un sportif crée lui-même un seul programme, même archivé ou supprimé. Les programmes créés par votre coach ne comptent pas : demandez-lui le suivant."
+    flash:
+        created: Programme créé.
+        updated: Programme modifié.
+        archived: Programme archivé.
+        duplicated: "Programme dupliqué : voici la copie."
+    week:
+        selector: Semaines
+        label: "S%number%"
+        draft: brouillon
+        published: publiée
+    day:
+        title: "Jours (%count%/%max%)"
+        empty: Aucun jour pour l'instant.
+        label: "Jour %number%"
+        default_name: "Jour %number%"
+        no_weekday: Aucun jour suggéré
+        saved: Enregistré
+        unsaved: "Non enregistré : corrigez les erreurs ci-dessous"
+        field:
+            name: Nom du jour
+            suggested_weekday: Jour suggéré
+        action:
+            add: Ajouter un jour
+            move_up: Monter
+            move_down: Descendre
+            duplicate: Dupliquer le jour
+            remove: Supprimer le jour
+
+weekday:
+    1: Lundi
+    2: Mardi
+    3: Mercredi
+    4: Jeudi
+    5: Vendredi
+    6: Samedi
+    7: Dimanche
 
 coach_athlete:
     status:

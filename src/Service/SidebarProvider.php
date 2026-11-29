@@ -64,7 +64,10 @@ final readonly class SidebarProvider
             'training' => [
                 'title' => new TranslatableMessage('sidebar.section.training'),
                 'role' => User::ROLE_ATHLETE,
-                'items' => ['app_home' => new TranslatableMessage('sidebar.item.home')],
+                'items' => [
+                    'app_home' => new TranslatableMessage('sidebar.item.home'),
+                    'app_program_index' => [new TranslatableMessage('sidebar.item.programs'), 'app_program_'],
+                ],
             ],
             'coaching' => [
                 'title' => new TranslatableMessage('sidebar.section.coaching'),

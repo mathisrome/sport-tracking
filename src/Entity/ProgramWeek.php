@@ -116,6 +116,10 @@ class ProgramWeek
      */
     public function addDay(string $name): ProgramDay
     {
+        if ($this->isFull()) {
+            throw new \LogicException(\sprintf('A week has at most %d days.', self::MAX_DAYS));
+        }
+
         $taken = [];
         foreach ($this->days as $day) {
             $taken[$day->getPosition()] = true;
@@ -131,10 +135,97 @@ class ProgramWeek
         return $day;
     }
 
+    public function isFull(): bool
+    {
+        return $this->days->count() >= self::MAX_DAYS;
+    }
+
+    /**
+     * Days in their order (the collection keeps its loading order when positions change in memory).
+     *
+     * @return list<ProgramDay>
+     */
+    public function getOrderedDays(): array
+    {
+        $days = $this->days->getValues();
+        usort($days, static fn (ProgramDay $a, ProgramDay $b): int => $a->getPosition() <=> $b->getPosition());
+
+        return $days;
+    }
+
+    /**
+     * Removes the day and closes the gap it leaves.
+     */
     public function removeDay(ProgramDay $day): static
     {
         $this->days->removeElement($day);
+        $this->renumberDays();
 
         return $this;
+    }
+
+    /**
+     * Swaps the day with its neighbour, one place earlier (-1) or later (+1); nothing at either end.
+     * Two positions change in one flush: UNIQ_PROGRAM_DAY_POSITION is checked at commit.
+     */
+    public function moveDay(ProgramDay $day, int $offset): static
+    {
+        $days = $this->getOrderedDays();
+        $index = array_search($day, $days, true);
+        $neighbour = false === $index ? null : ($days[$index + $offset] ?? null);
+        if (null === $neighbour || 0 === $offset) {
+            return $this;
+        }
+
+        $position = $day->getPosition();
+        $day->setPosition($neighbour->getPosition());
+        $neighbour->setPosition($position);
+
+        return $this;
+    }
+
+    /**
+     * Inserts a copy of the day (name, suggested weekday, prescribed exercises) right after it.
+     */
+    public function duplicateDay(ProgramDay $source): ProgramDay
+    {
+        if ($this->isFull()) {
+            throw new \LogicException(\sprintf('A week has at most %d days.', self::MAX_DAYS));
+        }
+
+        $this->renumberDays();
+        foreach ($this->days as $day) {
+            if ($day->getPosition() > $source->getPosition()) {
+                $day->setPosition($day->getPosition() + 1);
+            }
+        }
+
+        $copy = $source->copyTo($this, $source->getPosition() + 1);
+        $this->days->add($copy);
+
+        return $copy;
+    }
+
+    /**
+     * Deep copy of every day of $source (MCD: duplicating a week or a program), appended to this week.
+     */
+    public function copyDaysFrom(self $source): static
+    {
+        $offset = $this->days->count();
+        foreach ($source->getOrderedDays() as $index => $day) {
+            $this->days->add($day->copyTo($this, $offset + $index + 1));
+        }
+
+        return $this;
+    }
+
+    /**
+     * Positions 1, 2, 3… in the current order.
+     */
+    private function renumberDays(): void
+    {
+        foreach ($this->getOrderedDays() as $index => $day) {
+            $day->setPosition($index + 1);
+        }
     }
 }

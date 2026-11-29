@@ -1,0 +1,31 @@
+{#- General information of a program (App\Twig\Components\ProgramForm): creates it, or edits it. -#}
+<div {{ attributes }}>
+    {#- Inside the <twig:Button> blocks below, "this" is the button. -#}
+    {%- set is_new = this.new -%}
+    {{ form_start(form, {attr: {
+        class: 'flex max-w-3xl flex-col gap-6',
+        novalidate: 'novalidate',
+        'data-test': 'program-form',
+        'data-action': 'live#action:prevent',
+        'data-live-action-param': 'save',
+    }}) }}
+        {{ form_row(form.name) }}
+        {% if form.athlete is defined %}
+            {{ form_row(form.athlete) }}
+        {% endif %}
+        {{ form_row(form.goal) }}
+        <div class="grid items-start gap-6 sm:grid-cols-2">
+            {{ form_row(form.startDate) }}
+            {{ form_row(form.plannedWeeks) }}
+        </div>
+        {{ form_rest(form) }}
+        <div class="flex gap-2">
+            <twig:Button type="submit" data-loading="addAttribute(disabled)">
+                {{ (is_new ? 'program.action.create' : 'program.action.save')|trans }}
+            </twig:Button>
+            {% if is_new %}
+                <twig:Button as="a" href="{{ path('app_program_index') }}" variant="outline">{{ 'program.action.cancel'|trans }}</twig:Button>
+            {% endif %}
+        </div>
+    {{ form_end(form) }}
+</div>

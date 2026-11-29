@@ -99,6 +99,13 @@ class Program
         return $this->athlete;
     }
 
+    public function setAthlete(User $athlete): static
+    {
+        $this->athlete = $athlete;
+
+        return $this;
+    }
+
     public function getAuthor(): User
     {
         return $this->author;
@@ -211,6 +218,27 @@ class Program
         $this->weeks->add($week);
 
         return $week;
+    }
+
+    /**
+     * A new draft program by $author for the same athlete: same goal, dates and weeks (all drafts,
+     * deep copies of the days and prescribed exercises).
+     */
+    public function duplicate(User $author, string $name): self
+    {
+        $copy = new self($this->athlete, $author, $name, $this->startDate);
+        $copy->goal = $this->goal;
+        $copy->plannedWeeks = $this->plannedWeeks;
+        foreach ($this->weeks as $week) {
+            $copy->addWeek()->copyDaysFrom($week);
+        }
+
+        return $copy;
+    }
+
+    public function isAuthoredBy(User $user): bool
+    {
+        return $this->author === $user;
     }
 
     public function removeWeek(ProgramWeek $week): static

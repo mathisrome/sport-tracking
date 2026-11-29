@@ -129,8 +129,8 @@ final class ProgramTest extends KernelTestCase
         $tuesday = $first->addDay('Tuesday');
         $first->removeDay($monday);
 
-        self::assertSame(1, $first->addDay('New Monday')->getPosition(), 'The first free position is reused.');
-        self::assertSame(2, $tuesday->getPosition());
+        self::assertSame(1, $tuesday->getPosition(), 'Removing a day closes the gap.');
+        self::assertSame(2, $first->addDay('New Monday')->getPosition());
     }
 
     public function testPublishingAWeekKeepsTheFirstPublicationDate(): void

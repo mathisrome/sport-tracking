@@ -1,0 +1,9 @@
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'program.new.title'|trans }}{% endblock %}
+
+{% block main %}
+    <h1 class="text-2xl font-bold">{{ 'program.new.title'|trans }}</h1>
+    <p class="text-sm text-muted-foreground">{{ 'program.new.intro'|trans }}</p>
+    <twig:ProgramForm />
+{% endblock %}

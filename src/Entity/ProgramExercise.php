@@ -108,4 +108,15 @@ class ProgramExercise
     {
         return $this->prescription;
     }
+
+    /**
+     * The same exercise and prescription, at the same position of $day (which adds it).
+     */
+    public function copyTo(ProgramDay $day): self
+    {
+        $copy = new self($day, $this->exercise, $this->position);
+        $copy->prescription = clone $this->prescription;
+
+        return $copy;
+    }
 }

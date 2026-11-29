@@ -1,0 +1,19 @@
+{#- An athlete without the coach role who already wrote their program (ProgramVoter::SELF_AUTHORED_LIMIT). -#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'program.new.title'|trans }}{% endblock %}
+
+{% block main %}
+    <h1 class="text-2xl font-bold">{{ 'program.new.title'|trans }}</h1>
+    <twig:Alert class="max-w-2xl" data-test="program-quota">
+        <twig:ux:icon name="lucide:info" />
+        <twig:Alert:Title>{{ 'program.quota.title'|trans }}</twig:Alert:Title>
+        <twig:Alert:Description>{{ 'program.quota.description'|trans }}</twig:Alert:Description>
+    </twig:Alert>
+    <div>
+        <twig:Button as="a" href="{{ path('app_program_index') }}" variant="outline">
+            <twig:ux:icon name="lucide:arrow-left" data-icon="inline-start" />
+            {{ 'program.action.back'|trans }}
+        </twig:Button>
+    </div>
+{% endblock %}

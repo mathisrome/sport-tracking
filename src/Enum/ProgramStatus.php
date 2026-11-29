@@ -18,6 +18,18 @@ enum ProgramStatus: string implements TranslatableInterface
     case Active = 'active';
     case Archived = 'archived';
 
+    /**
+     * Variant of the Badge component showing the status.
+     */
+    public function badgeVariant(): string
+    {
+        return match ($this) {
+            self::Draft => 'outline',
+            self::Active => 'default',
+            self::Archived => 'secondary',
+        };
+    }
+
     public function label(): TranslatableMessage
     {
         return match ($this) {

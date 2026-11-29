@@ -27,6 +27,7 @@ sidebar:
         admin: Administration
     item:
         home: Dashboard
+        programs: Programs
         coaching_dashboard: Coach dashboard
         exercises: Exercise library
         global_exercises: "Global exercise library"
@@ -196,6 +197,81 @@ program:
         draft: Draft
         active: Active
         archived: Archived
+    me: Me
+    weeks_count: '{1}%count% week|]1,Inf[%count% weeks'
+    index:
+        title: Programs
+        empty: No program yet.
+    new:
+        title: New program
+        intro: "Week 1 is created with the program: you will then add its days."
+    show:
+        general: General information
+        for_by: "For %athlete% · written by %author%"
+    field:
+        name: Name
+        athlete: Athlete
+        athlete_self: "Myself (%name%)"
+        author: Author
+        goal: Goal
+        start_date: Start date
+        planned_weeks: Planned weeks
+        status: Status
+        actions: Actions
+    help:
+        planned_weeks: "Indicative: the program goes on until it is archived."
+    action:
+        new: New program
+        create: Create the program
+        save: Save
+        cancel: Cancel
+        back: Back to programs
+        archive: Archive
+        duplicate: Duplicate
+    archive:
+        title: "Archive “%name%”?"
+        description: "It can no longer be edited or followed. You can still view or duplicate it."
+    duplicate:
+        name: "%name% (copy)"
+    quota:
+        title: You have already created your program
+        description: "An athlete creates a single program themself, even archived or deleted. Programs created by your coach do not count: ask them for the next one."
+    flash:
+        created: Program created.
+        updated: Program updated.
+        archived: Program archived.
+        duplicated: "Program duplicated: here is the copy."
+    week:
+        selector: Weeks
+        label: "W%number%"
+        draft: draft
+        published: published
+    day:
+        title: "Days (%count%/%max%)"
+        empty: No day yet.
+        label: "Day %number%"
+        default_name: "Day %number%"
+        no_weekday: No suggested day
+        saved: Saved
+        unsaved: "Not saved: fix the errors below"
+        field:
+            name: Day name
+            suggested_weekday: Suggested day
+        action:
+            add: Add a day
+            move_up: Move up
+            move_down: Move down
+            duplicate: Duplicate the day
+            remove: Remove the day
+
+weekday:
+    1: Monday
+    2: Tuesday
+    3: Wednesday
+    4: Thursday
+    5: Friday
+    6: Saturday
+    7: Sunday
 
 coach_athlete:
     status:

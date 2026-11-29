@@ -1,0 +1,83 @@
+{#- C3 · Program editor for its author (ProgramForm, ProgramDays), read-only for its athlete and their coach. -#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ program.name }}{% endblock %}
+
+{% block main %}
+    <div class="flex flex-wrap items-start justify-between gap-2">
+        <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-2xl font-bold break-words" data-test="program-name">{{ program.name }}</h1>
+                <twig:Badge variant="{{ program.status.badgeVariant }}" data-test="program-status">{{ program.status|trans }}</twig:Badge>
+            </div>
+            <p class="text-sm text-muted-foreground">
+                {{ 'program.show.for_by'|trans({'%athlete%': program.athlete.displayName, '%author%': program.author.displayName}) }}
+            </p>
+        </div>
+        <div class="flex items-center gap-1">
+            {% if can_duplicate %}
+                {{ include('program/_duplicate_form.html.twig', {id: program.id}) }}
+            {% endif %}
+            {% if can_archive %}
+                <twig:ConfirmDialog
+                    id="archive-program-{{ program.id }}"
+                    action="{{ path('app_program_archive', {id: program.id}) }}"
+                    tokenId="{{ archive_token_id }}"
+                    label="{{ 'program.action.archive'|trans }}"
+                    title="{{ 'program.archive.title'|trans({'%name%': program.name}) }}"
+                    description="{{ 'program.archive.description'|trans }}"
+                    icon="lucide:archive"
+                    testId="program-archive"
+                />
+            {% endif %}
+        </div>
+    </div>
+
+    <twig:Card class="max-w-3xl">
+        <twig:Card:Header>
+            <twig:Card:Title>{{ 'program.show.general'|trans }}</twig:Card:Title>
+        </twig:Card:Header>
+        <twig:Card:Content>
+            {% if editable %}
+                <twig:ProgramForm :program="program" />
+            {% else %}
+                <dl class="grid gap-3 text-sm sm:grid-cols-2" data-test="program-summary">
+                    <div>
+                        <dt class="text-muted-foreground">{{ 'program.field.start_date'|trans }}</dt>
+                        <dd>{{ program.startDate|format_date('medium') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-muted-foreground">{{ 'program.field.planned_weeks'|trans }}</dt>
+                        <dd>{{ 'program.weeks_count'|trans({'%count%': program.plannedWeeks}) }}</dd>
+                    </div>
+                    {% if program.goal %}
+                        <div class="sm:col-span-2">
+                            <dt class="text-muted-foreground">{{ 'program.field.goal'|trans }}</dt>
+                            <dd class="whitespace-pre-line">{{ program.goal }}</dd>
+                        </div>
+                    {% endif %}
+                </dl>
+            {% endif %}
+        </twig:Card:Content>
+    </twig:Card>
+
+    {% if week %}
+        <section class="flex flex-col gap-3">
+            <nav class="flex flex-wrap gap-1" aria-label="{{ 'program.week.selector'|trans }}" data-test="program-weeks">
+                {% for w in weeks %}
+                    <twig:Button
+                        as="a"
+                        href="{{ path('app_program_show', {id: program.id, week: w.number}) }}"
+                        variant="{{ w is same as(week) ? 'secondary' : 'ghost' }}"
+                        size="sm"
+                        aria-current="{{ w is same as(week) ? 'page' : 'false' }}"
+                    >
+                        {{ 'program.week.label'|trans({'%number%': w.number}) }}
+                        <span class="text-xs text-muted-foreground">{{ (w.published ? 'program.week.published' : 'program.week.draft')|trans }}</span>
+                    </twig:Button>
+                {% endfor %}
+            </nav>
+            <twig:ProgramDays :week="week" />
+        </section>
+    {% endif %}
+{% endblock %}

@@ -135,6 +135,20 @@ class ProgramDay
         return $programExercise;
     }
 
+    /**
+     * A copy of this day, its prescribed exercises included, at $position of $week (which adds it).
+     */
+    public function copyTo(ProgramWeek $week, int $position): self
+    {
+        $copy = new self($week, $position, $this->name);
+        $copy->suggestedWeekday = $this->suggestedWeekday;
+        foreach ($this->exercises as $exercise) {
+            $copy->exercises->add($exercise->copyTo($copy));
+        }
+
+        return $copy;
+    }
+
     public function removeExercise(ProgramExercise $exercise): static
     {
         $this->exercises->removeElement($exercise);
