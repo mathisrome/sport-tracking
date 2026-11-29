@@ -1,6 +1,7 @@
 # When an issue is closed, every issue it was blocking (GitHub "blocked by" relations) whose
 # blockers are now all closed moves from "Backlog" to "Ready" on the project board.
-# Run it by hand (Actions > Unblock issues > Run workflow) to sweep every open issue instead.
+# Run it by hand (Actions > Unblock issues > Run workflow) to sweep every open issue instead:
+# each Backlog issue with no open blocker, blocked before or never, moves to Ready.
 #
 # Needs the PROJECT_TOKEN secret: a classic PAT with the `repo` and `project` scopes
 # (GITHUB_TOKEN cannot write to a user-owned project).
@@ -69,9 +70,7 @@ jobs:
             const moved = [];
             for (const candidate of candidates) {
               const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: candidate.number });
-              const deps = issue.issue_dependencies_summary ?? { blocked_by: 0, total_blocked_by: 0 };
-              // Only issues that had blockers: one never blocked stays where it was put by hand.
-              if (deps.total_blocked_by === 0 || deps.blocked_by > 0) continue;
+              if ((issue.issue_dependencies_summary?.blocked_by ?? 0) > 0) continue;
 
               const { repository } = await github.graphql(`
                 query($owner: String!, $repo: String!, $number: Int!) {
