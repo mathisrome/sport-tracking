@@ -149,6 +149,15 @@ a controller or a service call for a service, not just "it didn't throw."
 - `TestLiveComponent::submitForm()` sends `validatedFields` where the server ignores it: to test
   per-field validation, pass it in the values (`['exercise' => [...], 'validatedFields' => ['exercise.nameEn']]`).
 
+## Git: Conventional Commits
+
+- Commits and PR titles: `<type>(<scope>): <summary>` (`feat`, `fix`, `docs`, `refactor`, `test`,
+  `chore`, `ci`, `perf`, `style`), e.g. `feat(exercises): let the admin manage the global library`.
+- Branches: `<type>/<issue>-<short-slug>` (issue number when there is one), e.g.
+  `feat/5-program-builder`, `fix/login-redirect`.
+- A session worktree starts on an app-generated `claude/<name>` branch: rename it to the
+  convention with `git branch -m <type>/<issue>-<slug>` before the first commit or push.
+
 ## Code style
 
 Symfony's coding standard, the `@Symfony` php-cs-fixer ruleset (a PSR-12-derived
