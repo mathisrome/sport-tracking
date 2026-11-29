@@ -47,7 +47,7 @@
 
   <h2>Outils</h2>
   <ul class="plain">
-    <li><a href="http://traefik.localhost/dashboard/">Dashboard Traefik</a> : routeurs et services</li>
+    <li><a href="http://traefik.localhost/dashboard/" target="_blank" rel="noopener">Dashboard Traefik</a> : routeurs et services</li>
   </ul>
 
   <h2>Comptes de test (fixtures)</h2>
@@ -84,6 +84,8 @@
   function link(href, label) {
     const a = document.createElement('a');
     a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener';
     a.textContent = label;
     return a;
   }
