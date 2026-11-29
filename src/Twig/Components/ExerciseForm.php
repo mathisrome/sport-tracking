@@ -27,17 +27,18 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * change and the video preview follows the YouTube link (template: components/ExerciseForm.html.twig).
  *
  * Its requests go to /_components, not through ExerciseController: the rights are checked here
- * again (ROLE_COACH on every request, ExerciseVoter on save). $initialFormData is not writable, so its
- * checksum stops a client from swapping it for another exercise.
+ * again (ExerciseVoter::CREATE, i.e. a coach or the admin, on every request; ExerciseVoter on save).
+ * $initialFormData is not writable, so its checksum stops a client from swapping it for another
+ * exercise.
  */
 #[AsLiveComponent]
-#[IsGranted(User::ROLE_COACH)]
+#[IsGranted(ExerciseVoter::CREATE)]
 final class ExerciseForm extends AbstractController
 {
     use ComponentWithFormTrait;
     use DefaultActionTrait;
 
-    /** The edited exercise; null = a new private exercise of the current coach. */
+    /** The edited exercise; null = a new one in the current user's library (ExerciseLibrary::newExercise()). */
     #[LiveProp]
     public ?Exercise $initialFormData = null;
 
@@ -86,13 +87,13 @@ final class ExerciseForm extends AbstractController
 
     protected function instantiateForm(): FormInterface
     {
-        return $this->createForm(ExerciseType::class, $this->initialFormData ?? $this->library->newExercise($this->coach()));
+        return $this->createForm(ExerciseType::class, $this->initialFormData ?? $this->library->newExercise($this->viewer()));
     }
 
     /**
-     * ROLE_COACH is required, so a user is always logged in.
+     * ExerciseVoter::CREATE is required, so a user is always logged in.
      */
-    private function coach(): User
+    private function viewer(): User
     {
         $user = $this->getUser();
 

@@ -50,13 +50,25 @@ final class SidebarProviderTest extends KernelTestCase
         self::assertTrue($coaching->items[0]->active);
     }
 
-    public function testAListItemStaysActiveOnItsSubPages(): void
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function exerciseLibrarySections(): iterable
+    {
+        yield 'coach' => [User::ROLE_COACH, 'coaching'];
+        yield 'admin: the global library' => [User::ROLE_ADMIN, 'admin'];
+    }
+
+    #[DataProvider('exerciseLibrarySections')]
+    public function testAListItemStaysActiveOnItsSubPages(string $role, string $sectionKey): void
     {
         foreach (['app_exercise_index', 'app_exercise_new', 'app_exercise_edit'] as $route) {
-            [, $coaching] = self::sectionsFor([User::ROLE_COACH], $route);
-            $active = array_values(array_filter($coaching->items, static fn (SidebarItem $item): bool => $item->active));
+            $sections = array_filter(self::sectionsFor([$role], $route), static fn (SidebarSection $s): bool => $s->key === $sectionKey);
+            self::assertCount(1, $sections, $route);
+            $section = array_values($sections)[0];
+            $active = array_values(array_filter($section->items, static fn (SidebarItem $item): bool => $item->active));
 
-            self::assertTrue($coaching->open, $route);
+            self::assertTrue($section->open, $route);
             self::assertCount(1, $active, $route);
             self::assertSame('app_exercise_index', $active[0]->route, $route);
         }

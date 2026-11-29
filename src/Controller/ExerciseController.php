@@ -21,16 +21,19 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
+use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * C5 · Exercise library: filterable table, create, edit, delete when unused. Rights are decided by
- * ExerciseVoter (the admin screen on the global library is #10).
+ * ExerciseVoter.
  *
- * A coach screen (§6.3): athletes have no library page in V1, they read the exercises of their
- * program and sessions (ExerciseVoter::VIEW).
+ * The screen of whoever manages a library (ExerciseVoter::CREATE): a coach and their private
+ * exercises (§6.3), the admin and the global library (§6.4, same screen with full rights). Athletes
+ * have no library page in V1, they read the exercises of their program and sessions
+ * (ExerciseVoter::VIEW).
  */
 #[Route('/exercises', name: 'app_exercise_')]
-#[IsGranted(User::ROLE_COACH)]
+#[IsGranted(ExerciseVoter::CREATE)]
 final class ExerciseController extends AbstractController
 {
     /** One token for every delete form: the exercise comes from the route, ExerciseVoter decides. */
@@ -44,23 +47,27 @@ final class ExerciseController extends AbstractController
 
     #[Route('', name: 'index', methods: ['GET'])]
     public function index(
+        #[CurrentUser] User $user,
         // An empty <select> option submits "", meaning "all": read it as null instead of a 404.
         #[MapQueryString(serializationContext: [BackedEnumNormalizer::ALLOW_INVALID_VALUES => true])]
         ExerciseFilter $filter = new ExerciseFilter(),
-        #[CurrentUser] ?User $user = null,
     ): Response {
+        $owner = $this->library->owner($user);
+
         return $this->render('exercise/index.html.twig', [
+            'title' => new TranslatableMessage(null === $owner ? 'exercise.library.global_title' : 'exercise.library.title'),
             'filter' => $filter,
-            'rows' => $this->library->rows($this->coach($user), $filter),
+            'rows' => $this->library->rows($owner, $filter),
             'muscles' => Muscle::cases(),
             'scopes' => ExerciseScope::cases(),
+            // The global library alone (admin): no global / private filter or column.
+            'show_scope' => null !== $owner,
             'delete_token_id' => self::DELETE_TOKEN_ID,
         ]);
     }
 
     /** The form is the ExerciseForm Live Component, which saves through its own requests. */
     #[Route('/new', name: 'new', methods: ['GET'])]
-    #[IsGranted(ExerciseVoter::CREATE)]
     public function new(): Response
     {
         return $this->render('exercise/new.html.twig');
@@ -83,13 +90,5 @@ final class ExerciseController extends AbstractController
         $this->addFlash(FlashType::Destructive->value, 'exercise.flash.deleted');
 
         return $this->redirectToRoute('app_exercise_index', status: Response::HTTP_SEE_OTHER);
-    }
-
-    /**
-     * The route requires ROLE_COACH, so a user is always logged in.
-     */
-    private function coach(?User $user): User
-    {
-        return $user ?? throw $this->createAccessDeniedException();
     }
 }

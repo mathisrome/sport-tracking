@@ -1,11 +1,11 @@
 {#- C5 · Exercise library: rows and allowed actions come from App\Exercise\ExerciseLibrary. -#}
 {% extends 'layout/app.html.twig' %}
 
-{% block title %}{{ 'exercise.library.title'|trans }}{% endblock %}
+{% block title %}{{ title|trans }}{% endblock %}
 
 {% block main %}
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl font-bold">{{ 'exercise.library.title'|trans }}</h1>
+        <h1 class="text-2xl font-bold">{{ title|trans }}</h1>
         <twig:Button as="a" href="{{ path('app_exercise_new') }}" data-test="exercise-new">
             <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
             {{ 'exercise.action.new'|trans }}
@@ -27,12 +27,14 @@
                 <twig:NativeSelect:Option value="{{ muscle.value }}" :selected="muscle is same as(filter.muscle)">{{ muscle|trans }}</twig:NativeSelect:Option>
             {% endfor %}
         </twig:NativeSelect>
-        <twig:NativeSelect name="scope" aria-label="{{ 'exercise.filter.scope'|trans }}">
-            <twig:NativeSelect:Option value="">{{ 'exercise.filter.all_scopes'|trans }}</twig:NativeSelect:Option>
-            {% for scope in scopes %}
-                <twig:NativeSelect:Option value="{{ scope.value }}" :selected="scope is same as(filter.scope)">{{ scope|trans }}</twig:NativeSelect:Option>
-            {% endfor %}
-        </twig:NativeSelect>
+        {% if show_scope %}
+            <twig:NativeSelect name="scope" aria-label="{{ 'exercise.filter.scope'|trans }}">
+                <twig:NativeSelect:Option value="">{{ 'exercise.filter.all_scopes'|trans }}</twig:NativeSelect:Option>
+                {% for scope in scopes %}
+                    <twig:NativeSelect:Option value="{{ scope.value }}" :selected="scope is same as(filter.scope)">{{ scope|trans }}</twig:NativeSelect:Option>
+                {% endfor %}
+            </twig:NativeSelect>
+        {% endif %}
         <twig:Button type="submit" variant="outline">
             <twig:ux:icon name="lucide:list-filter" data-icon="inline-start" />
             {{ 'exercise.filter.submit'|trans }}
@@ -55,7 +57,9 @@
                     <twig:Table:Head>{{ 'exercise.field.name'|trans }}</twig:Table:Head>
                     <twig:Table:Head>{{ 'exercise.field.primary_muscle'|trans }}</twig:Table:Head>
                     <twig:Table:Head>{{ 'exercise.field.secondary_muscles'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'exercise.field.library'|trans }}</twig:Table:Head>
+                    {% if show_scope %}
+                        <twig:Table:Head>{{ 'exercise.field.library'|trans }}</twig:Table:Head>
+                    {% endif %}
                     <twig:Table:Head>{{ 'exercise.field.video'|trans }}</twig:Table:Head>
                     <twig:Table:Head class="text-end">{{ 'exercise.field.actions'|trans }}</twig:Table:Head>
                 </twig:Table:Row>
@@ -74,9 +78,11 @@
                                 {% endfor %}
                             </div>
                         </twig:Table:Cell>
-                        <twig:Table:Cell>
-                            {{ row.scope|trans }}
-                        </twig:Table:Cell>
+                        {% if show_scope %}
+                            <twig:Table:Cell>
+                                {{ row.scope|trans }}
+                            </twig:Table:Cell>
+                        {% endif %}
                         <twig:Table:Cell>
                             {% if row.video %}
                                 <twig:Button as="a" href="{{ row.video.watchUrl }}" target="_blank" rel="noopener noreferrer" variant="ghost" size="icon-sm" aria-label="{{ 'exercise.action.watch_video'|trans }}">

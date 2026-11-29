@@ -23,21 +23,21 @@ class ExerciseRepository extends ServiceEntityRepository
     }
 
     /**
-     * The library as seen by $viewer (global exercises + their own), filtered and sorted by name in
-     * $locale (with fallback).
+     * The library of $owner (global exercises + their own; null = the global library alone, where
+     * the scope filter does not apply), filtered and sorted by name in $locale (with fallback).
      *
      * @return list<Exercise>
      */
-    public function findForLibrary(User $viewer, ExerciseFilter $filter, Locale $locale): array
+    public function findForLibrary(?User $owner, ExerciseFilter $filter, Locale $locale): array
     {
         $qb = $this->createQueryBuilder('e');
 
-        if (ExerciseScope::Global === $filter->scope) {
+        if (null === $owner || ExerciseScope::Global === $filter->scope) {
             $qb->andWhere('e.owner IS NULL');
         } elseif (ExerciseScope::Private === $filter->scope) {
-            $qb->andWhere('e.owner = :viewer')->setParameter('viewer', $viewer);
+            $qb->andWhere('e.owner = :owner')->setParameter('owner', $owner);
         } else {
-            $qb->andWhere('e.owner IS NULL OR e.owner = :viewer')->setParameter('viewer', $viewer);
+            $qb->andWhere('e.owner IS NULL OR e.owner = :owner')->setParameter('owner', $owner);
         }
 
         if (null !== $filter->muscle) {

@@ -29,6 +29,7 @@ sidebar:
         home: Tableau de bord
         coaching_dashboard: Tableau de bord coach
         exercises: Bibliothèque d'exercices
+        global_exercises: "Bibliothèque d'exercices globale"
         admin_dashboard: Tableau de bord admin
 
 user:
@@ -101,6 +102,7 @@ coach_athlete:
 exercise:
     library:
         title: Bibliothèque d'exercices
+        global_title: "Bibliothèque d'exercices globale"
         empty: Aucun exercice ne correspond à ces filtres.
         used: Utilisé
     new:

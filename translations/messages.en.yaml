@@ -29,6 +29,7 @@ sidebar:
         home: Dashboard
         coaching_dashboard: Coach dashboard
         exercises: Exercise library
+        global_exercises: "Global exercise library"
         admin_dashboard: Admin dashboard
 
 user:
@@ -101,6 +102,7 @@ coach_athlete:
 exercise:
     library:
         title: Exercise library
+        global_title: "Global exercise library"
         empty: No exercise matches these filters.
         used: In use
     new:

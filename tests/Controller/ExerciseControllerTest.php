@@ -19,8 +19,9 @@ use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
 /**
  * C5 · Exercise library through HTTP: filterable table, CRUD of private exercises, read-only
- * global exercises, no deletion of a used exercise. The create / edit form is the ExerciseForm Live
- * Component: it is submitted through its own requests (/_components), the way the browser does.
+ * global exercises for a coach and full rights on them for the admin (§6.4), no deletion of a used
+ * exercise. The create / edit form is the ExerciseForm Live Component: it is submitted through its
+ * own requests (/_components), the way the browser does.
  */
 final class ExerciseControllerTest extends WebTestCase
 {
@@ -59,7 +60,7 @@ final class ExerciseControllerTest extends WebTestCase
         ]], 'save');
         self::assertResponseRedirects('/exercises');
 
-        $exercise = $this->findOwnExercise('Lat Pull Down');
+        $exercise = $this->findExercise($this->coach, 'Lat Pull Down');
         self::assertNotNull($exercise);
         self::assertSame($this->coach->getId(), $exercise->getOwner()?->getId(), 'A coach creates private exercises.');
         self::assertSame('Tirage poitrine', $exercise->getNameFr());
@@ -93,7 +94,7 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Exercice supprimé.');
         self::assertSelectorNotExists('[data-test="flash-success"]');
         self::assertSelectorNotExists($row);
-        self::assertNull($this->findOwnExercise('Lat Pull Down'));
+        self::assertNull($this->findExercise($this->coach, 'Lat Pull Down'));
     }
 
     public function testInvalidSubmissionShowsTheErrors(): void
@@ -109,7 +110,7 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-slot="field-error"]', 'Un exercice porte déjà ce nom dans cette bibliothèque.');
         self::assertAnySelectorTextContains('[data-slot="field-error"]', "n'est pas un lien de vidéo YouTube");
-        self::assertNull($this->findOwnExercise('Pull Up', 2), 'Nothing is saved.');
+        self::assertNull($this->findExercise($this->coach, 'Pull Up', 2), 'Nothing is saved.');
     }
 
     public function testAFieldIsValidatedAndTheVideoPreviewedAsItChanges(): void
@@ -129,7 +130,7 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-slot="field-error"]');
         self::assertSelectorExists('iframe[src="https://www.youtube-nocookie.com/embed/UD4U-pvhyo0"]');
-        self::assertNull($this->findOwnExercise('Chin Up'), 'A re-render does not save.');
+        self::assertNull($this->findExercise($this->coach, 'Chin Up'), 'A re-render does not save.');
     }
 
     public function testCoachCannotEditOrDeleteAGlobalExercise(): void
@@ -227,7 +228,7 @@ final class ExerciseControllerTest extends WebTestCase
         }
 
         $this->exerciseForm()->response();
-        self::assertResponseStatusCodeSame(403, 'The form component itself requires ROLE_COACH.');
+        self::assertResponseStatusCodeSame(403, 'The form component itself requires a library to manage.');
 
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('a[href="/exercises"]');
@@ -240,6 +241,120 @@ final class ExerciseControllerTest extends WebTestCase
         $this->client->request('GET', '/exercises');
 
         self::assertSelectorExists('[data-test="exercise-filters"] select[name="scope"]');
+    }
+
+    public function testAdminCreatesEditsAndDeletesAGlobalExercise(): void
+    {
+        $this->client->loginUser($this->admin());
+
+        // Create
+        $crawler = $this->client->request('GET', '/exercises');
+        self::assertResponseIsSuccessful();
+        $this->client->click($crawler->filter('[data-test="exercise-new"]')->link());
+        self::assertResponseIsSuccessful();
+        $this->exerciseForm()->submitForm(['exercise' => [
+            'nameFr' => self::GLOBAL_PREFIX.'Rowing barre',
+            'nameEn' => self::GLOBAL_PREFIX.'Barbell Row',
+            'primaryMuscle' => Muscle::Back->value,
+            'youtubeUrl' => 'https://youtu.be/UD4U-pvhyo0',
+            'instructionsFr' => 'Dos plat.',
+            'instructionsEn' => 'Flat back.',
+        ]], 'save');
+        self::assertResponseRedirects('/exercises');
+
+        $exercise = $this->findExercise(null, self::GLOBAL_PREFIX.'Barbell Row');
+        self::assertNotNull($exercise);
+        self::assertTrue($exercise->isGlobal(), 'The admin creates global exercises.');
+        self::assertSame('Flat back.', $exercise->getInstructionsEn());
+
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-success"]', 'Exercice créé.');
+        $row = \sprintf('[data-test="exercise-row-%d"]', $exercise->getId());
+        self::assertSelectorTextContains($row, 'Rowing barre');
+
+        // Edit
+        $this->client->click($crawler->filter($row.' [data-test="exercise-edit"]')->link());
+        self::assertResponseIsSuccessful();
+        $this->exerciseForm($exercise)->submitForm(['exercise' => [
+            'nameFr' => self::GLOBAL_PREFIX.'Rowing penché',
+            'primaryMuscle' => Muscle::Traps->value,
+        ]], 'save');
+        self::assertResponseRedirects('/exercises');
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-info"]', 'Exercice modifié.');
+        self::assertSelectorTextContains($row, 'Rowing penché');
+        self::assertTrue($this->reload($exercise)?->isGlobal(), 'Editing keeps the exercise global.');
+
+        // Delete
+        $this->client->submit($crawler->filter($row.' form')->form());
+        self::assertResponseRedirects('/exercises');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Exercice supprimé.');
+        self::assertNull($this->findExercise(null, self::GLOBAL_PREFIX.'Barbell Row'));
+    }
+
+    public function testAGlobalExerciseOfTheAdminIsInEveryCoachsLibrary(): void
+    {
+        $this->client->loginUser($this->admin());
+        $this->exerciseForm()->submitForm(['exercise' => [
+            'nameEn' => self::GLOBAL_PREFIX.'Hip Thrust',
+            'primaryMuscle' => Muscle::Glutes->value,
+        ]], 'save');
+        $exercise = $this->findExercise(null, self::GLOBAL_PREFIX.'Hip Thrust');
+        self::assertNotNull($exercise);
+
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', '/exercises');
+        $row = \sprintf('[data-test="exercise-row-%d"]', $exercise->getId());
+        self::assertSelectorTextContains($row, 'Hip Thrust');
+        self::assertSelectorTextContains($row, 'Globale');
+        self::assertSelectorNotExists($row.' [data-test="exercise-edit"]');
+    }
+
+    public function testAdminSeesTheGlobalLibraryOnly(): void
+    {
+        $global = self::createExercise(null, self::GLOBAL_PREFIX.'Leg Extension', Muscle::Quadriceps);
+        $private = self::createExercise($this->coach, 'Sissy Squat', Muscle::Quadriceps);
+        $this->client->loginUser($this->admin());
+
+        // Even when asking for the private scope: the admin has no private library.
+        $this->client->request('GET', '/exercises?scope=private');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists(\sprintf('[data-test="exercise-row-%d"] [data-test="exercise-edit"]', $global->getId()));
+        self::assertSelectorNotExists(\sprintf('[data-test="exercise-row-%d"]', $private->getId()));
+        self::assertSelectorNotExists('[data-test="exercise-filters"] select[name="scope"]');
+
+        $this->client->request('GET', \sprintf('/exercises/%d/edit', $private->getId()));
+        self::assertResponseStatusCodeSame(403, "The admin does not manage a coach's private exercises.");
+    }
+
+    public function testAdminCannotDeleteAUsedGlobalExercise(): void
+    {
+        $global = self::createExercise(null, self::GLOBAL_PREFIX.'Leg Extension', Muscle::Quadriceps);
+        $this->client->loginUser($this->admin());
+        $this->client->disableReboot();
+        ExerciseUsageStub::install(self::getContainer())->markUsed($global);
+
+        $this->client->request('GET', '/exercises');
+
+        $row = \sprintf('[data-test="exercise-row-%d"]', $global->getId());
+        self::assertSelectorExists($row.' [data-test="exercise-edit"]');
+        self::assertSelectorNotExists($row.' [data-test="exercise-delete"]');
+        self::assertSelectorTextContains($row.' [data-test="exercise-used"]', 'Utilisé');
+    }
+
+    public function testAdminSidebarLinksToTheGlobalLibrary(): void
+    {
+        $this->client->loginUser($this->admin());
+
+        $this->client->request('GET', '/exercises/new');
+
+        self::assertSelectorTextContains('[data-test="sidebar-section-admin"] [data-active="true"]', "Bibliothèque d'exercices globale");
+
+        $this->client->request('GET', '/exercises');
+        self::assertSelectorTextSame('h1', "Bibliothèque d'exercices globale");
+        self::assertSelectorTextSame('[data-slot="breadcrumb-page"]', "Bibliothèque d'exercices globale");
     }
 
     public function testSidebarLinksToTheLibrary(): void
@@ -266,9 +381,17 @@ final class ExerciseControllerTest extends WebTestCase
         return $component;
     }
 
-    private function findOwnExercise(string $nameEn, int $expected = 1): ?Exercise
+    private function admin(): User
     {
-        $found = self::getContainer()->get(ExerciseRepository::class)->findBy(['owner' => $this->coach, 'nameEn' => $nameEn]);
+        return self::createUser('admin@exercise-controller.test', [User::ROLE_ADMIN]);
+    }
+
+    /**
+     * The $expected-th exercise named $nameEn in the library of $owner (null = global).
+     */
+    private function findExercise(?User $owner, string $nameEn, int $expected = 1): ?Exercise
+    {
+        $found = self::getContainer()->get(ExerciseRepository::class)->findBy(['owner' => $owner, 'nameEn' => $nameEn]);
 
         return \count($found) >= $expected ? $found[$expected - 1] : null;
     }
