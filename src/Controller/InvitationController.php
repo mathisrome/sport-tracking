@@ -37,7 +37,7 @@ final class InvitationController extends AbstractController
     private const string FIREWALL = 'main';
 
     public function __construct(
-        private readonly CoachAthleteRepository $links,
+        private readonly CoachAthleteRepository $coachAthleteRepository,
         private readonly CoachingInvitations $invitations,
     ) {
     }
@@ -45,7 +45,7 @@ final class InvitationController extends AbstractController
     #[Route('', name: 'show', methods: ['GET'])]
     public function show(string $token): Response
     {
-        $link = $this->links->findPendingByToken($token);
+        $link = $this->coachAthleteRepository->findPendingByToken($token);
         if (null === $link) {
             return $this->invalid();
         }
@@ -58,7 +58,7 @@ final class InvitationController extends AbstractController
     #[IsCsrfTokenValid(self::ACCEPT_TOKEN_ID)]
     public function accept(string $token, #[CurrentUser] User $user): Response
     {
-        $link = $this->links->findPendingByToken($token);
+        $link = $this->coachAthleteRepository->findPendingByToken($token);
         if (null === $link) {
             return $this->invalid();
         }
@@ -79,7 +79,7 @@ final class InvitationController extends AbstractController
     #[Route('/login', name: 'login', methods: ['GET'])]
     public function login(Request $request, string $token): Response
     {
-        if (null === $this->links->findPendingByToken($token)) {
+        if (null === $this->coachAthleteRepository->findPendingByToken($token)) {
             return $this->invalid();
         }
 
@@ -96,7 +96,7 @@ final class InvitationController extends AbstractController
     #[Route('/register', name: 'register', methods: ['GET', 'POST'])]
     public function register(Request $request, string $token, Security $security): Response
     {
-        $link = $this->links->findPendingByToken($token);
+        $link = $this->coachAthleteRepository->findPendingByToken($token);
         if (null === $link) {
             return $this->invalid();
         }

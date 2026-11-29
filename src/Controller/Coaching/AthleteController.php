@@ -30,7 +30,7 @@ final class AthleteController extends AbstractController
 
     public function __construct(
         private readonly CoachingInvitations $invitations,
-        private readonly CoachAthleteRepository $links,
+        private readonly CoachAthleteRepository $coachAthleteRepository,
     ) {
     }
 
@@ -39,8 +39,8 @@ final class AthleteController extends AbstractController
     public function index(#[CurrentUser] User $coach): Response
     {
         return $this->render('coaching/athlete/index.html.twig', [
-            'athletes' => $this->links->findActiveForCoach($coach),
-            'invitations' => $this->links->findPendingForCoach($coach),
+            'athletes' => $this->coachAthleteRepository->findActiveForCoach($coach),
+            'invitations' => $this->coachAthleteRepository->findPendingForCoach($coach),
             'end_token_id' => self::END_TOKEN_ID,
         ]);
     }

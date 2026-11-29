@@ -24,7 +24,7 @@ final class AthleteVoter extends Voter
     public const string VIEW = 'ATHLETE_VIEW';
 
     public function __construct(
-        private readonly CoachAthleteRepository $links,
+        private readonly CoachAthleteRepository $coachAthleteRepository,
         private readonly AccessDecisionManagerInterface $accessDecisionManager,
     ) {
     }
@@ -47,7 +47,7 @@ final class AthleteVoter extends Voter
             return false;
         }
 
-        if (!$this->links->isActiveCoachOf($coach, $subject)) {
+        if (!$this->coachAthleteRepository->isActiveCoachOf($coach, $subject)) {
             $vote?->addReason('The user is not the active coach of this athlete.');
 
             return false;

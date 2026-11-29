@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Exception\UnexpectedValueException;
 
 final class NotAlreadyLinkedValidator extends ConstraintValidator
 {
-    public function __construct(private readonly CoachAthleteRepository $links)
+    public function __construct(private readonly CoachAthleteRepository $coachAthleteRepository)
     {
     }
 
@@ -42,7 +42,7 @@ final class NotAlreadyLinkedValidator extends ConstraintValidator
             return;
         }
 
-        $link = $this->links->findOpenForCoachAndEmail($value->coach, $value->email);
+        $link = $this->coachAthleteRepository->findOpenForCoachAndEmail($value->coach, $value->email);
         if (null === $link) {
             return;
         }

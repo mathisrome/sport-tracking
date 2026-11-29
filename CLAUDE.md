@@ -60,6 +60,9 @@ Three specifics worth spelling out, because they are easy to get wrong:
   installed yet, `composer require` them rather than falling back to manual
   parsing.
 - Use constructor property promotion, and `readonly` for DTOs and value objects.
+- Name an injected repository after its class, suffix included: `ExerciseRepository
+  $exerciseRepository`, `CoachAthleteRepository $coachAthleteRepository` (as the Symfony docs and
+  makers do), never `$exercises`/`$links`, which read like an array or a Doctrine `Collection`.
 - Use `symfony/lock` (`LockFactory`) for mutual exclusion. A hand-built flag or
   lock file looks fine in review and is usually wrong under concurrency.
 

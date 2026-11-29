@@ -27,7 +27,7 @@ use Symfony\Component\Translation\LocaleSwitcher;
 final readonly class ExerciseLibrary
 {
     public function __construct(
-        private ExerciseRepository $exercises,
+        private ExerciseRepository $exerciseRepository,
         private ExerciseUsage $usage,
         private LocaleSwitcher $localeSwitcher,
         private AuthorizationCheckerInterface $authorizationChecker,
@@ -50,7 +50,7 @@ final readonly class ExerciseLibrary
     public function rows(?User $owner, ExerciseFilter $filter): array
     {
         $locale = Locale::tryFrom($this->localeSwitcher->getLocale()) ?? Locale::Fr;
-        $exercises = $this->exercises->findForLibrary($owner, $filter, $locale);
+        $exercises = $this->exerciseRepository->findForLibrary($owner, $filter, $locale);
         $editable = array_filter($exercises, fn (Exercise $exercise): bool => $this->authorizationChecker->isGranted(ExerciseVoter::EDIT, $exercise));
         $used = $this->usage->usedIds($editable);
 

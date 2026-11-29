@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Exception\UnexpectedValueException;
 
 final class OneActiveCoachPerAthleteValidator extends ConstraintValidator
 {
-    public function __construct(private readonly CoachAthleteRepository $links)
+    public function __construct(private readonly CoachAthleteRepository $coachAthleteRepository)
     {
     }
 
@@ -36,7 +36,7 @@ final class OneActiveCoachPerAthleteValidator extends ConstraintValidator
             return;
         }
 
-        $current = $this->links->findActiveForAthlete($athlete);
+        $current = $this->coachAthleteRepository->findActiveForAthlete($athlete);
         if (null === $current || $current === $value) {
             return;
         }
