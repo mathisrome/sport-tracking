@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Dto\UserFilter;
 use App\Entity\User;
+use App\Enum\UserSort;
 use App\Enum\UserStatus;
 use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -38,7 +39,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     /**
      * The admin's user list (§6.4): accounts matching $filter (search in the email and the names),
-     * sorted by email.
+     * sorted as $filter says, then by email.
      *
      * The role is filtered in PHP: User::$roles is a JSON column, which DQL cannot search, and the
      * list stays small (one account per person on the platform).
@@ -58,8 +59,17 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
                 ->setParameter('search', LikePattern::contains($search));
         }
 
+        $direction = $filter->direction->value;
+        match ($filter->sort) {
+            // By surname, as the coach's athletes.
+            UserSort::Name => $qb->orderBy('u.lastName', $direction)->addOrderBy('u.firstName', $direction),
+            UserSort::Email => $qb->orderBy('u.email', $direction),
+            // Active first in ascending order.
+            UserSort::Status => $qb->orderBy('u.active', $filter->direction->opposite()->value),
+        };
+
         /** @var list<User> $users */
-        $users = $qb->orderBy('u.email')->getQuery()->getResult();
+        $users = $qb->addOrderBy('u.email')->getQuery()->getResult();
 
         if (null === $filter->role) {
             return $users;

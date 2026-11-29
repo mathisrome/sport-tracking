@@ -1,0 +1,59 @@
+{#- C6 · The coach's athletes (App\Twig\Components\AthleteList). -#}
+{%- set links = this.links -%}
+{%- set filtered = this.filtered -%}
+{%- set end_token_id = this.endTokenId -%}
+<div {{ attributes.defaults({class: 'flex flex-col gap-2'}) }}>
+    <form method="get" class="flex flex-wrap items-center gap-2" data-model="debounce(300)|*" data-test="athlete-filters">
+        <twig:Input
+            type="search"
+            name="q"
+            value="{{ q }}"
+            placeholder="{{ 'coaching.athletes.filter.search'|trans }}"
+            aria-label="{{ 'coaching.athletes.filter.search'|trans }}"
+            class="sm:w-64"
+        />
+    </form>
+
+    {% if links is empty %}
+        <twig:Empty class="border">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon">
+                    <twig:ux:icon name="lucide:users" />
+                </twig:Empty:Media>
+                <twig:Empty:Title>{{ (filtered ? 'coaching.athletes.no_match' : 'coaching.athletes.empty')|trans }}</twig:Empty:Title>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% else %}
+        <twig:Table data-test="athlete-table">
+            <twig:Table:Header>
+                <twig:Table:Row>
+                    <twig:SortableHead :column="enum('App\\Enum\\AthleteSort').Name" :sort="sort" :direction="direction" label="{{ 'coaching.athletes.field.name'|trans }}" />
+                    <twig:SortableHead :column="enum('App\\Enum\\AthleteSort').Email" :sort="sort" :direction="direction" label="{{ 'coaching.athletes.field.email'|trans }}" />
+                    <twig:SortableHead :column="enum('App\\Enum\\AthleteSort').Since" :sort="sort" :direction="direction" label="{{ 'coaching.athletes.field.since'|trans }}" />
+                    <twig:Table:Head class="text-end">{{ 'coaching.athletes.field.actions'|trans }}</twig:Table:Head>
+                </twig:Table:Row>
+            </twig:Table:Header>
+            <twig:Table:Body>
+                {% for link in links %}
+                    <twig:Table:Row data-test="athlete-row-{{ link.id }}">
+                        <twig:Table:Cell class="font-medium">{{ link.athlete.displayName }}</twig:Table:Cell>
+                        <twig:Table:Cell>{{ link.athlete.email }}</twig:Table:Cell>
+                        <twig:Table:Cell>{{ link.acceptedAt|format_date('medium') }}</twig:Table:Cell>
+                        <twig:Table:Cell class="text-end">
+                            <twig:ConfirmDialog
+                                id="end-link-{{ link.id }}"
+                                action="{{ path('app_coaching_athlete_end', {id: link.id}) }}"
+                                tokenId="{{ end_token_id }}"
+                                label="{{ 'coaching.athletes.action.remove'|trans }}"
+                                title="{{ 'coaching.athletes.remove.title'|trans({'%name%': link.athlete.displayName}) }}"
+                                description="{{ 'coaching.athletes.remove.description'|trans }}"
+                                icon="lucide:user-minus"
+                                testId="link-end"
+                            />
+                        </twig:Table:Cell>
+                    </twig:Table:Row>
+                {% endfor %}
+            </twig:Table:Body>
+        </twig:Table>
+    {% endif %}
+</div>

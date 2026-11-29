@@ -4,23 +4,18 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Dto\ExerciseFilter;
 use App\Entity\Exercise;
 use App\Entity\User;
-use App\Enum\ExerciseScope;
 use App\Enum\FlashType;
-use App\Enum\Muscle;
 use App\Security\Voter\ExerciseVoter;
 use App\Service\ExerciseLibrary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -37,7 +32,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 final class ExerciseController extends AbstractController
 {
     /** One token for every delete form: the exercise comes from the route, ExerciseVoter decides. */
-    private const string DELETE_TOKEN_ID = 'delete-exercise';
+    public const string DELETE_TOKEN_ID = 'delete-exercise';
 
     public function __construct(
         private readonly ExerciseLibrary $library,
@@ -45,24 +40,12 @@ final class ExerciseController extends AbstractController
     ) {
     }
 
+    /** The table is the ExerciseList Live Component, which filters and sorts through its own requests. */
     #[Route('', name: 'index', methods: ['GET'])]
-    public function index(
-        #[CurrentUser] User $user,
-        // An empty <select> option submits "", meaning "all": read it as null instead of a 404.
-        #[MapQueryString(serializationContext: [BackedEnumNormalizer::ALLOW_INVALID_VALUES => true])]
-        ExerciseFilter $filter = new ExerciseFilter(),
-    ): Response {
-        $owner = $this->library->owner($user);
-
+    public function index(#[CurrentUser] User $user): Response
+    {
         return $this->render('exercise/index.html.twig', [
-            'title' => new TranslatableMessage(null === $owner ? 'exercise.library.global_title' : 'exercise.library.title'),
-            'filter' => $filter,
-            'rows' => $this->library->rows($owner, $filter),
-            'muscles' => Muscle::cases(),
-            'scopes' => ExerciseScope::cases(),
-            // The global library alone (admin): no global / private filter or column.
-            'show_scope' => null !== $owner,
-            'delete_token_id' => self::DELETE_TOKEN_ID,
+            'title' => new TranslatableMessage(null === $this->library->owner($user) ? 'exercise.library.global_title' : 'exercise.library.title'),
         ]);
     }
 

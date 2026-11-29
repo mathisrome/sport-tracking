@@ -59,6 +59,9 @@ coaching:
             athletes: Athlètes suivis
             invitations: Invitations en attente
         empty: Vous ne suivez encore aucun athlète.
+        no_match: Aucun athlète ne correspond à cette recherche.
+        filter:
+            search: Rechercher un nom ou un e-mail…
         invitations_empty: Aucune invitation en attente.
         field:
             name: Nom
@@ -127,7 +130,6 @@ admin:
             search: Rechercher un nom ou un email…
             all_roles: Tous les rôles
             all_statuses: Tous les statuts
-            submit: Filtrer
         new:
             title: Nouvel utilisateur
         field:
@@ -202,6 +204,10 @@ program:
     index:
         title: Programmes
         empty: Aucun programme pour l'instant.
+        no_match: Aucun programme ne correspond à ces filtres.
+    filter:
+        search: Rechercher un programme
+        all_statuses: Tous les statuts
     new:
         title: Nouveau programme
         intro: "La semaine 1 est créée avec le programme : vous y ajouterez ensuite les jours."
@@ -389,7 +395,6 @@ exercise:
         all_muscles: Tous les muscles
         scope: Bibliothèque
         all_scopes: Toutes les bibliothèques
-        submit: Filtrer
     action:
         new: Nouvel exercice
         edit: Modifier

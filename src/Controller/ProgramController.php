@@ -30,22 +30,20 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class ProgramController extends AbstractController
 {
     /** One token per kind of form: the program comes from the route, ProgramVoter decides. */
-    private const string ARCHIVE_TOKEN_ID = 'archive-program';
-    private const string DUPLICATE_TOKEN_ID = 'duplicate-program';
+    public const string ARCHIVE_TOKEN_ID = 'archive-program';
+    public const string DUPLICATE_TOKEN_ID = 'duplicate-program';
 
     public function __construct(
         private readonly ProgramEditor $editor,
     ) {
     }
 
+    /** The table is the ProgramList Live Component, which filters and sorts through its own requests. */
     #[Route('', name: 'index', methods: ['GET'])]
-    public function index(#[CurrentUser] User $user): Response
+    public function index(): Response
     {
         return $this->render('program/index.html.twig', [
-            'rows' => $this->editor->rows($user),
             'can_create' => $this->isGranted(ProgramVoter::CREATE),
-            'archive_token_id' => self::ARCHIVE_TOKEN_ID,
-            'duplicate_token_id' => self::DUPLICATE_TOKEN_ID,
         ]);
     }
 

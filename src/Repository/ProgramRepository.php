@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\ProgramFilter;
 use App\Entity\Program;
 use App\Entity\User;
+use App\Enum\ProgramSort;
+use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -28,20 +31,39 @@ class ProgramRepository extends ServiceEntityRepository
     }
 
     /**
-     * The programs the user follows or wrote (for their athletes), archived last, newest first.
+     * The programs the user follows or wrote (for their athletes) matching $filter (search in the
+     * name), archived last, then sorted as $filter says.
      *
      * @return list<Program>
      */
-    public function findForUser(User $user): array
+    public function findForUser(User $user, ProgramFilter $filter): array
     {
-        /* @var list<Program> */
-        return $this->createQueryBuilder('p')
+        $qb = $this->createQueryBuilder('p')
             ->addSelect('athlete', 'author')
             ->join('p.athlete', 'athlete')
             ->join('p.author', 'author')
             ->where('p.athlete = :user OR p.author = :user')
-            ->setParameter('user', $user)
-            ->addOrderBy("CASE WHEN p.status = 'archived' THEN 1 ELSE 0 END")
+            ->setParameter('user', $user);
+
+        if (null !== $filter->status) {
+            $qb->andWhere('p.status = :status')->setParameter('status', $filter->status);
+        }
+
+        if (null !== $search = $filter->search()) {
+            $qb->andWhere('LOWER(p.name) LIKE :search')->setParameter('search', LikePattern::contains($search));
+        }
+
+        $qb->addSelect("CASE WHEN p.status = 'archived' THEN 1 ELSE 0 END AS HIDDEN archived")->orderBy('archived');
+        $direction = $filter->direction->value;
+        match ($filter->sort) {
+            ProgramSort::Name => $qb->addOrderBy('p.name', $direction),
+            // By surname, as the coach's athletes.
+            ProgramSort::Athlete => $qb->addOrderBy('athlete.lastName', $direction)->addOrderBy('athlete.firstName', $direction),
+            ProgramSort::StartDate => $qb->addOrderBy('p.startDate', $direction),
+        };
+
+        /* @var list<Program> */
+        return $qb
             ->addOrderBy('p.createdAt', 'DESC')
             ->addOrderBy('p.id', 'DESC')
             ->getQuery()

@@ -18,48 +18,7 @@
 
     <section class="flex flex-col gap-2">
         <h2 class="text-lg font-semibold">{{ 'coaching.athletes.section.athletes'|trans }}</h2>
-        {% if athletes is empty %}
-            <twig:Empty class="border">
-                <twig:Empty:Header>
-                    <twig:Empty:Media variant="icon">
-                        <twig:ux:icon name="lucide:users" />
-                    </twig:Empty:Media>
-                    <twig:Empty:Title>{{ 'coaching.athletes.empty'|trans }}</twig:Empty:Title>
-                </twig:Empty:Header>
-            </twig:Empty>
-        {% else %}
-            <twig:Table data-test="athlete-table">
-                <twig:Table:Header>
-                    <twig:Table:Row>
-                        <twig:Table:Head>{{ 'coaching.athletes.field.name'|trans }}</twig:Table:Head>
-                        <twig:Table:Head>{{ 'coaching.athletes.field.email'|trans }}</twig:Table:Head>
-                        <twig:Table:Head>{{ 'coaching.athletes.field.since'|trans }}</twig:Table:Head>
-                        <twig:Table:Head class="text-end">{{ 'coaching.athletes.field.actions'|trans }}</twig:Table:Head>
-                    </twig:Table:Row>
-                </twig:Table:Header>
-                <twig:Table:Body>
-                    {% for link in athletes %}
-                        <twig:Table:Row data-test="athlete-row-{{ link.id }}">
-                            <twig:Table:Cell class="font-medium">{{ link.athlete.displayName }}</twig:Table:Cell>
-                            <twig:Table:Cell>{{ link.athlete.email }}</twig:Table:Cell>
-                            <twig:Table:Cell>{{ link.acceptedAt|format_date('medium') }}</twig:Table:Cell>
-                            <twig:Table:Cell class="text-end">
-                                <twig:ConfirmDialog
-                                    id="end-link-{{ link.id }}"
-                                    action="{{ path('app_coaching_athlete_end', {id: link.id}) }}"
-                                    tokenId="{{ end_token_id }}"
-                                    label="{{ 'coaching.athletes.action.remove'|trans }}"
-                                    title="{{ 'coaching.athletes.remove.title'|trans({'%name%': link.athlete.displayName}) }}"
-                                    description="{{ 'coaching.athletes.remove.description'|trans }}"
-                                    icon="lucide:user-minus"
-                                    testId="link-end"
-                                />
-                            </twig:Table:Cell>
-                        </twig:Table:Row>
-                    {% endfor %}
-                </twig:Table:Body>
-            </twig:Table>
-        {% endif %}
+        <twig:AthleteList />
     </section>
 
     <section class="flex flex-col gap-2">

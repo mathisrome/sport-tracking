@@ -175,8 +175,15 @@ Symfony's default structure: `src/` is organised **by type, never by feature/dom
   stops the whole controller, which PHPUnit cannot see: check Live Components in a real browser).
 - Forms that create or edit data are Live Components (`ComponentWithFormTrait`, a `save`
   `#[LiveAction]`, e.g. `ExerciseForm`, `ProfileForm`) so fields validate as they change; the page's
-  controller only renders the component. Exceptions stay classic forms/links: filters and search
-  (a GET query string, `#[MapQueryString]`), one-button actions (delete, logout) and the login form.
+  controller only renders the component. Exceptions stay classic forms/links: one-button actions
+  (delete, logout) and the login form.
+- Lists (tables) are Live Components too (`ExerciseList`, `UserList`, `ProgramList`, `AthleteList`):
+  filters are `#[LiveProp(writable: true, url: true)]` props bound by a `<form method="get"
+  data-model="debounce(300)|*">` whose fields have a `name` (a kit component such as `<twig:Input>`
+  reads `data-model` as a parent→child binding and rejects modifiers); the order is a
+  `sort` column enum (implementing `App\Enum\SortColumn`) + `SortDirection`, `url: true`, changed by a
+  `sort` `#[LiveAction]` that `<twig:SortableHead>` calls. The page's controller renders only the
+  component, which builds the filter DTO and checks access itself.
   File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them
   from `$request->files` in the action. `PasswordType` fields need `'always_empty' => false`: the
   trait re-reads its values from the view on each re-render, so a typed password is otherwise lost

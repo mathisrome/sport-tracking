@@ -4,20 +4,15 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
-use App\Dto\UserFilter;
 use App\Entity\User;
 use App\Enum\FlashType;
-use App\Enum\Role;
-use App\Enum\UserStatus;
 use App\Security\Voter\UserVoter;
 use App\Service\UserAdministration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
-use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
 
 /**
  * §6.4 · User management: list with role and status, create (UserForm Live Component),
@@ -28,26 +23,18 @@ use Symfony\Component\Serializer\Normalizer\BackedEnumNormalizer;
 final class UserController extends AbstractController
 {
     /** One token for every status form: the user comes from the route. */
-    private const string STATUS_TOKEN_ID = 'user-status';
+    public const string STATUS_TOKEN_ID = 'user-status';
 
     public function __construct(
         private readonly UserAdministration $administration,
     ) {
     }
 
+    /** The table is the UserList Live Component, which filters and sorts through its own requests. */
     #[Route('', name: 'index', methods: ['GET'])]
-    public function index(
-        // An empty <select> option submits "", meaning "all": read it as null instead of a 404.
-        #[MapQueryString(serializationContext: [BackedEnumNormalizer::ALLOW_INVALID_VALUES => true])]
-        UserFilter $filter = new UserFilter(),
-    ): Response {
-        return $this->render('admin/user/index.html.twig', [
-            'filter' => $filter,
-            'roles' => Role::cases(),
-            'statuses' => UserStatus::cases(),
-            'rows' => $this->administration->rows($filter),
-            'status_token_id' => self::STATUS_TOKEN_ID,
-        ]);
+    public function index(): Response
+    {
+        return $this->render('admin/user/index.html.twig');
     }
 
     #[Route('/new', name: 'new', methods: ['GET'])]

@@ -59,6 +59,9 @@ coaching:
             athletes: Coached athletes
             invitations: Pending invitations
         empty: You are not coaching any athlete yet.
+        no_match: No athlete matches this search.
+        filter:
+            search: Search a name or an email…
         invitations_empty: No pending invitation.
         field:
             name: Name
@@ -127,7 +130,6 @@ admin:
             search: Search a name or an email…
             all_roles: All roles
             all_statuses: All statuses
-            submit: Filter
         new:
             title: New user
         field:
@@ -202,6 +204,10 @@ program:
     index:
         title: Programs
         empty: No program yet.
+        no_match: No program matches these filters.
+    filter:
+        search: Search a program
+        all_statuses: All statuses
     new:
         title: New program
         intro: "Week 1 is created with the program: you will then add its days."
@@ -389,7 +395,6 @@ exercise:
         all_muscles: All muscles
         scope: Library
         all_scopes: All libraries
-        submit: Filter
     action:
         new: New exercise
         edit: Edit

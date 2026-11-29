@@ -1,4 +1,4 @@
-{#- Programs the user follows or wrote: rows and allowed actions come from App\Service\ProgramEditor::rows(). -#}
+{#- Programs the user follows or wrote: the filterable, sortable table is the ProgramList Live Component. -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'program.index.title'|trans }}{% endblock %}
@@ -22,82 +22,5 @@
         </twig:Alert>
     {% endif %}
 
-    {% if rows is empty %}
-        <twig:Empty class="border">
-            <twig:Empty:Header>
-                <twig:Empty:Media variant="icon">
-                    <twig:ux:icon name="lucide:calendar-range" />
-                </twig:Empty:Media>
-                <twig:Empty:Title>{{ 'program.index.empty'|trans }}</twig:Empty:Title>
-            </twig:Empty:Header>
-        </twig:Empty>
-    {% else %}
-        <twig:Table data-test="program-table">
-            <twig:Table:Header>
-                <twig:Table:Row>
-                    <twig:Table:Head>{{ 'program.field.name'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'program.field.athlete'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'program.field.author'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'program.field.status'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'program.field.start_date'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'program.field.planned_weeks'|trans }}</twig:Table:Head>
-                    <twig:Table:Head class="text-end">{{ 'program.field.actions'|trans }}</twig:Table:Head>
-                </twig:Table:Row>
-            </twig:Table:Header>
-            <twig:Table:Body>
-                {% for row in rows %}
-                    {#- The whole row opens the program: the name's link stretches over it (after:inset-0), the
-                        action buttons sit above it (relative z-10). One link per row for keyboards and screen readers. -#}
-                    <twig:Table:Row class="relative cursor-pointer" data-test="program-row-{{ row.id }}">
-                        <twig:Table:Cell class="font-medium">
-                            <a
-                                href="{{ path('app_program_show', {id: row.id}) }}"
-                                class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
-                                data-test="program-open"
-                            >{{ row.name }}</a>
-                        </twig:Table:Cell>
-                        <twig:Table:Cell>{{ row.athleteName ?? 'program.me'|trans }}</twig:Table:Cell>
-                        <twig:Table:Cell>{{ row.authorName ?? 'program.me'|trans }}</twig:Table:Cell>
-                        <twig:Table:Cell>
-                            <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
-                        </twig:Table:Cell>
-                        <twig:Table:Cell>{{ row.startDate|format_date('medium') }}</twig:Table:Cell>
-                        <twig:Table:Cell>{{ 'program.weeks_count'|trans({'%count%': row.plannedWeeks}) }}</twig:Table:Cell>
-                        <twig:Table:Cell class="text-end">
-                            <div class="relative z-10 flex items-center justify-end gap-1">
-                                {% if row.duplicable %}
-                                    {{ include('program/_duplicate_form.html.twig', {id: row.id}) }}
-                                {% endif %}
-                                {% if row.archivable %}
-                                    <twig:ConfirmDialog
-                                        id="archive-program-{{ row.id }}"
-                                        action="{{ path('app_program_archive', {id: row.id}) }}"
-                                        tokenId="{{ archive_token_id }}"
-                                        label="{{ 'program.action.archive'|trans }}"
-                                        title="{{ 'program.archive.title'|trans({'%name%': row.name}) }}"
-                                        description="{{ 'program.archive.description'|trans }}"
-                                        icon="lucide:archive"
-                                        testId="program-archive"
-                                    />
-                                {% endif %}
-                                {#- Says what a click on the row does; out of the tab order (the name's link is the row's link). -#}
-                                <twig:Button
-                                    as="a"
-                                    href="{{ path('app_program_show', {id: row.id}) }}"
-                                    variant="outline"
-                                    size="sm"
-                                    tabindex="-1"
-                                    aria-hidden="true"
-                                    data-test="program-open-button"
-                                >
-                                    {{ (row.editable ? 'program.action.edit' : 'program.action.view')|trans }}
-                                    <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
-                                </twig:Button>
-                            </div>
-                        </twig:Table:Cell>
-                    </twig:Table:Row>
-                {% endfor %}
-            </twig:Table:Body>
-        </twig:Table>
-    {% endif %}
+    <twig:ProgramList />
 {% endblock %}

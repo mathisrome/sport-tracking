@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Twig\Components;
+
+use App\Entity\User;
+use App\Enum\Muscle;
+use App\Tests\Support\CreatesExercises;
+use App\Tests\Support\CreatesUsers;
+use App\Tests\Support\ReadsListRows;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+
+/**
+ * C5 · The exercise library table as a Live Component: filtered as the search and the selects change,
+ * sorted by a click on a header (a second click flips the order), its state read from the URL.
+ */
+final class ExerciseListTest extends WebTestCase
+{
+    use CreatesExercises;
+    use CreatesUsers;
+    use InteractsWithLiveComponents;
+    use ReadsListRows;
+
+    private KernelBrowser $client;
+    private User $coach;
+    /** @var array<string, int> exercise ids by name */
+    private array $ids = [];
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        $this->coach = self::createUser('coach@exercise-list.test', [User::ROLE_COACH]);
+        foreach (['Exlist Bravo' => Muscle::Back, 'Exlist Alpha' => Muscle::Quadriceps, 'Exlist Charlie' => Muscle::Chest] as $name => $muscle) {
+            $this->ids[$name] = (int) self::createExercise($this->coach, $name, $muscle)->getId();
+        }
+        $this->client->loginUser($this->coach);
+    }
+
+    public function testFiltersAsTheSearchAndTheMuscleChange(): void
+    {
+        $list = $this->liveList('ExerciseList')->set('q', 'exlist')->set('scope', 'private');
+        self::assertSame($this->idsOf('Exlist Alpha', 'Exlist Bravo', 'Exlist Charlie'), self::rowIds($list, 'exercise-row-'), 'By name, A to Z.');
+
+        $list->set('muscle', 'chest');
+        self::assertSame($this->idsOf('Exlist Charlie'), self::rowIds($list, 'exercise-row-'));
+    }
+
+    public function testAHeaderSortsAndASecondClickFlipsTheOrder(): void
+    {
+        $list = $this->liveList('ExerciseList')->set('q', 'exlist')->set('scope', 'private');
+
+        $list->call('sort', ['column' => 'name']);
+        self::assertSame($this->idsOf('Exlist Charlie', 'Exlist Bravo', 'Exlist Alpha'), self::rowIds($list, 'exercise-row-'), 'Already by name: Z to A.');
+        self::assertSame('descending', $list->render()->crawler()->filter('th:has([data-test="sort-name"])')->attr('aria-sort'));
+
+        $list->call('sort', ['column' => 'muscle']);
+        self::assertSame($this->idsOf('Exlist Bravo', 'Exlist Charlie', 'Exlist Alpha'), self::rowIds($list, 'exercise-row-'), 'Back, chest, quadriceps.');
+        $crawler = $list->render()->crawler();
+        self::assertSame('ascending', $crawler->filter('th:has([data-test="sort-muscle"])')->attr('aria-sort'));
+        self::assertSame('none', $crawler->filter('th:has([data-test="sort-name"])')->attr('aria-sort'));
+    }
+
+    public function testThePageReadsFiltersAndOrderFromTheUrl(): void
+    {
+        $crawler = $this->client->request('GET', '/exercises?q=exlist&scope=private&sort=name&direction=desc');
+        self::assertResponseIsSuccessful();
+        self::assertSame($this->idsOf('Exlist Charlie', 'Exlist Bravo', 'Exlist Alpha'), self::rowIds($crawler, 'exercise-row-'));
+
+        // An unknown column or direction falls back to the default order instead of failing.
+        $crawler = $this->client->request('GET', '/exercises?q=exlist&scope=private&sort=bogus&direction=sideways');
+        self::assertResponseIsSuccessful();
+        self::assertSame($this->idsOf('Exlist Alpha', 'Exlist Bravo', 'Exlist Charlie'), self::rowIds($crawler, 'exercise-row-'));
+    }
+
+    public function testAnAthleteCannotDriveIt(): void
+    {
+        $this->client->loginUser(self::createUser('athlete@exercise-list.test', [User::ROLE_ATHLETE]));
+
+        self::assertSame(403, $this->liveList('ExerciseList')->response()->getStatusCode());
+    }
+}

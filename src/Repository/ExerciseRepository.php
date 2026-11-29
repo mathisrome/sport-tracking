@@ -8,6 +8,7 @@ use App\Dto\ExerciseFilter;
 use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\ExerciseScope;
+use App\Enum\ExerciseSort;
 use App\Enum\Locale;
 use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -25,7 +26,8 @@ class ExerciseRepository extends ServiceEntityRepository
 
     /**
      * The exercises $owner sees in their library (global ones + their own; null = the global ones alone, where
-     * the scope filter does not apply), filtered and sorted by name in $locale (with fallback).
+     * the scope filter does not apply), filtered and sorted as $filter says; names are read in $locale
+     * (with fallback).
      *
      * @return list<Exercise>
      */
@@ -51,11 +53,19 @@ class ExerciseRepository extends ServiceEntityRepository
         }
 
         $sortName = Locale::En === $locale ? 'COALESCE(e.nameEn, e.nameFr)' : 'COALESCE(e.nameFr, e.nameEn)';
+        $qb->addSelect($sortName.' AS HIDDEN sortName');
+        $direction = $filter->direction->value;
+
+        match ($filter->sort) {
+            ExerciseSort::Name => $qb->orderBy('sortName', $direction),
+            ExerciseSort::PrimaryMuscle => $qb->orderBy('e.primaryMuscle', $direction)->addOrderBy('sortName'),
+            // Global first in ascending order.
+            ExerciseSort::Scope => $qb->addSelect('CASE WHEN e.owner IS NULL THEN 0 ELSE 1 END AS HIDDEN sortScope')
+                ->orderBy('sortScope', $direction)->addOrderBy('sortName'),
+        };
 
         /* @var list<Exercise> */
         return $qb
-            ->addSelect($sortName.' AS HIDDEN sortName')
-            ->orderBy('sortName')
             ->addOrderBy('e.id')
             ->getQuery()
             ->getResult();

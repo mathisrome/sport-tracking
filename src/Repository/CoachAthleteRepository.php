@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\AthleteFilter;
 use App\Entity\CoachAthlete;
 use App\Entity\User;
+use App\Enum\AthleteSort;
 use App\Enum\CoachAthleteStatus;
+use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -52,21 +55,36 @@ class CoachAthleteRepository extends ServiceEntityRepository
     }
 
     /**
-     * C6 · the coach's athletes, by name.
+     * C6 · the coach's athletes matching $filter (search in the email and the names), by name unless
+     * $filter sorts them otherwise.
      *
      * @return list<CoachAthlete>
      */
-    public function findActiveForCoach(User $coach): array
+    public function findActiveForCoach(User $coach, AthleteFilter $filter = new AthleteFilter()): array
     {
-        /* @var list<CoachAthlete> */
-        return $this->createQueryBuilder('ca')
+        $qb = $this->createQueryBuilder('ca')
             ->addSelect('a')
             ->join('ca.athlete', 'a')
             ->where('ca.coach = :coach')
             ->andWhere('ca.status = :active')
             ->setParameter('coach', $coach)
-            ->setParameter('active', CoachAthleteStatus::Active)
-            ->orderBy('a.lastName')
+            ->setParameter('active', CoachAthleteStatus::Active);
+
+        if (null !== $search = $filter->search()) {
+            $qb->andWhere('LOWER(a.email) LIKE :search OR LOWER(a.firstName) LIKE :search OR LOWER(a.lastName) LIKE :search')
+                ->setParameter('search', LikePattern::contains($search));
+        }
+
+        $direction = $filter->direction->value;
+        match ($filter->sort) {
+            AthleteSort::Name => $qb->orderBy('a.lastName', $direction)->addOrderBy('a.firstName', $direction),
+            AthleteSort::Email => $qb->orderBy('a.email', $direction),
+            AthleteSort::Since => $qb->orderBy('ca.acceptedAt', $direction),
+        };
+
+        /* @var list<CoachAthlete> */
+        return $qb
+            ->addOrderBy('a.lastName')
             ->addOrderBy('a.firstName')
             ->addOrderBy('a.email')
             ->getQuery()

@@ -26,7 +26,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class AthleteController extends AbstractController
 {
     /** One token for every "end" form: the link comes from the route, CoachAthleteVoter decides. */
-    private const string END_TOKEN_ID = 'end-coach-athlete';
+    public const string END_TOKEN_ID = 'end-coach-athlete';
 
     public function __construct(
         private readonly CoachingInvitations $invitations,
@@ -34,12 +34,14 @@ final class AthleteController extends AbstractController
     ) {
     }
 
-    /** The invite form is the InvitationForm Live Component, which sends through its own requests. */
+    /**
+     * The invite form is the InvitationForm Live Component, which sends through its own requests; the
+     * athletes are the AthleteList Live Component, which searches and sorts through its own.
+     */
     #[Route('', name: 'index', methods: ['GET'])]
     public function index(#[CurrentUser] User $coach): Response
     {
         return $this->render('coaching/athlete/index.html.twig', [
-            'athletes' => $this->coachAthleteRepository->findActiveForCoach($coach),
             'invitations' => $this->coachAthleteRepository->findPendingForCoach($coach),
             'end_token_id' => self::END_TOKEN_ID,
         ]);

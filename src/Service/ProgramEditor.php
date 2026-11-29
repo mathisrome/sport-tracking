@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\ProgramData;
+use App\Dto\ProgramFilter;
 use App\Dto\ProgramRow;
 use App\Dto\RemovedExercise;
 use App\Entity\Exercise;
@@ -46,7 +47,7 @@ final readonly class ProgramEditor
      *
      * @return list<ProgramRow>
      */
-    public function rows(User $user): array
+    public function rows(User $user, ProgramFilter $filter): array
     {
         return array_map(fn (Program $program): ProgramRow => new ProgramRow(
             (int) $program->getId(),
@@ -60,7 +61,7 @@ final readonly class ProgramEditor
             $this->authorizationChecker->isGranted(ProgramVoter::ARCHIVE, $program),
             $this->authorizationChecker->isGranted(ProgramVoter::DUPLICATE, $program),
         ), array_values(array_filter(
-            $this->programRepository->findForUser($user),
+            $this->programRepository->findForUser($user, $filter),
             // Not what a former coach wrote for an athlete who left.
             fn (Program $program): bool => $this->authorizationChecker->isGranted(ProgramVoter::VIEW, $program),
         )));

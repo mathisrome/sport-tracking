@@ -1,4 +1,4 @@
-{#- §6.4 · User management: rows come from App\Service\UserAdministration. -#}
+{#- §6.4 · User management: the filterable, sortable table is the UserList Live Component. -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'admin.users.title'|trans }}{% endblock %}
@@ -12,91 +12,5 @@
         </twig:Button>
     </div>
 
-    <form method="get" action="{{ path('app_admin_user_index') }}" class="flex flex-wrap items-center gap-2" data-test="user-filters">
-        <twig:Input
-            type="search"
-            name="q"
-            value="{{ filter.q }}"
-            placeholder="{{ 'admin.users.filter.search'|trans }}"
-            aria-label="{{ 'admin.users.filter.search'|trans }}"
-            class="sm:w-64"
-        />
-        <twig:NativeSelect name="role" aria-label="{{ 'admin.users.field.role'|trans }}">
-            <twig:NativeSelect:Option value="">{{ 'admin.users.filter.all_roles'|trans }}</twig:NativeSelect:Option>
-            {% for role in roles %}
-                <twig:NativeSelect:Option value="{{ role.value }}" :selected="role is same as(filter.role)">{{ role|trans }}</twig:NativeSelect:Option>
-            {% endfor %}
-        </twig:NativeSelect>
-        <twig:NativeSelect name="status" aria-label="{{ 'admin.users.field.status'|trans }}">
-            <twig:NativeSelect:Option value="">{{ 'admin.users.filter.all_statuses'|trans }}</twig:NativeSelect:Option>
-            {% for status in statuses %}
-                <twig:NativeSelect:Option value="{{ status.value }}" :selected="status is same as(filter.status)">{{ status|trans }}</twig:NativeSelect:Option>
-            {% endfor %}
-        </twig:NativeSelect>
-        <twig:Button type="submit" variant="outline">
-            <twig:ux:icon name="lucide:list-filter" data-icon="inline-start" />
-            {{ 'admin.users.filter.submit'|trans }}
-        </twig:Button>
-    </form>
-
-    {% if rows is empty %}
-        <twig:Empty class="border">
-            <twig:Empty:Header>
-                <twig:Empty:Media variant="icon">
-                    <twig:ux:icon name="lucide:users" />
-                </twig:Empty:Media>
-                <twig:Empty:Title>{{ 'admin.users.empty'|trans }}</twig:Empty:Title>
-            </twig:Empty:Header>
-        </twig:Empty>
-    {% else %}
-        <twig:Table data-test="user-table">
-            <twig:Table:Header>
-                <twig:Table:Row>
-                    <twig:Table:Head>{{ 'admin.users.field.name'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'profile.field.email'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'admin.users.field.role'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'admin.users.field.status'|trans }}</twig:Table:Head>
-                    <twig:Table:Head class="text-end">{{ 'admin.users.field.actions'|trans }}</twig:Table:Head>
-                </twig:Table:Row>
-            </twig:Table:Header>
-            <twig:Table:Body>
-                {% for row in rows %}
-                    <twig:Table:Row data-test="user-row-{{ row.id }}">
-                        <twig:Table:Cell class="font-medium">{{ row.name }}</twig:Table:Cell>
-                        <twig:Table:Cell>{{ row.email }}</twig:Table:Cell>
-                        <twig:Table:Cell>
-                            <twig:Badge variant="secondary">{{ row.role|trans }}</twig:Badge>
-                        </twig:Table:Cell>
-                        <twig:Table:Cell data-test="user-status">
-                            <twig:Badge variant="{{ row.active ? 'outline' : 'destructive' }}">{{ row.status|trans }}</twig:Badge>
-                        </twig:Table:Cell>
-                        <twig:Table:Cell class="text-end">
-                            {#- UserVoter: only the admin's own account is not editable. -#}
-                            {% if not row.statusEditable %}
-                                <span class="text-xs text-muted-foreground">{{ 'admin.users.self'|trans }}</span>
-                            {% elseif row.active %}
-                                <twig:ConfirmDialog
-                                    id="deactivate-user-{{ row.id }}"
-                                    action="{{ path('app_admin_user_deactivate', {id: row.id}) }}"
-                                    tokenId="{{ status_token_id }}"
-                                    label="{{ 'admin.users.action.deactivate'|trans }}"
-                                    title="{{ 'admin.users.deactivate.title'|trans({'%name%': row.name}) }}"
-                                    description="{{ 'admin.users.deactivate.description'|trans }}"
-                                    icon="lucide:user-x"
-                                    testId="user-deactivate"
-                                />
-                            {% else %}
-                                <form method="post" action="{{ path('app_admin_user_activate', {id: row.id}) }}" class="inline">
-                                    <input type="hidden" name="_token" value="{{ csrf_token(status_token_id) }}">
-                                    <twig:Button type="submit" variant="ghost" size="icon-sm" aria-label="{{ 'admin.users.action.activate'|trans }}" data-test="user-activate">
-                                        <twig:ux:icon name="lucide:user-check" />
-                                    </twig:Button>
-                                </form>
-                            {% endif %}
-                        </twig:Table:Cell>
-                    </twig:Table:Row>
-                {% endfor %}
-            </twig:Table:Body>
-        </twig:Table>
-    {% endif %}
+    <twig:UserList />
 {% endblock %}

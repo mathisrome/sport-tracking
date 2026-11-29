@@ -1,0 +1,20 @@
+{#- Sorting table header (App\Twig\Components\SortableHead), inside a Live Component that has a `sort` action. -#}
+{%- set column = this.column.value -%}
+{%- set active = this.active -%}
+{%- set icon = this.icon -%}
+{%- set label = this.label -%}
+<twig:Table:Head aria-sort="{{ this.ariaSort }}" {{ ...attributes }}>
+    <twig:Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        class="-ms-2.5 {{ active ? '' : 'text-muted-foreground' }}"
+        data-action="live#action"
+        data-live-action-param="sort"
+        data-live-column-param="{{ column }}"
+        data-test="sort-{{ column }}"
+    >
+        {{ label }}
+        <twig:ux:icon name="{{ icon }}" data-icon="inline-end" aria-hidden="true" />
+    </twig:Button>
+</twig:Table:Head>

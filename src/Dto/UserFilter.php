@@ -5,21 +5,23 @@ declare(strict_types=1);
 namespace App\Dto;
 
 use App\Enum\Role;
+use App\Enum\SortDirection;
+use App\Enum\UserSort;
 use App\Enum\UserStatus;
 use App\Util\BlankText;
-use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * Filters of the admin's user list (§6.4), bound from the query string. An empty or unknown role /
- * status means "all" (the "all" option of a GET form submits an empty value).
+ * Filters and order of the admin's user list (§6.4), from the props of App\Twig\Components\UserList.
+ * A null role / status means "all".
  */
 final readonly class UserFilter
 {
     public function __construct(
-        #[Assert\Length(max: 180)]
-        public ?string $q = null,
-        public ?Role $role = null,
-        public ?UserStatus $status = null,
+        public ?string $q,
+        public ?Role $role,
+        public ?UserStatus $status,
+        public UserSort $sort,
+        public SortDirection $direction,
     ) {
     }
 
