@@ -36,7 +36,7 @@
                                     <twig:Sidebar:MenuSub>
                                         {%- for subItem in item.items %}
                                             <twig:Sidebar:MenuSubItem>
-                                                <twig:Sidebar:MenuSubButton href="{{ path(subItem.route) }}" :active="subItem.active">
+                                                <twig:Sidebar:MenuSubButton href="{{ path(subItem.route) }}" :active="subItem.active" class="h-auto min-h-7 py-1">
                                                     {{- subItem.title|trans -}}
                                                 </twig:Sidebar:MenuSubButton>
                                             </twig:Sidebar:MenuSubItem>
