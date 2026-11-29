@@ -4,6 +4,12 @@ tempo:
 coach_athlete:
     already_coached: This athlete already has a coach.
     self_coaching: You cannot be your own coach.
+    already_linked: You already coach this athlete.
+    already_invited: An invitation is already pending for this email.
+
+registration:
+    email:
+        taken: "An account already exists with this email: log in to accept the invitation."
 
 youtube_url:
     invalid: '{{ value }} is not a YouTube video link (youtube.com/watch, youtu.be or youtube.com/shorts).'

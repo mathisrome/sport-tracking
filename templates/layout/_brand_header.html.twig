@@ -1,0 +1,10 @@
+{#- Logo and language switcher at the top of the pages reachable without an account (login, invitation). -#}
+<div class="flex items-center justify-between gap-2">
+    <a href="{{ path('app_home') }}" class="flex items-center gap-2 font-medium">
+        <div class="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <twig:ux:icon name="lucide:dumbbell" class="size-4" aria-hidden="true"/>
+        </div>
+        {{ 'app.name'|trans }}
+    </a>
+    <twig:LocaleSwitcher />
+</div>

@@ -1,0 +1,14 @@
+{#- Layout for pages reachable without an account (invitation): logo, language switcher, one centered column. -#}
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    <div class="flex min-h-svh flex-col gap-4 p-6 md:p-10">
+        {{ include('layout/_brand_header.html.twig') }}
+        <main class="flex flex-1 items-center justify-center">
+            <div class="flex w-full max-w-md flex-col gap-4">
+                <twig:FlashMessages />
+                {% block main %}{% endblock %}
+            </div>
+        </main>
+    </div>
+{% endblock %}

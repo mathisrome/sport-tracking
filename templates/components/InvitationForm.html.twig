@@ -1,0 +1,17 @@
+{#- C6 · "Invite an athlete" form (App\Twig\Components\InvitationForm). -#}
+<div {{ attributes }}>
+    {{ form_start(form, {attr: {
+        class: 'flex flex-col gap-4 sm:flex-row sm:items-start',
+        novalidate: 'novalidate',
+        'data-test': 'invitation-form',
+        'data-action': 'live#action:prevent',
+        'data-live-action-param': 'invite',
+    }}) }}
+        {{ form_row(form.email, {row_attr: {class: 'flex-1'}}) }}
+        {{ form_rest(form) }}
+        <twig:Button type="submit" class="sm:mt-6" data-loading="addAttribute(disabled)">
+            <twig:ux:icon name="lucide:send" data-icon="inline-start" />
+            {{ 'coaching.athletes.invite.submit'|trans }}
+        </twig:Button>
+    {{ form_end(form) }}
+</div>

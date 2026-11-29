@@ -6,6 +6,7 @@ namespace App\Tests\Support;
 
 use App\Entity\CoachAthlete;
 use App\Entity\User;
+use App\Repository\CoachAthleteRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -33,5 +34,19 @@ trait CreatesCoachAthleteLinks
     private static function createActiveLink(User $coach, User $athlete): CoachAthlete
     {
         return self::persistLink(self::activeLink($coach, $athlete));
+    }
+
+    private static function createInvitation(User $coach, string $email): CoachAthlete
+    {
+        return self::persistLink(new CoachAthlete($coach, $email));
+    }
+
+    /**
+     * The repository of the current container: after a request the kernel has rebooted, so compare
+     * the links and users it returns by id.
+     */
+    private static function links(): CoachAthleteRepository
+    {
+        return static::getContainer()->get(CoachAthleteRepository::class);
     }
 }

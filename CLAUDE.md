@@ -109,6 +109,10 @@ Symfony's default structure: `src/` is organised **by type, never by feature/dom
   `http://<worktree folder>.localhost` for a worktree, Mailpit at `http://mail.<project>.localhost`.
   http://localhost lists every running stack with its links (`docker/proxy/index.html`, read from
   the Traefik API).
+- Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to
+  Mailpit (`http://mail.<project>.localhost`); after changing a message handler,
+  `docker compose restart worker`. In tests the transport is `in-memory://`: read mails with
+  `assertQueuedEmailCount()` / `getMailerMessage()`.
 - A never-migrated dev database (new worktree, `docker compose down -v`) gets the fixtures from
   `frankenphp/docker-entrypoint.sh`. A new stack's first Tailwind build downloads the binary: pages
   answer 500 for about a minute.

@@ -1,0 +1,7 @@
+{{ 'invitation.email.greeting'|trans }}
+
+{{ 'invitation.email.body'|trans({'%coach%': coach_name}) }}
+
+{{ 'invitation.email.cta'|trans }} : {{ url('app_invitation_show', {token: token}) }}
+
+{{ 'invitation.email.ignore'|trans }}

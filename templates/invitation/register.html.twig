@@ -1,0 +1,30 @@
+{#- §6.1 · Account creation from an invitation: the new athlete account accepts it at once. -#}
+{% extends 'layout/centered.html.twig' %}
+
+{% block title %}{{ 'invitation.register.title'|trans }}{% endblock %}
+
+{% block main %}
+    <twig:Card>
+        <twig:Card:Header>
+            <twig:Card:Title>
+                <h1 class="text-xl font-bold">{{ 'invitation.register.title'|trans }}</h1>
+            </twig:Card:Title>
+            <twig:Card:Description>{{ 'invitation.register.intro'|trans({'%coach%': link.coach.displayName}) }}</twig:Card:Description>
+        </twig:Card:Header>
+        <twig:Card:Content>
+            {{ form_start(form, {attr: {class: 'flex flex-col gap-6', novalidate: 'novalidate', 'data-test': 'registration-form'}}) }}
+                <div class="grid items-start gap-6 sm:grid-cols-2">
+                    {{ form_row(form.firstName) }}
+                    {{ form_row(form.lastName) }}
+                </div>
+                {{ form_row(form.email) }}
+                {{ form_row(form.plainPassword.first) }}
+                {{ form_row(form.plainPassword.second) }}
+                <twig:Button type="submit">{{ 'invitation.register.submit'|trans }}</twig:Button>
+            {{ form_end(form) }}
+        </twig:Card:Content>
+    </twig:Card>
+    <p class="text-center text-sm text-muted-foreground">
+        <a href="{{ path('app_invitation_login', {token: link.token}) }}" class="underline underline-offset-4">{{ 'invitation.action.login'|trans }}</a>
+    </p>
+{% endblock %}

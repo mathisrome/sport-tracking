@@ -1,0 +1,49 @@
+{#- §6.1 · An invitation seen from its link: accept with the current account, or log in / sign up first. -#}
+{% extends 'layout/centered.html.twig' %}
+
+{% block title %}{{ 'invitation.title'|trans }}{% endblock %}
+
+{% block main %}
+    <twig:Card data-test="invitation">
+        <twig:Card:Header>
+            <twig:Card:Title>
+                <h1 class="text-xl font-bold">{{ 'invitation.heading'|trans({'%coach%': link.coach.displayName}) }}</h1>
+            </twig:Card:Title>
+            <twig:Card:Description>{{ 'invitation.intro'|trans({'%coach%': link.coach.displayName}) }}</twig:Card:Description>
+        </twig:Card:Header>
+        <twig:Card:Content class="flex flex-col gap-4">
+            {% if error %}
+                <twig:Alert variant="destructive" data-test="invitation-error">
+                    <twig:ux:icon name="lucide:circle-alert" />
+                    <twig:Alert:Title>{{ error }}</twig:Alert:Title>
+                </twig:Alert>
+            {% endif %}
+
+            {% if app.user %}
+                <p class="text-sm text-muted-foreground">{{ 'invitation.signed_in_as'|trans({'%email%': app.user.userIdentifier}) }}</p>
+                {% if can_accept %}
+                    <form method="post" action="{{ path('app_invitation_accept', {token: link.token}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(accept_token_id) }}">
+                        <twig:Button type="submit" class="w-full" data-test="invitation-accept">
+                            <twig:ux:icon name="lucide:user-check" data-icon="inline-start" />
+                            {{ 'invitation.action.accept'|trans }}
+                        </twig:Button>
+                    </form>
+                {% else %}
+                    <p class="text-sm" data-test="invitation-not-athlete">{{ 'invitation.not_athlete'|trans }}</p>
+                {% endif %}
+            {% else %}
+                <div class="flex flex-col gap-2">
+                    <twig:Button as="a" href="{{ path('app_invitation_register', {token: link.token}) }}" data-test="invitation-register">
+                        <twig:ux:icon name="lucide:user-plus" data-icon="inline-start" />
+                        {{ 'invitation.action.register'|trans }}
+                    </twig:Button>
+                    <twig:Button as="a" href="{{ path('app_invitation_login', {token: link.token}) }}" variant="outline" data-test="invitation-login">
+                        <twig:ux:icon name="lucide:log-in" data-icon="inline-start" />
+                        {{ 'invitation.action.login'|trans }}
+                    </twig:Button>
+                </div>
+            {% endif %}
+        </twig:Card:Content>
+    </twig:Card>
+{% endblock %}

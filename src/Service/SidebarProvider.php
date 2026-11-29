@@ -71,6 +71,7 @@ final readonly class SidebarProvider
                 'role' => User::ROLE_COACH,
                 'items' => [
                     'app_coaching_dashboard' => new TranslatableMessage('sidebar.item.coaching_dashboard'),
+                    'app_coaching_athlete_index' => [new TranslatableMessage('sidebar.item.athletes'), 'app_coaching_athlete_'],
                     'app_exercise_index' => [new TranslatableMessage('sidebar.item.exercises'), 'app_exercise_'],
                 ],
             ],

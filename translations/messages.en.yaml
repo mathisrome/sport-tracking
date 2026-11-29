@@ -31,6 +31,7 @@ sidebar:
         exercises: Exercise library
         global_exercises: "Global exercise library"
         admin_dashboard: Admin dashboard
+        athletes: My athletes
 
 user:
     role:
@@ -45,6 +46,73 @@ home:
 coaching:
     title: Coaching
     coming_soon: Tracking your athletes is coming soon.
+    athletes:
+        title: My athletes
+        invite:
+            title: Invite an athlete
+            description: They will get an email with a link to join your coaching.
+            email: Athlete's email
+            submit: Send the invitation
+        section:
+            athletes: Coached athletes
+            invitations: Pending invitations
+        empty: You are not coaching any athlete yet.
+        invitations_empty: No pending invitation.
+        field:
+            name: Name
+            email: Email
+            since: Coached since
+            invited_at: Invited on
+            actions: Actions
+        action:
+            remove: Remove the athlete
+            cancel_invitation: Cancel the invitation
+            keep_invitation: Keep the invitation
+        remove:
+            title: Remove %name% from your athletes?
+            description: You will no longer build their programs or follow their sessions. They keep their account and history.
+        cancel_invitation:
+            title: Cancel the invitation sent to %email%?
+            description: The link in the email will stop working.
+        flash:
+            invited: Invitation sent.
+            removed: The athlete was removed from your list.
+            invitation_cancelled: The invitation was cancelled.
+
+confirm_dialog:
+    cancel: Cancel
+
+invitation:
+    title: Invitation
+    heading: "%coach% invites you to join their coaching"
+    intro: Once you accept, %coach% can build your programs and follow your sessions.
+    signed_in_as: Signed in as %email%.
+    not_athlete: This account cannot be coached.
+    action:
+        accept: Accept the invitation
+        register: Create my account
+        login: I already have an account
+    register:
+        title: Create your account
+        intro: Your account will be linked to your coach, %coach%.
+        submit: Create my account and accept
+    invalid:
+        title: Invitation not found
+        description: This link is no longer valid, the invitation was already accepted or cancelled. Ask your coach to send you a new one.
+    flash:
+        accepted: Invitation accepted, your coach now follows your training.
+    email:
+        subject: "%coach% invites you to Sport Tracking"
+        greeting: Hello,
+        body: "%coach% invites you to join their coaching on Sport Tracking: they will build your programs and follow your sessions."
+        cta: View the invitation
+        link_fallback: "If the button does not work, copy this link into your browser:"
+        ignore: If you do not know this person, just ignore this message.
+
+registration:
+    field:
+        password: Password
+        password_repeat: Confirm the password
 
 admin:
     title: Administration

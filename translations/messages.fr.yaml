@@ -28,6 +28,7 @@ sidebar:
     item:
         home: Tableau de bord
         coaching_dashboard: Tableau de bord coach
+        athletes: Mes athlètes
         exercises: Bibliothèque d'exercices
         global_exercises: "Bibliothèque d'exercices globale"
         admin_dashboard: Tableau de bord admin
@@ -45,6 +46,73 @@ home:
 coaching:
     title: Coaching
     coming_soon: Le suivi de vos athlètes arrive bientôt.
+    athletes:
+        title: Mes athlètes
+        invite:
+            title: Inviter un athlète
+            description: Il recevra un email avec un lien pour rejoindre votre suivi.
+            email: Email de l'athlète
+            submit: Envoyer l'invitation
+        section:
+            athletes: Athlètes suivis
+            invitations: Invitations en attente
+        empty: Vous ne suivez encore aucun athlète.
+        invitations_empty: Aucune invitation en attente.
+        field:
+            name: Nom
+            email: Email
+            since: Suivi depuis le
+            invited_at: Invité le
+            actions: Actions
+        action:
+            remove: Retirer l'athlète
+            cancel_invitation: Annuler l'invitation
+            keep_invitation: Garder l'invitation
+        remove:
+            title: Retirer %name% de vos athlètes ?
+            description: Vous ne pourrez plus lui construire de programmes ni suivre ses séances. Il gardera son compte et son historique.
+        cancel_invitation:
+            title: Annuler l'invitation envoyée à %email% ?
+            description: Le lien reçu par email ne fonctionnera plus.
+        flash:
+            invited: Invitation envoyée.
+            removed: L'athlète a été retiré de votre liste.
+            invitation_cancelled: L'invitation a été annulée.
+
+confirm_dialog:
+    cancel: Annuler
+
+invitation:
+    title: Invitation
+    heading: "%coach% vous invite à rejoindre son suivi"
+    intro: En acceptant, %coach% pourra vous construire des programmes et suivre vos séances.
+    signed_in_as: Connecté en tant que %email%.
+    not_athlete: Ce compte ne peut pas être suivi par un coach.
+    action:
+        accept: Accepter l'invitation
+        register: Créer mon compte
+        login: J'ai déjà un compte
+    register:
+        title: Créer votre compte
+        intro: Votre compte sera lié à votre coach, %coach%.
+        submit: Créer mon compte et accepter
+    invalid:
+        title: Invitation introuvable
+        description: Ce lien n'est plus valable, l'invitation a déjà été acceptée ou annulée. Demandez à votre coach de vous en envoyer une nouvelle.
+    flash:
+        accepted: Invitation acceptée, vous êtes maintenant suivi par votre coach.
+    email:
+        subject: "%coach% vous invite sur Sport Tracking"
+        greeting: Bonjour,
+        body: "%coach% vous invite à rejoindre son suivi sur Sport Tracking : il pourra vous construire des programmes et suivre vos séances."
+        cta: Voir l'invitation
+        link_fallback: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :"
+        ignore: Si vous ne connaissez pas cette personne, ignorez simplement ce message.
+
+registration:
+    field:
+        password: Mot de passe
+        password_repeat: Confirmer le mot de passe
 
 admin:
     title: Administration

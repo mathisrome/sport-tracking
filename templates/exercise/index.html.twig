@@ -98,7 +98,15 @@
                                     </twig:Button>
                                 {% endif %}
                                 {% if row.deletable %}
-                                    {{ include('exercise/_delete_dialog.html.twig', {row: row, token_id: delete_token_id}) }}
+                                    <twig:ConfirmDialog
+                                        id="delete-exercise-{{ row.id }}"
+                                        action="{{ path('app_exercise_delete', {id: row.id}) }}"
+                                        tokenId="{{ delete_token_id }}"
+                                        label="{{ 'exercise.action.delete'|trans }}"
+                                        title="{{ 'exercise.delete.title'|trans({'%name%': row.name}) }}"
+                                        description="{{ 'exercise.delete.description'|trans }}"
+                                        testId="exercise-delete"
+                                    />
                                 {% elseif row.editable %}
                                     <span class="text-xs text-muted-foreground" data-test="exercise-used">{{ 'exercise.library.used'|trans }}</span>
                                 {% endif %}

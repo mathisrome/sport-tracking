@@ -49,9 +49,7 @@ final class ProfileControllerTest extends WebTestCase
     {
         // The stateless "submit" CSRF token is validated against the Origin header.
         $this->client = static::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
-        self::getContainer()->get(EntityManagerInterface::class)->createQuery('DELETE FROM '.User::class.' u WHERE u.email = :email')
-            ->setParameter('email', self::NEW_EMAIL)
-            ->execute();
+        self::deleteUser(self::NEW_EMAIL);
         $this->user = self::createUser(self::EMAIL, [User::ROLE_COACH]);
     }
 

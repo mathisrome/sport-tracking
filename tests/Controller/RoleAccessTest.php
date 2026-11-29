@@ -74,6 +74,9 @@ final class RoleAccessTest extends WebTestCase
         yield 'athlete /coaching' => [User::ROLE_ATHLETE, '/coaching', 403];
         yield 'coach /coaching' => [User::ROLE_COACH, '/coaching', 200];
         yield 'admin /coaching' => [User::ROLE_ADMIN, '/coaching', 403];
+        yield 'athlete /coaching/athletes' => [User::ROLE_ATHLETE, '/coaching/athletes', 403];
+        yield 'coach /coaching/athletes' => [User::ROLE_COACH, '/coaching/athletes', 200];
+        yield 'admin /coaching/athletes' => [User::ROLE_ADMIN, '/coaching/athletes', 403];
         yield 'athlete /admin' => [User::ROLE_ATHLETE, '/admin', 403];
         yield 'coach /admin' => [User::ROLE_COACH, '/admin', 403];
         yield 'admin /admin' => [User::ROLE_ADMIN, '/admin', 200];

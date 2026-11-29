@@ -1,0 +1,43 @@
+{#- Icon button opening a confirmation before a destructive POST (delete an exercise, remove an athlete…). -#}
+{%- props
+    ## string Unique id of the dialog.
+    id,
+    ## string URL the confirmed form posts to.
+    action,
+    ## string CSRF token id checked by the action (#[IsCsrfTokenValid]).
+    tokenId,
+    ## string Translated label of the trigger (aria-label) and of the confirm button.
+    label,
+    ## string Translated question.
+    title,
+    ## string Translated consequences.
+    description,
+    ## string Icon of the trigger.
+    icon = 'lucide:trash-2',
+    ## string data-test of the trigger.
+    testId = null,
+    ## string|null Translated label of the button that closes without acting (default: "Cancel"); set it when
+    ## the action itself is a cancellation, so the two buttons don't read alike.
+    cancelLabel = null,
+-%}
+<twig:AlertDialog id="{{ id }}">
+    <twig:AlertDialog:Trigger>
+        <twig:Button variant="ghost" size="icon-sm" aria-label="{{ label }}" data-test="{{ testId }}" {{ ...alert_dialog_trigger_attrs }}>
+            <twig:ux:icon name="{{ icon }}" />
+        </twig:Button>
+    </twig:AlertDialog:Trigger>
+    {#- Often placed in a table cell: reset the cell's nowrap / alignment, and wrap long values (emails). -#}
+    <twig:AlertDialog:Content class="whitespace-normal text-start break-words">
+        <twig:AlertDialog:Header>
+            <twig:AlertDialog:Title>{{ title }}</twig:AlertDialog:Title>
+            <twig:AlertDialog:Description>{{ description }}</twig:AlertDialog:Description>
+        </twig:AlertDialog:Header>
+        <form method="post" action="{{ action }}">
+            <input type="hidden" name="_token" value="{{ csrf_token(tokenId) }}">
+            <twig:AlertDialog:Footer>
+                <twig:AlertDialog:Cancel type="button">{{ cancelLabel ?? 'confirm_dialog.cancel'|trans }}</twig:AlertDialog:Cancel>
+                <twig:AlertDialog:Action type="submit" variant="destructive">{{ label }}</twig:AlertDialog:Action>
+            </twig:AlertDialog:Footer>
+        </form>
+    </twig:AlertDialog:Content>
+</twig:AlertDialog>

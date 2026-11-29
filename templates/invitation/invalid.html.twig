@@ -1,0 +1,18 @@
+{#- §6.1 · Unknown, accepted or cancelled invitation link. -#}
+{% extends 'layout/centered.html.twig' %}
+
+{% block title %}{{ 'invitation.invalid.title'|trans }}{% endblock %}
+
+{% block main %}
+    <twig:Empty class="border" data-test="invitation-invalid">
+        <twig:Empty:Header>
+            <twig:Empty:Media variant="icon">
+                <twig:ux:icon name="lucide:link-2-off" />
+            </twig:Empty:Media>
+            <twig:Empty:Title>
+                <h1>{{ 'invitation.invalid.title'|trans }}</h1>
+            </twig:Empty:Title>
+            <twig:Empty:Description>{{ 'invitation.invalid.description'|trans }}</twig:Empty:Description>
+        </twig:Empty:Header>
+    </twig:Empty>
+{% endblock %}
