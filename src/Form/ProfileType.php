@@ -58,14 +58,18 @@ final class ProfileType extends AbstractType
             ]);
         }
 
+        // The form is a Live Component (App\Twig\Components\ProfileForm): its values are re-read from
+        // the view on every re-render, so an "always empty" password would be lost before "Save".
         $builder
             ->add('currentPassword', PasswordType::class, [
                 'label' => 'profile.field.current_password',
                 'required' => false,
+                'always_empty' => false,
                 'attr' => ['autocomplete' => 'current-password'],
             ])
             ->add('newPassword', RepeatedType::class, [
                 'type' => PasswordType::class,
+                'options' => ['always_empty' => false],
                 'required' => false,
                 'invalid_message' => 'profile.password.mismatch',
                 // Mismatch and length errors are shown on the first field, which has a row of its own.

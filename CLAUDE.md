@@ -156,6 +156,14 @@ Symfony's default structure: `src/` is organised **by type, never by feature/dom
   422 on an invalid form, it does not return). Local fix: their `data-loading="attr(disabled)"` was
   replaced by `addAttribute(disabled)`, the only form `live_controller` accepts (an unknown action
   stops the whole controller, which PHPUnit cannot see: check Live Components in a real browser).
+- Forms that create or edit data are Live Components (`ComponentWithFormTrait`, a `save`
+  `#[LiveAction]`, e.g. `ExerciseForm`, `ProfileForm`) so fields validate as they change; the page's
+  controller only renders the component. Exceptions stay classic forms/links: filters and search
+  (a GET query string, `#[MapQueryString]`), one-button actions (delete, logout) and the login form.
+  File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them
+  from `$request->files` in the action. `PasswordType` fields need `'always_empty' => false`: the
+  trait re-reads its values from the view on each re-render, so a typed password is otherwise lost
+  before "Save".
 - Live Components are served by `/_components`, not by the page's controller: re-check access in
   the component (`#[IsGranted]` on the class, voters in each `#[LiveAction]`).
 - Icons (`symfony/ux-icons`, Lucide): after using a new icon, run `bin/console ux:icons:lock`

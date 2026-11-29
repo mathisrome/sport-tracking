@@ -14,23 +14,30 @@ use App\Tests\Support\CreatesUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Component\DomCrawler\Field\ChoiceFormField;
-use Symfony\Component\DomCrawler\Field\FileFormField;
-use Symfony\Component\DomCrawler\Form;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
 /**
  * Profile (§6.1) through HTTP: details, photo, password, language, load unit, automatic rest and
- * notification channels, with errors shown on the field concerned.
+ * notification channels, with errors shown on the field concerned. The form is the ProfileForm Live
+ * Component: it is submitted through its own requests (/_components), the way the browser does.
  */
 final class ProfileControllerTest extends WebTestCase
 {
     use CreatesUsers;
+    use InteractsWithLiveComponents;
 
     private const string EMAIL = 'profile@sport-tracking.test';
     private const string OTHER_EMAIL = 'profile-other@sport-tracking.test';
     private const string NEW_EMAIL = 'profile-renamed@sport-tracking.test';
+
+    /**
+     * Values required to save, and the language the English page preselects (the test mounts the
+     * component outside any request, where the default locale is French).
+     */
+    private const array REQUIRED = ['firstName' => 'Jeanne', 'lastName' => 'Dupont', 'locale' => 'en'];
 
     /** 1×1 transparent PNG. */
     private const string PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
@@ -74,20 +81,14 @@ final class ProfileControllerTest extends WebTestCase
     public function testUserUpdatesDetailsAndPreferences(): void
     {
         $form = $this->profileForm();
-        $form->setValues([
-            'profile[firstName]' => 'Jeanne',
-            'profile[lastName]' => 'Dupont',
-            'profile[email]' => self::NEW_EMAIL,
-            'profile[weightUnit]' => WeightUnit::Lb->value,
-        ]);
-        $autoStartRest = $form['profile[autoStartRest]'];
-        self::assertInstanceOf(ChoiceFormField::class, $autoStartRest);
-        $autoStartRest->tick();
-        $this->channel($form, NotificationEvent::WeekPublished, NotificationChannel::Email)->untick();
-        $this->channel($form, NotificationEvent::CoachComment, NotificationChannel::Push)->untick();
-        $this->channel($form, NotificationEvent::CoachComment, NotificationChannel::Email)->untick();
-
-        $this->client->submit($form);
+        // Checkbox groups are one model each, set as the browser does: the list of checked values.
+        $form->set('profile.notifications.week_published', [NotificationChannel::Push->value]);
+        $form->set('profile.notifications.coach_comment', []);
+        $form->submitForm(['profile' => [
+            'email' => self::NEW_EMAIL,
+            'weightUnit' => WeightUnit::Lb->value,
+            'autoStartRest' => '1',
+        ] + self::REQUIRED], 'save');
 
         self::assertResponseRedirects('/profile', 303);
         $this->client->followRedirect();
@@ -111,12 +112,12 @@ final class ProfileControllerTest extends WebTestCase
     public function testChosenLanguageAppliesOnReload(): void
     {
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'fr');
-        $crawler = $this->profilePage();
+        $this->profilePage();
         self::assertSelectorExists('html[lang="fr"]');
         // No profile language yet: the language in use is preselected.
         self::assertSelectorExists('select[name="profile[locale]"] option[value="fr"][selected]');
 
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['profile[locale]' => Locale::En->value] + $this->names()));
+        $this->saveProfile(['locale' => Locale::En->value]);
         $this->client->followRedirect();
 
         self::assertSelectorExists('html[lang="en"]');
@@ -125,17 +126,35 @@ final class ProfileControllerTest extends WebTestCase
         self::assertSame(Locale::En, $this->reloadUser()->getLocale());
 
         // The choice outlives the request, despite the French browser; and back to French.
-        $crawler = $this->client->request('GET', '/profile');
+        $this->client->request('GET', '/profile');
         self::assertSelectorExists('html[lang="en"]');
-        $this->client->submit($crawler->selectButton('Save')->form(['profile[locale]' => Locale::Fr->value]));
+        $this->saveProfile(['locale' => Locale::Fr->value]);
         $this->client->followRedirect();
         self::assertSelectorExists('html[lang="fr"]');
         self::assertSelectorTextContains('main h1', 'Mon profil');
     }
 
+    public function testAFieldIsValidatedAsItChanges(): void
+    {
+        $form = $this->profileForm();
+
+        // As the browser does on a field "change": the new value, and that field marked as validated.
+        $form->submitForm(['profile' => ['email' => 'not-an-email', 'firstName' => ''], 'validatedFields' => ['profile.email', 'profile.firstName']]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertFieldError('profile_email', 'This value is not a valid email address.');
+        // Only the changed fields are reported, not the still-empty last name.
+        self::assertFieldError('profile_firstName', 'This value should not be blank.');
+        self::assertSelectorNotExists('[data-slot="field"][data-invalid="true"]:has(#profile_lastName)');
+        self::assertSame(self::EMAIL, $this->reloadUser()->getEmail(), 'A re-render does not save.');
+
+        $form->submitForm(['profile' => ['email' => self::NEW_EMAIL], 'validatedFields' => ['profile.email', 'profile.firstName']]);
+        self::assertSelectorNotExists('[data-slot="field"][data-invalid="true"]:has(#profile_email)');
+    }
+
     public function testInvalidEmailIsReportedOnItsField(): void
     {
-        $this->submitProfile(['profile[email]' => 'not-an-email']);
+        $this->saveProfile(['email' => 'not-an-email']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertFieldError('profile_email', 'This value is not a valid email address.');
@@ -151,7 +170,7 @@ final class ProfileControllerTest extends WebTestCase
     {
         self::createUser(self::OTHER_EMAIL, [User::ROLE_ATHLETE]);
 
-        $this->submitProfile(['profile[firstName]' => '', 'profile[email]' => self::OTHER_EMAIL]);
+        $this->saveProfile(['firstName' => '', 'email' => self::OTHER_EMAIL]);
 
         self::assertResponseStatusCodeSame(422);
         self::assertFieldError('profile_firstName', 'This value should not be blank.');
@@ -160,33 +179,27 @@ final class ProfileControllerTest extends WebTestCase
 
     public function testPasswordChangeNeedsTheCurrentPassword(): void
     {
-        $this->submitProfile([
-            'profile[newPassword][first]' => 'new-password',
-            'profile[newPassword][second]' => 'new-password',
+        $this->saveProfile(['newPassword' => ['first' => 'new-password', 'second' => 'new-password']]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertFieldError('profile_currentPassword', 'The current password is wrong.');
+
+        $this->saveProfile([
+            'currentPassword' => 'wrong-password',
+            'newPassword' => ['first' => 'new-password', 'second' => 'new-password'],
         ]);
         self::assertResponseStatusCodeSame(422);
         self::assertFieldError('profile_currentPassword', 'The current password is wrong.');
 
-        $this->submitProfile([
-            'profile[currentPassword]' => 'wrong-password',
-            'profile[newPassword][first]' => 'new-password',
-            'profile[newPassword][second]' => 'new-password',
-        ]);
-        self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_currentPassword', 'The current password is wrong.');
-
-        $this->submitProfile([
-            'profile[currentPassword]' => UserFixtures::PASSWORD,
-            'profile[newPassword][first]' => 'new-password',
-            'profile[newPassword][second]' => 'other-password',
+        $this->saveProfile([
+            'currentPassword' => UserFixtures::PASSWORD,
+            'newPassword' => ['first' => 'new-password', 'second' => 'other-password'],
         ]);
         self::assertResponseStatusCodeSame(422);
         self::assertFieldError('profile_newPassword_first', 'The two passwords do not match.');
 
-        $this->submitProfile([
-            'profile[currentPassword]' => UserFixtures::PASSWORD,
-            'profile[newPassword][first]' => 'short',
-            'profile[newPassword][second]' => 'short',
+        $this->saveProfile([
+            'currentPassword' => UserFixtures::PASSWORD,
+            'newPassword' => ['first' => 'short', 'second' => 'short'],
         ]);
         self::assertResponseStatusCodeSame(422);
         self::assertFieldError('profile_newPassword_first', 'This value is too short.');
@@ -197,10 +210,9 @@ final class ProfileControllerTest extends WebTestCase
 
     public function testPasswordChangeKeepsTheUserLoggedIn(): void
     {
-        $this->submitProfile([
-            'profile[currentPassword]' => UserFixtures::PASSWORD,
-            'profile[newPassword][first]' => 'new-password',
-            'profile[newPassword][second]' => 'new-password',
+        $this->saveProfile([
+            'currentPassword' => UserFixtures::PASSWORD,
+            'newPassword' => ['first' => 'new-password', 'second' => 'new-password'],
         ]);
 
         self::assertResponseRedirects('/profile', 303);
@@ -210,9 +222,25 @@ final class ProfileControllerTest extends WebTestCase
         self::assertTrue($hasher->isPasswordValid($this->reloadUser(), 'new-password'));
     }
 
+    public function testTypedPasswordsSurviveAReRender(): void
+    {
+        $form = $this->profileForm();
+        // As the browser does: each field "change" re-renders the component before "Save".
+        $form->submitForm(['profile' => [
+            'currentPassword' => UserFixtures::PASSWORD,
+            'newPassword' => ['first' => 'new-password', 'second' => 'new-password'],
+        ]]);
+        $form->submitForm(['profile' => self::REQUIRED]);
+        $form->call('save');
+
+        self::assertResponseRedirects('/profile', 303);
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        self::assertTrue($hasher->isPasswordValid($this->reloadUser(), 'new-password'));
+    }
+
     public function testEmptyPasswordFieldsKeepThePassword(): void
     {
-        $this->submitProfile();
+        $this->saveProfile();
 
         self::assertResponseRedirects('/profile', 303);
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
@@ -221,11 +249,7 @@ final class ProfileControllerTest extends WebTestCase
 
     public function testUserUploadsThenRemovesTheirPhoto(): void
     {
-        $form = $this->profileForm();
-        $avatar = $form['profile[avatar]'];
-        self::assertInstanceOf(FileFormField::class, $avatar);
-        $avatar->upload($this->file('avatar.png', base64_decode(self::PNG)));
-        $this->client->submit($form);
+        $this->saveProfile(avatar: $this->file('avatar.png', base64_decode(self::PNG)));
 
         self::assertResponseRedirects('/profile', 303);
         $fileName = $this->reloadUser()->getAvatarPath();
@@ -238,7 +262,7 @@ final class ProfileControllerTest extends WebTestCase
         self::assertSelectorExists(\sprintf('img[data-test="profile-avatar"][src="/uploads/avatars/%s"]', $fileName));
         self::assertSelectorExists(\sprintf('[data-slot="sidebar-footer"] img[src="/uploads/avatars/%s"]', $fileName));
 
-        $this->submitProfile(['profile[removeAvatar]' => true]);
+        $this->saveProfile(['removeAvatar' => '1']);
 
         self::assertResponseRedirects('/profile', 303);
         self::assertNull($this->reloadUser()->getAvatarPath());
@@ -247,56 +271,56 @@ final class ProfileControllerTest extends WebTestCase
 
     public function testPhotoMustBeAnImage(): void
     {
-        $form = $this->profileForm();
-        $avatar = $form['profile[avatar]'];
-        self::assertInstanceOf(FileFormField::class, $avatar);
-        $avatar->upload($this->file('avatar.txt', 'not an image'));
-        $this->client->submit($form);
+        $this->saveProfile(avatar: $this->file('avatar.txt', 'not an image'));
 
         self::assertResponseStatusCodeSame(422);
         self::assertFieldError('profile_avatar', 'The photo must be a JPEG, PNG or WebP image.');
         self::assertNull($this->reloadUser()->getAvatarPath());
     }
 
-    /**
-     * @param array<string, mixed> $values
-     */
-    private function submitProfile(array $values = []): Crawler
+    public function testTheComponentRequiresAuthentication(): void
     {
-        return $this->client->submit($this->profileForm(), $values);
+        $form = $this->profileForm();
+        $form->refresh();
+        // Logged out (session lost) while the page was open.
+        $this->client->getCookieJar()->clear();
+
+        $form->call('save');
+
+        self::assertResponseRedirects('/login');
     }
 
     /**
-     * Profile form of the logged-in user, with the names required to save it.
+     * Fills the profile form of the logged-in user (with self::REQUIRED), then clicks "Save",
+     * sending the chosen photo with the action as the browser does.
+     *
+     * @param array<string, mixed> $values ProfileType fields
      */
-    private function profileForm(): Form
+    private function saveProfile(array $values = [], ?UploadedFile $avatar = null): void
     {
-        return $this->profilePage()->selectButton('Save')->form($this->names());
+        $form = $this->profileForm();
+        $form->submitForm(['profile' => $values + self::REQUIRED]);
+        $form->call('save', files: null === $avatar ? [] : ['profile' => ['avatar' => $avatar]]);
     }
 
-    private function profilePage(): Crawler
+    /**
+     * The ProfileForm Live Component of the logged-in user, requested through $this->client (its
+     * locale and session). Errors are rendered as for a browser (422) instead of being thrown.
+     */
+    private function profileForm(): TestLiveComponent
     {
         $this->client->loginUser($this->user);
-        $crawler = $this->client->request('GET', '/profile');
+        $component = $this->createLiveComponent('ProfileForm', client: $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function profilePage(): void
+    {
+        $this->client->loginUser($this->user);
+        $this->client->request('GET', '/profile');
         self::assertResponseIsSuccessful();
-
-        return $crawler;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    private function names(): array
-    {
-        return ['profile[firstName]' => 'Jeanne', 'profile[lastName]' => 'Dupont'];
-    }
-
-    private function channel(Form $form, NotificationEvent $event, NotificationChannel $channel): ChoiceFormField
-    {
-        $field = $form[\sprintf('profile[notifications][%s]', $event->value)][array_search($channel, NotificationChannel::cases(), true)];
-        self::assertInstanceOf(ChoiceFormField::class, $field);
-
-        return $field;
     }
 
     private static function assertFieldError(string $id, string $message): void
@@ -305,15 +329,15 @@ final class ProfileControllerTest extends WebTestCase
     }
 
     /**
-     * Path of a file to upload: the browser sends its base name as the client file name.
+     * A file chosen in the browser, sent under its client name.
      */
-    private function file(string $name, string $contents): string
+    private function file(string $name, string $contents): UploadedFile
     {
         $directory = sys_get_temp_dir().'/'.bin2hex(random_bytes(8));
         mkdir($directory);
         file_put_contents($path = $directory.'/'.$name, $contents);
 
-        return $path;
+        return new UploadedFile($path, $name, test: true);
     }
 
     private function reloadUser(): User

@@ -4,51 +4,21 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Dto\ProfileData;
-use App\Entity\User;
-use App\Enum\FlashType;
-use App\Enum\Locale;
-use App\Form\ProfileType;
-use App\Service\AvatarStorage;
-use App\Service\ProfileEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * Profile (§6.1), the same screen for every role.
+ * Profile (§6.1), the same screen for every role. The form is the ProfileForm Live Component,
+ * which validates and saves through its own requests (/_components).
  */
 #[IsGranted('ROLE_USER')]
 final class ProfileController extends AbstractController
 {
-    public function __construct(
-        private readonly ProfileEditor $profileEditor,
-        private readonly AvatarStorage $avatarStorage,
-    ) {
-    }
-
-    #[Route('/profile', name: 'app_profile', methods: ['GET', 'POST'])]
-    public function edit(Request $request, #[CurrentUser] User $user): Response
+    #[Route('/profile', name: 'app_profile', methods: ['GET'])]
+    public function edit(): Response
     {
-        $form = $this->createForm(ProfileType::class, ProfileData::fromUser($user, Locale::from($request->getLocale())), [
-            'has_avatar' => null !== $user->getAvatarPath(),
-        ]);
-        $form->handleRequest($request);
-
-        if ($form->isSubmitted() && $form->isValid()) {
-            $this->profileEditor->save($user, $form->getData());
-            $this->addFlash(FlashType::Info->value, 'profile.flash.updated');
-
-            return $this->redirectToRoute('app_profile', status: Response::HTTP_SEE_OTHER);
-        }
-
-        // An invalid form is rendered with a 422 by render().
-        return $this->render('profile/edit.html.twig', [
-            'form' => $form,
-            'avatar_url' => $this->avatarStorage->url($user),
-        ]);
+        return $this->render('profile/edit.html.twig');
     }
 }
