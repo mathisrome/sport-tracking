@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Dto;
+
+use App\Entity\User;
+use App\Enum\Locale;
+use App\Enum\NotificationChannel;
+use App\Enum\NotificationEvent;
+use App\Enum\WeightUnit;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Security\Core\Validator\Constraints\UserPassword;
+use Symfony\Component\Validator\Constraints as Assert;
+
+/**
+ * Profile form data (§6.1, App\Form\ProfileType). A copy of the User rather than the entity itself:
+ * an invalid submission must not change the logged-in user, which the session stores at the end of
+ * the request (an invalid email there would log them out on the next one).
+ */
+#[UniqueEntity(fields: ['email'], message: 'profile.email.taken', entityClass: User::class, identifierFieldNames: ['id'])]
+final class ProfileData
+{
+    public const array AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+    /** Read by UniqueEntity: the user's own email is not a duplicate. */
+    public ?int $id = null;
+
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
+    public ?string $firstName = null;
+
+    #[Assert\NotBlank]
+    #[Assert\Length(max: 100)]
+    public ?string $lastName = null;
+
+    #[Assert\NotBlank]
+    #[Assert\Email(mode: Assert\Email::VALIDATION_MODE_STRICT)]
+    #[Assert\Length(max: 180)]
+    public ?string $email = null;
+
+    #[Assert\Image(maxSize: '2M', mimeTypes: self::AVATAR_MIME_TYPES, mimeTypesMessage: 'profile.avatar.invalid_type')]
+    public ?UploadedFile $avatar = null;
+
+    public bool $removeAvatar = false;
+
+    /** Required, and must match, only when a new password is chosen. */
+    #[Assert\When(
+        expression: 'this.newPassword !== null',
+        constraints: [new UserPassword(message: 'profile.password.current_invalid')],
+    )]
+    public ?string $currentPassword = null;
+
+    #[Assert\Length(min: 8, max: 4096)]
+    public ?string $newPassword = null;
+
+    #[Assert\NotNull]
+    public ?Locale $locale = null;
+
+    #[Assert\NotNull]
+    public WeightUnit $weightUnit = WeightUnit::Kg;
+
+    public bool $autoStartRest = false;
+
+    /** @var array<string, list<NotificationChannel>> NotificationEvent value => channels */
+    public array $notifications = [];
+
+    public static function fromUser(User $user, Locale $currentLocale): self
+    {
+        $data = new self();
+        $data->id = $user->getId();
+        $data->firstName = $user->getFirstName();
+        $data->lastName = $user->getLastName();
+        $data->email = $user->getEmail();
+        // No profile language yet: the page shows the language currently in use.
+        $data->locale = $user->getLocale() ?? $currentLocale;
+        $data->weightUnit = $user->getWeightUnit();
+        $data->autoStartRest = $user->isAutoStartRest();
+        foreach (NotificationEvent::cases() as $event) {
+            $data->notifications[$event->value] = $user->getNotificationChannels($event);
+        }
+
+        return $data;
+    }
+}

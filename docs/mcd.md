@@ -227,7 +227,7 @@ lancement de séance devient un simple `clone`.
 | `WeightUnit` | kg, lb |
 | `RestTimerStatus` | running, skipped, finished |
 | `Locale` | fr, en |
-| `TempoPreset` | control, paused (sinon notation libre `3-1-1-0`, objet valeur `App\Prescription\Tempo`) |
+| `TempoPreset` | control, paused (sinon notation libre `3-1-1-0`, objet valeur `App\ValueObject\Tempo`) |
 
 ## 3. Contraintes d'intégrité
 

@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraint;
 /**
  * The value is a tempo (§2): a preset (Control, Paused) or a digit notation such as "3-1-1-0".
  *
- * Validated through App\Prescription\Tempo::tryFromString(), the single definition of a tempo.
+ * Validated through App\ValueObject\Tempo::tryFromString(), the single definition of a tempo.
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 final class ValidTempo extends Constraint

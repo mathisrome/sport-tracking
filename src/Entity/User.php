@@ -57,7 +57,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(length: 100, nullable: true)]
     private ?string $lastName = null;
 
-    /** Profile photo, a file name in the avatars directory (App\Profile\AvatarStorage). */
+    /** Profile photo, a file name in the avatars directory (App\Service\AvatarStorage). */
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $avatarPath = null;
 

@@ -6,7 +6,7 @@ namespace App\Security\Voter;
 
 use App\Entity\Exercise;
 use App\Entity\User;
-use App\Exercise\ExerciseUsage;
+use App\Service\ExerciseUsage;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;

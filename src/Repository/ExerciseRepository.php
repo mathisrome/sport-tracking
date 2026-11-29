@@ -8,7 +8,7 @@ use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\ExerciseScope;
 use App\Enum\Locale;
-use App\Exercise\ExerciseFilter;
+use App\Dto\ExerciseFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 

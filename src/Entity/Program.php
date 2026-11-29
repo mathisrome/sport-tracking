@@ -6,7 +6,7 @@ namespace App\Entity;
 
 use App\Enum\ProgramStatus;
 use App\Repository\ProgramRepository;
-use App\Text\BlankText;
+use App\Util\BlankText;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;

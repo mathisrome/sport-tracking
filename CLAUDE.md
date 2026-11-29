@@ -63,6 +63,40 @@ Three specifics worth spelling out, because they are easy to get wrong:
 - Use `symfony/lock` (`LockFactory`) for mutual exclusion. A hand-built flag or
   lock file looks fine in review and is usually wrong under concurrency.
 
+## Directory structure
+
+Symfony's default structure: `src/` is organised **by type, never by feature/domain**
+(no `src/Exercise/`, `src/Profile/`…). The feature lives in the class name
+(`ExerciseLibrary`, `ProfileEditor`), not in a folder. Put each class in:
+
+| Folder | What goes there |
+|---|---|
+| `Controller/` (`Admin/`, `Coaching/` by area) | thin controllers |
+| `Entity/`, `Repository/`, `Enum/` | Doctrine entities, their repositories, PHP enums |
+| `Form/` | form types (`*Type`) |
+| `Dto/` | readonly data carriers: request/query payloads (`#[MapQueryString]`), form data, view rows |
+| `ValueObject/` | immutable domain values with their own rules (`Load`, `Tempo`, `YouTubeVideo`) |
+| `Service/` | application services (business logic, storage, providers) |
+| `Security/Voter/` | voters (authenticators in `Security/`) |
+| `EventListener/` | `#[AsEventListener]` classes |
+| `Validator/` | constraints and their `*Validator` |
+| `Twig/Components/` | `#[AsTwigComponent]` / `#[AsLiveComponent]` classes |
+| `Twig/Extension/` | `#[AsTwigFilter]` / `#[AsTwigFunction]` classes (`*Extension`), delegating to services |
+| `Util/` | stateless static helpers |
+| `DataFixtures/`, `Command/`, `MessageHandler/`… | the maker defaults |
+
+- A new kind of class that fits none of these: use the Symfony/maker default folder for it
+  (`bin/console make:*` shows where it would generate), don't invent a domain folder.
+- `tests/` mirrors `src/`: the test of `src/X/Foo.php` is `tests/X/FooTest.php`
+  (`tests/Entity/UserTest.php`, `tests/Service/SidebarProviderTest.php`). Functional tests of a
+  controller are `tests/Controller/<Name>ControllerTest.php`; shared test traits/stubs in
+  `tests/Support/`.
+- `templates/` mirrors controllers in snake_case (`ExerciseController::index` →
+  `templates/exercise/index.html.twig`), partials prefixed with `_`.
+- Moving classes in bulk: script it in Python (namespace from the PSR-4 path, `re.escape` for
+  references), never zsh `echo`/perl on `App\...` strings; then add `use` lines for classes that
+  shared the old namespace and check with `lint:container` + phpunit.
+
 ## Everyday workflow
 
 - No PHP/Composer/Symfony CLI on the host: everything runs in Docker (FrankenPHP).
@@ -77,7 +111,8 @@ Three specifics worth spelling out, because they are easy to get wrong:
 - Caddy "mkdir /data/caddy/pki: permission denied": volumes created by root before the `nonroot`
   image. Fix once: `docker compose run --rm --no-deps --user root --entrypoint chown php -R nonroot:nonroot /data /config /app/var`.
 - Missing `app_test` DB: `bin/console --env=test doctrine:database:create`, then
-  `--env=test doctrine:migrations:migrate -n`.
+  `--env=test doctrine:migrations:migrate -n`. Tests failing on `Undefined column` = the test DB
+  lags behind the migrations: run that migrate again (it is not migrated with the dev DB).
 - `doctrine:fixtures:load -n` purges the dev DB. Test accounts `claude.{admin,coach,sportif}@sport-tracking.test`,
   password `UserFixtures::PASSWORD`.
 - https://localhost uses Caddy's local CA: browsers reject it until its root
@@ -104,7 +139,7 @@ Three specifics worth spelling out, because they are easy to get wrong:
   Use these before writing custom UI.
 - Twig only renders, never logic: data (menus, lists), filtering, `is_granted` checks and
   derived state live in PHP (a service, exposed via an `#[AsTwigComponent]` class in
-  `src/Twig/Components/` or the controller), e.g. `App\Navigation\SidebarProvider` → `AppSidebar`.
+  `src/Twig/Components/` or the controller), e.g. `App\Service\SidebarProvider` → `AppSidebar`.
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
   scope: read them into a variable before the component tag.
 - Add/refresh a component: `bin/console ux:install <name> --kit=shadcn --no-interaction`,

@@ -8,7 +8,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Named tempos; any other tempo is written in digit notation (see App\Prescription\Tempo).
+ * Named tempos; any other tempo is written in digit notation (see App\ValueObject\Tempo).
  */
 enum TempoPreset: string implements TranslatableInterface
 {

@@ -6,8 +6,8 @@ namespace App\Entity;
 
 use App\Enum\Muscle;
 use App\Enum\SetTechnique;
-use App\Prescription\Tempo;
-use App\Text\BlankText;
+use App\ValueObject\Tempo;
+use App\Util\BlankText;
 use App\Validator\ValidTempo;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;

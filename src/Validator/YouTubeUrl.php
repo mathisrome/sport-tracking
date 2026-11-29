@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraint;
 /**
  * The value is a YouTube video link (§7: watch, youtu.be or shorts).
  *
- * Validated through App\Video\YouTubeVideo::tryFromUrl(), the single definition of a supported link.
+ * Validated through App\ValueObject\YouTubeVideo::tryFromUrl(), the single definition of a supported link.
  */
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 final class YouTubeUrl extends Constraint
