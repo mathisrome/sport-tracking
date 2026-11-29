@@ -17,14 +17,14 @@ final class UserFixtures extends Fixture
 {
     public const string PASSWORD = 'password';
 
-    /** @var array<string, list<string>> email => roles */
+    /** @var array<string, array{list<string>, string, string}> email => [roles, first name, last name] */
     private const array USERS = [
-        'admin@admin.com' => [User::ROLE_ADMIN],
-        'coach@coach.com' => [User::ROLE_COACH],
-        'sportif@sportif.com' => [User::ROLE_ATHLETE],
-        'claude.admin@sport-tracking.test' => [User::ROLE_ADMIN],
-        'claude.coach@sport-tracking.test' => [User::ROLE_COACH],
-        'claude.sportif@sport-tracking.test' => [User::ROLE_ATHLETE],
+        'admin@admin.com' => [[User::ROLE_ADMIN], 'Alice', 'Admin'],
+        'coach@coach.com' => [[User::ROLE_COACH], 'Camille', 'Coach'],
+        'sportif@sportif.com' => [[User::ROLE_ATHLETE], 'Sacha', 'Sportif'],
+        'claude.admin@sport-tracking.test' => [[User::ROLE_ADMIN], 'Claude', 'Admin'],
+        'claude.coach@sport-tracking.test' => [[User::ROLE_COACH], 'Claude', 'Coach'],
+        'claude.sportif@sport-tracking.test' => [[User::ROLE_ATHLETE], 'Claude', 'Sportif'],
     ];
 
     public function __construct(
@@ -34,10 +34,12 @@ final class UserFixtures extends Fixture
 
     public function load(ObjectManager $manager): void
     {
-        foreach (self::USERS as $email => $roles) {
+        foreach (self::USERS as $email => [$roles, $firstName, $lastName]) {
             $user = (new User())
                 ->setEmail($email)
-                ->setRoles($roles);
+                ->setRoles($roles)
+                ->setFirstName($firstName)
+                ->setLastName($lastName);
             $user->setPassword($this->passwordHasher->hashPassword($user, self::PASSWORD));
 
             $manager->persist($user);

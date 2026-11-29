@@ -4,11 +4,12 @@
     user
 -%}
 {%- set email = user.userIdentifier -%}
-{%- set name = email|split('@')|first -%}
-{%- set initials = name|slice(0, 2)|upper -%}
+{%- set name = user.displayName -%}
+{%- set avatar_src = avatar_url(user) -%}
 {%- set avatar -%}
     <twig:Avatar class="h-8 w-8 rounded-lg">
-        <twig:Avatar:Fallback class="rounded-lg">{{ initials }}</twig:Avatar:Fallback>
+        {% if avatar_src %}<twig:Avatar:Image src="{{ avatar_src }}" class="rounded-lg" />{% endif %}
+        <twig:Avatar:Fallback class="rounded-lg">{{ user.initials }}</twig:Avatar:Fallback>
     </twig:Avatar>
 {%- endset -%}
 <twig:Sidebar:Menu>
@@ -33,11 +34,16 @@
                     <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                         {{ avatar }}
                         <div class="grid flex-1 text-start text-sm leading-tight">
-                            <span class="truncate font-medium">{{ email }}</span>
+                            <span class="truncate font-medium">{{ name }}</span>
                             <span class="truncate text-xs text-muted-foreground">{{ user.roleLabel|trans }}</span>
                         </div>
                     </div>
                 </twig:DropdownMenu:Label>
+                <twig:DropdownMenu:Separator />
+                <twig:DropdownMenu:Item as="a" href="{{ path('app_profile') }}" data-test="profile-link">
+                    <twig:ux:icon name="lucide:circle-user" />
+                    {{ 'profile.title'|trans }}
+                </twig:DropdownMenu:Item>
                 <twig:DropdownMenu:Separator />
                 <form method="post" action="{{ path('app_logout') }}">
                     <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">

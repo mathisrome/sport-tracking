@@ -148,3 +148,41 @@ exercise:
         created: Exercice créé.
         updated: Exercice modifié.
         deleted: Exercice supprimé.
+
+notification_event:
+    week_published: Nouvelle semaine publiée
+    coach_comment: Commentaire du coach
+
+notification_channel:
+    push: Notification push
+    email: Email
+
+profile:
+    title: Mon profil
+    section:
+        identity: Informations
+        password: Mot de passe
+        preferences: Préférences
+        notifications: Notifications
+    field:
+        first_name: Prénom
+        last_name: Nom
+        email: Email
+        avatar: Photo
+        remove_avatar: Supprimer la photo
+        current_password: Mot de passe actuel
+        new_password: Nouveau mot de passe
+        new_password_repeat: Confirmer le nouveau mot de passe
+        locale: Langue
+        weight_unit: Unité de charge
+        auto_start_rest: Lancer le repos automatiquement après chaque série
+    help:
+        avatar: JPEG, PNG ou WebP, 2 Mo maximum.
+        password: Laissez ces champs vides pour garder votre mot de passe actuel.
+        new_password: 8 caractères minimum.
+        auto_start_rest: Le minuteur de repos démarre dès qu'une série est validée.
+        notifications: Comment être prévenu de chaque événement. Ne cochez rien pour ne pas être notifié.
+    action:
+        save: Enregistrer
+    flash:
+        updated: Votre profil a été mis à jour.

@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Form;
+
+use App\Enum\Locale;
+use App\Enum\NotificationChannel;
+use App\Enum\NotificationEvent;
+use App\Enum\WeightUnit;
+use App\Profile\ProfileData;
+use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\EmailType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\PasswordType;
+use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\OptionsResolver\OptionsResolver;
+
+/**
+ * Profile (§6.1): identity and photo, password change, interface and session preferences,
+ * notification channels per event.
+ *
+ * @extends AbstractType<ProfileData>
+ */
+final class ProfileType extends AbstractType
+{
+    public function buildForm(FormBuilderInterface $builder, array $options): void
+    {
+        $builder
+            ->add('firstName', TextType::class, [
+                'label' => 'profile.field.first_name',
+                'attr' => ['maxlength' => 100, 'autocomplete' => 'given-name'],
+            ])
+            ->add('lastName', TextType::class, [
+                'label' => 'profile.field.last_name',
+                'attr' => ['maxlength' => 100, 'autocomplete' => 'family-name'],
+            ])
+            ->add('email', EmailType::class, [
+                'label' => 'profile.field.email',
+                'attr' => ['maxlength' => 180, 'autocomplete' => 'email'],
+            ])
+            ->add('avatar', FileType::class, [
+                'label' => 'profile.field.avatar',
+                'help' => 'profile.help.avatar',
+                'required' => false,
+                'attr' => ['accept' => implode(',', ProfileData::AVATAR_MIME_TYPES)],
+            ]);
+
+        if ($options['has_avatar']) {
+            $builder->add('removeAvatar', CheckboxType::class, [
+                'label' => 'profile.field.remove_avatar',
+                'required' => false,
+            ]);
+        }
+
+        $builder
+            ->add('currentPassword', PasswordType::class, [
+                'label' => 'profile.field.current_password',
+                'required' => false,
+                'attr' => ['autocomplete' => 'current-password'],
+            ])
+            ->add('newPassword', RepeatedType::class, [
+                'type' => PasswordType::class,
+                'required' => false,
+                'invalid_message' => 'profile.password.mismatch',
+                // Mismatch and length errors are shown on the first field, which has a row of its own.
+                'error_mapping' => ['.' => 'first'],
+                'first_options' => [
+                    'label' => 'profile.field.new_password',
+                    'help' => 'profile.help.new_password',
+                    'attr' => ['autocomplete' => 'new-password'],
+                ],
+                'second_options' => [
+                    'label' => 'profile.field.new_password_repeat',
+                    'attr' => ['autocomplete' => 'new-password'],
+                ],
+            ])
+            ->add('locale', EnumType::class, [
+                'class' => Locale::class,
+                'label' => 'profile.field.locale',
+                'choice_label' => static fn (Locale $locale): string => $locale->nativeName(),
+                'choice_translation_domain' => false,
+            ])
+            ->add('weightUnit', EnumType::class, [
+                'class' => WeightUnit::class,
+                'label' => 'profile.field.weight_unit',
+            ])
+            ->add('autoStartRest', CheckboxType::class, [
+                'label' => 'profile.field.auto_start_rest',
+                'help' => 'profile.help.auto_start_rest',
+                'required' => false,
+            ]);
+
+        $notifications = $builder->create('notifications', FormType::class, ['label' => false]);
+        foreach (NotificationEvent::cases() as $event) {
+            $notifications->add($event->value, EnumType::class, [
+                'class' => NotificationChannel::class,
+                'label' => $event->label(),
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+            ]);
+        }
+        $builder->add($notifications);
+    }
+
+    public function configureOptions(OptionsResolver $resolver): void
+    {
+        $resolver->setDefaults([
+            'data_class' => ProfileData::class,
+            'has_avatar' => false,
+        ]);
+        $resolver->setAllowedTypes('has_avatar', 'bool');
+    }
+}

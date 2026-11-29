@@ -3,5 +3,5 @@
 {% block title %}{{ 'home.title'|trans }}{% endblock %}
 
 {% block main %}
-    <h1 class="text-2xl font-bold">{{ 'home.greeting'|trans({'%name%': app.user.userIdentifier}) }}</h1>
+    <h1 class="text-2xl font-bold">{{ 'home.greeting'|trans({'%name%': app.user.displayName}) }}</h1>
 {% endblock %}

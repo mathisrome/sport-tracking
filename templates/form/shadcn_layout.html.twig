@@ -17,6 +17,23 @@
     </div>
 {%- endblock form_row -%}
 
+{#- A single checkbox: box and label on one line, help and errors below the label. -#}
+{%- block checkbox_row -%}
+    {%- set row_attr = row_attr|merge({class: ('group/field flex items-start gap-3 ' ~ (row_attr.class ?? ''))|trim, 'data-slot': 'field', 'data-invalid': errors|length > 0 ? 'true' : 'false'}) -%}
+    {%- set widget_attr = {} -%}
+    {%- if help is not empty -%}
+        {%- set widget_attr = {attr: {'aria-describedby': id ~ '_help'}} -%}
+    {%- endif -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_widget(form, widget_attr) -}}
+        <div class="grid gap-1.5">
+            {{- form_label(form) -}}
+            {{- form_help(form) -}}
+            {{- form_errors(form) -}}
+        </div>
+    </div>
+{%- endblock checkbox_row -%}
+
 {%- block form_label -%}
     {#- The label of a choice (checkbox) stays neutral: only the field's own label turns red. -#}
     {%- set is_choice = form.parent is not null and form.parent.vars.expanded|default(false) -%}

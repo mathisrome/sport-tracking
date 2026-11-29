@@ -3,6 +3,8 @@
 namespace App\Entity;
 
 use App\Enum\Locale;
+use App\Enum\NotificationChannel;
+use App\Enum\NotificationEvent;
 use App\Enum\WeightUnit;
 use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
@@ -47,6 +49,29 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     /** Unit loads are typed and displayed in (§8). */
     #[ORM\Column(length: 2, enumType: WeightUnit::class, options: ['default' => WeightUnit::Kg->value])]
     private WeightUnit $weightUnit = WeightUnit::Kg;
+
+    /** Null until the user fills in their profile (accounts created before §6.1). */
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $firstName = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $lastName = null;
+
+    /** Profile photo, a file name in the avatars directory (App\Profile\AvatarStorage). */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $avatarPath = null;
+
+    /** Session preference (§5.7): start the prescribed rest as soon as a set is validated. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $autoStartRest = false;
+
+    /**
+     * Channels chosen per NotificationEvent (§8); an event missing here uses its default channels.
+     *
+     * @var array<string, list<string>> event value => channel values
+     */
+    #[ORM\Column(type: 'json', options: ['default' => '{}'])]
+    private array $notificationPrefs = [];
 
     public function getId(): ?int
     {
@@ -146,6 +171,102 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setWeightUnit(WeightUnit $weightUnit): static
     {
         $this->weightUnit = $weightUnit;
+
+        return $this;
+    }
+
+    public function getFirstName(): ?string
+    {
+        return $this->firstName;
+    }
+
+    public function setFirstName(?string $firstName): static
+    {
+        $this->firstName = $firstName;
+
+        return $this;
+    }
+
+    public function getLastName(): ?string
+    {
+        return $this->lastName;
+    }
+
+    public function setLastName(?string $lastName): static
+    {
+        $this->lastName = $lastName;
+
+        return $this;
+    }
+
+    /**
+     * "First Last" when filled in, else the local part of the email.
+     */
+    public function getDisplayName(): string
+    {
+        $fullName = trim(($this->firstName ?? '').' '.($this->lastName ?? ''));
+
+        return '' !== $fullName ? $fullName : explode('@', (string) $this->email)[0];
+    }
+
+    /**
+     * Two letters for the avatar fallback: initials of the names, else the start of the email.
+     */
+    public function getInitials(): string
+    {
+        $initials = mb_substr($this->firstName ?? '', 0, 1).mb_substr($this->lastName ?? '', 0, 1);
+
+        return mb_strtoupper('' !== $initials ? $initials : mb_substr($this->getDisplayName(), 0, 2));
+    }
+
+    public function getAvatarPath(): ?string
+    {
+        return $this->avatarPath;
+    }
+
+    public function setAvatarPath(?string $avatarPath): static
+    {
+        $this->avatarPath = $avatarPath;
+
+        return $this;
+    }
+
+    public function isAutoStartRest(): bool
+    {
+        return $this->autoStartRest;
+    }
+
+    public function setAutoStartRest(bool $autoStartRest): static
+    {
+        $this->autoStartRest = $autoStartRest;
+
+        return $this;
+    }
+
+    /**
+     * @return list<NotificationChannel>
+     */
+    public function getNotificationChannels(NotificationEvent $event): array
+    {
+        if (!\array_key_exists($event->value, $this->notificationPrefs)) {
+            return $event->defaultChannels();
+        }
+
+        return array_values(array_filter(array_map(
+            NotificationChannel::tryFrom(...),
+            $this->notificationPrefs[$event->value],
+        )));
+    }
+
+    /**
+     * @param list<NotificationChannel> $channels empty = no notification for this event
+     */
+    public function setNotificationChannels(NotificationEvent $event, array $channels): static
+    {
+        $this->notificationPrefs[$event->value] = array_values(array_unique(array_map(
+            static fn (NotificationChannel $channel): string => $channel->value,
+            $channels,
+        )));
 
         return $this;
     }

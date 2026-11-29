@@ -148,3 +148,41 @@ exercise:
         created: Exercise created.
         updated: Exercise updated.
         deleted: Exercise deleted.
+
+notification_event:
+    week_published: New week published
+    coach_comment: Coach comment
+
+notification_channel:
+    push: Push notification
+    email: Email
+
+profile:
+    title: My profile
+    section:
+        identity: Details
+        password: Password
+        preferences: Preferences
+        notifications: Notifications
+    field:
+        first_name: First name
+        last_name: Last name
+        email: Email
+        avatar: Photo
+        remove_avatar: Remove the photo
+        current_password: Current password
+        new_password: New password
+        new_password_repeat: Confirm the new password
+        locale: Language
+        weight_unit: Load unit
+        auto_start_rest: Start the rest automatically after each set
+    help:
+        avatar: JPEG, PNG or WebP, 2 MB at most.
+        password: Leave these fields empty to keep your current password.
+        new_password: At least 8 characters.
+        auto_start_rest: The rest timer starts as soon as a set is validated.
+        notifications: How to be told about each event. Tick nothing to get no notification.
+    action:
+        save: Save
+    flash:
+        updated: Your profile has been updated.

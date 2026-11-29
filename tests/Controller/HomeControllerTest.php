@@ -35,6 +35,7 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-slot="sidebar-footer"] [data-slot="avatar-fallback"]', 'SI');
         self::assertSelectorTextContains('[data-slot="sidebar-footer"] [data-slot="dropdown-menu-content"]', 'Sportif');
         self::assertSelectorExists('[data-slot="dropdown-menu-content"] form[action="/logout"] [data-slot="dropdown-menu-item"][type="submit"]');
-        self::assertSelectorTextContains('main h1', 'sidebar-test@sport-tracking.test');
+        // No names in the profile yet: greeted by the start of the email.
+        self::assertSelectorTextContains('main h1', 'sidebar-test');
     }
 }

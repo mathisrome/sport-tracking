@@ -25,3 +25,12 @@ prescription:
     amrap_excludes_reps: Un exercice en AMRAP n'a pas de répétitions cibles.
     reps_max_below_min: Le maximum de répétitions doit être supérieur ou égal au minimum.
     rpe_step: Le RPE se règle par pas de 0,5.
+
+profile:
+    email:
+        taken: Cet email est déjà utilisé par un autre compte.
+    avatar:
+        invalid_type: La photo doit être une image JPEG, PNG ou WebP.
+    password:
+        current_invalid: Le mot de passe actuel est incorrect.
+        mismatch: Les deux mots de passe ne correspondent pas.

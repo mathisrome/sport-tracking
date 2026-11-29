@@ -57,7 +57,7 @@ final class SecurityControllerTest extends WebTestCase
 
         self::assertResponseRedirects('/');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('h1', self::EMAIL);
+        self::assertSelectorTextContains('h1', 'login-test');
 
         $this->client->submitForm('Se déconnecter');
         self::assertResponseRedirects('/login');

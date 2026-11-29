@@ -14,7 +14,7 @@ use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
  * "Sticky" interface language (§8): the session holds the chosen locale (login-page selector,
  * overwritten at login by the profile language when set) and is fed to the framework's own
  * LocaleListener, which otherwise negotiates Accept-Language against enabled_locales.
- * A future profile editor must also write SESSION_KEY.
+ * App\Profile\ProfileEditor also writes SESSION_KEY when the profile language changes.
  */
 final class LocaleListener
 {
