@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -79,7 +80,9 @@ final class ProfileControllerTest extends WebTestCase
             'profile[email]' => self::NEW_EMAIL,
             'profile[weightUnit]' => WeightUnit::Lb->value,
         ]);
-        $form['profile[autoStartRest]']->tick();
+        $autoStartRest = $form['profile[autoStartRest]'];
+        self::assertInstanceOf(ChoiceFormField::class, $autoStartRest);
+        $autoStartRest->tick();
         $this->channel($form, NotificationEvent::WeekPublished, NotificationChannel::Email)->untick();
         $this->channel($form, NotificationEvent::CoachComment, NotificationChannel::Push)->untick();
         $this->channel($form, NotificationEvent::CoachComment, NotificationChannel::Email)->untick();
@@ -219,7 +222,9 @@ final class ProfileControllerTest extends WebTestCase
     public function testUserUploadsThenRemovesTheirPhoto(): void
     {
         $form = $this->profileForm();
-        $form['profile[avatar]']->upload($this->file('avatar.png', base64_decode(self::PNG)));
+        $avatar = $form['profile[avatar]'];
+        self::assertInstanceOf(FileFormField::class, $avatar);
+        $avatar->upload($this->file('avatar.png', base64_decode(self::PNG)));
         $this->client->submit($form);
 
         self::assertResponseRedirects('/profile', 303);
@@ -243,7 +248,9 @@ final class ProfileControllerTest extends WebTestCase
     public function testPhotoMustBeAnImage(): void
     {
         $form = $this->profileForm();
-        $form['profile[avatar]']->upload($this->file('avatar.txt', 'not an image'));
+        $avatar = $form['profile[avatar]'];
+        self::assertInstanceOf(FileFormField::class, $avatar);
+        $avatar->upload($this->file('avatar.txt', 'not an image'));
         $this->client->submit($form);
 
         self::assertResponseStatusCodeSame(422);

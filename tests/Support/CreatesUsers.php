@@ -17,7 +17,7 @@ trait CreatesUsers
 {
     /**
      * @param list<string> $roles
-     * @param ?Locale     $locale profile language (null = browser language)
+     * @param ?Locale      $locale profile language (null = browser language)
      */
     private static function createUser(string $email, array $roles, ?Locale $locale = null): User
     {

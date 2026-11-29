@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\ExerciseFilter;
 use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\ExerciseScope;
 use App\Enum\FlashType;
 use App\Enum\Muscle;
-use App\Dto\ExerciseFilter;
-use App\Service\ExerciseLibrary;
 use App\Security\Voter\ExerciseVoter;
+use App\Service\ExerciseLibrary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;

@@ -24,7 +24,7 @@ class ProgramExerciseRepository extends ServiceEntityRepository implements Exerc
      */
     public function findUsedExerciseIds(array $exercises): array
     {
-        /** @var list<int> */
+        /* @var list<int> */
         return $this->createQueryBuilder('pe')
             ->select('DISTINCT IDENTITY(pe.exercise)')
             ->where('pe.exercise IN (:exercises)')

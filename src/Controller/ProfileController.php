@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\ProfileData;
 use App\Entity\User;
 use App\Enum\FlashType;
 use App\Enum\Locale;
 use App\Form\ProfileType;
 use App\Service\AvatarStorage;
-use App\Dto\ProfileData;
 use App\Service\ProfileEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;

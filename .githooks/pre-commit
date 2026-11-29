@@ -1,0 +1,46 @@
+#!/bin/sh
+# Lints staged PHP files before each commit, inside the php container:
+# php-cs-fixer fixes them (and re-stages them), then PHPStan analyses the project.
+# Enable once per clone: git config core.hooksPath .githooks
+# Skip in an emergency: git commit --no-verify
+set -eu
+
+files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
+[ -z "$files" ] && exit 0
+
+# Works from the main checkout and from worktrees in .claude/worktrees/: the container
+# belongs to the main checkout (mounted on /app), the worktree is a sub-folder of it.
+main=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
+top=$(git rev-parse --show-toplevel)
+workdir="/app${top#"$main"}"
+php() { docker compose --project-directory "$main" exec -T -w "$workdir" php "$@"; }
+
+if ! php true 2>/dev/null; then
+    echo "pre-commit: the php container is not running (docker compose up -d --wait)." >&2
+    exit 1
+fi
+
+# Fixing a partially staged file would commit its unstaged hunks: only check those.
+partial=""
+full=""
+for f in $files; do
+    if git diff --quiet -- "$f"; then full="$full $f"; else partial="$partial $f"; fi
+done
+if [ -n "$partial" ]; then
+    # shellcheck disable=SC2086
+    php vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --quiet --path-mode=intersection -- $partial || {
+        echo "pre-commit: style issues in partially staged files:$partial" >&2
+        echo "Run: docker compose exec php vendor/bin/php-cs-fixer fix" >&2
+        exit 1
+    }
+fi
+if [ -n "$full" ]; then
+    # shellcheck disable=SC2086
+    php vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --quiet --path-mode=intersection -- $full
+    # shellcheck disable=SC2086
+    git add -- $full
+fi
+
+# PHPStan reads the compiled container (var/ lives in the container, not on the host).
+php test -f var/cache/dev/App_KernelDevDebugContainer.xml || php bin/console cache:warmup --env=dev -q
+php vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=raw

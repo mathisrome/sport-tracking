@@ -62,7 +62,7 @@ class Exercise
     /** @var list<Muscle> */
     #[ORM\Column(type: Types::JSON, enumType: Muscle::class)]
     #[Assert\Expression('!(this.getPrimaryMuscle() in value)', message: 'exercise.secondary_contains_primary')]
-    private array $secondaryMuscles = [];
+    private array $secondaryMuscles = []; // @phpstan-ignore doctrine.columnType, doctrine.enumType (enum array in JSON: Doctrine maps it, phpstan-doctrine cannot type it)
 
     /** Default video; its ID is extracted when displaying (YouTubeVideo). */
     #[ORM\Column(length: 255, nullable: true)]
@@ -228,5 +228,4 @@ class Exercise
     {
         return $this->createdAt;
     }
-
 }

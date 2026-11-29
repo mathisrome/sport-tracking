@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Dto\ProfileData;
 use App\Enum\Locale;
 use App\Enum\NotificationChannel;
 use App\Enum\NotificationEvent;
 use App\Enum\WeightUnit;
-use App\Dto\ProfileData;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;

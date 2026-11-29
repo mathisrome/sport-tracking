@@ -6,9 +6,9 @@ namespace App\Entity;
 
 use App\Enum\Muscle;
 use App\Enum\SetTechnique;
-use App\ValueObject\Tempo;
 use App\Util\BlankText;
 use App\Validator\ValidTempo;
+use App\ValueObject\Tempo;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -254,7 +254,7 @@ class Prescription
     }
 
     /**
-     * @param numeric-string|int|float|null $targetRpe "8", "8.5" or "8,5"
+     * @param string|int|float|null $targetRpe "8", "8.5" or "8,5"
      */
     public function setTargetRpe(string|int|float|null $targetRpe): static
     {

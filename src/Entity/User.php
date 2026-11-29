@@ -28,7 +28,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
-    private ?string $email = null;
+    private ?string $email = null; // @phpstan-ignore doctrine.columnType (null only before the form binds it)
 
     /**
      * @var list<string> The user roles
@@ -40,7 +40,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      * @var string The hashed password
      */
     #[ORM\Column]
-    private ?string $password = null;
+    private ?string $password = null; // @phpstan-ignore doctrine.columnType (null only before the password is hashed)
 
     /** Preferred interface language; null = follow the browser (Accept-Language). */
     #[ORM\Column(length: 2, nullable: true, enumType: Locale::class)]

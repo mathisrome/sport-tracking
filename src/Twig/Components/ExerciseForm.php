@@ -7,9 +7,9 @@ namespace App\Twig\Components;
 use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\FlashType;
-use App\Service\ExerciseLibrary;
 use App\Form\ExerciseType;
 use App\Security\Voter\ExerciseVoter;
+use App\Service\ExerciseLibrary;
 use App\ValueObject\YouTubeVideo;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -85,6 +85,9 @@ final class ExerciseForm extends AbstractController
         return $exercise->getVideo();
     }
 
+    /**
+     * @return FormInterface<Exercise>
+     */
     protected function instantiateForm(): FormInterface
     {
         return $this->createForm(ExerciseType::class, $this->initialFormData ?? $this->library->newExercise($this->viewer()));

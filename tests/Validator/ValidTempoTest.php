@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Validator;
 
 use App\Enum\Locale;
-use App\ValueObject\Tempo;
 use App\Validator\ValidTempo;
+use App\ValueObject\Tempo;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;

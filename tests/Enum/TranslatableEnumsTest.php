@@ -10,7 +10,6 @@ use App\Enum\SetTechnique;
 use App\Enum\TempoPreset;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -33,13 +32,13 @@ final class TranslatableEnumsTest extends KernelTestCase
     public function testEveryEnumCaseIsTranslated(Locale $locale): void
     {
         $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
         // defines() ignores fallback catalogues: the key must exist in this very language.
         $catalogue = $translator->getCatalogue($locale->value);
 
         $missing = [];
         foreach (self::translatableEnums() as $enum) {
             foreach ($enum::cases() as $case) {
+                self::assertTrue(method_exists($case, 'label'));
                 $key = $case->label()->getMessage();
                 if (!$catalogue->defines($key)) {
                     $missing[] = $key;

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Dto\ExerciseFilter;
 use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\ExerciseScope;
 use App\Enum\Locale;
-use App\Dto\ExerciseFilter;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -51,7 +51,7 @@ class ExerciseRepository extends ServiceEntityRepository
 
         $sortName = Locale::En === $locale ? 'COALESCE(e.nameEn, e.nameFr)' : 'COALESCE(e.nameFr, e.nameEn)';
 
-        /** @var list<Exercise> */
+        /* @var list<Exercise> */
         return $qb
             ->addSelect($sortName.' AS HIDDEN sortName')
             ->orderBy('sortName')

@@ -197,9 +197,17 @@ a controller or a service call for a service, not just "it didn't throw."
 
 ## Code style
 
-Symfony's coding standard, the `@Symfony` php-cs-fixer ruleset (a PSR-12-derived
-superset). Run `vendor/bin/php-cs-fixer fix` if `friendsofphp/php-cs-fixer` is
-installed; it isn't part of the skeleton by default.
+Symfony's coding standard, the `@Symfony` php-cs-fixer ruleset (`.php-cs-fixer.dist.php`), and
+PHPStan level 6 with the Symfony, Doctrine and PHPUnit extensions (`phpstan.dist.neon`).
+
+- A git pre-commit hook (`.githooks/pre-commit`, enable once per clone with
+  `git config core.hooksPath .githooks`) runs both in the `php` container: php-cs-fixer fixes
+  and re-stages the staged PHP files, then PHPStan analyses the project and blocks the commit on an
+  error. Don't run them by hand before committing; just read the hook's output if the commit fails.
+- Fix PHPStan errors rather than ignoring them. When an ignore is justified, make it inline and
+  specific: `// @phpstan-ignore <identifier> (reason)`, on the line PHPStan reports. No baseline.
+- On demand: `docker compose exec php vendor/bin/php-cs-fixer fix` and
+  `docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G`.
 
 ## Discover, don't guess
 

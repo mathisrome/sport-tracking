@@ -10,7 +10,6 @@ use App\Security\Voter\AthleteVoter;
 use App\Tests\Support\AuthenticatesAs;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesUsers;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
-use App\Service\SidebarProvider;
 use App\Dto\SidebarSection;
+use App\Service\SidebarProvider;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
-use App\Entity\User;
 use App\Dto\SidebarItem;
-use App\Service\SidebarProvider;
 use App\Dto\SidebarSection;
+use App\Entity\User;
+use App\Service\SidebarProvider;
 use App\Tests\Support\AuthenticatesAs;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -91,7 +91,6 @@ final class SidebarProviderTest extends KernelTestCase
         self::assertCount(3, $sections);
         foreach ($sections as $section) {
             foreach ($section->items as $item) {
-                self::assertInstanceOf(SidebarItem::class, $item);
                 self::assertNotNull($routes->get($item->route), \sprintf('Unknown route "%s".', $item->route));
             }
         }
