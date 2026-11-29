@@ -1,0 +1,102 @@
+# When an issue is closed, every issue it was blocking (GitHub "blocked by" relations) whose
+# blockers are now all closed moves from "Backlog" to "Ready" on the project board.
+# Run it by hand (Actions > Unblock issues > Run workflow) to sweep every open issue instead.
+#
+# Needs the PROJECT_TOKEN secret: a classic PAT with the `repo` and `project` scopes
+# (GITHUB_TOKEN cannot write to a user-owned project).
+name: Unblock issues
+
+on:
+  issues:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only log what would move
+        type: boolean
+        default: false
+
+concurrency:
+  group: unblock-issues
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  PROJECT_OWNER: ${{ vars.PROJECT_OWNER || github.repository_owner }}
+  PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER || '7' }}
+  FROM_STATUS: Backlog
+  TO_STATUS: Ready
+
+jobs:
+  unblock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const { PROJECT_OWNER, PROJECT_NUMBER, FROM_STATUS, TO_STATUS } = process.env;
+            const dryRun = context.payload.inputs?.dry_run === true || context.payload.inputs?.dry_run === 'true';
+            const { owner, repo } = context.repo;
+
+            const { user } = await github.graphql(`
+              query($login: String!, $number: Int!) {
+                user(login: $login) {
+                  projectV2(number: $number) {
+                    id
+                    field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } }
+                  }
+                }
+              }`, { login: PROJECT_OWNER, number: Number(PROJECT_NUMBER) });
+            const project = user.projectV2;
+            const target = project.field.options.find(o => o.name === TO_STATUS);
+            if (!target) throw new Error(`No "${TO_STATUS}" option on the Status field`);
+
+            // Candidates: issues blocked by the one just closed, or every open issue on a manual run.
+            let candidates;
+            if (context.eventName === 'issues') {
+              const closed = context.payload.issue.number;
+              const { data } = await github.request('GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking',
+                { owner, repo, issue_number: closed, per_page: 100 });
+              candidates = data.filter(i => i.state === 'open' && i.repository_url.endsWith(`/repos/${owner}/${repo}`));
+              core.info(`#${closed} closed, it was blocking: ${candidates.map(i => '#' + i.number).join(', ') || 'nothing open'}`);
+            } else {
+              candidates = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
+              candidates = candidates.filter(i => !i.pull_request);
+            }
+
+            const moved = [];
+            for (const candidate of candidates) {
+              const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: candidate.number });
+              const deps = issue.issue_dependencies_summary ?? { blocked_by: 0, total_blocked_by: 0 };
+              // Only issues that had blockers: one never blocked stays where it was put by hand.
+              if (deps.total_blocked_by === 0 || deps.blocked_by > 0) continue;
+
+              const { repository } = await github.graphql(`
+                query($owner: String!, $repo: String!, $number: Int!) {
+                  repository(owner: $owner, name: $repo) {
+                    issue(number: $number) {
+                      projectItems(first: 20) {
+                        nodes { id project { id } status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } }
+                      }
+                    }
+                  }
+                }`, { owner, repo, number: issue.number });
+              const item = repository.issue.projectItems.nodes.find(n => n.project.id === project.id);
+              if (!item || item.status?.name !== FROM_STATUS) continue;
+
+              core.info(`#${issue.number} unblocked: ${FROM_STATUS} -> ${TO_STATUS}${dryRun ? ' (dry run)' : ''}`);
+              if (!dryRun) {
+                await github.graphql(`
+                  mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+                    updateProjectV2ItemFieldValue(input: { projectId: $project, itemId: $item, fieldId: $field, value: { singleSelectOptionId: $option } }) { clientMutationId }
+                  }`, { project: project.id, item: item.id, field: project.field.id, option: target.id });
+              }
+              moved.push(`- #${issue.number} ${issue.title}`);
+            }
+
+            await core.summary
+              .addHeading(`Moved to ${TO_STATUS}${dryRun ? ' (dry run)' : ''}`, 3)
+              .addRaw(moved.length ? moved.join('\n') : 'Nothing unblocked.')
+              .write();
