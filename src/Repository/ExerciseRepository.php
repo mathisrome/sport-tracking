@@ -9,6 +9,7 @@ use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\ExerciseScope;
 use App\Enum\Locale;
+use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -46,7 +47,7 @@ class ExerciseRepository extends ServiceEntityRepository
 
         if (null !== $search = $filter->search()) {
             $qb->andWhere('LOWER(e.nameFr) LIKE :search OR LOWER(e.nameEn) LIKE :search')
-                ->setParameter('search', '%'.addcslashes(mb_strtolower($search), '%_\\').'%');
+                ->setParameter('search', LikePattern::contains($search));
         }
 
         $sortName = Locale::En === $locale ? 'COALESCE(e.nameEn, e.nameFr)' : 'COALESCE(e.nameFr, e.nameEn)';

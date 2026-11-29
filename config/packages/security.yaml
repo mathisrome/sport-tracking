@@ -26,6 +26,8 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            # Refuses the login of a deactivated account (§6.4).
+            user_checker: App\Security\UserChecker
             form_login:
                 login_path: app_login
                 check_path: app_login

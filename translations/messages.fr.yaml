@@ -32,6 +32,7 @@ sidebar:
         exercises: Bibliothèque d'exercices
         global_exercises: "Bibliothèque d'exercices globale"
         admin_dashboard: Tableau de bord admin
+        users: Utilisateurs
 
 user:
     role:
@@ -116,7 +117,42 @@ registration:
 
 admin:
     title: Administration
-    coming_soon: La gestion des utilisateurs et de la bibliothèque arrive bientôt.
+    coming_soon: Le tableau de bord d'administration arrive bientôt.
+    users:
+        title: Utilisateurs
+        self: Votre compte
+        empty: Aucun utilisateur ne correspond à ces filtres.
+        filter:
+            search: Rechercher un nom ou un email…
+            all_roles: Tous les rôles
+            all_statuses: Tous les statuts
+            submit: Filtrer
+        new:
+            title: Nouvel utilisateur
+        field:
+            name: Nom
+            role: Rôle
+            status: Statut
+            actions: Actions
+            password: Mot de passe initial
+        help:
+            password: 8 caractères minimum. Transmettez-le à l'utilisateur, il pourra le changer dans son profil.
+        status:
+            active: Actif
+            inactive: Désactivé
+        action:
+            new: Nouvel utilisateur
+            save: Créer l'utilisateur
+            cancel: Annuler
+            deactivate: Désactiver
+            activate: Réactiver
+        deactivate:
+            title: Désactiver %name% ?
+            description: Cette personne ne pourra plus se connecter. Vous pourrez réactiver son compte à tout moment.
+        flash:
+            created: Utilisateur créé.
+            deactivated: Utilisateur désactivé.
+            activated: Utilisateur réactivé.
 
 coming_soon:
     title: À venir

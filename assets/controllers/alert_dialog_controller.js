@@ -17,6 +17,12 @@ export default class extends Controller {
     }
 
     disconnect() {
+        // Turbo (cache snapshot, page swap) can remove the <dialog> before its controller: nothing to remember.
+        if (!this.hasDialogTarget) {
+            this.#invoker?.setAttribute('aria-expanded', 'false');
+
+            return;
+        }
         // A <dialog> taken out of the DOM comes back open but no longer modal, so reopen it on reconnect.
         this.#wasOpen = this.dialogTarget.open;
         if (this.#wasOpen) {

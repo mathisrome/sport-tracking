@@ -65,6 +65,11 @@ Three specifics worth spelling out, because they are easy to get wrong:
   makers do), never `$exercises`/`$links`, which read like an array or a Doctrine `Collection`.
 - Use `symfony/lock` (`LockFactory`) for mutual exclusion. A hand-built flag or
   lock file looks fine in review and is usually wrong under concurrency.
+- `UserChecker` runs at login only (a session already open is closed by `User::isEqualTo()`, which
+  must keep Symfony's default password / roles / identifier checks);
+  only a `CustomUserMessageAccountStatusException` reaches the login page, any other status error
+  shows "Invalid credentials".
+- `User::$roles` is a JSON column that DQL can't search: filter roles in PHP.
 
 ## Directory structure
 
@@ -159,6 +164,9 @@ Symfony's default structure: `src/` is organised **by type, never by feature/dom
   scope: read them into a variable before the component tag.
 - Add/refresh a component: `bin/console ux:install <name> --kit=shadcn --no-interaction`,
   then run the dependency commands it prints. Kit docs: `vendor/symfony/ux-toolkit/kits/shadcn/`.
+- Kit files carry local fixes; re-apply them after a `ux:install` overwrites them:
+  `alert_dialog_controller.js` `disconnect()` returns early without a `dialog` target (Turbo removes
+  the dialog first).
 - Symfony UX agent skills (live-component, twig-component, stimulus, turbo, ux-icons, ux-map) live in
   `.claude/skills/`, copied from `smnandre/symfony-ux-skills` (MIT). They target UX 2.x: when they
   disagree with the installed UX 3 code, `vendor/symfony/ux-*/` wins (e.g. `submitForm()` throws a
@@ -206,6 +214,10 @@ a controller or a service call for a service, not just "it didn't throw."
   `$this->client->catchExceptions(true)` so 422/403 render instead of throwing. Redirects stay 303.
 - `TestLiveComponent::submitForm()` sends `validatedFields` where the server ignores it: to test
   per-field validation, pass it in the values (`['exercise' => [...], 'validatedFields' => ['exercise.nameEn']]`).
+- A Live Component the user may not access: assert `->response()` then 403; `submitForm()` throws
+  "has redirected" instead.
+- The test DB is shared and never purged: a test asserting a list's exact rows only reads its own
+  data (delete its `%@<class>.test` accounts in `setUp()`, filter on that domain).
 
 ## Git: Conventional Commits
 

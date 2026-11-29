@@ -2,7 +2,10 @@
 
 namespace App\Repository;
 
+use App\Dto\UserFilter;
 use App\Entity\User;
+use App\Enum\UserStatus;
+use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
@@ -33,28 +36,38 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $this->getEntityManager()->flush();
     }
 
-    //    /**
-    //     * @return User[] Returns an array of User objects
-    //     */
-    //    public function findByExampleField($value): array
-    //    {
-    //        return $this->createQueryBuilder('u')
-    //            ->andWhere('u.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->orderBy('u.id', 'ASC')
-    //            ->setMaxResults(10)
-    //            ->getQuery()
-    //            ->getResult()
-    //        ;
-    //    }
+    /**
+     * The admin's user list (§6.4): accounts matching $filter (search in the email and the names),
+     * sorted by email.
+     *
+     * The role is filtered in PHP: User::$roles is a JSON column, which DQL cannot search, and the
+     * list stays small (one account per person on the platform).
+     *
+     * @return list<User>
+     */
+    public function findForAdmin(UserFilter $filter): array
+    {
+        $qb = $this->createQueryBuilder('u');
 
-    //    public function findOneBySomeField($value): ?User
-    //    {
-    //        return $this->createQueryBuilder('u')
-    //            ->andWhere('u.exampleField = :val')
-    //            ->setParameter('val', $value)
-    //            ->getQuery()
-    //            ->getOneOrNullResult()
-    //        ;
-    //    }
+        if (null !== $filter->status) {
+            $qb->andWhere('u.active = :active')->setParameter('active', UserStatus::Active === $filter->status);
+        }
+
+        if (null !== $search = $filter->search()) {
+            $qb->andWhere('LOWER(u.email) LIKE :search OR LOWER(u.firstName) LIKE :search OR LOWER(u.lastName) LIKE :search')
+                ->setParameter('search', LikePattern::contains($search));
+        }
+
+        /** @var list<User> $users */
+        $users = $qb->orderBy('u.email')->getQuery()->getResult();
+
+        if (null === $filter->role) {
+            return $users;
+        }
+
+        return array_values(array_filter(
+            $users,
+            static fn (User $user): bool => \in_array($filter->role->value, $user->getRoles(), true),
+        ));
+    }
 }

@@ -5,17 +5,18 @@ namespace App\Entity;
 use App\Enum\Locale;
 use App\Enum\NotificationChannel;
 use App\Enum\NotificationEvent;
+use App\Enum\Role;
 use App\Enum\WeightUnit;
 use App\Repository\UserRepository;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
-use Symfony\Component\Translation\TranslatableMessage;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
 #[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_EMAIL', fields: ['email'])]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     public const string ROLE_ADMIN = 'ROLE_ADMIN';
     public const string ROLE_COACH = 'ROLE_COACH';
@@ -73,6 +74,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'json', options: ['default' => '{}'])]
     private array $notificationPrefs = [];
 
+    /** A deactivated account can no longer log in (§6.4, App\Security\UserChecker). */
+    #[ORM\Column(options: ['default' => true])]
+    private bool $active = true;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -113,16 +118,16 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
-     * Translatable label of the user's main role.
+     * The user's main role (translatable through |trans).
      */
-    public function getRoleLabel(): TranslatableMessage
+    public function getRole(): Role
     {
         $roles = $this->getRoles();
 
         return match (true) {
-            \in_array(self::ROLE_ADMIN, $roles, true) => new TranslatableMessage('user.role.admin'),
-            \in_array(self::ROLE_COACH, $roles, true) => new TranslatableMessage('user.role.coach'),
-            default => new TranslatableMessage('user.role.athlete'),
+            \in_array(self::ROLE_ADMIN, $roles, true) => Role::Admin,
+            \in_array(self::ROLE_COACH, $roles, true) => Role::Coach,
+            default => Role::Athlete,
         };
     }
 
@@ -269,6 +274,45 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         )));
 
         return $this;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->active;
+    }
+
+    public function setActive(bool $active): static
+    {
+        $this->active = $active;
+
+        return $this;
+    }
+
+    /**
+     * Compares the session user with the one reloaded on each request: when they differ, the firewall
+     * logs the user out. Same checks as Symfony's default (password, roles, identifier), plus the
+     * deactivation by an admin (§6.4).
+     *
+     * @param UserInterface $user the reloaded user
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        if (!$user instanceof self || !$user->isActive()) {
+            return false;
+        }
+
+        // The session copy holds the CRC32C of the hash (__serialize()), an unserialized one the hash itself.
+        $password = (string) $user->getPassword();
+        if (null !== $this->password && $this->password !== $password && hash('crc32c', $password) !== $this->password) {
+            return false;
+        }
+
+        $roles = $this->getRoles();
+        $reloadedRoles = $user->getRoles();
+        sort($roles);
+        sort($reloadedRoles);
+
+        return $roles === $reloadedRoles && $this->getUserIdentifier() === $user->getUserIdentifier();
     }
 
     /**

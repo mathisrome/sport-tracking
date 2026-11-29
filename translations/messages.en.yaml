@@ -31,6 +31,7 @@ sidebar:
         exercises: Exercise library
         global_exercises: "Global exercise library"
         admin_dashboard: Admin dashboard
+        users: Users
         athletes: My athletes
 
 user:
@@ -116,7 +117,42 @@ registration:
 
 admin:
     title: Administration
-    coming_soon: User and library management is coming soon.
+    coming_soon: The administration dashboard is coming soon.
+    users:
+        title: Users
+        self: Your account
+        empty: No user matches these filters.
+        filter:
+            search: Search a name or an email…
+            all_roles: All roles
+            all_statuses: All statuses
+            submit: Filter
+        new:
+            title: New user
+        field:
+            name: Name
+            role: Role
+            status: Status
+            actions: Actions
+            password: Initial password
+        help:
+            password: At least 8 characters. Pass it on to the user, who can change it in their profile.
+        status:
+            active: Active
+            inactive: Deactivated
+        action:
+            new: New user
+            save: Create user
+            cancel: Cancel
+            deactivate: Deactivate
+            activate: Reactivate
+        deactivate:
+            title: Deactivate %name%?
+            description: This person will no longer be able to log in. You can reactivate their account at any time.
+        flash:
+            created: User created.
+            deactivated: User deactivated.
+            activated: User reactivated.
 
 coming_soon:
     title: Coming soon

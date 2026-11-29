@@ -80,6 +80,7 @@ final readonly class SidebarProvider
                 'role' => User::ROLE_ADMIN,
                 'items' => [
                     'app_admin_dashboard' => new TranslatableMessage('sidebar.item.admin_dashboard'),
+                    'app_admin_user_index' => [new TranslatableMessage('sidebar.item.users'), 'app_admin_user_'],
                     'app_exercise_index' => [new TranslatableMessage('sidebar.item.global_exercises'), 'app_exercise_'],
                 ],
             ],
