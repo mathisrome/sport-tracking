@@ -24,12 +24,12 @@ class ExerciseRepository extends ServiceEntityRepository
     }
 
     /**
-     * The library of $owner (global exercises + their own; null = the global library alone, where
+     * The exercises $owner sees in their library (global ones + their own; null = the global ones alone, where
      * the scope filter does not apply), filtered and sorted by name in $locale (with fallback).
      *
      * @return list<Exercise>
      */
-    public function findForLibrary(?User $owner, ExerciseFilter $filter, Locale $locale): array
+    public function findVisibleTo(?User $owner, ExerciseFilter $filter, Locale $locale): array
     {
         $qb = $this->createQueryBuilder('e');
 

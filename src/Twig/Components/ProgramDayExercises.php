@@ -197,7 +197,7 @@ final class ProgramDayExercises extends AbstractController
      *
      * @return list<ExerciseOption>
      */
-    public function getLibrary(): array
+    public function getExerciseOptions(): array
     {
         $user = $this->getUser();
 

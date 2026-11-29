@@ -51,7 +51,7 @@ final readonly class ExerciseLibrary
     public function rows(?User $owner, ExerciseFilter $filter): array
     {
         $locale = Locale::resolve($this->localeSwitcher->getLocale());
-        $exercises = $this->exerciseRepository->findForLibrary($owner, $filter, $locale);
+        $exercises = $this->exerciseRepository->findVisibleTo($owner, $filter, $locale);
         $editable = array_filter($exercises, fn (Exercise $exercise): bool => $this->authorizationChecker->isGranted(ExerciseVoter::EDIT, $exercise));
         $used = $this->usage->usedIds($editable);
 
@@ -82,7 +82,7 @@ final readonly class ExerciseLibrary
 
         return array_map(
             static fn (Exercise $exercise): ExerciseOption => new ExerciseOption((int) $exercise->getId(), $exercise->getDisplayName($locale), $exercise->getPrimaryMuscle()),
-            $this->exerciseRepository->findForLibrary($this->owner($author), new ExerciseFilter(), $locale),
+            $this->exerciseRepository->findVisibleTo($this->owner($author), new ExerciseFilter(), $locale),
         );
     }
 

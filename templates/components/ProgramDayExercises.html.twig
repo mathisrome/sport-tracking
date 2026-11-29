@@ -135,7 +135,7 @@
     {% endif %}
 
     {% if editable %}
-        {%- set library = this.library -%}
+        {%- set exerciseOptions = this.exerciseOptions -%}
         {#- Under the last row, where the eye ends. Picking an item adds the exercise and opens its panel: its click
             also runs live#action (a list, appended to the kit's own data-action). The id changes with each row, so
             the re-render replaces the input (emptied) instead of morphing it, which kept the added name. Closing a
@@ -153,7 +153,7 @@
             <twig:Combobox:Content>
                 <twig:Combobox:Empty>{{ 'program.exercise.no_match'|trans }}</twig:Combobox:Empty>
                 <twig:Combobox:List>
-                    {% for option in library %}
+                    {% for option in exerciseOptions %}
                         <twig:Combobox:Item
                             value="{{ option.id }}"
                             label="{{ option.name }}"
