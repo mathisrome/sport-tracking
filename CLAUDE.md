@@ -102,16 +102,14 @@ Symfony's default structure: `src/` is organised **by type, never by feature/dom
 - No PHP/Composer/Symfony CLI on the host: everything runs in Docker (FrankenPHP).
   Start with `docker compose up -d --wait`, run `docker compose exec php bin/console ...`
   and `docker compose exec php composer ...`.
-- Dev stacks sit behind one shared Traefik (`compose.proxy.yaml`, start it once with
-  `docker compose -f compose.proxy.yaml up -d`; "network sport-tracking-proxy not found" = it was
-  never started). It alone binds port 80; each checkout is its own compose project, reachable at
-  `http://<project>.localhost`: the main checkout at http://sport-tracking.localhost, a worktree at
-  `http://<worktree folder>.localhost` (Mailpit: `http://mail.<project>.localhost`, dashboard:
-  http://traefik.localhost). So the main checkout and every worktree run side by side, each with its
-  own database, and separate host names keep their session cookies apart.
-- A fresh stack (new worktree, or `docker compose down -v`) installs vendor/ and the importmap
-  packages and loads the fixtures by itself (`frankenphp/docker-entrypoint.sh`); its first Tailwind
-  build downloads the binary, so pages answer 500 for about a minute.
+- Dev stacks sit behind one shared Traefik (`compose.proxy.yaml`; start it once with
+  `docker compose -f compose.proxy.yaml up -d`, else `up` fails on "network sport-tracking-proxy not
+  found"). Each checkout is its own compose project with its own database, at
+  `http://<project>.localhost`: http://sport-tracking.localhost for the main checkout,
+  `http://<worktree folder>.localhost` for a worktree, Mailpit at `http://mail.<project>.localhost`.
+- A never-migrated dev database (new worktree, `docker compose down -v`) gets the fixtures from
+  `frankenphp/docker-entrypoint.sh`. A new stack's first Tailwind build downloads the binary: pages
+  answer 500 for about a minute.
 - `var/` is a container-only volume: files there are invisible from the host. To run an
   ad-hoc PHP script, pipe it: `docker compose exec -T php php < script.php`.
 - After a Dockerfile change (e.g. a recipe adding a PHP extension), rebuild with

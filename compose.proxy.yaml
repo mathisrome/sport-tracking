@@ -1,25 +1,19 @@
-# Shared dev reverse proxy: one Traefik for the main checkout and every git worktree.
-# It alone publishes port 80 and routes http://<compose project>.localhost to that
-# project's php container (see the traefik labels in compose.override.yaml).
-#
-# Start it once (it restarts with Docker):
-#   docker compose -f compose.proxy.yaml up -d
-# Dashboard: http://traefik.localhost
+# Shared dev reverse proxy for the main checkout and every git worktree (see CLAUDE.md).
+# Start it once: docker compose -f compose.proxy.yaml up -d
 name: sport-tracking-proxy
 
 services:
   traefik:
     image: traefik:v3.6
     command:
-      - --providers.docker=true
       - --providers.docker.exposedbydefault=false
+      - --providers.docker.defaultRule=Host(`{{ index .Labels "com.docker.compose.project" }}.localhost`)
       - --providers.docker.network=sport-tracking-proxy
       - --entrypoints.web.address=:80
       - --api.dashboard=true
     labels:
       traefik.enable: "true"
       traefik.http.routers.traefik.rule: Host(`traefik.localhost`)
-      traefik.http.routers.traefik.entrypoints: web
       traefik.http.routers.traefik.service: api@internal
     ports:
       - "80:80"
