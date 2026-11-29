@@ -26,6 +26,23 @@ services:
       # See https://xdebug.org/docs/all_settings#mode
       XDEBUG_MODE: "${XDEBUG_MODE:-develop}"
       APP_ENV: "${APP_ENV:-dev}"
+      # Behind the shared Traefik (compose.proxy.yaml): Caddy serves plain HTTP for any host,
+      # the app lives at http://<compose project>.localhost (main checkout: sport-tracking,
+      # a worktree: its folder name), so several checkouts run side by side.
+      SERVER_NAME: ":80"
+      DEFAULT_URI: http://${COMPOSE_PROJECT_NAME}.localhost
+      MERCURE_PUBLIC_URL: http://${COMPOSE_PROJECT_NAME}.localhost/.well-known/mercure
+    # Traefik alone publishes port 80; no stack binds host ports in dev.
+    ports: !reset []
+    networks:
+      - default
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.rule=Host(`${COMPOSE_PROJECT_NAME}.localhost`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.entrypoints=web
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}.service=${COMPOSE_PROJECT_NAME}
+      - traefik.http.services.${COMPOSE_PROJECT_NAME}.loadbalancer.server.port=80
     extra_hosts:
       # Ensure that host.docker.internal is correctly defined on Linux
       - host.docker.internal:host-gateway
@@ -76,4 +93,20 @@ services:
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    # Web UI at http://mail.<compose project>.localhost
+    networks:
+      - default
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mail.rule=Host(`mail.${COMPOSE_PROJECT_NAME}.localhost`)
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mail.entrypoints=web
+      - traefik.http.routers.${COMPOSE_PROJECT_NAME}-mail.service=${COMPOSE_PROJECT_NAME}-mail
+      - traefik.http.services.${COMPOSE_PROJECT_NAME}-mail.loadbalancer.server.port=8025
 ###< symfony/mailer ###
+
+# Created by compose.proxy.yaml: start it first (docker compose -f compose.proxy.yaml up -d).
+networks:
+  proxy:
+    name: sport-tracking-proxy
+    external: true

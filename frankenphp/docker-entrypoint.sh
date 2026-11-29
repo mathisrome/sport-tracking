@@ -36,6 +36,16 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 		if find ./migrations -iname '*.php' -print -quit | grep --quiet .; then
 			php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
 		fi
+
+		# Fresh dev database (new git worktree, or volume removed): load the test accounts.
+		if [ "$APP_ENV" = 'dev' ] && php bin/console dbal:run-sql 'SELECT 1 FROM "user" LIMIT 1' | grep --quiet 'empty result set'; then
+			php bin/console doctrine:fixtures:load --no-interaction
+		fi
+	fi
+
+	# A fresh checkout (e.g. a git worktree) has no downloaded importmap packages yet.
+	if [ "$APP_ENV" = 'dev' ] && [ -z "$(ls -A 'assets/vendor/' 2>/dev/null)" ]; then
+		php bin/console importmap:install
 	fi
 
 	echo 'PHP app ready!'

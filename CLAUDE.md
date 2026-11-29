@@ -102,6 +102,16 @@ Symfony's default structure: `src/` is organised **by type, never by feature/dom
 - No PHP/Composer/Symfony CLI on the host: everything runs in Docker (FrankenPHP).
   Start with `docker compose up -d --wait`, run `docker compose exec php bin/console ...`
   and `docker compose exec php composer ...`.
+- Dev stacks sit behind one shared Traefik (`compose.proxy.yaml`, start it once with
+  `docker compose -f compose.proxy.yaml up -d`; "network sport-tracking-proxy not found" = it was
+  never started). It alone binds port 80; each checkout is its own compose project, reachable at
+  `http://<project>.localhost`: the main checkout at http://sport-tracking.localhost, a worktree at
+  `http://<worktree folder>.localhost` (Mailpit: `http://mail.<project>.localhost`, dashboard:
+  http://traefik.localhost). So the main checkout and every worktree run side by side, each with its
+  own database, and separate host names keep their session cookies apart.
+- A fresh stack (new worktree, or `docker compose down -v`) installs vendor/ and the importmap
+  packages and loads the fixtures by itself (`frankenphp/docker-entrypoint.sh`); its first Tailwind
+  build downloads the binary, so pages answer 500 for about a minute.
 - `var/` is a container-only volume: files there are invisible from the host. To run an
   ad-hoc PHP script, pipe it: `docker compose exec -T php php < script.php`.
 - After a Dockerfile change (e.g. a recipe adding a PHP extension), rebuild with
@@ -115,8 +125,6 @@ Symfony's default structure: `src/` is organised **by type, never by feature/dom
   lags behind the migrations: run that migrate again (it is not migrated with the dev DB).
 - `doctrine:fixtures:load -n` purges the dev DB. Test accounts `claude.{admin,coach,sportif}@sport-tracking.test`,
   password `UserFixtures::PASSWORD`.
-- https://localhost uses Caddy's local CA: browsers reject it until its root
-  (`/data/caddy/pki/authorities/local/root.crt` in `php`) is trusted on the host.
 - When something fails, read `var/log/dev.log` and the web profiler
   (`/_profiler`) before changing code.
 - If `maker-bundle` is installed, prefer `bin/console make:*` with every argument
