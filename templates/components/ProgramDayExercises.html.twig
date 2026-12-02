@@ -160,7 +160,7 @@
                                     <twig:ux:icon name="lucide:arrow-down" />
                                 </twig:Button>
                             </div>
-                            <twig:DropdownMenu id="exercise-menu-{{ row.id }}" align="end">
+                            <twig:DropdownMenu id="exercise-menu-{{ row.id }}" side="left" align="start">
                                 <twig:DropdownMenu:Trigger>
                                     <twig:Button type="button" variant="ghost" size="icon-sm" aria-label="{{ 'program.exercise.action.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...dropdown_menu_trigger_attrs }}>
                                         <twig:ux:icon name="lucide:ellipsis-vertical" />
