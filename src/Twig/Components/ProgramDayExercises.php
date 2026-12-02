@@ -12,12 +12,14 @@ use App\Entity\ProgramDay;
 use App\Entity\ProgramExercise;
 use App\Entity\User;
 use App\Enum\Locale;
+use App\Enum\SetTechnique;
 use App\Repository\ExerciseRepository;
 use App\Security\Voter\ExerciseVoter;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ExerciseLibrary;
 use App\Service\ProgramEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -31,8 +33,9 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * C3 · The exercises of a program day (§5.4) as compact rows (letter, name, sets × reps, rest…), the
  * prescription of one exercise being edited in a side panel (child ProgramExerciseForm, keyed by
  * exercise). Adding (Combobox of the library, under the last row) opens the new exercise's panel;
- * reordering (drag and drop, or the row menu) and removing (undoable) are actions. Read-only rows for
- * whoever may not edit the program.
+ * reordering (drag and drop, or the row menu), grouping consecutive exercises into a block (§5.6, from the
+ * row menu: "Group with C", "Remove from the block") and removing (undoable) are actions. Read-only rows
+ * for whoever may not edit the program.
  *
  * Rendered by ProgramDays for its selected day. Its requests go to /_components: every action checks
  * ProgramVoter::EDIT on the day's program, looks the row up among the day's own exercises, and only
@@ -133,6 +136,61 @@ final class ProgramDayExercises extends AbstractController
         ));
     }
 
+    /**
+     * Groups the exercise with another one into a block (§5.6): the row menu offers the next one. Refused
+     * (422) unless they are consecutive.
+     */
+    #[LiveAction]
+    public function group(#[LiveArg] int $id, #[LiveArg] int $with, #[LiveArg] string $technique = ''): void
+    {
+        $this->denyUnlessEditable();
+        $this->removed = null;
+        try {
+            $this->editor->groupExercises($this->day, [$this->exercise($id), $this->exercise($with)], $this->technique($technique));
+        } catch (\DomainException $exception) {
+            throw new UnprocessableEntityHttpException($exception->getMessage(), $exception);
+        }
+    }
+
+    /**
+     * Takes the exercise out of its block.
+     */
+    #[LiveAction]
+    public function ungroup(#[LiveArg] int $id): void
+    {
+        $this->denyUnlessEditable();
+        $this->removed = null;
+        $this->editor->ungroupExercise($this->exercise($id));
+    }
+
+    /**
+     * Undoes the whole block of the exercise ("Ungroup" in the block's header).
+     */
+    #[LiveAction]
+    public function ungroupBlock(#[LiveArg] int $id): void
+    {
+        $this->denyUnlessEditable();
+        $this->removed = null;
+        $this->editor->ungroupBlock($this->exercise($id));
+    }
+
+    /**
+     * Gives the exercise's whole block one block technique (Superset, Bi Set, Giant Set, APS), from the block's
+     * header. Refused (422) for any other technique, or an exercise in no block.
+     */
+    #[LiveAction]
+    public function blockTechnique(#[LiveArg] int $id, #[LiveArg] string $technique): void
+    {
+        $this->denyUnlessEditable();
+        $this->removed = null;
+        $exercise = $this->exercise($id);
+        try {
+            $this->editor->setBlockTechnique($exercise, $this->technique($technique) ?? throw new \DomainException('No technique given.'));
+        } catch (\DomainException $exception) {
+            throw new UnprocessableEntityHttpException($exception->getMessage(), $exception);
+        }
+    }
+
     #[LiveAction]
     public function remove(#[LiveArg] int $id): void
     {
@@ -157,16 +215,30 @@ final class ProgramDayExercises extends AbstractController
     public function getRows(): array
     {
         $locale = Locale::resolve($this->localeSwitcher->getLocale());
+        $blocks = $this->day->getBlocks();
 
-        return array_map(
-            static fn (ProgramExercise $exercise): PrescribedExerciseRow => new PrescribedExerciseRow(
-                (int) $exercise->getId(),
-                $exercise->getLetter(),
-                $exercise->getExercise()->getDisplayName($locale),
-                $exercise->getPrescription(),
-            ),
-            $this->day->getOrderedExercises(),
-        );
+        $rows = [];
+        foreach ($blocks as $index => $block) {
+            $letters = \count($block) > 1 ? array_map(static fn (ProgramExercise $e): string => $e->getLetter(), $block) : [];
+            $technique = [] === $letters ? null : $this->sharedBlockTechnique($block);
+            $next = $blocks[$index + 1][0] ?? null;
+            foreach ($block as $exercise) {
+                // Only the last exercise of a block (or one alone) is offered to group with the next one.
+                $last = $exercise === end($block);
+                $rows[] = new PrescribedExerciseRow(
+                    (int) $exercise->getId(),
+                    $exercise->getLetter(),
+                    $exercise->getExercise()->getDisplayName($locale),
+                    $exercise->getPrescription(),
+                    $letters,
+                    $last ? $next?->getId() : null,
+                    $last ? $next?->getLetter() : null,
+                    $technique,
+                );
+            }
+        }
+
+        return $rows;
     }
 
     /**
@@ -226,5 +298,52 @@ final class ProgramDayExercises extends AbstractController
         }
 
         throw $this->createNotFoundException('No such exercise in this day.');
+    }
+
+    /**
+     * Whether the day has a block: the help on grouping is shown until it has one.
+     */
+    public function hasBlock(): bool
+    {
+        foreach ($this->day->getBlocks() as $block) {
+            if (\count($block) > 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The techniques offered for a block, in its header.
+     *
+     * @return list<SetTechnique>
+     */
+    public function getBlockTechniques(): array
+    {
+        return SetTechnique::blockTechniques();
+    }
+
+    /**
+     * The technique the exercises of a block share, when it is a block technique; null otherwise ("Block").
+     *
+     * @param list<ProgramExercise> $block
+     */
+    private function sharedBlockTechnique(array $block): ?SetTechnique
+    {
+        $techniques = array_unique(array_map(static fn (ProgramExercise $e): SetTechnique => $e->getPrescription()->getTechnique(), $block), \SORT_REGULAR);
+        $technique = 1 === \count($techniques) ? reset($techniques) : null;
+
+        return $technique?->isBlockTechnique() ? $technique : null;
+    }
+
+    /**
+     * The technique a block action names; null when none is given ("No type").
+     *
+     * @throws \DomainException when it names no technique
+     */
+    private function technique(string $value): ?SetTechnique
+    {
+        return '' === $value ? null : (SetTechnique::tryFrom($value) ?? throw new \DomainException(\sprintf('Unknown technique "%s".', $value)));
     }
 }

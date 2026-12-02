@@ -24,8 +24,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The prescription of an exercise of a day (§5.4), edited one exercise at a time (ProgramExerciseForm);
  * its rules are the constraints of App\Entity\Prescription (§7).
  *
- * Sets and rest are required integers: a cleared field is reported (NotNull) and not written, the
- * setters taking an int. The tempo is shown and typed as a translated preset ("Contrôlé") or a notation,
+ * Sets are a required integer: a cleared field is reported (NotNull) and not written, the setter taking
+ * an int. A cleared rest is 0, "no rest" (§5.6). The tempo is shown and typed as a translated preset ("Contrôlé") or a notation,
  * the RPE with the locale's decimal separator. No placeholder: a greyed example reads like a value.
  *
  * @extends AbstractType<Prescription>
@@ -47,6 +47,11 @@ final class PrescriptionType extends AbstractType
             ->add('technique', EnumType::class, [
                 'class' => SetTechnique::class,
                 'label' => 'prescription.field.technique',
+                // In a block, its type is set for all its exercises, in the block's header (§5.6); an exercise
+                // alone is offered no block type (but keeps the one it has).
+                'disabled' => $options['in_block'],
+                'help' => $options['in_block'] ? 'prescription.help.technique_block' : null,
+                'choice_filter' => $options['in_block'] ? null : static fn (?SetTechnique $technique): bool => null === $technique || !$technique->isBlockTechnique() || $technique === $options['data']?->getTechnique(),
             ])
             ->add('warmup', TextType::class, [
                 'label' => 'prescription.field.warmup',
@@ -94,12 +99,12 @@ final class PrescriptionType extends AbstractType
             ])
             ->add('restSeconds', IntegerType::class, [
                 'label' => 'prescription.field.rest_seconds',
-                'constraints' => [new NotNull()],
+                'required' => false,
+                // Empty = 0: go straight to the next exercise, as in a block (§5.6).
                 'setter' => static function (Prescription $prescription, ?int $seconds): void {
-                    if (null !== $seconds) {
-                        $prescription->setRestSeconds($seconds);
-                    }
+                    $prescription->setRestSeconds($seconds ?? 0);
                 },
+                'help' => 'prescription.help.rest_seconds',
                 'attr' => ['min' => 0, 'max' => 600, 'step' => 15],
             ])
             ->add('percentRm', IntegerType::class, [
@@ -127,7 +132,9 @@ final class PrescriptionType extends AbstractType
             'data_class' => Prescription::class,
             // Built by ProgramExercise from its exercise, never by the form.
             'empty_data' => null,
+            'in_block' => false,
         ]);
+        $resolver->setAllowedTypes('in_block', 'bool');
     }
 
     /**

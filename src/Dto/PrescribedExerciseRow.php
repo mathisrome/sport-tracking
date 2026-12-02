@@ -11,16 +11,49 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * One row of a program day's exercise list (C3): its letter, the exercise named in the viewer's
- * language, and its prescription summed up ("3 × 6–8", "2 min").
+ * language, its prescription summed up ("3 × 6–8", "2 min"), and its block (§5.6).
  */
 final readonly class PrescribedExerciseRow
 {
+    /**
+     * @param list<string>  $blockLetters   letters of its block ("B", "C"), empty for an exercise alone
+     * @param ?int          $nextId         the following exercise, when it may join this one's block
+     * @param ?string       $nextLetter     its letter, for "Group with C"
+     * @param ?SetTechnique $blockTechnique the block technique its block's exercises share (Superset…), null for "Block"
+     */
     public function __construct(
         public int $id,
         public string $letter,
         public string $name,
         public Prescription $prescription,
+        public array $blockLetters = [],
+        public ?int $nextId = null,
+        public ?string $nextLetter = null,
+        public ?SetTechnique $blockTechnique = null,
     ) {
+    }
+
+    public function inBlock(): bool
+    {
+        return [] !== $this->blockLetters;
+    }
+
+    /**
+     * "B + C": the exercises of its block, performed in alternation.
+     */
+    public function block(): ?string
+    {
+        return $this->inBlock() ? implode(' + ', $this->blockLetters) : null;
+    }
+
+    public function startsBlock(): bool
+    {
+        return $this->inBlock() && $this->blockLetters[0] === $this->letter;
+    }
+
+    public function endsBlock(): bool
+    {
+        return $this->inBlock() && $this->blockLetters[array_key_last($this->blockLetters)] === $this->letter;
     }
 
     /**
@@ -43,12 +76,13 @@ final readonly class PrescribedExerciseRow
     }
 
     /**
-     * The technique, unless it is plain straight sets (the default, not worth a badge).
+     * The technique, unless it is plain straight sets (the default, not worth a badge) or its block's type,
+     * already shown in the block's header.
      */
     public function technique(): ?SetTechnique
     {
         $technique = $this->prescription->getTechnique();
 
-        return SetTechnique::StraightSet === $technique ? null : $technique;
+        return SetTechnique::StraightSet === $technique || $this->blockTechnique === $technique ? null : $technique;
     }
 }

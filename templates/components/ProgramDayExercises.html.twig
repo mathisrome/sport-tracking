@@ -5,6 +5,7 @@
     {%- set day_id = this.day.id -%}
     {%- set removed_name = this.removedName -%}
     {%- set edited = editable ? this.edited : null -%}
+    {%- set block_techniques = editable ? this.blockTechniques : [] -%}
 
     {% if rows is empty %}
         <p class="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground" data-test="exercises-empty">
@@ -28,14 +29,74 @@
                 {%- set first = loop.first -%}
                 {%- set last = loop.last -%}
                 {%- set technique = row.technique -%}
+                {%- set block = row.block -%}
                 {%- set intensity = [p.targetRpe ? 'program.exercise.rpe'|trans({'%rpe%': p.targetRpe|format_number}) : null, p.percentRm ? p.percentRm ~ ' %' : null]|filter(v => v) -%}
+                {#- A block (§5.6): a header row, then its exercises with no divider between them, their letters
+                    linked by a line, like a timeline. The header is no sortable item: dragging over it does nothing. -#}
+                {% if row.startsBlock %}
+                    <li
+                        id="program-block-{{ row.id }}"
+                        class="{{ grid }} border-b-0 bg-background px-2 pt-2 pb-0 text-xs text-muted-foreground first:rounded-t-lg"
+                        title="{{ 'program.exercise.block.hint'|trans }}"
+                        data-test="exercise-block"
+                    >
+                        <div class="flex items-center gap-1 self-stretch">
+                            {% if editable %}<span class="w-6 pointer-coarse:hidden"></span>{% endif %}
+                            <span class="relative flex w-7 justify-center self-stretch">
+                                <span class="absolute top-1/2 -bottom-2 left-1/2 w-px -translate-x-1/2 bg-border" aria-hidden="true"></span>
+                                <span class="relative flex items-center bg-background py-1"><twig:ux:icon name="lucide:link-2" class="size-3.5" /></span>
+                            </span>
+                        </div>
+                        {%- set block_technique = row.blockTechnique -%}
+                        {%- set block_type = block_technique ? block_technique|trans : 'program.exercise.block.untyped'|trans -%}
+                        <div class="flex min-w-0 items-center gap-1 md:col-span-5">
+                            {% if editable %}
+                                {#- The block's type, given to all its exercises; "Block" while their techniques differ. -#}
+                                <twig:DropdownMenu id="block-type-{{ row.id }}">
+                                    <twig:DropdownMenu:Trigger>
+                                        {#- No type yet: an outlined call to choose one; a type: its value, as a chip. -#}
+                                        <twig:Button type="button" variant="{{ block_technique ? 'secondary' : 'outline' }}" size="xs" class="font-medium text-foreground" aria-label="{{ 'program.exercise.block.type'|trans }} : {{ block_type }}" data-test="exercise-block-type" {{ ...dropdown_menu_trigger_attrs }}>
+                                            {{ block_technique ? block_type : 'program.exercise.block.choose'|trans }}<twig:ux:icon name="lucide:chevron-down" data-icon="inline-end" class="text-muted-foreground" />
+                                        </twig:Button>
+                                    </twig:DropdownMenu:Trigger>
+                                    <twig:DropdownMenu:Content class="w-40">
+                                        <twig:DropdownMenu:RadioGroup value="{{ block_technique ? block_technique.value : '' }}">
+                                            {% for technique in block_techniques %}
+                                                <twig:DropdownMenu:RadioItem
+                                                    value="{{ technique.value }}"
+                                                    :checked="technique == block_technique"
+                                                    :closeOnSelect="true"
+                                                    data-action="click->dropdown-menu#selectRadio click->live#action"
+                                                    data-live-action-param="blockTechnique"
+                                                    data-live-id-param="{{ row.id }}"
+                                                    data-live-technique-param="{{ technique.value }}"
+                                                    data-test="block-technique-{{ technique.value }}"
+                                                >{{ technique|trans }}</twig:DropdownMenu:RadioItem>
+                                            {% endfor %}
+                                        </twig:DropdownMenu:RadioGroup>
+                                    </twig:DropdownMenu:Content>
+                                </twig:DropdownMenu>
+                            {% else %}
+                                <span class="font-medium text-foreground" data-test="exercise-block-type">{{ block_type }}</span>
+                            {% endif %}
+                            <span class="truncate" data-test="exercise-block-summary">· {{ block }} · {{ 'program.exercise.block.alternating'|trans }}</span>
+                        </div>
+                        {% if editable %}
+                            <twig:Button type="button" variant="ghost" size="xs" class="text-muted-foreground" data-action="live#action" data-live-action-param="ungroupBlock" data-live-id-param="{{ row.id }}" data-test="exercise-ungroup-block">
+                                {{ 'program.exercise.action.ungroup_block'|trans }}
+                            </twig:Button>
+                        {% else %}
+                            <span></span>
+                        {% endif %}
+                    </li>
+                {% endif %}
                 <li
                     id="program-exercise-{{ row.id }}"
-                    class="{{ grid }} bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg data-[dragging=true]:opacity-50"
+                    class="{{ grid }} {{ block and not row.endsBlock ? 'border-b-0' : '' }} bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg data-[dragging=true]:opacity-50"
                     {% if editable %}data-sortable-target="item" data-sortable-id-param="{{ row.id }}" data-action="dragover->sortable#over"{% endif %}
                     data-test="exercise-{{ row.id }}"
                 >
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-1 self-stretch">
                         {% if editable %}
                             {#- Drag on a mouse; on a touch screen (no HTML5 drag) the up / down buttons take its place. -#}
                             <span
@@ -46,7 +107,13 @@
                                 data-test="exercise-drag"
                             ><twig:ux:icon name="lucide:grip-vertical" class="size-4" /></span>
                         {% endif %}
-                        <span class="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-sm font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
+                        <span class="relative flex w-7 shrink-0 items-center self-stretch">
+                            {% if block %}
+                                {#- From the row's top edge (the header or the previous exercise) down to the next exercise, cut at the last letter. -#}
+                                <span class="absolute -top-2 left-1/2 w-px -translate-x-1/2 bg-border {{ row.endsBlock ? 'bottom-1/2' : '-bottom-2' }}" aria-hidden="true"></span>
+                            {% endif %}
+                            <span class="relative flex size-7 items-center justify-center rounded-md bg-muted text-sm font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
+                        </span>
                     </div>
 
                     <div class="min-w-0">
@@ -109,6 +176,35 @@
                                     <twig:DropdownMenu:Item :disabled="last" data-action="live#action" data-live-action-param="move" data-live-id-param="{{ row.id }}" data-live-offset-param="1" data-test="exercise-move-down">
                                         <twig:ux:icon name="lucide:arrow-down" />{{ 'program.exercise.action.move_down'|trans }}
                                     </twig:DropdownMenu:Item>
+                                    {% if row.nextId or block %}
+                                        <twig:DropdownMenu:Separator />
+                                    {% endif %}
+                                    {% if row.nextId %}
+                                        {#- Grouping asks for the block's type at once; it may still be chosen later, in the block's header. -#}
+                                        {%- set next_id = row.nextId -%}
+                                        {%- set row_id = row.id -%}
+                                        <twig:DropdownMenu:Sub>
+                                            <twig:DropdownMenu:SubTrigger data-test="exercise-group">
+                                                <twig:ux:icon name="lucide:link-2" />{{ 'program.exercise.action.group'|trans({'%letter%': row.nextLetter}) }}
+                                            </twig:DropdownMenu:SubTrigger>
+                                            <twig:DropdownMenu:SubContent class="w-48">
+                                                {% for technique in block_techniques %}
+                                                    <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="group" data-live-id-param="{{ row_id }}" data-live-with-param="{{ next_id }}" data-live-technique-param="{{ technique.value }}" data-test="exercise-group-{{ technique.value }}">
+                                                        {{ technique|trans }}
+                                                    </twig:DropdownMenu:Item>
+                                                {% endfor %}
+                                                <twig:DropdownMenu:Separator />
+                                                <twig:DropdownMenu:Item class="text-muted-foreground" data-action="live#action" data-live-action-param="group" data-live-id-param="{{ row_id }}" data-live-with-param="{{ next_id }}" data-test="exercise-group-untyped">
+                                                    {{ 'program.exercise.action.group_untyped'|trans }}
+                                                </twig:DropdownMenu:Item>
+                                            </twig:DropdownMenu:SubContent>
+                                        </twig:DropdownMenu:Sub>
+                                    {% endif %}
+                                    {% if block %}
+                                        <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="ungroup" data-live-id-param="{{ row.id }}" data-test="exercise-ungroup">
+                                            <twig:ux:icon name="lucide:link-2-off" />{{ 'program.exercise.action.ungroup'|trans }}
+                                        </twig:DropdownMenu:Item>
+                                    {% endif %}
                                     <twig:DropdownMenu:Separator />
                                     <twig:DropdownMenu:Item variant="destructive" data-action="live#action" data-live-action-param="remove" data-live-id-param="{{ row.id }}" data-test="exercise-remove">
                                         <twig:ux:icon name="lucide:trash-2" />{{ 'program.exercise.action.remove'|trans }}
@@ -122,6 +218,12 @@
                 </li>
             {% endfor %}
         </ol>
+        {% if editable and rows|length > 1 and not this.hasBlock %}
+            <p class="flex items-center gap-1.5 text-xs text-muted-foreground" data-test="block-help">
+                <twig:ux:icon name="lucide:link-2" class="size-3.5 shrink-0" />
+                {{ 'program.exercise.block.help'|trans }}
+            </p>
+        {% endif %}
     {% endif %}
 
     {% if removed_name %}

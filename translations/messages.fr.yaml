@@ -306,8 +306,19 @@ program:
             edit: Modifier la prescription
             move_up: Monter
             move_down: Descendre
+            group: "Enchaîner avec %letter%…"
+            group_untyped: "Sans type (à définir)"
+            ungroup: Sortir du bloc
+            ungroup_block: Défaire le bloc
             remove: Supprimer l'exercice
             undo: Annuler
+        block:
+            untyped: Bloc
+            choose: Choisir le type
+            type: "Type de bloc"
+            alternating: "séries en alternance"
+            hint: "Enchaînés en alternance : série 1 de chaque exercice, puis série 2…"
+            help: "Superset, bi-set, giant set, APS : menu ⋮ d'un exercice → « Enchaîner avec… »."
         panel:
             reps:
                 label: Répétitions
@@ -332,6 +343,8 @@ program:
 prescription:
     help:
         tempo: "Contrôlé, Avec pause, ou en chiffres : 3-1-1"
+        rest_seconds: "0 ou vide : enchaîner sans repos."
+        technique_block: "Type du bloc : il se change dans l'en-tête du bloc."
     field:
         target_muscle: Muscle ciblé
         technique: Technique

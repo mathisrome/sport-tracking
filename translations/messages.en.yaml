@@ -306,8 +306,19 @@ program:
             edit: Edit the prescription
             move_up: Move up
             move_down: Move down
+            group: "Chain with %letter%…"
+            group_untyped: "No type (to be defined)"
+            ungroup: Take out of the block
+            ungroup_block: Undo the block
             remove: Remove the exercise
             undo: Undo
+        block:
+            untyped: Block
+            choose: Choose the type
+            type: "Block type"
+            alternating: "alternating sets"
+            hint: "Performed in alternation: set 1 of each exercise, then set 2…"
+            help: "Superset, bi-set, giant set, APS: an exercise's ⋮ menu → “Chain with…”."
         panel:
             reps:
                 label: Reps
@@ -332,6 +343,8 @@ program:
 prescription:
     help:
         tempo: "Control, Paused, or digits: 3-1-1"
+        rest_seconds: "0 or empty: go straight on, no rest."
+        technique_block: "The block's type: change it in the block's header."
     field:
         target_muscle: Target muscle
         technique: Technique

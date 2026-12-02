@@ -25,6 +25,21 @@ enum SetTechnique: string implements TranslatableInterface
     case RestPause = 'rest_pause';
     case MyoReps = 'myo_reps';
 
+    /**
+     * The techniques of a block of exercises performed in alternation (§5.6), as offered for a block.
+     *
+     * @return list<self>
+     */
+    public static function blockTechniques(): array
+    {
+        return [self::Superset, self::BiSet, self::GiantSet, self::Aps];
+    }
+
+    public function isBlockTechnique(): bool
+    {
+        return \in_array($this, self::blockTechniques(), true);
+    }
+
     public function label(): TranslatableMessage
     {
         return match ($this) {

@@ -190,7 +190,6 @@ final class ProgramDayExercisesTest extends WebTestCase
             'sets' => ['11', 'Cette valeur doit être comprise entre 1 et 10.'],
             'repsMax' => ['4', 'Le maximum de répétitions doit être supérieur ou égal au minimum.'],
             'tempo' => ['vite', 'tempo'],
-            'restSeconds' => ['', 'Cette valeur ne doit pas être nulle.'],
             'targetRpe' => ['8.3', 'Le RPE se règle par pas de 0,5.'],
             'percentRm' => ['120', 'Cette valeur doit être comprise entre 1 et 100.'],
         ];
@@ -276,6 +275,176 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="exercise-removed"]');
     }
 
+    public function testConsecutiveExercisesAreGroupedIntoABlock(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $list = $this->list($day);
+        foreach ([$this->press, $this->squat, $this->curl] as $exercise) {
+            $list->call('add', ['exercise' => $exercise->getId()]);
+        }
+        $list->emit('exercise:closed');
+        [$press, $squat, $curl] = $this->exercises($day);
+        self::assertSelectorTextContains('[data-test="block-help"]', 'Enchaîner avec…');
+        self::assertSelectorTextContains(\sprintf('#program-exercise-%d [data-test="exercise-group"]', $press->getId()), 'Enchaîner avec B…');
+        self::assertSelectorNotExists('[data-test="exercise-block"]');
+
+        // Not consecutive (A + C): refused, nothing grouped.
+        $list = $this->list($day);
+        $list->call('group', ['id' => $press->getId(), 'with' => $curl->getId()]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([null, null, null], $this->groupKeys($day));
+
+        // B + C: one block, under one header just before B; C is no longer offered to B, and A is offered B's block.
+        $list = $this->list($day);
+        $list->call('group', ['id' => $squat->getId(), 'with' => $curl->getId()]);
+        self::assertResponseIsSuccessful();
+        [, $squatKey, $curlKey] = $this->groupKeys($day);
+        self::assertNotNull($squatKey);
+        self::assertSame($squatKey, $curlKey);
+        self::assertSelectorCount(1, '[data-test="exercise-block"]');
+        self::assertSelectorTextContains(\sprintf('#program-block-%d [data-test="exercise-block-type"]', $squat->getId()), 'Choisir le type');
+        self::assertSelectorNotExists('[data-test="block-help"]', 'Shown only until the day has a block.');
+        self::assertSelectorTextContains(\sprintf('#program-block-%d [data-test="exercise-block-summary"]', $squat->getId()), 'B + C · séries en alternance');
+        self::assertSelectorExists(\sprintf('#program-exercise-%d + #program-block-%d + #program-exercise-%d', $press->getId(), $squat->getId(), $squat->getId()));
+        self::assertSelectorNotExists('[data-test="exercise-block"][data-sortable-target]');
+        foreach ([$squat, $curl] as $exercise) {
+            self::assertSelectorExists(\sprintf('#program-exercise-%d [data-test="exercise-ungroup"]', $exercise->getId()));
+        }
+        self::assertSelectorNotExists(\sprintf('#program-exercise-%d [data-test="exercise-group"]', $squat->getId()));
+        self::assertSelectorNotExists(\sprintf('#program-exercise-%d [data-test="exercise-group"]', $curl->getId()));
+
+        // Each exercise keeps its own rest; empty means none (go straight on).
+        $this->panel($squat)->submitForm(['prescription' => ['restSeconds' => '']], 'save');
+        self::assertResponseIsSuccessful();
+        self::assertSame(0, $this->exercises($day)[1]->getPrescription()->getRestSeconds());
+        self::assertSame(90, $this->exercises($day)[2]->getPrescription()->getRestSeconds());
+
+        // Ungrouped: a block of one is no block.
+        $list = $this->list($day);
+        $list->call('ungroup', ['id' => $curl->getId()]);
+        self::assertSame([null, null, null], $this->groupKeys($day));
+        self::assertSelectorNotExists('[data-test="exercise-block"]');
+
+        // A + B + C, then "Ungroup" in the header: the whole block is undone.
+        $list = $this->list($day);
+        $list->call('group', ['id' => $press->getId(), 'with' => $squat->getId()]);
+        $list->call('group', ['id' => $squat->getId(), 'with' => $curl->getId()]);
+        self::assertSelectorTextContains('[data-test="exercise-block-summary"]', 'A + B + C');
+        $list->call('ungroupBlock', ['id' => $squat->getId()]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([null, null, null], $this->groupKeys($day));
+        self::assertSelectorNotExists('[data-test="exercise-block"]');
+    }
+
+    public function testABlockTakesOneTechniqueForAllItsExercises(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $list = $this->list($day);
+        foreach ([$this->press, $this->squat, $this->curl] as $exercise) {
+            $list->call('add', ['exercise' => $exercise->getId()]);
+        }
+        $list->emit('exercise:closed');
+        [$press, $squat] = $this->exercises($day);
+
+        // Not a block yet: refused.
+        $list = $this->list($day);
+        $list->call('blockTechnique', ['id' => $press->getId(), 'technique' => SetTechnique::Superset->value]);
+        self::assertResponseStatusCodeSame(422);
+
+        // Grouped with a technique that is no block technique: refused, nothing grouped.
+        $list = $this->list($day);
+        $list->call('group', ['id' => $press->getId(), 'with' => $squat->getId(), 'technique' => SetTechnique::DropSet->value]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([null, null, null], $this->groupKeys($day));
+
+        // Grouped "without a type": the techniques are kept, the header asks to choose one.
+        $list = $this->list($day);
+        $list->call('group', ['id' => $press->getId(), 'with' => $squat->getId()]);
+        self::assertSelectorTextContains('[data-test="exercise-block-type"]', 'Choisir le type');
+        self::assertSelectorExists('[data-test="exercise-block-type"][data-variant="outline"]');
+        self::assertSelectorTextContains('[data-test="exercise-block-summary"]', 'A + B · séries en alternance');
+        self::assertSame([SetTechnique::StraightSet, SetTechnique::StraightSet, SetTechnique::StraightSet], $this->techniques($day));
+
+        $list->call('blockTechnique', ['id' => $squat->getId(), 'technique' => SetTechnique::Superset->value]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([SetTechnique::Superset, SetTechnique::Superset, SetTechnique::StraightSet], $this->techniques($day));
+        self::assertSelectorTextContains('[data-test="exercise-block-type"]', 'Superset');
+        self::assertSelectorExists('[data-test="block-technique-superset"][aria-checked="true"]');
+        self::assertSelectorNotExists(\sprintf('#program-exercise-%d [data-slot="badge"][data-variant="outline"]', $press->getId()), 'The type is in the header, not repeated on each row.');
+
+        // Only the block techniques: a top set, or an unknown one, is refused.
+        foreach (['top_set', 'nonsense'] as $technique) {
+            $list = $this->list($day);
+            $list->call('blockTechnique', ['id' => $press->getId(), 'technique' => $technique]);
+            self::assertResponseStatusCodeSame(422, $technique);
+        }
+        self::assertSame([SetTechnique::Superset, SetTechnique::Superset, SetTechnique::StraightSet], $this->techniques($day));
+
+        // In its panel, an exercise of a block shows the block's type, read-only: a technique sent anyway is ignored.
+        $panel = $this->panel($press);
+        self::assertCount(1, $panel->render()->crawler()->filter('select[name="prescription[technique]"][disabled]'));
+        $panel->submitForm(['prescription' => ['technique' => SetTechnique::BiSet->value]], 'save');
+        self::assertSame([SetTechnique::Superset, SetTechnique::Superset, SetTechnique::StraightSet], $this->techniques($day));
+
+        // An exercise alone is offered no block type.
+        $options = $this->panel($this->exercises($day)[2])->render()->crawler()->filter('select[name="prescription[technique]"] option')->extract(['value']);
+        self::assertContains(SetTechnique::TopSet->value, $options);
+        self::assertNotContains(SetTechnique::Superset->value, $options);
+
+        // The athlete reads the type, without the menu, and may not change it.
+        $list = $this->list($day);
+        $list->call('blockTechnique', ['id' => $press->getId(), 'technique' => SetTechnique::GiantSet->value]);
+        $this->client->loginUser($this->athlete);
+        $this->client->request('GET', '/programs/'.$day->getWeek()->getProgram()->getId());
+        self::assertSelectorTextContains('[data-test="exercise-block"]', 'Giant set · A + B');
+        self::assertSelectorNotExists('[data-test="block-technique-giant_set"]');
+        self::assertSelectorNotExists('[data-test="exercise-ungroup-block"]');
+        $this->list($day)->call('blockTechnique', ['id' => $press->getId(), 'technique' => SetTechnique::Aps->value]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(SetTechnique::GiantSet, $this->techniques($day)[0]);
+    }
+
+    public function testABlockIsTypedWhenGroupedAndLosesItsTypeWhenUndone(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $list = $this->list($day);
+        foreach ([$this->press, $this->squat, $this->curl] as $exercise) {
+            $list->call('add', ['exercise' => $exercise->getId()]);
+        }
+        $list->emit('exercise:closed');
+        [$press, $squat, $curl] = $this->exercises($day);
+
+        // "Chain with B… → Superset": one click, a typed block.
+        $list = $this->list($day);
+        $list->call('group', ['id' => $press->getId(), 'with' => $squat->getId(), 'technique' => SetTechnique::Superset->value]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([SetTechnique::Superset, SetTechnique::Superset, SetTechnique::StraightSet], $this->techniques($day));
+        self::assertSelectorTextContains('[data-test="exercise-block-type"]', 'Superset');
+        self::assertSelectorExists('[data-test="exercise-block-type"][data-variant="secondary"]');
+
+        // C joins as a giant set: the whole block takes the type.
+        $list->call('group', ['id' => $squat->getId(), 'with' => $curl->getId(), 'technique' => SetTechnique::GiantSet->value]);
+        self::assertSame([SetTechnique::GiantSet, SetTechnique::GiantSet, SetTechnique::GiantSet], $this->techniques($day));
+
+        // Out of the block, an exercise keeps no block type: plain sets again.
+        $list->call('ungroup', ['id' => $curl->getId()]);
+        self::assertSame([SetTechnique::GiantSet, SetTechnique::GiantSet, SetTechnique::StraightSet], $this->techniques($day));
+        $list->call('ungroupBlock', ['id' => $press->getId()]);
+        self::assertSame([SetTechnique::StraightSet, SetTechnique::StraightSet, SetTechnique::StraightSet], $this->techniques($day));
+        self::assertSelectorExists('[data-test="block-help"]');
+    }
+
+    /**
+     * @return list<SetTechnique>
+     */
+    private function techniques(ProgramDay $day): array
+    {
+        return array_map(static fn (ProgramExercise $e): SetTechnique => $e->getPrescription()->getTechnique(), $this->exercises($day));
+    }
+
     public function testOnlyTheAuthorPrescribes(): void
     {
         $day = $this->createDay($this->athlete, $this->coach);
@@ -292,19 +461,70 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="exercise-add"]');
         self::assertSelectorNotExists('[data-test="exercise-menu"]');
 
-        foreach ([
-            ['add', ['exercise' => $this->squat->getId()]],
-            ['edit', ['id' => $press->getId()]],
-            ['remove', ['id' => $press->getId()]],
-            ['reorder', ['order' => [$press->getId()]]],
-        ] as [$action, $args]) {
-            $this->list($day)->call($action, $args);
-            self::assertResponseStatusCodeSame(403, $action);
+        // Neither the athlete it is written for nor another coach changes anything of it.
+        $other = self::createUser('other@program-day-exercises.test', [User::ROLE_COACH]);
+        foreach ([$this->athlete, $other] as $user) {
+            $this->client->loginUser($user);
+            foreach ([
+                ['add', ['exercise' => $this->squat->getId()]],
+                ['edit', ['id' => $press->getId()]],
+                ['remove', ['id' => $press->getId()]],
+                ['undoRemove', []],
+                ['move', ['id' => $press->getId(), 'offset' => 1]],
+                ['reorder', ['order' => [$press->getId()]]],
+                ['group', ['id' => $press->getId(), 'with' => $press->getId()]],
+                ['group', ['id' => $press->getId(), 'with' => $press->getId(), 'technique' => SetTechnique::Superset->value]],
+                ['ungroup', ['id' => $press->getId()]],
+                ['ungroupBlock', ['id' => $press->getId()]],
+                ['blockTechnique', ['id' => $press->getId(), 'technique' => SetTechnique::Superset->value]],
+            ] as [$action, $args]) {
+                $this->list($day)->call($action, $args);
+                self::assertResponseStatusCodeSame(403, \sprintf('%s by %s', $action, $user->getEmail()));
+            }
+            $this->panel($press)->submitForm(['prescription' => ['sets' => '5']], 'save');
+            self::assertResponseStatusCodeSame(403);
         }
-        $this->panel($press)->submitForm(['prescription' => ['sets' => '5']], 'save');
-        self::assertResponseStatusCodeSame(403);
         self::assertSame([$press->getId()], $this->ids($day));
         self::assertSame(3, $this->exercises($day)[0]->getPrescription()->getSets());
+        self::assertSame([null], $this->groupKeys($day));
+    }
+
+    public function testAComponentCannotBePointedAtAnotherProgram(): void
+    {
+        // The coach's day, and another coach's own day.
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $this->list($day)->call('add', ['exercise' => $this->press->getId()]);
+        $press = $this->exercises($day)[0];
+        $other = self::createUser('other@program-day-exercises.test', [User::ROLE_COACH]);
+        $this->client->loginUser($other);
+        $otherDay = $this->createDay($other, $other);
+        $this->list($otherDay)->call('add', ['exercise' => $this->press->getId()]);
+        $otherPress = $this->exercises($otherDay)[0];
+
+        // The other coach rewrites the props of their own components to the coach's day / exercise: refused,
+        // the props being signed (checksum) and not writable.
+        foreach ([
+            ['ProgramDayExercises', ['day' => $otherDay], 'day', $day->getId(), 'edit', ['id' => $otherPress->getId()]],
+            ['ProgramExerciseForm', ['programExercise' => $otherPress], 'programExercise', $press->getId(), 'close', []],
+        ] as [$name, $mount, $prop, $victimId, $action, $args]) {
+            $component = $this->createLiveComponent($name, $mount, $this->client);
+            $props = json_decode($component->render()->crawler()->filter('[data-live-props-value]')->attr('data-live-props-value') ?? '', true, flags: \JSON_THROW_ON_ERROR);
+            self::assertIsArray($props);
+            $this->client->catchExceptions(true);
+            $send = fn (array $props) => $this->client->request('POST', '/_components/'.$name.'/'.$action, ['data' => json_encode(['props' => $props, 'args' => $args], \JSON_THROW_ON_ERROR)]);
+
+            // As sent by the page: accepted.
+            $send($props);
+            self::assertResponseIsSuccessful($name);
+
+            // Rewritten to the coach's day / exercise: refused.
+            $props[$prop] = $victimId;
+            $send($props);
+            self::assertResponseStatusCodeSame(400, $name);
+            self::assertStringContainsString('Invalid checksum', (string) $this->client->getResponse()->getContent());
+        }
+        self::assertSame([$press->getId()], $this->ids($day));
     }
 
     public function testAnotherCoachsPrivateExerciseCannotBePrescribed(): void
@@ -378,6 +598,14 @@ final class ProgramDayExercisesTest extends WebTestCase
     private function ids(ProgramDay $day): array
     {
         return array_map(static fn (ProgramExercise $e): int => (int) $e->getId(), $this->exercises($day));
+    }
+
+    /**
+     * @return list<?int>
+     */
+    private function groupKeys(ProgramDay $day): array
+    {
+        return array_map(static fn (ProgramExercise $e): ?int => $e->getPrescription()->getGroupKey(), $this->exercises($day));
     }
 
     /**

@@ -225,7 +225,9 @@ final class ProgramExerciseForm extends AbstractController
      */
     protected function instantiateForm(): FormInterface
     {
-        return $this->createForm(PrescriptionType::class, $this->programExercise->getPrescription());
+        $prescription = $this->programExercise->getPrescription();
+
+        return $this->createForm(PrescriptionType::class, $prescription, ['in_block' => null !== $prescription->getGroupKey()]);
     }
 
     /**

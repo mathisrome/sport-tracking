@@ -15,6 +15,7 @@ use App\Entity\ProgramDay;
 use App\Entity\ProgramExercise;
 use App\Entity\ProgramWeek;
 use App\Entity\User;
+use App\Enum\SetTechnique;
 use App\Repository\CoachAthleteRepository;
 use App\Repository\ProgramRepository;
 use App\Security\Voter\ProgramVoter;
@@ -209,6 +210,43 @@ final readonly class ProgramEditor
     public function reorderExercises(ProgramDay $day, array $order): void
     {
         $day->reorderExercises($order);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Links consecutive exercises of the day into one block (§5.6).
+     *
+     * @param list<ProgramExercise> $exercises
+     *
+     * @throws \DomainException when they are not consecutive exercises of the day, or the technique is no block technique
+     */
+    public function groupExercises(ProgramDay $day, array $exercises, ?SetTechnique $technique = null): void
+    {
+        $day->groupExercises($exercises, $technique);
+        $this->entityManager->flush();
+    }
+
+    public function ungroupExercise(ProgramExercise $exercise): void
+    {
+        $exercise->getDay()->ungroupExercise($exercise);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Undoes the whole block the exercise belongs to.
+     */
+    public function ungroupBlock(ProgramExercise $exercise): void
+    {
+        $exercise->getDay()->ungroupBlock($exercise);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @throws \DomainException when the technique is no block technique, or the exercise is in no block
+     */
+    public function setBlockTechnique(ProgramExercise $exercise, SetTechnique $technique): void
+    {
+        $exercise->getDay()->setBlockTechnique($exercise, $technique);
         $this->entityManager->flush();
     }
 
