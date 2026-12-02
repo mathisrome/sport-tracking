@@ -126,6 +126,21 @@
     body {
         @apply bg-background text-foreground;
     }
+    /*
+     * Safari (WebKit) drops the initial values of Tailwind's registered `--tw-*` properties on an
+     * anchored popover placed by one of its `position-try-fallbacks` (a menu flipped to the other side):
+     * its `box-shadow` turns invalid and the menu loses its ring and shadow. Spelled out here; the
+     * utilities still override them.
+     */
+    [popover] {
+        --tw-shadow: 0 0 #0000;
+        --tw-inset-shadow: 0 0 #0000;
+        --tw-inset-ring-shadow: 0 0 #0000;
+        --tw-ring-shadow: 0 0 #0000;
+        --tw-ring-offset-width: 0px;
+        --tw-ring-offset-color: #fff;
+        --tw-ring-offset-shadow: 0 0 #0000;
+    }
 }
 
 /*
