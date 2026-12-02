@@ -127,3 +127,22 @@
         @apply bg-background text-foreground;
     }
 }
+
+/*
+ * A dropdown sub-menu with no room beside its menu (a phone): under its trigger, or above it near the
+ * bottom of the page, aligned to its end, instead of off the screen. Used as
+ * `[position-try-fallbacks:flip-inline,--sub-menu-below,--sub-menu-above]`.
+ */
+@position-try --sub-menu-below {
+    inset: auto;
+    top: anchor(bottom);
+    inset-inline-end: anchor(end);
+    margin: 4px 0 0;
+}
+
+@position-try --sub-menu-above {
+    inset: auto;
+    bottom: anchor(top);
+    inset-inline-end: anchor(end);
+    margin: 0 0 4px;
+}

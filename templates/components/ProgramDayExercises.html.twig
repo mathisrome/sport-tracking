@@ -187,7 +187,7 @@
                                             <twig:DropdownMenu:SubTrigger data-test="exercise-group">
                                                 <twig:ux:icon name="lucide:link-2" />{{ 'program.exercise.action.group'|trans({'%letter%': row.nextLetter}) }}
                                             </twig:DropdownMenu:SubTrigger>
-                                            <twig:DropdownMenu:SubContent class="w-48">
+                                            <twig:DropdownMenu:SubContent class="w-48 [&[popover]]:[position-try-fallbacks:flip-inline,--sub-menu-below,--sub-menu-above]">
                                                 {% for technique in block_techniques %}
                                                     <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="group" data-live-id-param="{{ row_id }}" data-live-with-param="{{ next_id }}" data-live-technique-param="{{ technique.value }}" data-test="exercise-group-{{ technique.value }}">
                                                         {{ technique|trans }}
