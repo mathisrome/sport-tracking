@@ -15,6 +15,16 @@
             </p>
         </div>
         <div class="flex items-center gap-1">
+            {% if can_publish %}
+                {#- Refused (flash message) while no week is published, or when the athlete follows another program. -#}
+                <form method="post" action="{{ path('app_program_publish', {id: program.id}) }}" class="me-1">
+                    <input type="hidden" name="_token" value="{{ csrf_token(publish_token_id) }}">
+                    <twig:Button type="submit" size="sm" data-test="program-publish">
+                        <twig:ux:icon name="lucide:rocket" />
+                        {{ 'program.action.publish'|trans }}
+                    </twig:Button>
+                </form>
+            {% endif %}
             {% if can_duplicate %}
                 {{ include('program/_duplicate_form.html.twig', {id: program.id}) }}
             {% endif %}
@@ -88,10 +98,29 @@
         </twig:Card>
     {% endif %}
 
+    {% if not editable and played_week and played_week.number < current_week_number %}
+        <twig:Alert class="max-w-3xl" data-test="week-replayed">
+            <twig:ux:icon name="lucide:repeat" />
+            <twig:Alert:Description>
+                {{ 'program.week.replayed'|trans({'%current%': current_week_number, '%played%': played_week.number}) }}
+            </twig:Alert:Description>
+        </twig:Alert>
+    {% endif %}
+
     {% if week %}
         <section class="flex flex-col gap-3">
-            <twig:ProgramWeekBar :program="program" :weeks="weeks" :week="week" />
+            <twig:ProgramWeekBar
+                :program="program"
+                :weeks="weeks"
+                :week="week"
+                :playedWeek="played_week"
+                :editable="editable"
+                duplicateTokenId="{{ duplicate_week_token_id }}"
+                publishTokenId="{{ publish_week_token_id }}"
+            />
             <twig:ProgramDays :week="week" />
         </section>
+    {% elseif not editable %}
+        <p class="text-sm text-muted-foreground" data-test="no-published-week">{{ 'program.week.none_published'|trans }}</p>
     {% endif %}
 {% endblock %}

@@ -230,6 +230,7 @@ final class ProgramControllerTest extends WebTestCase
         $program = $this->createProgram($this->athlete, $this->coach);
         $week = $this->week($program);
         $day = $week->addDay('Upper');
+        $week->publish();
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         $this->client->loginUser($this->athlete);
 
@@ -311,6 +312,112 @@ final class ProgramControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Programme dupliqué');
     }
 
+    public function testTheAuthorPreparesTheNextWeekThenPublishesItAndTheProgram(): void
+    {
+        $program = $this->createProgram($this->athlete, $this->coach);
+        $this->week($program)->addDay('Upper');
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->client->loginUser($this->coach);
+
+        // Nothing to follow yet: the program is published once a week is.
+        $crawler = $this->client->request('GET', '/programs/'.$program->getId());
+        $this->client->submit($crawler->filter('[data-test="program-publish"]')->form());
+        self::assertResponseRedirects('/programs/'.$program->getId());
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Publiez au moins une semaine');
+        self::assertSame(ProgramStatus::Draft, $this->reload($program)->getStatus());
+
+        $this->client->submit($crawler->filter('[data-test="week-publish"]')->form());
+        self::assertResponseRedirects('/programs/'.$program->getId().'?week=1');
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-success"]', 'Semaine publiée');
+        self::assertSelectorTextContains('[data-test="week-status"]', 'Publiée');
+        self::assertSelectorNotExists('[data-test="week-publish"]', 'Already published.');
+
+        // S2 = a copy of S1, a draft, shown next to be adapted.
+        $this->client->submit($crawler->filter('[data-test="week-duplicate"]')->form());
+        self::assertResponseRedirects('/programs/'.$program->getId().'?week=2');
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-success"]', 'Semaine dupliquée');
+        self::assertSelectorTextContains('[data-test="week-link-1"]', 'S1 publiée');
+        self::assertSelectorTextContains('[data-test="week-link-2"]', 'S2 brouillon');
+        self::assertSelectorExists('[data-test="week-link-2"][aria-current="page"]');
+        self::assertSelectorTextContains('[data-test="day-tabs"]', 'Upper');
+        $weeks = $this->reload($program)->getWeeks()->getValues();
+        self::assertCount(2, $weeks);
+        self::assertFalse($weeks[1]->isPublished());
+        self::assertSame(['Upper'], array_map(static fn (ProgramDay $day): string => $day->getName(), $weeks[1]->getOrderedDays()));
+        self::assertTrue($weeks[0]->isPublished(), 'The source week is unchanged.');
+        self::assertCount(1, $weeks[0]->getDays());
+
+        $this->client->submit($crawler->filter('[data-test="program-publish"]')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-success"]', 'Programme publié');
+        self::assertSelectorTextContains('[data-test="program-status"]', 'Actif');
+        self::assertSelectorNotExists('[data-test="program-publish"]');
+        self::assertSame(ProgramStatus::Active, $this->reload($program)->getStatus());
+
+        // The athlete sees the published week only, and may change nothing.
+        $this->client->loginUser($this->athlete);
+        $this->client->request('GET', '/programs/'.$program->getId().'?week=2');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="program-weeks"]', 'Semaine 1');
+        self::assertSelectorNotExists('[data-test="week-link-2"]');
+        self::assertSelectorNotExists('[data-test="week-duplicate"]');
+        self::assertSelectorNotExists('[data-test="week-publish"]');
+        self::assertSelectorNotExists('[data-test="program-publish"]');
+        self::assertSelectorTextContains('[data-test="day-tabs"]', 'Upper');
+    }
+
+    public function testTheAthleteReplaysTheLastPublishedWeekWhileTheCurrentOneIsNotReady(): void
+    {
+        // Started 15 days ago: week 3 is the current one, still a draft.
+        $program = $this->createProgram($this->athlete, $this->coach, new \DateTimeImmutable('-15 days'));
+        $program = $this->reload($program, clear: false);
+        $first = $program->getWeeks()->first() ?: self::fail('No week 1.');
+        $first->addDay('Upper');
+        $first->publish();
+        $program->duplicateWeek($first)->publish()->getOrderedDays()[0]->setName('Upper (progression)');
+        $program->duplicateWeek($first)->getOrderedDays()[0]->setName('Upper (not ready)');
+        $program->activate();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->client->loginUser($this->athlete);
+
+        $this->client->request('GET', '/programs/'.$program->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="week-replayed"]', "La semaine 3 n'est pas encore prête : vous rejouez la semaine 2.");
+        self::assertSelectorExists('[data-test="week-link-2"][aria-current="page"]');
+        self::assertSelectorTextContains('[data-test="week-link-2"]', 'en cours');
+        self::assertSelectorExists('[data-test="week-link-1"]');
+        self::assertSelectorNotExists('[data-test="week-link-3"]', 'A draft week is hidden from the athlete.');
+        self::assertSelectorTextContains('[data-test="day-tabs"]', 'Upper (progression)');
+
+        // The author still works on every week, the last one by default.
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', '/programs/'.$program->getId());
+        self::assertSelectorNotExists('[data-test="week-replayed"]');
+        self::assertSelectorExists('[data-test="week-link-3"][aria-current="page"]');
+    }
+
+    public function testAProgramIsNotPublishedWhileTheAthleteFollowsAnother(): void
+    {
+        $current = $this->createProgram($this->athlete, $this->coach);
+        $this->reload($current, clear: false)->activate();
+        $next = $this->createProgram($this->athlete, $this->coach);
+        $this->week($next)->publish();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', '/programs/'.$next->getId());
+        $this->client->submit($crawler->filter('[data-test="program-publish"]')->form());
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Cet athlète suit déjà un programme actif');
+        self::assertSame(ProgramStatus::Draft, $this->reload($next)->getStatus());
+        self::assertSame(ProgramStatus::Active, $this->reload($current)->getStatus());
+    }
+
     public function testFormsAreProtectedAgainstForgery(): void
     {
         $program = $this->createProgram($this->coach, $this->coach);
@@ -323,7 +430,14 @@ final class ProgramControllerTest extends WebTestCase
         $this->client->request('POST', '/programs/'.$program->getId().'/duplicate', ['_token' => 'forged']);
         self::assertResponseRedirects('/login');
         self::assertCount(1, self::getContainer()->get(ProgramRepository::class)->findBy(['author' => $this->coach->getId()]));
+        foreach (['/publish', '/weeks/1/publish', '/weeks/1/duplicate'] as $action) {
+            $this->client->loginUser($this->coach);
+            $this->client->request('POST', '/programs/'.$program->getId().$action, ['_token' => 'forged']);
+            self::assertResponseRedirects('/login', message: $action);
+        }
         self::assertSame(ProgramStatus::Draft, $this->reload($program)->getStatus());
+        self::assertCount(1, $this->reload($program)->getWeeks());
+        self::assertFalse($this->week($program)->isPublished());
     }
 
     public function testTheAdminHasNoProgramPage(): void
@@ -362,10 +476,10 @@ final class ProgramControllerTest extends WebTestCase
         self::assertNull($this->findProgram($athlete, 'Deuxième programme'));
     }
 
-    private function createProgram(User $athlete, User $author): Program
+    private function createProgram(User $athlete, User $author, ?\DateTimeImmutable $startDate = null): Program
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
-        $program = new Program($em->find(User::class, $athlete->getId()) ?? $athlete, $em->find(User::class, $author->getId()) ?? $author, 'Program', new \DateTimeImmutable('today'));
+        $program = new Program($em->find(User::class, $athlete->getId()) ?? $athlete, $em->find(User::class, $author->getId()) ?? $author, 'Program', $startDate ?? new \DateTimeImmutable('today'));
         $program->addWeek();
         $em->persist($program);
         $em->flush();

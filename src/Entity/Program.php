@@ -145,6 +145,11 @@ class Program
         return ProgramStatus::Active === $this->status;
     }
 
+    public function isDraft(): bool
+    {
+        return ProgramStatus::Draft === $this->status;
+    }
+
     public function isArchived(): bool
     {
         return ProgramStatus::Archived === $this->status;
@@ -218,6 +223,63 @@ class Program
         $this->weeks->add($week);
 
         return $week;
+    }
+
+    /**
+     * A new draft week, numbered after the last one, with a deep copy of $source's days and prescribed
+     * exercises; $source is left unchanged.
+     */
+    public function duplicateWeek(ProgramWeek $source): ProgramWeek
+    {
+        if ($source->getProgram() !== $this) {
+            throw new \DomainException('Only a week of this program is duplicated.');
+        }
+
+        return $this->addWeek($source)->copyDaysFrom($source);
+    }
+
+    public function getWeek(int $number): ?ProgramWeek
+    {
+        return $this->weeks->findFirst(static fn (int $key, ProgramWeek $week): bool => $week->getNumber() === $number);
+    }
+
+    /**
+     * The published weeks, in order: all the athlete sees of the program.
+     *
+     * @return list<ProgramWeek>
+     */
+    public function getPublishedWeeks(): array
+    {
+        return array_values(array_filter($this->weeks->getValues(), static fn (ProgramWeek $week): bool => $week->isPublished()));
+    }
+
+    /**
+     * Week number of $date counted from the start date: 1 for its first 7 days (and before it), 2 for
+     * the next 7….
+     */
+    public function weekNumberOn(\DateTimeImmutable $date): int
+    {
+        $start = $this->startDate->setTime(0, 0);
+        $day = $date->setTimezone($start->getTimezone())->setTime(0, 0);
+        if ($day <= $start) {
+            return 1;
+        }
+
+        return intdiv((int) $start->diff($day)->days, 7) + 1;
+    }
+
+    /**
+     * The week the athlete plays on $date (§5.3): the most recent published week numbered up to the
+     * week of $date, so a week not published in time replays the previous one; when none is (only later
+     * weeks are published), the last published one. Null while no week is published.
+     */
+    public function playedWeekOn(\DateTimeImmutable $date): ?ProgramWeek
+    {
+        $published = $this->getPublishedWeeks();
+        $current = $this->weekNumberOn($date);
+        $due = array_values(array_filter($published, static fn (ProgramWeek $week): bool => $week->getNumber() <= $current));
+
+        return $due[\count($due) - 1] ?? $published[\count($published) - 1] ?? null;
     }
 
     /**

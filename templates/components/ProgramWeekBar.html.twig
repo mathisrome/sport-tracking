@@ -1,12 +1,21 @@
 {#- The program's weeks, above the day tabs: a plain "Week 1 · Draft" line while there is one week, links to
-    each week when there are several (a duplicated program). #16 adds its actions here (duplicate, publish). -#}
+    each week (S1, S2… with their status) when there are several. For the author, the shown week's actions:
+    duplicate it (a new draft week, shown next) and publish it. -#}
 {%- props
     ## Program The program shown.
     program,
-    ## list<ProgramWeek> Its weeks, in order.
+    ## list<ProgramWeek> Its weeks the viewer sees, in order.
     weeks,
     ## ProgramWeek The week shown.
-    week
+    week,
+    ## ?ProgramWeek The week the athlete plays today.
+    playedWeek = null,
+    ## bool The viewer may duplicate and publish weeks.
+    editable = false,
+    ## string CSRF token id of the duplicate form.
+    duplicateTokenId = '',
+    ## string CSRF token id of the publish form.
+    publishTokenId = ''
 -%}
 <div {{ attributes.defaults({class: 'flex flex-wrap items-center gap-2', 'data-test': 'program-weeks'}) }}>
     {% if weeks|length > 1 %}
@@ -19,9 +28,13 @@
                     variant="{{ current ? 'secondary' : 'ghost' }}"
                     size="sm"
                     aria-current="{{ current ? 'page' : 'false' }}"
+                    data-test="week-link-{{ w.number }}"
                 >
                     {{ 'program.week.label'|trans({'%number%': w.number}) }}
-                    <span class="text-xs text-muted-foreground">{{ (w.published ? 'program.week.published' : 'program.week.draft')|trans }}</span>
+                    <span class="text-xs text-muted-foreground">
+                        {{- (w.published ? 'program.week.published' : 'program.week.draft')|trans -}}
+                        {%- if w is same as(playedWeek) %} · {{ 'program.week.played'|trans }}{% endif -%}
+                    </span>
                 </twig:Button>
             {% endfor %}
         </nav>
@@ -30,5 +43,26 @@
         <twig:Badge variant="{{ week.published ? 'default' : 'outline' }}" data-test="week-status">
             {{- ('program.week.' ~ (week.published ? 'published' : 'draft'))|trans|capitalize -}}
         </twig:Badge>
+    {% endif %}
+
+    {% if editable %}
+        <div class="ms-auto flex flex-wrap items-center gap-2">
+            <form method="post" action="{{ path('app_program_week_duplicate', {id: program.id, number: week.number}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token(duplicateTokenId) }}">
+                <twig:Button type="submit" variant="outline" size="sm" data-test="week-duplicate">
+                    <twig:ux:icon name="lucide:copy" />
+                    {{ 'program.week.action.duplicate'|trans({'%number%': week.number}) }}
+                </twig:Button>
+            </form>
+            {% if not week.published %}
+                <form method="post" action="{{ path('app_program_week_publish', {id: program.id, number: week.number}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(publishTokenId) }}">
+                    <twig:Button type="submit" size="sm" data-test="week-publish">
+                        <twig:ux:icon name="lucide:send" />
+                        {{ 'program.week.action.publish'|trans({'%number%': week.number}) }}
+                    </twig:Button>
+                </form>
+            {% endif %}
+        </div>
     {% endif %}
 </div>

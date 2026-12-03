@@ -80,7 +80,7 @@ final class ProgramVoterTest extends KernelTestCase
         $byCoach = $this->program($this->athlete, $this->coach);
         $byAthlete = $this->program($this->athlete, $this->athlete);
 
-        foreach ([ProgramVoter::EDIT, ProgramVoter::ARCHIVE] as $attribute) {
+        foreach ([ProgramVoter::EDIT, ProgramVoter::ARCHIVE, ProgramVoter::PUBLISH] as $attribute) {
             self::assertTrue($this->isGranted($this->coach, $attribute, $byCoach), $attribute);
             self::assertFalse($this->isGranted($this->athlete, $attribute, $byCoach), $attribute.': the athlete follows it, the coach wrote it.');
             self::assertFalse($this->isGranted($this->otherCoach, $attribute, $byCoach), $attribute);
@@ -107,7 +107,18 @@ final class ProgramVoterTest extends KernelTestCase
 
         self::assertFalse($this->isGranted($this->coach, ProgramVoter::EDIT, $program));
         self::assertFalse($this->isGranted($this->coach, ProgramVoter::ARCHIVE, $program));
+        self::assertFalse($this->isGranted($this->coach, ProgramVoter::PUBLISH, $program));
         self::assertTrue($this->isGranted($this->coach, ProgramVoter::DUPLICATE, $program));
+    }
+
+    public function testOnlyADraftIsPublished(): void
+    {
+        $program = $this->program($this->athlete, $this->coach);
+        self::assertTrue($this->isGranted($this->coach, ProgramVoter::PUBLISH, $program));
+
+        $program->activate();
+        self::assertFalse($this->isGranted($this->coach, ProgramVoter::PUBLISH, $program), 'Already published.');
+        self::assertTrue($this->isGranted($this->coach, ProgramVoter::EDIT, $program), 'Its weeks are still prepared.');
     }
 
     public function testTheAthletesOwnProgramCannotBeDuplicatedPastTheQuota(): void

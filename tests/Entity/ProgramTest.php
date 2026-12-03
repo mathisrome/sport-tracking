@@ -144,6 +144,55 @@ final class ProgramTest extends KernelTestCase
         self::assertSame($publishedAt, $week->getPublishedAt());
     }
 
+    public function testDuplicatingAWeekCopiesItDeeplyAndLeavesTheSourceUnchanged(): void
+    {
+        $this->useDatabase();
+        $program = $this->program();
+        $source = $program->addWeek()->publish(new \DateTimeImmutable('2026-11-30 08:00'));
+        $program->addWeek();
+        $upper = $source->addDay('Upper')->setSuggestedWeekday(1);
+        $source->addDay('Lower');
+        $press = $upper->addExercise($this->exercise);
+        $press->getPrescription()->setSets(4)->setReps(6, 8)->setRestSeconds(120)->setCoachNotes('Siège = 3');
+        $this->persist($program);
+
+        $copy = $program->duplicateWeek($source);
+        // Adapting the copy (next week's progression) must not reach the source.
+        $copiedPress = $copy->getOrderedDays()[0]->getOrderedExercises()[0];
+        $copiedPress->getPrescription()->setSets(5)->setCoachNotes('Siège = 4');
+        $copy->getOrderedDays()[1]->setName('Legs');
+        $this->em()->flush();
+        $this->em()->clear();
+
+        $program = $this->em()->find(Program::class, $program->getId()) ?? self::fail('The program is gone.');
+        [$source, , $copy] = $program->getWeeks()->getValues();
+        self::assertSame(3, $copy->getNumber(), 'Numbered after the last week.');
+        self::assertFalse($copy->isPublished(), 'The copy is a draft.');
+        self::assertSame($source->getId(), $copy->getDuplicatedFrom()?->getId());
+        self::assertNotSame($source->getOrderedDays()[0]->getId(), $copy->getOrderedDays()[0]->getId());
+
+        self::assertTrue($source->isPublished());
+        self::assertSame(['Upper', 'Lower'], array_map(static fn (ProgramDay $day): string => $day->getName(), $source->getOrderedDays()));
+        $sourcePress = $source->getOrderedDays()[0]->getOrderedExercises()[0];
+        self::assertSame(4, $sourcePress->getPrescription()->getSets());
+        self::assertSame('Siège = 3', $sourcePress->getPrescription()->getCoachNotes());
+
+        self::assertSame(['Upper', 'Legs'], array_map(static fn (ProgramDay $day): string => $day->getName(), $copy->getOrderedDays()));
+        self::assertSame(1, $copy->getOrderedDays()[0]->getSuggestedWeekday());
+        $copiedPress = $copy->getOrderedDays()[0]->getOrderedExercises()[0];
+        self::assertSame($this->exercise->getId(), $copiedPress->getExercise()->getId());
+        self::assertSame(5, $copiedPress->getPrescription()->getSets());
+        self::assertSame(120, $copiedPress->getPrescription()->getRestSeconds());
+    }
+
+    public function testOnlyAWeekOfTheProgramIsDuplicated(): void
+    {
+        $otherWeek = $this->program('Other program')->addWeek();
+
+        $this->expectException(\DomainException::class);
+        $this->program()->duplicateWeek($otherWeek);
+    }
+
     #[DataProvider('letters')]
     public function testTheLetterIsComputedFromThePosition(int $position, string $letter): void
     {

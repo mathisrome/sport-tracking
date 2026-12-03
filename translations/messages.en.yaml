@@ -237,11 +237,15 @@ program:
         back: Back to programs
         archive: Archive
         duplicate: Duplicate
+        publish: Publish the program
     archive:
         title: "Archive “%name%”?"
         description: "It can no longer be edited or followed. You can still view or duplicate it."
     duplicate:
         name: "%name% (copy)"
+    publish:
+        no_published_week: "Publish at least one week before publishing the program."
+        other_active: "This athlete already follows an active program: archive it before publishing this one."
     quota:
         title: You have already created your program
         description: "An athlete creates a single program themself, even archived or deleted. Programs created by your coach do not count: ask them for the next one."
@@ -250,12 +254,21 @@ program:
         updated: Program updated.
         archived: Program archived.
         duplicated: "Program duplicated: here is the copy."
+        published: "Program published: the athlete now follows it."
+        week_duplicated: "Week duplicated: adapt it, then publish it."
+        week_published: "Week published: the athlete can see it."
     week:
         selector: Weeks
         title: "Week %number%"
         label: "W%number%"
         draft: draft
         published: published
+        played: current
+        replayed: "Week %current% is not ready yet: you replay week %played%."
+        none_published: No published week yet.
+        action:
+            duplicate: "Duplicate W%number%"
+            publish: "Publish W%number%"
     day:
         selector: Days of the week
         count: "%count%/%max% days"

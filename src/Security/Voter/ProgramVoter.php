@@ -20,7 +20,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *   do not);
  * - VIEW: its athlete and their active coach (a former coach loses access to what they wrote);
  * - EDIT / ARCHIVE: its author only, while it is not archived; a coach writing for an athlete also
- *   has to still be their coach;
+ *   has to still be their coach (EDIT covers its weeks: duplicate, publish);
+ * - PUBLISH (Draft → Active): as EDIT, while it is a draft;
  * - DUPLICATE: its author, if they may still create a program for its athlete (an archived program
  *   may be duplicated).
  *
@@ -35,6 +36,7 @@ final class ProgramVoter extends Voter
     public const string EDIT = 'PROGRAM_EDIT';
     public const string ARCHIVE = 'PROGRAM_ARCHIVE';
     public const string DUPLICATE = 'PROGRAM_DUPLICATE';
+    public const string PUBLISH = 'PROGRAM_PUBLISH';
 
     /** Programs an athlete without the coach role may write for themself (V1; payment unlocks more, V2). */
     public const int SELF_AUTHORED_LIMIT = 1;
@@ -48,7 +50,7 @@ final class ProgramVoter extends Voter
     protected function supports(string $attribute, mixed $subject): bool
     {
         return self::CREATE === $attribute && (null === $subject || $subject instanceof User)
-            || \in_array($attribute, [self::VIEW, self::EDIT, self::ARCHIVE, self::DUPLICATE], true) && $subject instanceof Program;
+            || \in_array($attribute, [self::VIEW, self::EDIT, self::ARCHIVE, self::DUPLICATE, self::PUBLISH], true) && $subject instanceof Program;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
@@ -80,6 +82,12 @@ final class ProgramVoter extends Voter
 
         if ($subject->isArchived()) {
             $vote?->addReason('The program is archived.');
+
+            return false;
+        }
+
+        if (self::PUBLISH === $attribute && !$subject->isDraft()) {
+            $vote?->addReason('The program is already published.');
 
             return false;
         }

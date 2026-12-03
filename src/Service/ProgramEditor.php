@@ -144,6 +144,46 @@ final readonly class ProgramEditor
     }
 
     /**
+     * Publishes the program (Draft → Active): its athlete follows it from then on.
+     *
+     * @throws \DomainException when no week is published yet (key program.publish.no_published_week), or
+     *                          the athlete already follows another program (program.publish.other_active)
+     */
+    public function publish(Program $program): void
+    {
+        if ([] === $program->getPublishedWeeks()) {
+            throw new \DomainException('program.publish.no_published_week');
+        }
+        $active = $this->programRepository->findActiveFor($program->getAthlete());
+        if (null !== $active && $active !== $program) {
+            throw new \DomainException('program.publish.other_active');
+        }
+
+        $program->activate();
+        $this->entityManager->flush();
+    }
+
+    /**
+     * A new draft week after the last one, a deep copy of $week (days and prescribed exercises).
+     */
+    public function duplicateWeek(ProgramWeek $week): ProgramWeek
+    {
+        $copy = $week->getProgram()->duplicateWeek($week);
+        $this->entityManager->flush();
+
+        return $copy;
+    }
+
+    /**
+     * Shows the week to the athlete; publishing it again changes nothing.
+     */
+    public function publishWeek(ProgramWeek $week): void
+    {
+        $week->publish();
+        $this->entityManager->flush();
+    }
+
+    /**
      * Appends a day named "Day n" (renamed afterwards).
      */
     public function addDay(ProgramWeek $week): ProgramDay

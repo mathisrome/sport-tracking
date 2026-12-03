@@ -8,6 +8,7 @@ use App\Dto\ProgramFilter;
 use App\Entity\Program;
 use App\Entity\User;
 use App\Enum\ProgramSort;
+use App\Enum\ProgramStatus;
 use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -28,6 +29,14 @@ class ProgramRepository extends ServiceEntityRepository
     public function countAuthoredBy(User $author): int
     {
         return $this->count(['author' => $author]);
+    }
+
+    /**
+     * The athlete's active program: at most one (Program::UNIQUE_ACTIVE_ATHLETE).
+     */
+    public function findActiveFor(User $athlete): ?Program
+    {
+        return $this->findOneBy(['athlete' => $athlete, 'status' => ProgramStatus::Active]);
     }
 
     /**

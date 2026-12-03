@@ -546,7 +546,8 @@ final class ProgramDayExercisesTest extends WebTestCase
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $program = new Program($em->find(User::class, $athlete->getId()) ?? $athlete, $em->find(User::class, $author->getId()) ?? $author, 'Program', new \DateTimeImmutable('today'));
-        $day = $program->addWeek()->addDay('Upper');
+        // Published: the athlete only sees published weeks; its author still edits it.
+        $day = $program->addWeek()->publish()->addDay('Upper');
         $em->persist($program);
         $em->flush();
 

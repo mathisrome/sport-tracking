@@ -237,11 +237,15 @@ program:
         back: Retour aux programmes
         archive: Archiver
         duplicate: Dupliquer
+        publish: Publier le programme
     archive:
         title: "Archiver « %name% » ?"
         description: "Il ne pourra plus être modifié ni suivi. Vous pourrez toujours le consulter ou le dupliquer."
     duplicate:
         name: "%name% (copie)"
+    publish:
+        no_published_week: "Publiez au moins une semaine avant de publier le programme."
+        other_active: "Cet athlète suit déjà un programme actif : archivez-le avant de publier celui-ci."
     quota:
         title: Vous avez déjà créé votre programme
         description: "Un sportif crée lui-même un seul programme, même archivé ou supprimé. Les programmes créés par votre coach ne comptent pas : demandez-lui le suivant."
@@ -250,12 +254,21 @@ program:
         updated: Programme modifié.
         archived: Programme archivé.
         duplicated: "Programme dupliqué : voici la copie."
+        published: "Programme publié : l'athlète le suit désormais."
+        week_duplicated: "Semaine dupliquée : adaptez-la puis publiez-la."
+        week_published: "Semaine publiée : l'athlète peut la voir."
     week:
         selector: Semaines
         title: "Semaine %number%"
         label: "S%number%"
         draft: brouillon
         published: publiée
+        played: en cours
+        replayed: "La semaine %current% n'est pas encore prête : vous rejouez la semaine %played%."
+        none_published: Aucune semaine publiée pour l'instant.
+        action:
+            duplicate: "Dupliquer S%number%"
+            publish: "Publier S%number%"
     day:
         selector: Jours de la semaine
         count: "%count%/%max% jours"
