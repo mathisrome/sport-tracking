@@ -29,6 +29,32 @@ Report these first; each is a real bug, not a matter of taste:
 
 For a bug fix, look for the root cause: a fix that only hides the symptom is a finding.
 
+## Security review
+
+`/security-review` runs on every branch before its PR, on top of the code review. What to look for
+in this app, beyond item 1 above:
+
+- **Writable LiveProps are user input.** Anything `#[LiveProp(writable: true)]` (filters, sort,
+  `day`) can be set to any value by the browser: validate it (enum, known id the user may access)
+  before using it in a query. An entity LiveProp is never writable.
+- **CSRF and HTTP methods.** A classic route that changes data is POST-only with
+  `#[IsCsrfTokenValid]`; no state change on GET.
+- **Invitation tokens** (`CoachAthlete::$token`). Unguessable (`random_bytes`), single-use, looked up
+  rather than compared by hand, never logged or put in a redirect. Accepting one never lets someone take over an
+  existing account or pick their own role. Error messages don't reveal whether an email exists.
+- **Roles and ownership in forms.** A form a coach or an athlete submits never maps `roles`, the
+  owner (coach, athlete), a status, or another user's id; the server sets them.
+- **Output.** No `|raw` on anything a user typed; video links go through `YouTubeVideo`, never a raw
+  URL in an `<iframe src>` or `href`.
+- **Queries and redirects.** DQL/SQL with bound parameters only, never concatenated input; no
+  redirect to a URL taken from the request.
+- **Uploads** (`AvatarStorage`). Type and size validated, a generated file name, never the client's
+  name or a path built from user input.
+- **Secrets.** No real secret in a committed `.env*`, fixture, test or log line.
+
+A security finding is **important** by default and blocks the PR until fixed, or answered with a
+reason when it is a false positive. A finding is closed when a later commit fixes it.
+
 ## Sensitive paths
 
 A change touching these gets a thorough review, and the author reads it themself before merging,

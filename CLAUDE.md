@@ -26,7 +26,8 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 | a new icon | `bin/console ux:icons:lock` |
 
 Then have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
-`REVIEW.md`), fix what it finds, and only then commit or open the PR. A feature isn't done until it
+`REVIEW.md`) and run `/security-review` on the branch's changes. Fix what they find, or answer a
+finding with a reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't done until it
 has a test that exercises it the way a caller would: an HTTP request for a controller, a service call
 for a service, not just "it didn't throw".
 
@@ -58,6 +59,8 @@ Follow https://symfony.com/doc/current/best_practices.html:
 - `User::$roles` is a JSON column that DQL can't search: filter roles in PHP.
 - Schema changes go through migrations (`make:migration`, `doctrine:migrations:migrate`), never
   `doctrine:schema:update` or hand-written SQL.
+- A classic route that changes data is POST-only and carries `#[IsCsrfTokenValid]` (see
+  `ProgramController`); nothing changes data on GET.
 - `.env` holds defaults only; secrets in `.env.local` or `secrets:set`, read via `%env(...)%`.
 
 ## Directory structure
