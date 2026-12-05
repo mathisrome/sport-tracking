@@ -1,0 +1,115 @@
+# UX guidelines
+
+What the UX review (`/ux-review`, `.claude/skills/ux-review/`) checks. The rules write down the
+patterns the app already uses and the needs of `docs/cahier-des-charges.md`; when a page breaks one,
+it is a finding. Changing a rule is a change to this file, in its own commit.
+
+## Who uses it, where
+
+- **Athletes** on their phone, at the gym, between two sets (cahier des charges: "mobile-first pour
+  A1–A5"): one hand, little attention, a phone that sleeps or switches app.
+- **Coaches** mostly on a computer, building programs; they must still be able to check and edit on a
+  phone.
+- **The admin** on a computer.
+
+## 1. Mobile first
+
+- Every page works at 375 px wide, whoever uses it: no horizontal scroll of the page, no text or
+  button cut off, the sidebar opens as a drawer, every action reachable. A wide table may scroll
+  inside its own container (`Table` does it); a screen athletes use during a session shows a summary
+  instead (see `ProgramDayExercises`: hidden columns below `md`, a summary line).
+- Athlete session screens: large touch targets (about 44 px), a numeric keyboard for loads and reps
+  (`inputmode="decimal"` / `"numeric"`), and every set saved as soon as it is entered, so nothing is
+  lost when the phone sleeps.
+- On touch screens, no action depends on drag and drop or hover alone (`ProgramDayExercises` shows
+  up/down buttons on `pointer-coarse` instead of the drag handle).
+
+## 2. Page structure
+
+- Signed-in pages extend `layout/app.html.twig`; pages reached without an account
+  `layout/centered.html.twig`.
+- `{% block title %}` and the page's `<h1 class="text-2xl font-bold">` say the same thing.
+- The page's primary action is a `<twig:Button>` with an icon at the top right of the header
+  (`flex flex-wrap items-center justify-between gap-2`, so it wraps under the title on a phone); one
+  primary action per page.
+- A link or a menu entry a user may not use isn't shown (the sidebar is filtered by role); an URL
+  they reach anyway answers 403 with a page in their language that says what happened and leads back
+  home, never a broken page.
+
+## 3. Lists
+
+- Filters and sort as in `docs/live-components.md`; their state is in the URL, so back, reload and
+  sharing a link keep it, and so does coming back from a form (save, delete or cancel).
+- An empty list shows `<twig:Empty>` with an icon and a title, and tells **"nothing yet"** apart from
+  **"nothing matches the filters"** (`ProgramList`, `AthleteList`). When the user can fix it, add the
+  action (create the first one, clear the filters).
+- Row actions sit in the last column, right-aligned, as icon buttons with an `aria-label`.
+
+## 4. Forms
+
+- Forms are Live Components: a field is validated as soon as it is left, the error under the field
+  in the user's language (`form_errors` → `Field:Error`), the label turning red.
+- The submit button is disabled while saving (`data-loading="addAttribute(disabled)"`) so a double tap
+  doesn't save twice; an autosaved form shows its state (saving / saved at / not saved), like
+  `ProgramExerciseForm`.
+- Buttons: the primary submit first, then a `variant="outline"` Cancel link back to where the user
+  came from. Their text says what happens ("Create", "Save", "Send the invitation"), not "OK".
+- Help text with `Field:Description` and `aria-describedby`. A typed value is never lost on a
+  validation error or a re-render.
+
+## 5. Feedback
+
+- Every action that changes data ends with a visible result: the page shows the change, and a flash
+  (`FlashType`): **Success** for a creation or a positive outcome, **Info** for an update, an archive
+  or a removal, **Destructive** for a deletion or an action refused (with why, and what to do).
+- An action that takes time shows it is working (disabled button, spinner, dimmed area). A list
+  filtered or sorted by a Live Component shows it is reloading.
+- An error message says what went wrong and how to fix it, in the user's words: never an exception
+  message, a code or "An error occurred".
+
+## 6. Destructive and irreversible actions
+
+- An action that deletes, archives, removes someone's access or can't be undone is confirmed with
+  `ConfirmDialog` (or the same `AlertDialog` for a Live action): the title names the item, the
+  description says the consequences, Cancel is the safe choice, the confirm button is `destructive`
+  and repeats the action's label.
+- A reversible one-click action (activate, duplicate) is not confirmed; the flash says what happened.
+
+## 7. Text and languages
+
+- Everything in both languages, through translation keys (CLAUDE.md); kit components get translated
+  labels instead of their English defaults.
+- French is often 20–30 % longer: check both languages at 375 px, buttons and table headers included.
+- User content (names, notes) is shown as typed. Dates and numbers follow the language
+  (`format_date`, `format_number`).
+- The same thing has the same name everywhere (page title, menu entry, button, flash).
+
+## 8. Accessibility
+
+- One `<main>` landmark per page, one `<h1>`.
+- An icon-only button has an `aria-label`; a decorative icon `aria-hidden`.
+- Everything works with the keyboard: Tab order follows the page, focus is visible (the kit's
+  `focus-visible` ring), Escape closes a dialog or a sheet, Enter submits a form.
+- Information is never given by colour alone (an error has a message, a status a label).
+- Tabs, sort headers and live regions keep their ARIA (`role="tab"`, `aria-sort`, `aria-live`), as
+  the kit and `ProgramDays` do.
+
+## Known gaps on `main`
+
+Already there before these guidelines: report them as **pre-existing**, not against the change that
+happens to touch the page.
+
+- `ExerciseList` and `UserList` have a single empty state for both cases (`ExerciseList`'s says "no
+  exercise matches these filters"); no `<twig:Empty>` has an action; pending invitations, program days
+  and day exercises use a plain `<p>` instead.
+- The four lists show no loading state while filtering or sorting.
+- Tables only scroll horizontally on mobile: at 375 px the exercise library shows only its Name
+  column, edit and delete need a sideways scroll.
+- Saving, deleting or cancelling from a filtered exercise list comes back to a bare `/exercises`: the
+  filters are lost.
+- 403 and 404 are Symfony's default error pages: English only, "An Error Occurred" (no
+  `templates/bundles/TwigBundle/Exception/`).
+- Two nested `<main>`: the kit's `Sidebar:Inset` and the one in `layout/app.html.twig`.
+- The breadcrumb has a single level, even on detail and creation pages.
+- No marker for required fields.
+- The drag handle in `ProgramDayExercises` has a `title` but no `aria-label`.

@@ -55,6 +55,13 @@ in this app, beyond item 1 above:
 A security finding is **important** by default and blocks the PR until fixed, or answered with a
 reason when it is a false positive. A finding is closed when a later commit fixes it.
 
+## UX review
+
+A change to the UI also gets `/ux-review`: a real-browser walk through the changed pages, at 375 px
+and on desktop, in both languages, against `docs/ux-guidelines.md`. It reports in the format below.
+The code review doesn't repeat it: it checks the UX only where the diff itself breaks a rule of the
+guidelines (a missing confirmation, an untranslated label, an icon button without `aria-label`).
+
 ## Sensitive paths
 
 A change touching these gets a thorough review, and the author reads it themself before merging,

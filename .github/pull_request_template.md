@@ -10,6 +10,7 @@ Closes #
 changed page or Live Component. See "Before saying it's done" in CLAUDE.md. -->
 
 - [ ] `/code-review` and `/security-review` run, every finding fixed or answered
+- [ ] UI changed: `/ux-review` run (375 px and desktop, FR and EN), screenshots above
 
 ## Risk
 

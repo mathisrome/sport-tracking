@@ -8,6 +8,8 @@ More detail, read when the task touches it:
 
 - `docs/dev-environment.md`: Docker stacks, worktree URLs, mail, test DB, troubleshooting.
 - `docs/live-components.md`: forms, lists, the UI kit and its local fixes, testing Live Components.
+- `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
+  languages, accessibility); read it before building a page.
 - `REVIEW.md`: what a review of this repo checks; read it before reviewing or opening a PR.
 
 ## Before saying it's done
@@ -26,8 +28,9 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 | a new icon | `bin/console ux:icons:lock` |
 
 Then have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
-`REVIEW.md`) and run `/security-review` on the branch's changes. Fix what they find, or answer a
-finding with a reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't done until it
+`REVIEW.md`), run `/security-review` on the branch's changes, and, when the UI changed, `/ux-review`
+(a real-browser check against `docs/ux-guidelines.md`). Fix what they find, or answer a finding with
+a reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't done until it
 has a test that exercises it the way a caller would: an HTTP request for a controller, a service call
 for a service, not just "it didn't throw".
 
