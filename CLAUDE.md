@@ -31,6 +31,10 @@ finding with a reason, and only then commit or open the PR: an open security fin
 has a test that exercises it the way a caller would: an HTTP request for a controller, a service call
 for a service, not just "it didn't throw".
 
+CI (`.github/workflows/ci.yaml`) runs the same checks, except the browser one, on every PR and push
+to `main`; a red check is fixed before merging. A PR body fills in `.github/pull_request_template.md`
+(testing with proof, risk, how to revert).
+
 When a review keeps flagging the same kind of issue, fix it at the source: a rule here, in
 `REVIEW.md`, or a check, not only the line.
 
