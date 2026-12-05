@@ -1,267 +1,155 @@
 # AGENTS.md
 
-This is a Symfony project. Check `composer.json` for the exact Symfony/PHP version
-in use, and read `symfony.lock` to see which recipes ran. Don't assume Doctrine,
-Twig, API Platform, Messenger, or Lock are installed unless one of those says so.
+Symfony app for coaches and athletes (training programs). Stack: Symfony (version in `composer.json`),
+Doctrine ORM + migrations, Twig + Symfony UX (Live Components, shadcn kit), SecurityBundle with a
+form login, Messenger, AssetMapper + Tailwind v4, FR/EN. Everything runs in Docker.
 
-## Ask before generating
+More detail, read when the task touches it:
 
-If the task doesn't specify, ask rather than guess:
+- `docs/dev-environment.md`: Docker stacks, worktree URLs, mail, test DB, troubleshooting.
+- `docs/live-components.md`: forms, lists, the UI kit and its local fixes, testing Live Components.
+- `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
+  languages, accessibility); read it before building a page.
+- `REVIEW.md`: what a review of this repo checks; read it before reviewing or opening a PR.
 
-- Persistence: Doctrine ORM, Doctrine ODM, or none?
-- Interface: server-rendered (Twig), API (Serializer, maybe API Platform), or both?
-- Auth: SecurityBundle, and which authenticator?
+## Before saying it's done
 
-If you can't ask (no interactive channel), state the assumption you're making and
-pick the smallest option (e.g. no persistence layer) rather than scaffolding a
-full stack nobody asked for.
+Don't say a task is done: show that it works. Run what applies, from the checkout's stack
+(`docker compose exec php …`), and report each command with its result:
 
-## Adding features: Flex, not hand-wiring
+| Changed | Run |
+|---|---|
+| any PHP | `bin/phpunit` (the whole suite before a PR) and `vendor/bin/phpstan analyse --memory-limit=1G` |
+| services, config | `bin/console lint:container` and `lint:yaml config/` |
+| templates | `bin/console lint:twig templates/` |
+| translations or UI text | `bin/console lint:translations` and `debug:translation fr --only-missing` (then `en`) |
+| entities | `bin/console doctrine:schema:validate` and a migration from `make:migration` |
+| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot |
+| a new icon | `bin/console ux:icons:lock` |
 
-Install new capabilities with `composer require <package>` (e.g. `symfony/lock`,
-`symfony/messenger`, `orm-pack`) and let the Flex recipe register the bundle and
-generate its config. Don't hand-edit `config/bundles.php` or hand-write a bundle's
-base config; that's what the recipe is for. Don't skip a good-fit component just
-because it isn't installed yet; installing it is one command.
+Then have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
+`REVIEW.md`), run `/security-review` on the branch's changes, and, when the UI changed, `/ux-review`
+(a real-browser check against `docs/ux-guidelines.md`). Fix what they find, or answer a finding with
+a reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't done until it
+has a test that exercises it the way a caller would: an HTTP request for a controller, a service call
+for a service, not just "it didn't throw".
 
-Contrib recipes are enabled (`extra.symfony.allow-contrib: true`); if a bundle isn't
-registered after `composer require`, check for "IGNORING" in the output and run
-`composer recipes:install <package> --force`.
+CI (`.github/workflows/ci.yaml`) runs the same checks, except the browser one, on every PR and push
+to `main`; a red check is fixed before merging. A PR body fills in `.github/pull_request_template.md`
+(testing with proof, risk, how to revert).
+
+When a review keeps flagging the same kind of issue, fix it at the source: a rule here, in
+`REVIEW.md`, or a check, not only the line.
 
 ## Conventions
 
-Follow https://symfony.com/doc/current/best_practices.html to write idiomatic
-Symfony:
+Follow https://symfony.com/doc/current/best_practices.html:
 
-- Use PHP attributes for framework metadata, and not only on controllers:
-  `#[Route]`, `#[MapRequestPayload]`, `#[IsGranted]` on actions, `#[Assert\...]`
-  on properties, `#[AsCommand]`, `#[AsEventListener]`, `#[AsMessageHandler]`, and
-  `#[AsAlias]` / `#[AsTaggedItem]` / `#[Autoconfigure]` on services. No YAML or
-  XML routing.
-- Rely on autowiring and autoconfiguration. Type-hint constructor arguments and
-  let the container resolve them. Where a type-hint can't express it, stay in the
-  class with `#[Autowire]` (parameters, env vars, expressions) or `#[Target]` (one
-  of several implementations of an interface). A YAML service definition is the
-  last resort, not the first.
+- PHP attributes for framework metadata (`#[Route]`, `#[IsGranted]`, `#[Assert\...]`, `#[AsCommand]`,
+  `#[AsEventListener]`, `#[AsMessageHandler]`, `#[AsAlias]`, `#[Autoconfigure]`…). No YAML/XML routing.
+- Autowiring and autoconfiguration; where a type-hint can't express it, `#[Autowire]` or `#[Target]`
+  in the class. A YAML service definition is the last resort.
 - Controllers extend `AbstractController`, stay thin, and delegate to services.
-- Use the framework for what it already does: Form for server-rendered forms,
-  Validator for validation, Serializer for JSON, Messenger for async work,
-  Security (voters, authenticators) for access control, Twig `path()`/`url()`
-  instead of hardcoded URLs.
-- Before hand-writing infrastructure (locks, queues, caches, HTTP clients,
-  mailers, schedulers) or reaching for a third-party library, check whether a
-  Symfony component covers it. It usually does.
-
-Three specifics worth spelling out, because they are easy to get wrong:
-
-- Bind request data with `#[MapRequestPayload]` / `#[MapQueryString]` on action
-  arguments, which wires up Serializer and Validator for you, instead of calling
-  `json_decode()` or `SerializerInterface` by hand. If neither package is
-  installed yet, `composer require` them rather than falling back to manual
-  parsing.
-- Use constructor property promotion, and `readonly` for DTOs and value objects.
-- Name an injected repository after its class, suffix included: `ExerciseRepository
-  $exerciseRepository`, `CoachAthleteRepository $coachAthleteRepository` (as the Symfony docs and
-  makers do), never `$exercises`/`$links`, which read like an array or a Doctrine `Collection`.
-- Use `symfony/lock` (`LockFactory`) for mutual exclusion. A hand-built flag or
-  lock file looks fine in review and is usually wrong under concurrency.
-- `UserChecker` runs at login only (a session already open is closed by `User::isEqualTo()`, which
-  must keep Symfony's default password / roles / identifier checks);
-  only a `CustomUserMessageAccountStatusException` reaches the login page, any other status error
-  shows "Invalid credentials".
+- Use the framework for what it already does (Form, Validator, Serializer, Messenger, voters,
+  `path()`/`url()`), and check for a Symfony component before hand-writing infrastructure or adding
+  a library. New capability = `composer require <package>` and its Flex recipe, never a hand-edited
+  `config/bundles.php`. Contrib recipes are on: if a bundle isn't registered, look for "IGNORING" and
+  run `composer recipes:install <package> --force`.
+- Bind request data with `#[MapRequestPayload]` / `#[MapQueryString]`, never `json_decode()`.
+- Constructor property promotion; `readonly` for DTOs and value objects.
+- Name an injected repository after its class (`ExerciseRepository $exerciseRepository`), never
+  `$exercises`/`$links`.
+- Mutual exclusion with `symfony/lock` (`LockFactory`), never a hand-built flag or lock file.
+- `UserChecker` runs at login only (an open session is closed by `User::isEqualTo()`, which must keep
+  Symfony's default password / roles / identifier checks); only a
+  `CustomUserMessageAccountStatusException` reaches the login page.
 - `User::$roles` is a JSON column that DQL can't search: filter roles in PHP.
+- Schema changes go through migrations (`make:migration`, `doctrine:migrations:migrate`), never
+  `doctrine:schema:update` or hand-written SQL.
+- A classic route that changes data is POST-only and carries `#[IsCsrfTokenValid]` (see
+  `ProgramController`); nothing changes data on GET.
+- `.env` holds defaults only; secrets in `.env.local` or `secrets:set`, read via `%env(...)%`.
 
 ## Directory structure
 
-Symfony's default structure: `src/` is organised **by type, never by feature/domain**
-(no `src/Exercise/`, `src/Profile/`…). The feature lives in the class name
-(`ExerciseLibrary`, `ProfileEditor`), not in a folder. Put each class in:
+`src/` is organised **by type, never by feature/domain** (no `src/Exercise/`): the feature lives in
+the class name (`ExerciseLibrary`, `ProfileEditor`).
 
 | Folder | What goes there |
 |---|---|
 | `Controller/` (`Admin/`, `Coaching/` by area) | thin controllers |
 | `Entity/`, `Repository/`, `Enum/` | Doctrine entities, their repositories, PHP enums |
 | `Form/` | form types (`*Type`) |
-| `Dto/` | readonly data carriers: request/query payloads (`#[MapQueryString]`), form data, view rows |
+| `Dto/` | readonly data carriers: request/query payloads, form data, view rows |
 | `ValueObject/` | immutable domain values with their own rules (`Load`, `Tempo`, `YouTubeVideo`) |
 | `Service/` | application services (business logic, storage, providers) |
 | `Security/Voter/` | voters (authenticators in `Security/`) |
 | `EventListener/` | `#[AsEventListener]` classes |
 | `Validator/` | constraints and their `*Validator` |
 | `Twig/Components/` | `#[AsTwigComponent]` / `#[AsLiveComponent]` classes |
-| `Twig/Extension/` | `#[AsTwigFilter]` / `#[AsTwigFunction]` classes (`*Extension`), delegating to services |
+| `Twig/Extension/` | `#[AsTwigFilter]` / `#[AsTwigFunction]` classes, delegating to services |
 | `Util/` | stateless static helpers |
 | `DataFixtures/`, `Command/`, `MessageHandler/`… | the maker defaults |
 
-- A new kind of class that fits none of these: use the Symfony/maker default folder for it
-  (`bin/console make:*` shows where it would generate), don't invent a domain folder.
-- `tests/` mirrors `src/`: the test of `src/X/Foo.php` is `tests/X/FooTest.php`
-  (`tests/Entity/UserTest.php`, `tests/Service/SidebarProviderTest.php`). Functional tests of a
-  controller are `tests/Controller/<Name>ControllerTest.php`; shared test traits/stubs in
-  `tests/Support/`.
+- Anything else: the folder `bin/console make:*` would use, never a new domain folder.
+- `tests/` mirrors `src/` (`tests/Service/SidebarProviderTest.php`); controller tests are
+  `tests/Controller/<Name>ControllerTest.php`; shared traits/stubs in `tests/Support/`.
 - `templates/` mirrors controllers in snake_case (`ExerciseController::index` →
   `templates/exercise/index.html.twig`), partials prefixed with `_`.
-- Moving classes in bulk: script it in Python (namespace from the PSR-4 path, `re.escape` for
-  references), never zsh `echo`/perl on `App\...` strings; then add `use` lines for classes that
-  shared the old namespace and check with `lint:container` + phpunit.
-
-## Everyday workflow
-
-- No PHP/Composer/Symfony CLI on the host: everything runs in Docker (FrankenPHP).
-  Start with `docker compose up -d --wait`, run `docker compose exec php bin/console ...`
-  and `docker compose exec php composer ...`.
-- Dev stacks sit behind one shared Traefik (`compose.proxy.yaml`; start it once with
-  `docker compose -f compose.proxy.yaml up -d`, else `up` fails on "network sport-tracking-proxy not
-  found"). Each checkout is its own compose project with its own database, at
-  `http://<project>.localhost`: http://sport-tracking.localhost for the main checkout,
-  `http://<worktree folder>.localhost` for a worktree, Mailpit at `http://mail.<project>.localhost`.
-  http://localhost lists every running stack with its links (`docker/proxy/index.html`, read from
-  the Traefik API).
-- Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to
-  Mailpit (`http://mail.<project>.localhost`); after changing a message handler,
-  `docker compose restart worker`. In tests the transport is `in-memory://`: read mails with
-  `assertQueuedEmailCount()` / `getMailerMessage()`.
-- A never-migrated dev database (new worktree, `docker compose down -v`) gets the fixtures from
-  `frankenphp/docker-entrypoint.sh`. A new stack's first Tailwind build downloads the binary: pages
-  answer 500 for about a minute.
-- `var/` is a container-only volume: files there are invisible from the host. To run an
-  ad-hoc PHP script, pipe it: `docker compose exec -T php php < script.php`.
-- After a Dockerfile change (e.g. a recipe adding a PHP extension), rebuild with
-  `docker compose up -d --build`. Symptoms of a stale image: `php` stuck "health: starting"
-  on "Waiting for database" (`could not find driver`), or restarting on "requires php >=X"
-  (`docker compose logs php`).
-- Caddy "mkdir /data/caddy/pki: permission denied": volumes created by root before the `nonroot`
-  image. Fix once: `docker compose run --rm --no-deps --user root --entrypoint chown php -R nonroot:nonroot /data /config /app/var`.
-- Missing `app_test` DB: `bin/console --env=test doctrine:database:create`, then
-  `--env=test doctrine:migrations:migrate -n`. Tests failing on `Undefined column` = the test DB
-  lags behind the migrations: run that migrate again (it is not migrated with the dev DB).
-- `doctrine:fixtures:load -n` purges the dev DB. Test accounts `claude.{admin,coach,sportif}@sport-tracking.test`,
-  password `UserFixtures::PASSWORD`.
-- When something fails, read `var/log/dev.log` and the web profiler
-  (`/_profiler`) before changing code.
-- If `maker-bundle` is installed, prefer `bin/console make:*` with every argument
-  passed up front and `--no-interaction` where supported: makers prompt on a
-  terminal by default, which hangs a non-interactive shell. If a maker still
-  needs interactive input, hand-write the code instead.
-- If Doctrine ORM is installed, schema changes go through migrations
-  (`bin/console make:migration`, then `doctrine:migrations:migrate`), never
-  `doctrine:schema:update` or hand-written SQL.
-- `.env` is committed and holds defaults only. Real secrets belong in `.env.local`
-  (git-ignored) or the secrets vault (`bin/console secrets:set`), read via
-  `%env(...)%`.
 
 ## Front-end
 
-- AssetMapper + Tailwind v4 (`symfonycasts/tailwind-bundle`). In dev, the `tailwind`
-  compose service runs `tailwind:build --watch`; built CSS lands in `var/tailwind/`.
-- UI = Symfony UX Toolkit **shadcn** kit: anonymous Twig components in
-  `templates/components/` (`<twig:Button>`), Stimulus controllers in `assets/controllers/`.
-  Use these before writing custom UI.
-- Twig only renders, never logic: data (menus, lists), filtering, `is_granted` checks and
-  derived state live in PHP (a service, exposed via an `#[AsTwigComponent]` class in
-  `src/Twig/Components/` or the controller), e.g. `App\Service\SidebarProvider` → `AppSidebar`.
-- Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
-  scope: read them into a variable before the component tag.
-- Add/refresh a component: `bin/console ux:install <name> --kit=shadcn --no-interaction`,
-  then run the dependency commands it prints. Kit docs: `vendor/symfony/ux-toolkit/kits/shadcn/`.
-- Kit files carry local fixes; re-apply them after a `ux:install` overwrites them:
-  `alert_dialog_controller.js` and `dialog_controller.js` `disconnect()` return early without a `dialog`
-  target (Turbo or a Live re-render removes the dialog first).
-- Symfony UX agent skills (live-component, twig-component, stimulus, turbo, ux-icons, ux-map) live in
-  `.claude/skills/`, copied from `smnandre/symfony-ux-skills` (MIT). They target UX 2.x: when they
-  disagree with the installed UX 3 code, `vendor/symfony/ux-*/` wins (e.g. `submitForm()` throws a
-  422 on an invalid form, it does not return). Local fix: their `data-loading="attr(disabled)"` was
-  replaced by `addAttribute(disabled)`, the only form `live_controller` accepts (an unknown action
-  stops the whole controller, which PHPUnit cannot see: check Live Components in a real browser).
-- Forms that create or edit data are Live Components (`ComponentWithFormTrait`, a `save`
-  `#[LiveAction]`, e.g. `ExerciseForm`, `ProfileForm`) so fields validate as they change; the page's
-  controller only renders the component. Exceptions stay classic forms/links: one-button actions
-  (delete, logout) and the login form.
-- Lists (tables) are Live Components too (`ExerciseList`, `UserList`, `ProgramList`, `AthleteList`):
-  filters are `#[LiveProp(writable: true, url: true)]` props bound by a `<form method="get"
-  data-model="debounce(300)|*">` whose fields have a `name` (a kit component such as `<twig:Input>`
-  reads `data-model` as a parent→child binding and rejects modifiers); the order is a
-  `sort` column enum (implementing `App\Enum\SortColumn`) + `SortDirection`, `url: true`, changed by a
-  `sort` `#[LiveAction]` that `<twig:SortableHead>` calls. The page's controller renders only the
-  component, which builds the filter DTO and checks access itself.
-  File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them
-  from `$request->files` in the action. `PasswordType` fields need `'always_empty' => false`: the
-  trait re-reads its values from the view on each re-render, so a typed password is otherwise lost
-  before "Save".
-- Live Components are served by `/_components`, not by the page's controller: re-check access in
-  the component (`#[IsGranted]` on the class, voters in each `#[LiveAction]`).
-- Icons (`symfony/ux-icons`, Lucide): after using a new icon, run `bin/console ux:icons:lock`
-  to store it in `assets/icons/` instead of fetching Iconify at runtime.
+- Twig only renders, never logic: data, filtering, `is_granted` checks and derived state live in PHP
+  (a service exposed by an `#[AsTwigComponent]` class or the controller), e.g.
+  `App\Service\SidebarProvider` → `AppSidebar`.
+- UI from the shadcn kit (`templates/components/`, `<twig:Button>`) before custom UI.
+- Forms that create or edit data, and lists, are Live Components; they re-check access themselves
+  (`#[IsGranted]` on the class, voters in each `#[LiveAction]`). How: `docs/live-components.md`.
+- Icons are Lucide (`symfony/ux-icons`), locked in `assets/icons/` with `ux:icons:lock`.
 
 ## Internationalisation (FR / EN)
 
 - No hardcoded UI text: keys in `translations/messages.{fr,en}.yaml` (`'key'|trans` in Twig,
-  `new TranslatableMessage('key')` in PHP, rendered with `|trans`). Add every key to both files.
-  Pass translated `label` props to kit components whose defaults are English.
+  `new TranslatableMessage('key')` in PHP). Every key in both files.
 - Free-text user content (notes, program/day names) is displayed as-is, never translated.
-- Locale is "sticky" in the session (`App\EventListener\LocaleListener`): login-page choice,
-  overwritten at login by the profile language (`User::$locale`); otherwise the framework
-  negotiates `Accept-Language`, then `fr`. Anything that changes `User::$locale` must also
-  write the session key. Supported locales: `App\Enum\Locale` (= `framework.enabled_locales`).
-- Numbers/dates: `format_number` / `format_date` (twig/intl-extra) follow the current locale.
-- Check with `bin/console lint:translations` and `debug:translation <fr|en> --only-missing`.
-- Test requests default to `Accept-Language: en`: functional tests asserting French text use
-  `App\Tests\Support\CreatesFrenchClient`. `loginUser()` skips `LoginSuccessEvent`, so test
-  the profile language through the real login form.
+- Locale is sticky in the session (`App\EventListener\LocaleListener`): login-page choice, overwritten
+  at login by `User::$locale`, else `Accept-Language`, then `fr`. Anything that changes
+  `User::$locale` must also write the session key. Supported locales: `App\Enum\Locale`.
+- Numbers/dates: `format_number` / `format_date`.
+- Test requests default to `Accept-Language: en`: tests asserting French text use
+  `App\Tests\Support\CreatesFrenchClient`. `loginUser()` skips `LoginSuccessEvent`: test the profile
+  language through the real login form.
 
 ## Testing
 
-Install `symfony/test-pack` if it isn't already. Functional/HTTP tests extend
-`WebTestCase`; service-level tests extend `KernelTestCase`. Run
-`php bin/phpunit` (falls back to `vendor/bin/phpunit`). A feature isn't done
-until it has a test that exercises it the way a caller would, an HTTP request for
-a controller or a service call for a service, not just "it didn't throw."
-
-- Live Components: `InteractsWithLiveComponents::createLiveComponent(..., $this->client)`, then
-  `$this->client->catchExceptions(true)` so 422/403 render instead of throwing. Redirects stay 303.
-- `TestLiveComponent::submitForm()` sends `validatedFields` where the server ignores it: to test
-  per-field validation, pass it in the values (`['exercise' => [...], 'validatedFields' => ['exercise.nameEn']]`).
-- A Live Component the user may not access: assert `->response()` then 403; `submitForm()` throws
-  "has redirected" instead.
-- The test DB is shared and never purged: a test asserting a list's exact rows only reads its own
-  data (delete its `%@<class>.test` accounts in `setUp()`, filter on that domain).
+Functional tests extend `WebTestCase`, service tests `KernelTestCase`; run `bin/phpunit`.
+The test DB is shared and never purged: a test asserting a list's exact rows only reads its own data
+(delete its `%@<class>.test` accounts in `setUp()`, filter on that domain). Live Component tests:
+`docs/live-components.md`.
 
 ## Git: Conventional Commits
 
 - Commits and PR titles: `<type>(<scope>): <summary>` (`feat`, `fix`, `docs`, `refactor`, `test`,
   `chore`, `ci`, `perf`, `style`), e.g. `feat(exercises): let the admin manage the global library`.
-- Branches: `<type>/<issue>-<short-slug>` (issue number when there is one), e.g.
-  `feat/5-program-builder`, `fix/login-redirect`.
-- Working on an issue (a User Story) always happens in a git worktree, never in the main
-  checkout: if the session isn't already in one, enter a worktree (`EnterWorktree`) first.
-- A session worktree starts on an app-generated `claude/<name>` branch: rename it to the
-  convention with `git branch -m <type>/<issue>-<slug>` before the first commit or push.
+- Branches: `<type>/<issue>-<short-slug>`, e.g. `feat/5-program-builder`, `fix/login-redirect`.
+- Working on an issue (a User Story) always happens in a git worktree (`EnterWorktree`), never in the
+  main checkout. Rename its app-generated branch with `git branch -m <type>/<issue>-<slug>` before
+  the first commit or push.
 
 ## Code style
 
-Symfony's coding standard, the `@Symfony` php-cs-fixer ruleset (`.php-cs-fixer.dist.php`), and
-PHPStan level 6 with the Symfony, Doctrine and PHPUnit extensions (`phpstan.dist.neon`).
+`@Symfony` php-cs-fixer ruleset and PHPStan level 6 (Symfony, Doctrine, PHPUnit extensions).
 
-- A git pre-commit hook (`.githooks/pre-commit`, enable once per clone with
-  `git config core.hooksPath .githooks`) runs both in the `php` container: php-cs-fixer fixes
-  and re-stages the staged PHP files, then PHPStan analyses the project and blocks the commit on an
-  error. Don't run them by hand before committing; just read the hook's output if the commit fails.
-- Fix PHPStan errors rather than ignoring them. When an ignore is justified, make it inline and
-  specific: `// @phpstan-ignore <identifier> (reason)`, on the line PHPStan reports. No baseline.
-- On demand: `docker compose exec php vendor/bin/php-cs-fixer fix` and
-  `docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G`.
+- php-cs-fixer runs by itself: a Claude Code hook (`.claude/hooks/php-cs-fixer.sh`) formats each PHP
+  file Claude edits, and the git pre-commit hook (`.githooks/pre-commit`, enable once per clone with
+  `git config core.hooksPath .githooks`) fixes the staged files then runs PHPStan, blocking the
+  commit on an error. Read its output if a commit fails.
+- Fix PHPStan errors rather than ignoring them. A justified ignore is inline and specific:
+  `// @phpstan-ignore <identifier> (reason)`. No baseline.
 
 ## Discover, don't guess
 
-Framework APIs change between versions and your training data may be stale. Look
-things up in the project instead of relying on memory:
-
-- `bin/console about`: versions, environment, paths.
-- `bin/console debug:router`, `debug:container`, `debug:autowiring <name>`,
-  `debug:config <bundle>`, `config:dump-reference <bundle>`: what exists and how
-  it is configured.
-- `bin/console lint:container`, plus `lint:twig templates/` and
-  `lint:yaml config/` where those packages are installed: validate before running.
-- Read the installed source and docblocks under `vendor/`.
-- Docs: https://symfony.com/doc/current/ (switch to the version matching
-  `composer.json` if it differs).
+Your training data may be stale: look things up in the project. `bin/console about`,
+`debug:router`, `debug:container`, `debug:autowiring <name>`, `debug:config <bundle>`,
+`config:dump-reference <bundle>`, the source and docblocks under `vendor/`, and
+https://symfony.com/doc/current/.

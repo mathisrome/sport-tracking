@@ -1,0 +1,107 @@
+# Checks every pull request and every push to main in the dev stack (compose.yaml +
+# compose.override.yaml, php + database only), with the same commands as CLAUDE.md's
+# "Before saying it's done" checklist. Each check is its own step: a failure names what broke,
+# and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: sport-tracking-ci
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the dev image
+        uses: docker/bake-action@v6
+        with:
+          source: .
+          pull: true
+          load: true
+          files: |
+            compose.yaml
+            compose.override.yaml
+          targets: php
+          set: |
+            *.cache-from=type=gha,scope=${{ github.ref }}
+            *.cache-from=type=gha,scope=refs/heads/main
+            *.cache-to=type=gha,scope=${{ github.ref }},mode=max
+
+      - name: Start the stack
+        id: stack
+        run: |
+          # The container runs as uid 1000 (nonroot), the checkout belongs to the runner's user:
+          # let it write vendor/, assets/vendor/ and the tool caches.
+          chmod -R a+rwX .
+          # compose.override.yaml joins the shared Traefik network, created by compose.proxy.yaml in dev.
+          docker network create sport-tracking-proxy
+          # The entrypoint installs vendor/, migrates the dev database and loads the fixtures.
+          docker compose up --wait --no-build php database
+
+      - name: Coding standard (php-cs-fixer)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: docker compose exec -T php vendor/bin/php-cs-fixer fix --dry-run --diff --show-progress=none
+
+      - name: Static analysis (PHPStan)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: |
+          docker compose exec -T php bin/console cache:warmup --env=dev -q
+          docker compose exec -T php vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
+
+      - name: Container, YAML and Twig lint
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: |
+          docker compose exec -T php bin/console lint:container
+          docker compose exec -T php bin/console lint:yaml config/ translations/ --parse-tags
+          docker compose exec -T php bin/console lint:twig templates/
+
+      - name: Translations (FR and EN, no missing key)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: |
+          docker compose exec -T php bin/console lint:translations
+          docker compose exec -T php bin/console debug:translation fr --only-missing
+          docker compose exec -T php bin/console debug:translation en --only-missing
+
+      - name: Doctrine mapping matches the migrations
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        # The entrypoint ran every migration on the dev database: a mapping change without its
+        # migration fails here.
+        run: docker compose exec -T php bin/console doctrine:schema:validate
+
+      - name: Icons are locked in assets/icons/
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: |
+          docker compose exec -T php bin/console ux:icons:lock
+          if [ -n "$(git status --porcelain -- assets/icons)" ]; then
+            git status --short -- assets/icons
+            echo "::error::Icons used but not locked: run bin/console ux:icons:lock and commit assets/icons/."
+            exit 1
+          fi
+
+      - name: Tests (PHPUnit)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: |
+          docker compose exec -T php bin/console tailwind:build
+          docker compose exec -T php bin/console --env=test doctrine:database:create --if-not-exists
+          docker compose exec -T php bin/console --env=test doctrine:migrations:migrate --no-interaction
+          docker compose exec -T php bin/phpunit
+
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs php database
