@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity;
 
 use App\Repository\ProgramExerciseRepository;
+use App\Util\ExerciseLetter;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -98,12 +99,7 @@ class ProgramExercise
      */
     public function getLetter(): string
     {
-        $letter = '';
-        for ($n = $this->position; $n > 0; $n = intdiv($n - 1, 26)) {
-            $letter = \chr(65 + ($n - 1) % 26).$letter;
-        }
-
-        return $letter;
+        return ExerciseLetter::fromPosition($this->position);
     }
 
     public function getPrescription(): Prescription

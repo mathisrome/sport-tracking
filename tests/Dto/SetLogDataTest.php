@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Dto;
+
+use App\Dto\SetLogData;
+use App\Enum\SetType;
+use App\Enum\WeightUnit;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Validator\ConstraintViolationInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+
+/**
+ * §7 "Série réalisée": reps 0–200, a load ≥ 0 with a decimal comma or a free label, an RPE 1–10 by
+ * steps of 0.5, optional on a warm-up set only.
+ */
+final class SetLogDataTest extends KernelTestCase
+{
+    public function testAValidWorkSetWithADecimalComma(): void
+    {
+        $data = $this->data(SetType::Work, 8, '82,5', '8,5');
+
+        self::assertSame([], $this->violations($data));
+        self::assertSame('82.5', $data->toLoad(WeightUnit::Kg)?->value);
+        self::assertNull($data->loadLabel());
+        self::assertSame('8.5', $data->rpeValue());
+    }
+
+    public function testAFreeLabelReplacesTheLoad(): void
+    {
+        $data = $this->data(SetType::Work, 12, 'PDC', '7');
+
+        self::assertSame([], $this->violations($data));
+        self::assertNull($data->toLoad(WeightUnit::Kg));
+        self::assertSame('PDC', $data->loadLabel());
+    }
+
+    public function testTheLoadIsRequiredOnEverySet(): void
+    {
+        self::assertSame(['load'], $this->violations($this->data(SetType::Work, 10, null, '8')));
+        self::assertSame(['load'], $this->violations($this->data(SetType::Work, 10, '   ', '8')));
+        self::assertSame(['load'], $this->violations($this->data(SetType::Warmup, 10, null, null)));
+    }
+
+    public function testTheRpeIsOptionalOnAWarmupSetOnly(): void
+    {
+        self::assertSame([], $this->violations($this->data(SetType::Warmup, 10, '40', null)));
+        self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 10, '40', null)));
+    }
+
+    public function testInvalidValuesAreReported(): void
+    {
+        self::assertSame(['reps'], $this->violations($this->data(SetType::Work, null, '40', '8')));
+        self::assertSame(['reps'], $this->violations($this->data(SetType::Work, 201, '40', '8')));
+        self::assertSame(['load'], $this->violations($this->data(SetType::Work, 8, '-5', '8')), 'A negative load is no label.');
+        self::assertSame(['load'], $this->violations($this->data(SetType::Work, 8, '82,5,5', '8')));
+        self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', '8,3')));
+        self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', '10,5')));
+        self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', '0')));
+    }
+
+    private function data(SetType $type, ?int $reps, ?string $load, ?string $rpe): SetLogData
+    {
+        $data = new SetLogData($type);
+        $data->reps = $reps;
+        $data->load = $load;
+        $data->rpe = $rpe;
+
+        return $data;
+    }
+
+    /**
+     * @return list<string> paths of the violations
+     */
+    private function violations(SetLogData $data): array
+    {
+        $violations = self::getContainer()->get(ValidatorInterface::class)->validate($data);
+
+        return array_values(array_map(static fn (ConstraintViolationInterface $v): string => $v->getPropertyPath(), iterator_to_array($violations)));
+    }
+}

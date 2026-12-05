@@ -289,8 +289,10 @@ progression par exercice (A7).
    `Exercise` en `NO ACTION DEFERRABLE INITIALLY DEFERRED` (suppression interdite si utilisé,
    §6.3 C5 ; vérifié au commit et non immédiatement comme `RESTRICT`, sinon supprimer un coach
    échoue en cascade quand ses exercices privés servent dans ses propres programmes) ;
-   `workout_session.program_day_id` en `RESTRICT` (un jour déjà joué ne peut plus être
-   supprimé) ; `Program` jamais supprimé physiquement : « supprimer » = `status = archived`,
+   `workout_session.program_day_id` en `CASCADE` (révision du 05/12/2026 : un `RESTRICT`
+   bloquait aussi la suppression d'un compte, qui supprime ses programmes en cascade) ; un jour
+   déjà joué ne peut plus être supprimé depuis l'éditeur (`ProgramEditor::removeDay()`) ;
+   `Program` jamais supprimé physiquement : « supprimer » = `status = archived`,
    compté dans le quota.
 8. **Hors MCD** : table `messenger_messages` (transport Doctrine), gérée par Messenger.
 9. **Pas de données recalculables stockées** (révision du 27/11/2026) :

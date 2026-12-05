@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use App\Dto\SetLogData;
+use App\Entity\ProgramDay;
+use App\Entity\SessionExercise;
+use App\Entity\SetLog;
+use App\Entity\User;
+use App\Entity\WorkoutSession;
+use App\Enum\SetType;
+use App\Enum\WeightUnit;
+use App\Repository\WorkoutSessionRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\Lock\LockFactory;
+
+/**
+ * Plays a program day (§4 journey 2, §5.5): launches the session with a copy of the prescription, then
+ * stores everything the athlete does as soon as they do it (§8 "séance résiliente"): each set, a skipped
+ * exercise, a note, the block on screen. Rights are checked by the caller (WorkoutSessionVoter).
+ */
+final readonly class WorkoutSessionRecorder
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private WorkoutSessionRepository $workoutSessionRepository,
+        private ProgramSchedule $schedule,
+        private ClockInterface $clock,
+        private LockFactory $lockFactory,
+    ) {
+    }
+
+    /**
+     * Name of the lock held while an athlete's sessions are started, or one of their days removed.
+     */
+    public static function lockName(User $athlete): string
+    {
+        return 'workout-sessions-'.$athlete->getId();
+    }
+
+    /**
+     * The session to resume: the athlete's session in progress, if it was launched today. One left in
+     * progress on an earlier day (no "end of session" yet, #25) is not offered any more.
+     */
+    public function resumable(User $athlete): ?WorkoutSession
+    {
+        $session = $this->workoutSessionRepository->findInProgressFor($athlete);
+
+        return null !== $session && $session->isStartedOn($this->clock->now()) ? $session : null;
+    }
+
+    /**
+     * Launches $day, frozen in the current calendar week of its program. An athlete has one session in
+     * progress at a time: while today's one is (paused, or launched twice by a double tap), it is returned
+     * instead; one left in progress on an earlier day is abandoned.
+     */
+    public function start(ProgramDay $day): WorkoutSession
+    {
+        $program = $day->getWeek()->getProgram();
+        $lock = $this->lockFactory->createLock(self::lockName($program->getAthlete()));
+        $lock->acquire(true);
+
+        try {
+            $session = $this->workoutSessionRepository->findInProgressFor($program->getAthlete());
+            if (null !== $session && $session->isStartedOn($this->clock->now())) {
+                return $session;
+            }
+            $session?->abandon($this->clock->now());
+
+            $session = WorkoutSession::start($day, $this->schedule->currentWeekNumber($program), $this->clock->now());
+            $this->entityManager->persist($session);
+            $this->entityManager->flush();
+
+            return $session;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Logs set $number of $type (or corrects it), the load in $unit (the athlete's profile unit).
+     */
+    public function logSet(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit): SetLog
+    {
+        $set = $exercise->logSet(
+            $type,
+            $number,
+            (int) $data->reps,
+            $data->toLoad($unit),
+            $data->loadLabel(),
+            $data->rpeValue(),
+            $this->clock->now(),
+        );
+        $this->entityManager->flush();
+
+        return $set;
+    }
+
+    public function removeSet(SessionExercise $exercise, SetType $type, int $number): void
+    {
+        $exercise->removeSet($type, $number);
+        $this->entityManager->flush();
+    }
+
+    public function setSkipped(SessionExercise $exercise, bool $skipped): void
+    {
+        $exercise->setSkipped($skipped);
+        $this->entityManager->flush();
+    }
+
+    public function saveNote(SessionExercise $exercise, ?string $note): void
+    {
+        $exercise->setAthleteNote($note);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Shows block $number (1-based): kept, so that the session resumes there after a pause.
+     */
+    public function goToBlock(WorkoutSession $session, int $number): void
+    {
+        $session->goToBlock($number);
+        $this->entityManager->flush();
+    }
+}

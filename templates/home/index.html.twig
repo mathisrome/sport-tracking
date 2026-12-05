@@ -4,4 +4,47 @@
 
 {% block main %}
     <h1 class="text-2xl font-bold">{{ 'home.greeting'|trans({'%name%': app.user.displayName}) }}</h1>
+
+    {% if today %}
+        {%- set session = today.inProgress -%}
+        {%- set days = today.days -%}
+        <twig:Card class="max-w-xl" data-test="today-workout">
+            <twig:Card:Header>
+                <twig:Card:Title>{{ 'home.workout.title'|trans }}</twig:Card:Title>
+                {% if session %}
+                    <twig:Card:Description>{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</twig:Card:Description>
+                {% elseif today.week %}
+                    <twig:Card:Description>{{ today.week.program.name }} · {{ 'workout.week'|trans({'%number%': today.week.number}) }}</twig:Card:Description>
+                {% endif %}
+            </twig:Card:Header>
+            <twig:Card:Content>
+                {% if session %}
+                    <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" size="lg" class="h-11 w-full" data-test="workout-resume">
+                        <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                        {{ 'home.workout.resume'|trans }}
+                    </twig:Button>
+                {% elseif days is not empty %}
+                    <ul class="flex flex-col divide-y rounded-lg border" data-test="workout-days">
+                        {% for day in days %}
+                            <li class="flex items-center gap-3 p-3" data-test="workout-day-{{ day.id }}">
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate font-medium">{{ day.name }}</p>
+                                    <p class="text-xs text-muted-foreground">{{ 'home.workout.exercises'|trans({'%count%': day.exercises|length}) }}</p>
+                                </div>
+                                <form method="post" action="{{ path('app_workout_session_start', {id: day.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(start_token_id) }}">
+                                    <twig:Button type="submit" data-test="workout-start">
+                                        <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                                        {{ 'home.workout.start'|trans }}
+                                    </twig:Button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-sm text-muted-foreground" data-test="workout-none">{{ 'home.workout.none'|trans }}</p>
+                {% endif %}
+            </twig:Card:Content>
+        </twig:Card>
+    {% endif %}
 {% endblock %}

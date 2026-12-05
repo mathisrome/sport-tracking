@@ -1,0 +1,109 @@
+{#- A4 · One set row (App\Twig\Components\SetLogForm): reps, load, RPE, "Validate"; a logged set's values, locked until "Edit"; read-only for whoever may not log. -#}
+<div {{ attributes.defaults({'data-test': 'set-' ~ type.value ~ '-' ~ number}) }}>
+    {%- set set_log = this.setLog -%}
+    {%- set warmup = type.value == 'warmup' -%}
+    {%- set row_label = (warmup ? 'workout.set.warmup_label' : 'workout.set.work_label')|trans({'%number%': number}) -%}
+    {%- set grid = 'grid grid-cols-[1.75rem_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_2.5rem] items-start gap-2' -%}
+    {%- set number_cell -%}
+        <span class="flex h-10 items-center justify-center rounded-md text-sm font-semibold tabular-nums {{ warmup ? 'text-muted-foreground' : '' }} {{ set_log ? 'bg-primary/10 text-primary' : 'bg-muted' }}" title="{{ row_label }}">
+            <span aria-hidden="true">{{ warmup ? 'workout.set.warmup_short'|trans({'%number%': number}) : number }}</span>
+            <span class="sr-only">{{ row_label }}</span>
+        </span>
+    {%- endset -%}
+
+    {% if this.open %}
+        {%- set label_keyboard = this.hasLoadLabel -%}
+        {#- Each field is sent on change (validated as it is left); "Validate" stores the set. -#}
+        {{ form_start(form, {attr: {
+            class: grid,
+            novalidate: 'novalidate',
+            'data-model': 'on(change)|*',
+            'data-action': 'submit->live#action:prevent',
+            'data-live-action-param': 'save',
+            'aria-label': row_label,
+        }}) }}
+            {{ number_cell }}
+            <div class="grid gap-1">
+                {{ form_label(form.reps, null, {label_attr: {class: 'sr-only'}}) }}
+                {{ form_widget(form.reps, {attr: {class: 'h-10 text-base tabular-nums', placeholder: this.repsHint, 'data-test': 'set-reps'}}) }}
+            </div>
+            <div class="grid gap-1" data-controller="keyboard-toggle">
+                {{ form_label(form.load, null, {label_attr: {class: 'sr-only'}}) }}
+                <div class="relative">
+                    {{ form_widget(form.load, {attr: {
+                        class: 'h-10 pe-7 text-base tabular-nums',
+                        inputmode: label_keyboard ? 'text' : 'decimal',
+                        'data-keyboard-toggle-target': 'input',
+                        'data-test': 'set-load',
+                    }}) }}
+                    {#- The numeric keyboard has no letters: this one switches to the full keyboard for a label ("PDC"). -#}
+                    <button type="button" class="absolute inset-y-0 end-0 flex w-7 items-center justify-center text-muted-foreground hover:text-foreground" data-action="keyboard-toggle#toggle" aria-label="{{ 'workout.set.load_keyboard'|trans }}" title="{{ 'workout.set.load_keyboard'|trans }}" tabindex="-1">
+                        <twig:ux:icon name="lucide:type" class="size-3.5" />
+                    </button>
+                </div>
+            </div>
+            <div class="grid gap-1">
+                {{ form_label(form.rpe, null, {label_attr: {class: 'sr-only'}}) }}
+                {{ form_widget(form.rpe, {attr: {class: 'h-10 text-base tabular-nums', placeholder: this.rpeHint, 'data-test': 'set-rpe'}}) }}
+            </div>
+            <div>
+                {#- No :disabled with data-loading: addAttribute(disabled) removes the attribute once the request ends. -#}
+                <twig:Button
+                    type="submit"
+                    size="icon-lg"
+                    variant="{{ set_log ? 'secondary' : 'default' }}"
+                    class="size-10"
+                    aria-label="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_label}) }}"
+                    title="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_label}) }}"
+                    data-loading="addAttribute(disabled)"
+                    data-test="set-validate"
+                >
+                    <twig:ux:icon name="lucide:check" class="size-5" />
+                </twig:Button>
+            </div>
+            {#- Under the whole row: inside a narrow column, a message would wrap into a tall strip on a phone. -#}
+            {% if not form.vars.valid %}
+                <div class="col-span-full grid gap-1" data-test="set-errors">
+                    {{ form_errors(form.reps) }}
+                    {{ form_errors(form.load) }}
+                    {{ form_errors(form.rpe) }}
+                </div>
+            {% endif %}
+            {% if this.canRemove %}
+                {#- A set logged or added by mistake (§8: corrected without leaving the session). -#}
+                <div class="col-span-full flex justify-end">
+                    <twig:Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="remove" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': row_label}) }}" data-test="set-remove">
+                        <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
+                        {{ 'workout.set.remove_short'|trans }}
+                    </twig:Button>
+                </div>
+            {% endif %}
+            {{ form_rest(form) }}
+        {{ form_end(form) }}
+        <p class="sr-only" aria-live="polite" data-test="set-saved">{{ this.saved ? 'workout.set.saved'|trans({'%set%': row_label}) : '' }}</p>
+    {% else %}
+        <div class="{{ grid }} text-sm" data-test="set-readonly">
+            {{ number_cell }}
+            <span class="flex h-10 items-center tabular-nums" data-test="set-reps">{{ set_log ? set_log.reps : '–' }}</span>
+            <span class="flex h-10 items-center tabular-nums" data-test="set-load">
+                {%- if set_log and set_log.load -%}
+                    {{ set_log.load|load }}
+                {%- elseif set_log and set_log.loadLabel -%}
+                    {{ set_log.loadLabel }}
+                {%- else -%}
+                    –
+                {%- endif -%}
+            </span>
+            <span class="flex h-10 items-center tabular-nums" data-test="set-rpe">{{ set_log and set_log.rpe ? set_log.rpe|format_number : '–' }}</span>
+            {% if this.canLog %}
+                {#- Locked once validated: "Edit" opens the fields again. -#}
+                <twig:Button type="button" variant="ghost" size="icon-lg" class="size-10" data-action="live#action" data-live-action-param="edit" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.edit'|trans({'%set%': row_label}) }}" title="{{ 'workout.set.edit'|trans({'%set%': row_label}) }}" data-test="set-edit">
+                    <twig:ux:icon name="lucide:pencil" class="size-4" />
+                </twig:Button>
+            {% else %}
+                <span></span>
+            {% endif %}
+        </div>
+        <p class="sr-only" aria-live="polite" data-test="set-saved">{{ this.saved ? 'workout.set.saved'|trans({'%set%': row_label}) : '' }}</p>
+    {% endif %}
+</div>

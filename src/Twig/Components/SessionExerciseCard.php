@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Twig\Components;
+
+use App\Dto\PrescribedExerciseRow;
+use App\Entity\SessionExercise;
+use App\Entity\User;
+use App\Enum\Locale;
+use App\Enum\SetType;
+use App\Security\Voter\WorkoutSessionVoter;
+use App\Service\WorkoutSessionRecorder;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
+use Symfony\UX\LiveComponent\Attribute\LiveListener;
+use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
+use Symfony\UX\LiveComponent\DefaultActionTrait;
+
+/**
+ * A4 · One exercise of the block on screen: its prescription (muscle, letter, technique, warm-up,
+ * sets × reps, tempo, rest, target RPE, coach notes), its sets (children SetLogForm, one per row:
+ * warm-up rows first, then the work rows) and what the athlete may do besides logging: add a warm-up
+ * set or a set, skip the exercise, leave a note (saved when the field is left).
+ *
+ * The rows shown are the prescribed sets, or as many as were logged, plus those added on this screen;
+ * an added row only exists once its set is logged.
+ *
+ * Its requests go to /_components: each one needs WorkoutSessionVoter::VIEW, each action LOG.
+ */
+#[AsLiveComponent]
+#[IsGranted(User::ROLE_ATHLETE)]
+final class SessionExerciseCard extends AbstractController
+{
+    use DefaultActionTrait;
+
+    #[LiveProp]
+    public SessionExercise $exercise;
+
+    /** Work rows shown at least, raised by addSet(); an added row is counted once, logged or not. */
+    #[LiveProp]
+    public int $workRows = 0;
+
+    /** Warm-up rows shown at least, raised by addWarmup(). */
+    #[LiveProp]
+    public int $warmupRows = 0;
+
+    /** The note being typed, stored by saveNote() when the field is left. */
+    #[LiveProp(writable: true)]
+    public string $note = '';
+
+    public function __construct(
+        private readonly WorkoutSessionRecorder $recorder,
+        private readonly LocaleSwitcher $localeSwitcher,
+    ) {
+    }
+
+    public function mount(SessionExercise $exercise): void
+    {
+        $this->exercise = $exercise;
+        $this->note = $exercise->getAthleteNote() ?? '';
+    }
+
+    #[PostHydrate]
+    public function denyUnlessViewer(): void
+    {
+        $this->denyAccessUnlessGranted(WorkoutSessionVoter::VIEW, $this->exercise->getSession());
+    }
+
+    #[LiveAction]
+    public function addSet(): void
+    {
+        $this->denyUnlessLogging();
+        $this->workRows = \count($this->getWorkNumbers()) + 1;
+    }
+
+    #[LiveAction]
+    public function addWarmup(): void
+    {
+        $this->denyUnlessLogging();
+        $this->warmupRows = \count($this->getWarmupNumbers()) + 1;
+    }
+
+    /**
+     * A row logged a set: re-render, the exercise may no longer be skipped.
+     */
+    #[LiveListener('set:logged')]
+    public function refresh(): void
+    {
+    }
+
+    /**
+     * A row deleted its set or was removed: the last added row goes away, the others stay.
+     */
+    #[LiveListener('set:removed')]
+    public function onSetRemoved(#[LiveArg] string $type, #[LiveArg] int $number): void
+    {
+        if (SetType::Warmup->value === $type && $number === $this->warmupRows) {
+            $this->warmupRows = $number - 1;
+        } elseif (SetType::Work->value === $type && $number === $this->workRows) {
+            $this->workRows = $number - 1;
+        }
+    }
+
+    #[LiveAction]
+    public function skip(): void
+    {
+        $this->denyUnlessLogging();
+        $this->recorder->setSkipped($this->exercise, true);
+    }
+
+    #[LiveAction]
+    public function unskip(): void
+    {
+        $this->denyUnlessLogging();
+        $this->recorder->setSkipped($this->exercise, false);
+    }
+
+    #[LiveAction]
+    public function saveNote(): void
+    {
+        $this->denyUnlessLogging();
+        $this->recorder->saveNote($this->exercise, mb_substr($this->note, 0, SessionExercise::NOTE_MAX_LENGTH));
+        $this->note = $this->exercise->getAthleteNote() ?? '';
+    }
+
+    /**
+     * The prescription summed up, as on the program (sets × reps, rest, technique).
+     */
+    public function getRow(): PrescribedExerciseRow
+    {
+        return new PrescribedExerciseRow(
+            (int) $this->exercise->getId(),
+            $this->exercise->getLetter(),
+            $this->exercise->getExercise()->getDisplayName(Locale::resolve($this->localeSwitcher->getLocale())),
+            $this->exercise->getPrescription(),
+        );
+    }
+
+    /**
+     * @return list<int> numbers of the warm-up rows
+     */
+    public function getWarmupNumbers(): array
+    {
+        return $this->numbers(max($this->exercise->getLastSetNumber(SetType::Warmup), $this->warmupRows));
+    }
+
+    /**
+     * @return list<int> numbers of the work rows
+     */
+    public function getWorkNumbers(): array
+    {
+        return $this->numbers(max($this->exercise->getPrescription()->getSets(), $this->exercise->getLastSetNumber(SetType::Work), $this->workRows));
+    }
+
+    /**
+     * The warm-up row that may be removed: the last one, when it is empty (none prescribed in rows).
+     */
+    public function getRemovableWarmup(): ?int
+    {
+        return $this->removableRow(SetType::Warmup, $this->getWarmupNumbers(), 0);
+    }
+
+    /**
+     * The work row that may be removed: the last one, empty and past the prescribed sets.
+     */
+    public function getRemovableWork(): ?int
+    {
+        return $this->removableRow(SetType::Work, $this->getWorkNumbers(), $this->exercise->getPrescription()->getSets());
+    }
+
+    public function canLog(): bool
+    {
+        return $this->isGranted(WorkoutSessionVoter::LOG, $this->exercise->getSession());
+    }
+
+    private function denyUnlessLogging(): void
+    {
+        $this->denyAccessUnlessGranted(WorkoutSessionVoter::LOG, $this->exercise->getSession());
+    }
+
+    /**
+     * @param list<int> $numbers
+     */
+    private function removableRow(SetType $type, array $numbers, int $prescribed): ?int
+    {
+        $last = [] === $numbers ? null : $numbers[array_key_last($numbers)];
+
+        return null !== $last && $last > $prescribed && null === $this->exercise->getSetLog($type, $last) ? $last : null;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function numbers(int $count): array
+    {
+        return $count > 0 ? range(1, $count) : [];
+    }
+}

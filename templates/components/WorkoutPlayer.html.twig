@@ -1,0 +1,42 @@
+{#- A4 · The block on screen of a session (App\Twig\Components\WorkoutPlayer): progression, its exercises, previous / next block. -#}
+<div {{ attributes.defaults({class: 'flex flex-col gap-4', 'data-test': 'workout-player'}) }}>
+    {%- set number = this.blockNumber -%}
+    {%- set count = this.blockCount -%}
+    {%- set exercises = this.exercises -%}
+
+    <div class="flex flex-col gap-2">
+        <div class="flex items-center justify-between text-sm">
+            <span class="font-medium" data-test="workout-progress">{{ 'workout.block.progress'|trans({'%current%': number, '%total%': count}) }}</span>
+        </div>
+        <twig:Progress value="{{ count > 0 ? (number * 100 / count)|round : 0 }}" aria-label="{{ 'workout.block.progress'|trans({'%current%': number, '%total%': count}) }}" />
+    </div>
+
+    {#- Inert while another block loads: a set typed meanwhile would go to the block being left. -#}
+    <div class="flex flex-col gap-4" data-loading="action(previous)|addAttribute(inert) action(next)|addAttribute(inert) action(previous)|addClass(opacity-50) action(next)|addClass(opacity-50)">
+        {% for exercise in exercises %}
+            <twig:SessionExerciseCard :exercise="exercise" key="session-exercise-{{ exercise.id }}" />
+        {% else %}
+            <p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground" data-test="workout-empty">{{ 'workout.empty'|trans }}</p>
+        {% endfor %}
+    </div>
+
+    {% if count > 1 %}
+        <nav class="grid grid-cols-2 gap-2" aria-label="{{ 'workout.block.navigation'|trans }}">
+            {#- No :disabled with data-loading: addAttribute(disabled) removes the attribute once the request ends. -#}
+            {% if this.first %}
+                <span></span>
+            {% else %}
+                <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="previous" data-workout-leave data-loading="addAttribute(disabled)" data-test="workout-previous">
+                    <twig:ux:icon name="lucide:chevron-left" data-icon="inline-start" />
+                    {{ 'workout.block.previous'|trans }}
+                </twig:Button>
+            {% endif %}
+            {% if not this.last %}
+                <twig:Button type="button" size="lg" class="h-11" data-action="live#action" data-live-action-param="next" data-workout-leave data-loading="addAttribute(disabled)" data-test="workout-next">
+                    {{ 'workout.block.next'|trans }}
+                    <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
+                </twig:Button>
+            {% endif %}
+        </nav>
+    {% endif %}
+</div>

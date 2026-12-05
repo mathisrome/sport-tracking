@@ -1,0 +1,142 @@
+{#- A4 · One exercise of a session (App\Twig\Components\SessionExerciseCard): prescription, set rows, add / skip, note. -#}
+<div {{ attributes.defaults({'data-test': 'session-exercise-' ~ exercise.id}) }}>
+    {#- Read before the kit components: inside their content, `this` is the kit component. -#}
+    {%- set row = this.row -%}
+    {%- set p = row.prescription -%}
+    {%- set session_exercise = exercise -%}
+    {%- set warmup_type = enum('App\\Enum\\SetType').Warmup -%}
+    {%- set work_type = enum('App\\Enum\\SetType').Work -%}
+    {%- set exercise_id = exercise.id -%}
+    {%- set can_log = this.canLog -%}
+    {%- set skipped = exercise.skipped -%}
+    {%- set warmup_numbers = this.warmupNumbers -%}
+    {%- set work_numbers = this.workNumbers -%}
+    {%- set removable_warmup = this.removableWarmup -%}
+    {%- set removable_work = this.removableWork -%}
+    {%- set technique = row.technique -%}
+    {%- set note = this.note -%}
+    {%- set saved_note = exercise.athleteNote -%}
+
+    <twig:Card class="{{ skipped ? 'opacity-70' : '' }}">
+        <twig:Card:Header>
+            <div class="flex items-start gap-3">
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
+                <div class="min-w-0 flex-1">
+                    <twig:Card:Title class="text-base break-words" data-test="exercise-name">{{ row.name }}</twig:Card:Title>
+                    <div class="mt-1 flex flex-wrap items-center gap-1">
+                        <twig:Badge variant="secondary" data-test="exercise-muscle">{{ p.targetMuscle|trans }}</twig:Badge>
+                        {% if technique %}<twig:Badge variant="outline" data-test="exercise-technique">{{ technique|trans }}</twig:Badge>{% endif %}
+                        {% if skipped %}<twig:Badge variant="destructive" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
+                    </div>
+                </div>
+            </div>
+        </twig:Card:Header>
+        <twig:Card:Content class="flex flex-col gap-4">
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3" data-test="exercise-prescription">
+                <div>
+                    <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.sets_reps'|trans }}</dt>
+                    <dd class="font-medium tabular-nums" data-test="exercise-sets-reps">{{ row.volume|trans }}</dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.rest'|trans }}</dt>
+                    <dd class="font-medium" data-test="exercise-rest">{{ row.rest|trans }}</dd>
+                </div>
+                {% if p.warmup %}
+                    <div>
+                        <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.warmup'|trans }}</dt>
+                        <dd class="font-medium" data-test="exercise-warmup">{{ p.warmup }}</dd>
+                    </div>
+                {% endif %}
+                {% if p.tempo %}
+                    <div>
+                        <dt class="text-xs text-muted-foreground">{{ 'prescription.field.tempo'|trans }}</dt>
+                        <dd class="font-medium" data-test="exercise-tempo">{{ p.tempo|trans }}</dd>
+                    </div>
+                {% endif %}
+                {% if p.targetRpe %}
+                    <div>
+                        <dt class="text-xs text-muted-foreground">{{ 'prescription.field.target_rpe'|trans }}</dt>
+                        <dd class="font-medium tabular-nums" data-test="exercise-target-rpe">{{ p.targetRpe|format_number }}</dd>
+                    </div>
+                {% endif %}
+                {% if p.percentRm %}
+                    <div>
+                        <dt class="text-xs text-muted-foreground">{{ 'prescription.field.percent_rm'|trans }}</dt>
+                        <dd class="font-medium tabular-nums">{{ p.percentRm }} %</dd>
+                    </div>
+                {% endif %}
+            </dl>
+            {% if p.coachNotes %}
+                <p class="flex gap-2 rounded-md bg-muted/50 p-3 text-sm" data-test="exercise-coach-notes">
+                    <twig:ux:icon name="lucide:sticky-note" class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="{{ 'workout.prescription.coach_notes'|trans }}" />
+                    {#- pre-line on the text alone: the template's own line breaks must not show. -#}
+                    <span class="whitespace-pre-line">{{- p.coachNotes -}}</span>
+                </p>
+            {% endif %}
+
+            <div class="flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
+                {#- Visual headers: each field has its own (hidden) label. -#}
+                <div class="grid grid-cols-[1.75rem_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_2.5rem] gap-2 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
+                    <span>{{ 'workout.set.column.number'|trans }}</span>
+                    <span>{{ 'workout.set.field.reps'|trans }}</span>
+                    <span>{{ 'workout.set.column.load'|trans({'%unit%': app.user.weightUnit.value}) }}</span>
+                    <span>{{ 'workout.set.field.rpe'|trans }}</span>
+                    <span class="sr-only">{{ 'workout.set.column.action'|trans }}</span>
+                </div>
+                {% for number in warmup_numbers %}
+                    <twig:SetLogForm :exercise="session_exercise" :type="warmup_type" :number="number" :removable="number == removable_warmup" key="set-{{ exercise_id }}-warmup-{{ number }}" />
+                {% endfor %}
+                {% for number in work_numbers %}
+                    <twig:SetLogForm :exercise="session_exercise" :type="work_type" :number="number" :removable="number == removable_work" key="set-{{ exercise_id }}-work-{{ number }}" />
+                {% endfor %}
+            </div>
+
+            {% if can_log %}
+                <div class="flex flex-wrap gap-2">
+                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addWarmup" data-loading="addAttribute(disabled)" data-test="exercise-add-warmup">
+                        <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
+                        {{ 'workout.action.add_warmup'|trans }}
+                    </twig:Button>
+                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addSet" data-loading="addAttribute(disabled)" data-test="exercise-add-set">
+                        <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
+                        {{ 'workout.action.add_set'|trans }}
+                    </twig:Button>
+                    {% if skipped %}
+                        <twig:Button type="button" variant="ghost" class="ms-auto" data-action="live#action" data-live-action-param="unskip" data-loading="addAttribute(disabled)" data-test="exercise-unskip">
+                            <twig:ux:icon name="lucide:undo-2" data-icon="inline-start" />
+                            {{ 'workout.action.unskip'|trans }}
+                        </twig:Button>
+                    {% else %}
+                        <twig:Button type="button" variant="ghost" class="ms-auto" data-action="live#action" data-live-action-param="skip" data-loading="addAttribute(disabled)" data-test="exercise-skip">
+                            <twig:ux:icon name="lucide:skip-forward" data-icon="inline-start" />
+                            {{ 'workout.action.skip'|trans }}
+                        </twig:Button>
+                    {% endif %}
+                </div>
+
+                <div class="grid gap-2">
+                    <twig:Label for="note-{{ exercise_id }}">{{ 'workout.exercise.note'|trans }}</twig:Label>
+                    {#- Stored when the field is left: the model goes with the action, without a re-render per key.
+                        A plain textarea with the kit's classes: <twig:Textarea> reads data-model as a parent→child binding. -#}
+                    <textarea
+                        id="note-{{ exercise_id }}"
+                        name="note"
+                        rows="2"
+                        maxlength="{{ constant('App\\Entity\\SessionExercise::NOTE_MAX_LENGTH') }}"
+                        class="flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+                        placeholder="{{ 'workout.exercise.note_placeholder'|trans }}"
+                        data-model="norender|note"
+                        data-action="change->live#action"
+                        data-live-action-param="saveNote"
+                        data-test="exercise-note"
+                    >{{ note }}</textarea>
+                </div>
+            {% elseif saved_note %}
+                <div class="text-sm" data-test="exercise-note-readonly">
+                    <p class="text-xs text-muted-foreground">{{ 'workout.exercise.note'|trans }}</p>
+                    <p class="whitespace-pre-line">{{ saved_note }}</p>
+                </div>
+            {% endif %}
+        </twig:Card:Content>
+    </twig:Card>
+</div>
