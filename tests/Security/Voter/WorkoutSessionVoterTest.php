@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Security\Voter;
+
+use App\Entity\Program;
+use App\Entity\ProgramDay;
+use App\Entity\User;
+use App\Entity\WorkoutSession;
+use App\Security\Voter\WorkoutSessionVoter;
+use App\Tests\Support\AuthenticatesAs;
+use App\Tests\Support\CreatesCoachAthleteLinks;
+use App\Tests\Support\CreatesUsers;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+
+/**
+ * Workout session rights (§3) through the real authorization checker: the athlete plays and sees their
+ * sessions, their coach sees them, another coach sees nothing.
+ */
+final class WorkoutSessionVoterTest extends KernelTestCase
+{
+    use AuthenticatesAs;
+    use CreatesCoachAthleteLinks;
+    use CreatesUsers;
+
+    private User $coach;
+    private User $athlete;
+    private User $otherCoach;
+    private User $otherAthlete;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->coach = self::createUser('coach@workout-session-voter.test', [User::ROLE_COACH]);
+        $this->athlete = self::createUser('athlete@workout-session-voter.test', [User::ROLE_ATHLETE]);
+        $this->otherCoach = self::createUser('other-coach@workout-session-voter.test', [User::ROLE_COACH]);
+        $this->otherAthlete = self::createUser('other-athlete@workout-session-voter.test', [User::ROLE_ATHLETE]);
+        self::createActiveLink($this->coach, $this->athlete);
+    }
+
+    public function testOnlyTheAthleteStartsAPublishedDayOfTheirActiveProgram(): void
+    {
+        $day = $this->day($this->athlete, $this->coach);
+
+        self::assertTrue($this->isGranted($this->athlete, WorkoutSessionVoter::START, $day));
+        self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::START, $day), 'The coach trains on their own programs only.');
+        self::assertFalse($this->isGranted($this->otherAthlete, WorkoutSessionVoter::START, $day));
+    }
+
+    public function testADraftProgramOrAnUnpublishedWeekCannotBeStarted(): void
+    {
+        $draft = $this->day($this->athlete, $this->coach, active: false);
+        self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::START, $draft));
+
+        $unpublished = $this->day($this->athlete, $this->coach, published: false);
+        self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::START, $unpublished));
+    }
+
+    public function testTheAthleteAndTheirCoachSeeTheSessionAnotherCoachDoesNot(): void
+    {
+        $session = $this->session($this->day($this->athlete, $this->coach));
+
+        self::assertTrue($this->isGranted($this->athlete, WorkoutSessionVoter::VIEW, $session));
+        self::assertTrue($this->isGranted($this->coach, WorkoutSessionVoter::VIEW, $session));
+        self::assertFalse($this->isGranted($this->otherCoach, WorkoutSessionVoter::VIEW, $session));
+        self::assertFalse($this->isGranted($this->otherAthlete, WorkoutSessionVoter::VIEW, $session));
+    }
+
+    public function testOnlyTheAthleteLogsWhileTheSessionIsInProgress(): void
+    {
+        $session = $this->session($this->day($this->athlete, $this->coach));
+
+        self::assertTrue($this->isGranted($this->athlete, WorkoutSessionVoter::LOG, $session));
+        self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::LOG, $session), 'The coach only looks.');
+        self::assertFalse($this->isGranted($this->otherCoach, WorkoutSessionVoter::LOG, $session));
+    }
+
+    public function testACoachPlaysTheirOwnProgram(): void
+    {
+        $session = $this->session($this->day($this->coach, $this->coach));
+
+        self::assertTrue($this->isGranted($this->coach, WorkoutSessionVoter::LOG, $session));
+        self::assertFalse($this->isGranted($this->otherCoach, WorkoutSessionVoter::VIEW, $session));
+    }
+
+    private function day(User $athlete, User $author, bool $active = true, bool $published = true): ProgramDay
+    {
+        $program = new Program($athlete, $author, 'Program', new \DateTimeImmutable('today'));
+        $week = $program->addWeek();
+        if ($published) {
+            $week->publish();
+        }
+        $day = $week->addDay('Upper');
+        if ($active) {
+            // One active program per athlete: archive the previous ones of this test.
+            foreach (self::getContainer()->get(EntityManagerInterface::class)->getRepository(Program::class)->findBy(['athlete' => $athlete]) as $previous) {
+                $previous->archive();
+            }
+            self::getContainer()->get(EntityManagerInterface::class)->flush();
+            $program->activate();
+        }
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($program);
+        $em->flush();
+
+        return $day;
+    }
+
+    private function session(ProgramDay $day): WorkoutSession
+    {
+        $session = WorkoutSession::start($day, 1, new \DateTimeImmutable());
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($session);
+        $em->flush();
+
+        return $session;
+    }
+
+    private function isGranted(User $viewer, string $attribute, mixed $subject): bool
+    {
+        self::authenticateAs($viewer);
+
+        return self::getContainer()->get(AuthorizationCheckerInterface::class)->isGranted($attribute, $subject);
+    }
+}

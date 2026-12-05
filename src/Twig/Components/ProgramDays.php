@@ -59,6 +59,10 @@ final class ProgramDays extends AbstractController
     #[LiveProp]
     public bool $unsaved = false;
 
+    /** Translation key of the last action refused (a day already played cannot be removed), until the next one. */
+    #[LiveProp]
+    public ?string $refused = null;
+
     public function __construct(
         private readonly ProgramEditor $editor,
         private readonly EntityManagerInterface $entityManager,
@@ -141,7 +145,14 @@ final class ProgramDays extends AbstractController
         $index = (int) array_search($removed, $days, true);
         $neighbour = $days[$index + 1] ?? $days[$index - 1] ?? null;
 
-        $this->editor->removeDay($removed);
+        try {
+            $this->editor->removeDay($removed);
+        } catch (\DomainException $e) {
+            $this->afterChange();
+            $this->refused = $e->getMessage();
+
+            return;
+        }
         $this->selected = $neighbour?->getId();
         $this->afterChange();
     }
@@ -183,6 +194,7 @@ final class ProgramDays extends AbstractController
     {
         $this->saved = false;
         $this->unsaved = false;
+        $this->refused = null;
         $this->resetForm();
     }
 

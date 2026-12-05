@@ -4,17 +4,26 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Entity\User;
+use App\Service\TodayWorkoutProvider;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 final class HomeController extends AbstractController
 {
+    /**
+     * For an athlete (a coach included), the session to resume or the days to launch.
+     */
     #[Route('/', name: 'app_home')]
     #[IsGranted('ROLE_USER')]
-    public function index(): Response
+    public function index(#[CurrentUser] User $user, TodayWorkoutProvider $todayWorkoutProvider): Response
     {
-        return $this->render('home/index.html.twig');
+        return $this->render('home/index.html.twig', [
+            'today' => $this->isGranted(User::ROLE_ATHLETE) ? $todayWorkoutProvider->for($user) : null,
+            'start_token_id' => WorkoutSessionController::START_TOKEN_ID,
+        ]);
     }
 }

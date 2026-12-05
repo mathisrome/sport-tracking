@@ -1,0 +1,477 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Controller;
+
+use App\Entity\Exercise;
+use App\Entity\Program;
+use App\Entity\ProgramDay;
+use App\Entity\ProgramExercise;
+use App\Entity\SessionExercise;
+use App\Entity\User;
+use App\Entity\WorkoutSession;
+use App\Enum\Muscle;
+use App\Enum\SetTechnique;
+use App\Enum\SetType;
+use App\Enum\WeightUnit;
+use App\Enum\WorkoutSessionStatus;
+use App\Repository\WorkoutSessionRepository;
+use App\Tests\Support\CreatesCoachAthleteLinks;
+use App\Tests\Support\CreatesExercises;
+use App\Tests\Support\CreatesFrenchClient;
+use App\Tests\Support\CreatesUsers;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
+use Symfony\UX\LiveComponent\Test\TestLiveComponent;
+
+/**
+ * A4 · Launching the day's session and logging its sets one by one (#21), through HTTP the way the
+ * browser does: the launch form, the session page, and its Live Components (WorkoutPlayer,
+ * SessionExerciseCard, SetLogForm) through their own requests.
+ */
+final class WorkoutSessionControllerTest extends WebTestCase
+{
+    use CreatesCoachAthleteLinks;
+    use CreatesExercises;
+    use CreatesFrenchClient;
+    use CreatesUsers;
+    use InteractsWithLiveComponents;
+
+    private KernelBrowser $client;
+    private User $coach;
+    private User $athlete;
+    private User $otherCoach;
+    private ProgramDay $day;
+    private ?string $startToken = null;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createFrenchClient();
+        // Deleting the users (on re-creation) deletes their programs, sessions and the coach's exercises.
+        $this->coach = self::createUser('coach@workout-session.test', [User::ROLE_COACH]);
+        $this->athlete = self::createUser('athlete@workout-session.test', [User::ROLE_ATHLETE]);
+        $this->otherCoach = self::createUser('other-coach@workout-session.test', [User::ROLE_COACH]);
+        self::createActiveLink($this->coach, $this->athlete);
+        $this->day = $this->createDay(
+            self::createExercise($this->coach, 'Chest Press', Muscle::Chest, 'Développé machine'),
+            self::createExercise($this->coach, 'Squat', Muscle::Quadriceps),
+            self::createExercise($this->coach, 'Curl', Muscle::Biceps),
+        );
+    }
+
+    public function testTheAthleteLaunchesTheDayAndSeesItsFirstBlock(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $crawler = $this->client->request('GET', '/');
+        self::assertSelectorTextContains(\sprintf('[data-test="workout-day-%d"]', $this->day->getId()), 'Haut du corps');
+
+        $this->client->submit($crawler->filter(\sprintf('[data-test="workout-day-%d"] form', $this->day->getId()))->form());
+        $session = $this->sessionInProgress();
+        self::assertResponseRedirects('/sessions/'.$session->getId(), 303);
+        self::assertSame(1, $session->getProgramWeekNumber());
+        self::assertCount(3, $session->getExercises());
+
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 1/3');
+        self::assertSelectorExists('[data-controller~="wake-lock"]');
+        $card = \sprintf('[data-test="session-exercise-%d"]', $session->getExercises()[0]->getId());
+        self::assertSelectorTextContains($card.' [data-test="exercise-letter"]', 'A');
+        self::assertSelectorTextContains($card.' [data-test="exercise-name"]', 'Développé machine');
+        self::assertSelectorTextContains($card.' [data-test="exercise-muscle"]', 'Pectoraux');
+        self::assertSelectorTextContains($card.' [data-test="exercise-technique"]', 'Top set');
+        self::assertSelectorTextContains($card.' [data-test="exercise-warmup"]', '2-3');
+        self::assertSelectorTextContains($card.' [data-test="exercise-sets-reps"]', '3 × 6–8');
+        self::assertSelectorTextContains($card.' [data-test="exercise-tempo"]', '3-1-1');
+        self::assertSelectorTextContains($card.' [data-test="exercise-rest"]', '2 min');
+        self::assertSelectorTextContains($card.' [data-test="exercise-target-rpe"]', '8,5');
+        self::assertSelectorTextContains($card.' [data-test="exercise-coach-notes"]', 'Siège = 3');
+        // Three work rows (the prescribed sets), numeric keyboards.
+        self::assertSelectorExists($card.' [data-test="set-work-3"]');
+        self::assertSelectorNotExists($card.' [data-test="set-work-4"]');
+        self::assertSelectorExists($card.' [data-test="set-work-1"] input[data-test="set-load"][inputmode="decimal"]');
+        self::assertSelectorExists($card.' [data-test="set-work-1"] input[data-test="set-reps"][inputmode="numeric"][placeholder="6–8"]');
+    }
+
+    public function testASetIsSavedAsSoonAsItIsValidatedWithADecimalCommaOrALabel(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $press = $this->start()->getExercises()[0];
+
+        $row = $this->setRow($press, SetType::Work, 1);
+        $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '82,5', 'rpe' => '8,5']], 'save');
+        self::assertResponseIsSuccessful();
+        $set = $this->reloadExercise($press)->getSetLog(SetType::Work, 1) ?? self::fail('The set was not stored.');
+        self::assertSame([8, '82.5', WeightUnit::Kg, '8.5'], [$set->getReps(), $set->getLoad()?->value, $set->getLoad()?->unit, $set->getRpe()]);
+        // Locked once validated: its values, no field, an "Edit" button.
+        self::assertSelectorNotExists('[data-test="set-work-1"] input');
+        self::assertSelectorTextContains('[data-test="set-work-1"] [data-test="set-load"]', '82,5 kg');
+        self::assertSelectorExists('[data-test="set-work-1"] [data-test="set-edit"]');
+        // "Edit" opens the fields, shown back as typed, in French.
+        $row->call('edit');
+        self::assertSelectorExists('input[data-test="set-load"][value="82,5"]');
+
+        $row2 = $this->setRow($press, SetType::Work, 2);
+        $row2->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '12', 'load' => 'PDC', 'rpe' => '9']], 'save');
+        $set = $this->reloadExercise($press)->getSetLog(SetType::Work, 2) ?? self::fail('The set was not stored.');
+        self::assertSame(['PDC', null], [$set->getLoadLabel(), $set->getLoad()]);
+        $row2->call('edit');
+        self::assertSelectorExists('input[data-test="set-load"][inputmode="text"][value="PDC"]');
+
+        // Corrected the same way, then locked again.
+        $row = $this->setRow($press, SetType::Work, 1);
+        $row->call('edit');
+        $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '7', 'load' => '80', 'rpe' => '9']], 'save');
+        self::assertSame(7, $this->reloadExercise($press)->getSetLog(SetType::Work, 1)?->getReps());
+        self::assertSelectorNotExists('[data-test="set-work-1"] input');
+        self::assertCount(2, $this->reloadExercise($press)->getSetLogs(SetType::Work));
+    }
+
+    public function testAnInvalidSetIsReportedAndNotStored(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $press = $this->start()->getExercises()[0];
+
+        try {
+            $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '-5', 'rpe' => '']], 'save');
+        } catch (\Throwable) {
+            // submitForm() throws on the 422 of an invalid form when exceptions are not caught.
+        }
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-test="set-work-1"]', 'La charge est un nombre positif');
+        self::assertSelectorTextContains('[data-test="set-work-1"]', 'Indiquez le RPE');
+        self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 1));
+
+        // No load at all (nor a label such as "PDC"): refused too, on a warm-up set as well.
+        foreach ([SetType::Work, SetType::Warmup] as $type) {
+            try {
+                $this->setRow($press, $type, 1)->submitForm([$this->formName($press, $type, 1) => ['reps' => '8', 'load' => '  ', 'rpe' => '8']], 'save');
+            } catch (\Throwable) {
+            }
+            self::assertResponseStatusCodeSame(422);
+            self::assertSelectorTextContains('[data-test="set-errors"]', 'Indiquez la charge');
+            self::assertNull($this->reloadExercise($press)->getSetLog($type, 1));
+        }
+    }
+
+    public function testWarmupsAndSetsAreAddedAnExerciseSkippedAndANoteLeft(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $press = $this->start()->getExercises()[0];
+
+        $card = $this->card($press);
+        $card->call('addWarmup');
+        self::assertSelectorExists('[data-test="set-warmup-1"]');
+        $card->call('addSet');
+        self::assertSelectorExists('[data-test="set-work-4"]');
+
+        $this->setRow($press, SetType::Warmup, 1)->submitForm([$this->formName($press, SetType::Warmup, 1) => ['reps' => '12', 'load' => '40', 'rpe' => '']], 'save');
+        self::assertResponseIsSuccessful();
+        self::assertSame(12, $this->reloadExercise($press)->getSetLog(SetType::Warmup, 1)?->getReps(), 'No RPE needed on a warm-up set.');
+        $this->setRow($press, SetType::Work, 4)->submitForm([$this->formName($press, SetType::Work, 4) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
+
+        // A logged added row is counted once: the next one added is the next number, no phantom row.
+        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'warmupRows' => 1, 'workRows' => 4], $this->client);
+        $this->client->catchExceptions(true);
+        $card->call('addWarmup');
+        self::assertSelectorExists('[data-test="set-warmup-2"]');
+        self::assertSelectorNotExists('[data-test="set-warmup-3"]');
+        self::assertSelectorExists('[data-test="set-work-4"]');
+        self::assertSelectorNotExists('[data-test="set-work-5"]');
+
+        $card = $this->card($press);
+        $card->call('skip');
+        self::assertTrue($this->reloadExercise($press)->isSkipped());
+        self::assertSelectorExists('[data-test="exercise-skipped"]');
+        $card->call('unskip');
+        self::assertFalse($this->reloadExercise($press)->isSkipped());
+
+        // Logging a set on a skipped exercise un-skips it, and tells its card.
+        $this->card($press)->call('skip');
+        $row = $this->setRow($press, SetType::Work, 1);
+        $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '8']], 'save');
+        self::assertFalse($this->reloadExercise($press)->isSkipped());
+        $this->assertComponentEmitEvent($row, 'set:logged');
+
+        $card = $this->card($press);
+        $card->set('note', '  Siège trop bas  ');
+        $card->call('saveNote');
+        self::assertSame('Siège trop bas', $this->reloadExercise($press)->getAthleteNote());
+        $card->set('note', str_repeat('a', SessionExercise::NOTE_MAX_LENGTH + 100));
+        $card->call('saveNote');
+        $capped = $this->reloadExercise($press);
+        self::assertSame(SessionExercise::NOTE_MAX_LENGTH, mb_strlen((string) $capped->getAthleteNote()), 'Capped on the server.');
+    }
+
+    public function testASetAddedOrLoggedByMistakeIsRemoved(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $press = $this->start()->getExercises()[0];
+
+        // An empty added row (past the 3 prescribed sets) offers "Delete"; a prescribed one does not.
+        $card = $this->card($press);
+        $card->call('addSet');
+        self::assertSelectorExists('[data-test="set-work-4"] [data-test="set-remove"]');
+        self::assertSelectorNotExists('[data-test="set-work-3"] [data-test="set-remove"]');
+        $row = $this->createLiveComponent('SetLogForm', ['exercise' => $this->reloadExercise($press), 'type' => SetType::Work, 'number' => 4, 'removable' => true], $this->client);
+        $this->client->catchExceptions(true);
+        $row->call('remove');
+        $this->assertComponentEmitEvent($row, 'set:removed')->withData(['type' => 'work', 'number' => 4]);
+        // The card hears it and drops the row.
+        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'workRows' => 4], $this->client);
+        $this->client->catchExceptions(true);
+        // emit() hydrates the component outside a request, without the logged-in user: call its listener.
+        $card->call('onSetRemoved', ['type' => 'work', 'number' => 4]);
+        self::assertSelectorNotExists('[data-test="set-work-4"]');
+        self::assertSelectorExists('[data-test="set-work-3"]');
+
+        // A logged set: "Edit", then "Delete" erases it.
+        $row = $this->setRow($press, SetType::Work, 2);
+        $row->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
+        self::assertSelectorNotExists('[data-test="set-work-2"] [data-test="set-remove"]');
+        $row = $this->setRow($press, SetType::Work, 2);
+        $row->call('edit');
+        self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-remove"]');
+        $row->call('remove');
+        self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
+        self::assertSelectorExists('[data-test="set-work-2"] input[data-test="set-load"][value=""], [data-test="set-work-2"] input[data-test="set-load"]:not([value])');
+    }
+
+    public function testACorrectionShowsTheLoadInTheCurrentProfileUnit(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $press = $this->start()->getExercises()[0];
+        $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '82,5', 'rpe' => '8']], 'save');
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $athlete = $em->find(User::class, $this->athlete->getId()) ?? self::fail('The athlete is gone.');
+        $athlete->setWeightUnit(WeightUnit::Lb);
+        $em->flush();
+        $this->client->loginUser($athlete);
+
+        $this->setRow($press, SetType::Work, 1)->call('edit');
+        self::assertSelectorExists('input[data-test="set-load"][value="181,9"]');
+    }
+
+    public function testASessionLeftInProgressOnAnEarlierDayIsAbandonedAtTheNextLaunch(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $this->startToken();
+        $old = $this->start();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->createQuery('UPDATE '.WorkoutSession::class.' s SET s.startedAt = :yesterday WHERE s.id = :id')
+            ->setParameter('yesterday', new \DateTimeImmutable('-1 day'))
+            ->setParameter('id', $old->getId())
+            ->execute();
+
+        // Not offered any more: the home page offers the days again.
+        $this->client->request('GET', '/');
+        self::assertSelectorNotExists('[data-test="workout-resume"]');
+        self::assertSelectorExists('[data-test="workout-days"]');
+
+        $new = $this->start();
+        self::assertNotSame($old->getId(), $new->getId());
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertSame(WorkoutSessionStatus::Abandoned, $em->find(WorkoutSession::class, $old->getId())?->getStatus());
+    }
+
+    public function testThePausedSessionResumesFromTheHomePageWhereItWas(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $this->startToken();
+        $session = $this->start();
+
+        $player = $this->player($session);
+        $player->call('next');
+        self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 2/3');
+        $player->call('next');
+        $player->call('previous');
+
+        // ✕ leads home: the session is still in progress, offered to resume.
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorExists('a[data-test="workout-pause"][href="/"]');
+        $crawler = $this->client->request('GET', '/');
+        self::assertSelectorNotExists('[data-test="workout-days"]');
+        $this->client->click($crawler->filter('[data-test="workout-resume"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 2/3');
+
+        // Launching any day meanwhile resumes it rather than starting another one.
+        $other = $this->reloadDay()->getWeek()->addDay('Bas du corps');
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->client->request('POST', '/sessions/start/'.$other->getId(), ['_token' => $this->startToken()]);
+        self::assertResponseRedirects('/sessions/'.$session->getId(), 303);
+    }
+
+    public function testTheSessionKeepsThePrescriptionItWasLaunchedWith(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $prescribed = $em->find(ProgramExercise::class, $session->getExercises()[0]->getSourceProgramExercise()?->getId()) ?? self::fail('No source row.');
+        $prescribed->getPrescription()->setSets(5)->setReps(3)->setCoachNotes('Plus lourd');
+        $em->flush();
+
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorTextContains('[data-test="exercise-sets-reps"]', '3 × 6–8');
+        self::assertSelectorTextContains('[data-test="exercise-coach-notes"]', 'Siège = 3');
+        self::assertSelectorNotExists('[data-test="set-work-4"]');
+    }
+
+    public function testTheCoachSeesTheSessionReadOnlyAnotherCoachDoesNot(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $press = $session->getExercises()[0];
+        $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '82,5', 'rpe' => '8']], 'save');
+
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-test="workout-player"] form');
+        self::assertSelectorNotExists('[data-test="exercise-add-set"]');
+        self::assertSelectorTextContains('[data-test="set-work-1"] [data-test="set-load"]', '82,5 kg');
+        // Nor may they log through the component's own requests.
+        $row = $this->setRow($press, SetType::Work, 2);
+        self::assertSame(403, $row->call('save')->response()->getStatusCode());
+        self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
+
+        $this->client->loginUser($this->otherCoach);
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(403, $this->player($session)->response()->getStatusCode());
+    }
+
+    public function testAPlayedDayCannotBeRemovedFromTheEditor(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $this->start();
+
+        $this->client->loginUser($this->coach);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $day = $this->reloadDay();
+        $days = $this->createLiveComponent('ProgramDays', ['week' => $day->getWeek()], $this->client);
+        $this->client->catchExceptions(true);
+        $days->call('remove', ['day' => $day->getId()]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="days-refused"]', 'déjà été joué');
+        $em->clear();
+        self::assertNotNull($em->find(ProgramDay::class, $day->getId()));
+    }
+
+    /**
+     * Program by the coach for the athlete, active, its week 1 published: "Haut du corps" with A (a
+     * detailed prescription), B and C.
+     */
+    private function createDay(Exercise $press, Exercise $squat, Exercise $curl): ProgramDay
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $program = new Program($this->athlete, $this->coach, 'Force', new \DateTimeImmutable('today'));
+        $day = $program->addWeek()->publish()->addDay('Haut du corps');
+        $day->addExercise($press)->getPrescription()
+            ->setTechnique(SetTechnique::TopSet)
+            ->setWarmup('2-3')
+            ->setSets(3)
+            ->setReps(6, 8)
+            ->setTempo('3-1-1')
+            ->setRestSeconds(120)
+            ->setTargetRpe('8,5')
+            ->setCoachNotes('Siège = 3');
+        $day->addExercise($squat)->getPrescription()->setSets(4)->setReps(5)->setRestSeconds(180);
+        $day->addExercise($curl)->getPrescription()->setSets(2)->setReps(10, 12)->setRestSeconds(60);
+        $program->activate();
+        $em->persist($program);
+        $em->flush();
+
+        return $day;
+    }
+
+    private function start(): WorkoutSession
+    {
+        $this->client->request('POST', '/sessions/start/'.$this->day->getId(), ['_token' => $this->startToken()]);
+        self::assertResponseRedirects();
+
+        return $this->sessionInProgress();
+    }
+
+    /**
+     * The athlete's CSRF token of the launch form, read once from the home page while it offers the
+     * days (the session keeps it).
+     */
+    private function startToken(): string
+    {
+        if (null === $this->startToken) {
+            $crawler = $this->client->request('GET', '/');
+            $this->startToken = (string) $crawler->filter('[data-test="workout-days"] form input[name="_token"]')->first()->attr('value');
+        }
+
+        return $this->startToken;
+    }
+
+    private function sessionInProgress(): WorkoutSession
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $athlete = $em->find(User::class, $this->athlete->getId()) ?? self::fail('The athlete is gone.');
+
+        return self::getContainer()->get(WorkoutSessionRepository::class)->findInProgressFor($athlete) ?? self::fail('No session in progress.');
+    }
+
+    private function player(WorkoutSession $session): TestLiveComponent
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+        $component = $this->createLiveComponent('WorkoutPlayer', [
+            'session' => $em->find(WorkoutSession::class, $session->getId()) ?? self::fail('The session is gone.'),
+        ], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function card(SessionExercise $exercise): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($exercise)], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function setRow(SessionExercise $exercise, SetType $type, int $number): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('SetLogForm', [
+            'exercise' => $this->reloadExercise($exercise),
+            'type' => $type,
+            'number' => $number,
+        ], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function formName(SessionExercise $exercise, SetType $type, int $number): string
+    {
+        return \sprintf('set_%d_%s_%d', $exercise->getId(), $type->value, $number);
+    }
+
+    /**
+     * After a request the kernel has rebooted: read the exercise again from the current container.
+     */
+    private function reloadExercise(SessionExercise $exercise): SessionExercise
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+
+        return $em->find(SessionExercise::class, $exercise->getId()) ?? self::fail('The exercise is gone.');
+    }
+
+    private function reloadDay(): ProgramDay
+    {
+        return self::getContainer()->get(EntityManagerInterface::class)->find(ProgramDay::class, $this->day->getId()) ?? self::fail('The day is gone.');
+    }
+}

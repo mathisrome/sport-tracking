@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Twig\Components;
+
+use App\Entity\SessionExercise;
+use App\Entity\User;
+use App\Entity\WorkoutSession;
+use App\Security\Voter\WorkoutSessionVoter;
+use App\Service\WorkoutSessionRecorder;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\Attribute\PostHydrate;
+use Symfony\UX\LiveComponent\DefaultActionTrait;
+
+/**
+ * A4 · A session, one block at a time (§5.6): progression ("3/11"), the block's exercises (children
+ * SessionExerciseCard, keyed by exercise), previous / next block. The block on screen is stored on each
+ * move, so that a paused session resumes there.
+ *
+ * Its requests go to /_components: each one needs WorkoutSessionVoter::VIEW; a move is stored for
+ * whoever may LOG, and only browsed (not stored) for the coach.
+ */
+#[AsLiveComponent]
+#[IsGranted(User::ROLE_ATHLETE)]
+final class WorkoutPlayer extends AbstractController
+{
+    use DefaultActionTrait;
+
+    #[LiveProp]
+    public WorkoutSession $session;
+
+    /** The block shown to a viewer who may not log (the coach): not stored, they only browse. */
+    #[LiveProp]
+    public ?int $browsed = null;
+
+    public function __construct(
+        private readonly WorkoutSessionRecorder $recorder,
+    ) {
+    }
+
+    #[LiveAction]
+    public function previous(): void
+    {
+        $this->move(-1);
+    }
+
+    #[LiveAction]
+    public function next(): void
+    {
+        $this->move(1);
+    }
+
+    /**
+     * Every request of the component, actions or re-renders, is for a viewer of the session.
+     */
+    #[PostHydrate]
+    public function denyUnlessViewer(): void
+    {
+        $this->denyAccessUnlessGranted(WorkoutSessionVoter::VIEW, $this->session);
+    }
+
+    public function getBlockNumber(): int
+    {
+        return null === $this->browsed ? $this->session->getCurrentBlock() : max(1, min($this->browsed, $this->getBlockCount()));
+    }
+
+    public function getBlockCount(): int
+    {
+        return \count($this->session->getBlocks());
+    }
+
+    /**
+     * @return list<SessionExercise>
+     */
+    public function getExercises(): array
+    {
+        return $this->session->getBlocks()[$this->getBlockNumber() - 1] ?? [];
+    }
+
+    public function isFirst(): bool
+    {
+        return 1 === $this->getBlockNumber();
+    }
+
+    public function isLast(): bool
+    {
+        return $this->getBlockNumber() >= $this->getBlockCount();
+    }
+
+    public function canLog(): bool
+    {
+        return $this->isGranted(WorkoutSessionVoter::LOG, $this->session);
+    }
+
+    private function move(int $offset): void
+    {
+        $number = $this->getBlockNumber() + $offset;
+
+        if ($this->canLog()) {
+            $this->recorder->goToBlock($this->session, $number);
+        } else {
+            $this->browsed = max(1, min($number, $this->getBlockCount()));
+        }
+    }
+}

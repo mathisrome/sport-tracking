@@ -44,6 +44,13 @@ user:
 home:
     title: Dashboard
     greeting: Hello %name%
+    workout:
+        title: My training
+        paused: "Session paused: %day% (%program%)"
+        resume: Resume the session
+        start: Start
+        exercises: '{0}No exercise|{1}1 exercise|]1,Inf[%count% exercises'
+        none: No session to start for now.
 
 coaching:
     title: Coaching
@@ -293,6 +300,7 @@ program:
         remove:
             title: "Remove “%name%”?"
             description: '{0}This day has no exercise.|{1}Its exercise will be removed too.|]1,Inf[Its %count% exercises will be removed too.'
+            played: "This day was already played in a session: it can no longer be removed."
     exercise:
         empty: No exercise for this day yet.
         empty_editable: "No exercise for this day yet: add one from the library below."
@@ -368,6 +376,61 @@ prescription:
         percent_rm: "%RM"
         target_rpe: Target RPE
         coach_notes: Notes for the athlete
+
+workout:
+    unsaved_sets: "Some typed sets were not validated (✓): they will be lost. Continue?"
+    week: Week %number%
+    empty: This day has no exercise.
+    status:
+        in_progress: In progress
+        completed: Completed
+        abandoned: Abandoned
+    set_type:
+        warmup: Warm-up
+        work: Work set
+    flash:
+        other_in_progress: "Another session is already in progress: here it is."
+    block:
+        progress: Block %current%/%total%
+        navigation: Session blocks
+        previous: Previous block
+        next: Next block
+    action:
+        pause: Pause
+        close: Close
+        add_warmup: Warm-up
+        add_set: Set
+        skip: Skip
+        unskip: Don't skip
+    prescription:
+        sets_reps: Sets × reps
+        rest: Rest
+        warmup: Warm-up
+        coach_notes: Coach's notes
+    exercise:
+        skipped: Skipped
+        note: My note
+        note_placeholder: How it felt, machine settings…
+    set:
+        table: Sets of %name%
+        warmup_label: Warm-up %number%
+        warmup_short: W%number%
+        work_label: Set %number%
+        validate: Validate %set%
+        update: Correct %set%
+        edit: Edit %set%
+        remove: Delete %set%
+        remove_short: Delete
+        saved: "%set% saved"
+        load_keyboard: Text or numeric keyboard (label such as “BW”)
+        column:
+            number: "#"
+            load: Load (%unit%)
+            action: Validate
+        field:
+            reps: Reps
+            load: Load
+            rpe: RPE
 
 weekday:
     1: Monday

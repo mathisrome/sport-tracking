@@ -46,6 +46,14 @@
         </span>
     </div>
 
+    {%- set refused = this.refused -%}
+    {% if refused %}
+        <twig:Alert variant="destructive" data-test="days-refused">
+            <twig:ux:icon name="lucide:circle-alert" />
+            <twig:Alert:Description>{{ refused|trans }}</twig:Alert:Description>
+        </twig:Alert>
+    {% endif %}
+
     {% if selected is null %}
         <p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground" data-test="days-empty">
             {{ (editable ? 'program.day.empty_editable' : 'program.day.empty')|trans }}

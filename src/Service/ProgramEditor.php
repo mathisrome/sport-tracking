@@ -18,8 +18,10 @@ use App\Entity\User;
 use App\Enum\SetTechnique;
 use App\Repository\CoachAthleteRepository;
 use App\Repository\ProgramRepository;
+use App\Repository\WorkoutSessionRepository;
 use App\Security\Voter\ProgramVoter;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -40,6 +42,8 @@ final readonly class ProgramEditor
         private ProgramRepository $programRepository,
         private AuthorizationCheckerInterface $authorizationChecker,
         private TranslatorInterface $translator,
+        private WorkoutSessionRepository $workoutSessionRepository,
+        private LockFactory $lockFactory,
     ) {
     }
 
@@ -211,10 +215,26 @@ final readonly class ProgramEditor
         $this->entityManager->flush();
     }
 
+    /**
+     * @throws \DomainException when the day was already played (key program.day.remove.played): its sessions
+     *                          keep it (RESTRICT)
+     */
     public function removeDay(ProgramDay $day): void
     {
-        $day->getWeek()->removeDay($day);
-        $this->entityManager->flush();
+        // The lock of the athlete's session launches: a session cannot start between the check and the delete.
+        $lock = $this->lockFactory->createLock(WorkoutSessionRecorder::lockName($day->getWeek()->getProgram()->getAthlete()));
+        $lock->acquire(true);
+
+        try {
+            if ($this->workoutSessionRepository->existsForDay($day)) {
+                throw new \DomainException('program.day.remove.played');
+            }
+
+            $day->getWeek()->removeDay($day);
+            $this->entityManager->flush();
+        } finally {
+            $lock->release();
+        }
     }
 
     /**

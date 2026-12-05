@@ -44,6 +44,13 @@ user:
 home:
     title: Tableau de bord
     greeting: Bonjour %name%
+    workout:
+        title: Mon entraînement
+        paused: "Séance en pause : %day% (%program%)"
+        resume: Reprendre la séance
+        start: Lancer
+        exercises: '{0}Aucun exercice|{1}1 exercice|]1,Inf[%count% exercices'
+        none: Aucune séance à lancer pour le moment.
 
 coaching:
     title: Coaching
@@ -293,6 +300,7 @@ program:
         remove:
             title: "Supprimer « %name% » ?"
             description: '{0}Ce jour ne contient aucun exercice.|{1}Son exercice sera supprimé aussi.|]1,Inf[Ses %count% exercices seront supprimés aussi.'
+            played: "Ce jour a déjà été joué en séance : il ne peut plus être supprimé."
     exercise:
         empty: Aucun exercice pour ce jour.
         empty_editable: "Aucun exercice pour ce jour : ajoutez-en un depuis la bibliothèque ci-dessous."
@@ -368,6 +376,61 @@ prescription:
         percent_rm: "%RM"
         target_rpe: RPE cible
         coach_notes: Notes pour l'athlète
+
+workout:
+    unsaved_sets: "Des séries saisies n'ont pas été validées (✓) : elles seront perdues. Continuer ?"
+    week: Semaine %number%
+    empty: Ce jour ne contient aucun exercice.
+    status:
+        in_progress: En cours
+        completed: Terminée
+        abandoned: Abandonnée
+    set_type:
+        warmup: Échauffement
+        work: Série de travail
+    flash:
+        other_in_progress: "Une autre séance est déjà en cours : la voici."
+    block:
+        progress: Bloc %current%/%total%
+        navigation: Blocs de la séance
+        previous: Bloc précédent
+        next: Bloc suivant
+    action:
+        pause: Mettre en pause
+        close: Fermer
+        add_warmup: Échauffement
+        add_set: Série
+        skip: Ignorer
+        unskip: Ne plus ignorer
+    prescription:
+        sets_reps: Séries × reps
+        rest: Repos
+        warmup: Échauffement
+        coach_notes: Notes du coach
+    exercise:
+        skipped: Ignoré
+        note: Ma note
+        note_placeholder: Sensations, réglage de la machine…
+    set:
+        table: Séries de %name%
+        warmup_label: Échauffement %number%
+        warmup_short: É%number%
+        work_label: Série %number%
+        validate: Valider la %set%
+        update: Corriger la %set%
+        edit: Modifier la %set%
+        remove: Supprimer la %set%
+        remove_short: Supprimer
+        saved: "%set% enregistrée"
+        load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
+        column:
+            number: N°
+            load: Charge (%unit%)
+            action: Valider
+        field:
+            reps: Reps
+            load: Charge
+            rpe: RPE
 
 weekday:
     1: Lundi

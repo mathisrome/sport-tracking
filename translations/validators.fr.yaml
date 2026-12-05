@@ -32,6 +32,12 @@ prescription:
     reps_max_below_min: Le maximum de répétitions doit être supérieur ou égal au minimum.
     rpe_step: Le RPE se règle par pas de 0,5.
 
+set_log:
+    reps_required: Indiquez les répétitions.
+    rpe_required: Indiquez le RPE.
+    rpe_invalid: Le RPE va de 1 à 10, par pas de 0,5.
+    load_required: "Indiquez la charge (ex. 82,5) ou un libellé (ex. PDC)."
+    load_invalid: "La charge est un nombre positif (ex. 82,5) ou un libellé (ex. PDC)."
 profile:
     email:
         taken: Cet email est déjà utilisé par un autre compte.
