@@ -28,7 +28,8 @@ stops the whole controller, which PHPUnit cannot see: check Live Components in a
 
 Forms that create or edit data are Live Components (`ComponentWithFormTrait`, a `save`
 `#[LiveAction]`, e.g. `ExerciseForm`, `ProfileForm`) so fields validate as they change; the page's
-controller only renders the component. Exceptions stay classic forms/links: one-button actions
+controller only renders the component. The action stores through a service (`ExerciseLibrary::save()`),
+never the EntityManager (`tests/Architecture/ArchitectureRules.php`). Exceptions stay classic forms/links: one-button actions
 (delete, logout) and the login form.
 
 - File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them

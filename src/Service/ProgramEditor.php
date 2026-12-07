@@ -189,6 +189,26 @@ final readonly class ProgramEditor
     }
 
     /**
+     * Stores the day's own fields (name, suggested weekday) as the day form set them. Access is the
+     * caller's (ProgramVoter EDIT on the day's program).
+     */
+    public function saveDay(ProgramDay $day): void
+    {
+        $this->entityManager->persist($day);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Stores the prescription of a program exercise as its form set it. Access is the caller's
+     * (ProgramVoter EDIT on the exercise's program).
+     */
+    public function savePrescription(ProgramExercise $exercise): void
+    {
+        $this->entityManager->persist($exercise);
+        $this->entityManager->flush();
+    }
+
+    /**
      * Appends a day named "Day n" (renamed afterwards).
      */
     public function addDay(ProgramWeek $week): ProgramDay

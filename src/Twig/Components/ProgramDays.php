@@ -10,7 +10,6 @@ use App\Entity\User;
 use App\Form\ProgramDayType;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ProgramEditor;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -65,7 +64,6 @@ final class ProgramDays extends AbstractController
 
     public function __construct(
         private readonly ProgramEditor $editor,
-        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -79,7 +77,10 @@ final class ProgramDays extends AbstractController
         // Invalid: throws a 422 and the component re-renders with the errors; nothing is flushed.
         $this->submitForm();
 
-        $this->entityManager->flush();
+        $day = $this->getForm()->getData();
+        if ($day instanceof ProgramDay) {
+            $this->editor->saveDay($day);
+        }
         $this->saved = true;
         $this->unsaved = false;
     }

@@ -9,7 +9,6 @@ use App\Entity\User;
 use App\Enum\FlashType;
 use App\Security\Voter\ExerciseVoter;
 use App\Service\ExerciseLibrary;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,7 +36,6 @@ final class ExerciseController extends AbstractController
 
     public function __construct(
         private readonly ExerciseLibrary $library,
-        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -69,8 +67,7 @@ final class ExerciseController extends AbstractController
     #[IsGranted(ExerciseVoter::DELETE, 'exercise', message: 'The exercise is used or not yours.')]
     public function delete(Exercise $exercise): RedirectResponse
     {
-        $this->entityManager->remove($exercise);
-        $this->entityManager->flush();
+        $this->library->delete($exercise);
         $this->addFlash(FlashType::Destructive->value, 'exercise.flash.deleted');
 
         return $this->redirectToRoute('app_exercise_index', status: Response::HTTP_SEE_OTHER);

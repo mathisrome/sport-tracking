@@ -27,7 +27,8 @@ Symfony (version in `composer.json`), Symfony UX 3 (Live/Twig Components, Turbo,
    `ConfirmDialog`, `FlashMessages`, `AppSidebar`…), and only then custom markup with theme tokens
    (`text-muted-foreground`, `bg-muted`, `border`).
 2. Forms that create or edit data are Live Components with `ComponentWithFormTrait` and a `save`
-   `#[LiveAction]` (reference: `ExerciseForm`, `ProfileForm`); lists are Live Components with
+   `#[LiveAction]` that stores through a service, never the EntityManager (reference: `ExerciseForm`,
+   `ProfileForm`); lists are Live Components with
    writable `url: true` filter props and a `sort` action (reference: `ExerciseList`, `ProgramList`).
    Every Live Component carries `#[IsGranted]` on the class and checks a voter in each
    `#[LiveAction]` that acts on an entity (`tests/Architecture/` checks the first).

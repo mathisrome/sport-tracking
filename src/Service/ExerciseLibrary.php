@@ -14,6 +14,7 @@ use App\Enum\Locale;
 use App\Enum\Muscle;
 use App\Repository\ExerciseRepository;
 use App\Security\Voter\ExerciseVoter;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
 
@@ -32,6 +33,7 @@ final readonly class ExerciseLibrary
         private ExerciseUsage $usage,
         private LocaleSwitcher $localeSwitcher,
         private AuthorizationCheckerInterface $authorizationChecker,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -93,5 +95,23 @@ final readonly class ExerciseLibrary
     public function newExercise(User $viewer): Exercise
     {
         return new Exercise($this->owner($viewer), Muscle::cases()[0]);
+    }
+
+    /**
+     * Stores a new or edited exercise. Access is the caller's (ExerciseVoter CREATE / EDIT).
+     */
+    public function save(Exercise $exercise): void
+    {
+        $this->entityManager->persist($exercise);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Deletes an exercise. Access is the caller's: ExerciseVoter DELETE refuses one that is used.
+     */
+    public function delete(Exercise $exercise): void
+    {
+        $this->entityManager->remove($exercise);
+        $this->entityManager->flush();
     }
 }

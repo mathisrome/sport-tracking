@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests\Architecture;
 
-use App\Controller\ExerciseController;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
@@ -44,18 +43,24 @@ final class ArchitectureRules
             ->because('controllers extend AbstractController (CLAUDE.md, "Conventions").');
     }
 
-    public function testControllersDelegatePersistenceToServices(): Rule
+    public function testPersistenceGoesThroughServices(): Rule
     {
         return PHPat::rule()
-            ->classes(Selector::inNamespace('App\Controller'))
-            ->excluding(Selector::classname(ExerciseController::class))
+            ->classes(Selector::inNamespace('App'))
+            ->excluding(
+                Selector::inNamespace('App\Service'),
+                Selector::inNamespace('App\Repository'),
+                Selector::inNamespace('App\DataFixtures'),
+                // Tests set up and read their own data.
+                Selector::inNamespace('App\Tests'),
+            )
             ->shouldNotDependOn()
             ->classes(
                 // The interfaces, and any class implementing them (EntityManager, the bundle's Registry…).
                 ...array_map(static fn (string $class): Classname => Selector::classname($class), self::PERSISTENCE_SERVICES),
                 ...array_map(static fn (string $class): ClassImplements => Selector::implements($class), self::PERSISTENCE_SERVICES),
             )
-            ->because('controllers stay thin and delegate to services (CLAUDE.md, "Conventions"); ExerciseController::delete() predates the rule and should move to ExerciseLibrary.');
+            ->because('only a service (App\Service) writes through the EntityManager, and a repository queries (fixtures aside): controllers, Live Components, forms, voters and listeners call a service (CLAUDE.md, "Conventions").');
     }
 
     public function testAdminControllersRequireARole(): Rule
@@ -105,6 +110,6 @@ final class ArchitectureRules
                 Selector::inNamespace('App\Service'),
                 Selector::inNamespace('App\Security'),
             )
-            ->because('an entity only knows the model (entities, enums, value objects, its repository): the logic lives in services and components.');
+            ->because('an entity only knows the model (entities, enums, value objects, its repository): the logic lives in services.');
     }
 }

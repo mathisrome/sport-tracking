@@ -71,6 +71,11 @@ Follow https://symfony.com/doc/current/best_practices.html:
 - Autowiring and autoconfiguration; where a type-hint can't express it, `#[Autowire]` or `#[Target]`
   in the class. A YAML service definition is the last resort.
 - Controllers extend `AbstractController`, stay thin, and delegate to services.
+- **Persistence goes through a service**: only `Service/` writes through the EntityManager
+  (`persist`, `remove`, `flush`) and `Repository/` queries (its one write is Symfony's
+  `UserRepository::upgradePassword()`); fixtures are the other exception. A controller, a Live Component, a form, a
+  voter or a listener never touches the EntityManager: it calls a service method named after the
+  action (`ExerciseLibrary::save()`, `ProgramEditor::saveDay()`), tested as a service.
 - Use the framework for what it already does (Form, Validator, Serializer, Messenger, voters,
   `path()`/`url()`), and check for a Symfony component before hand-writing infrastructure or adding
   a library. New capability = `composer require <package>` and its Flex recipe, never a hand-edited
@@ -184,8 +189,9 @@ extensions).
 - Fix PHPStan errors rather than ignoring them. A justified ignore is inline and specific:
   `// @phpstan-ignore <identifier> (reason)`. No baseline.
 - Architecture and access rules are checked by code, in `tests/Architecture/`:
-  - `ArchitectureRules.php` (phpat, run by PHPStan): controllers extend `AbstractController` and don't
-    touch the EntityManager, `Controller/Admin/` controllers carry `#[IsGranted]`, repositories and
+  - `ArchitectureRules.php` (phpat, run by PHPStan): controllers extend `AbstractController`, nothing
+    outside `Service/`, `Repository/` and `DataFixtures/` touches the EntityManager,
+    `Controller/Admin/` controllers carry `#[IsGranted]`, repositories and
     voters extend their base class, value objects are readonly, entities don't depend on the layers
     above them.
   - `AccessControlArchitectureTest.php` (PHPUnit): `ROLE_ADMIN` on every `/admin` route, every route

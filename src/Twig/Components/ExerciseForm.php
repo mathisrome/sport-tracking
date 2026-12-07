@@ -11,7 +11,6 @@ use App\Form\ExerciseType;
 use App\Security\Voter\ExerciseVoter;
 use App\Service\ExerciseLibrary;
 use App\ValueObject\YouTubeVideo;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -45,7 +44,6 @@ final class ExerciseForm extends AbstractController
 
     public function __construct(
         private readonly ExerciseLibrary $library,
-        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -63,8 +61,7 @@ final class ExerciseForm extends AbstractController
 
         /** @var Exercise $exercise */
         $exercise = $this->getForm()->getData();
-        $this->entityManager->persist($exercise);
-        $this->entityManager->flush();
+        $this->library->save($exercise);
 
         if (!$this->initialFormData instanceof Exercise) {
             $this->addFlash(FlashType::Success->value, 'exercise.flash.created');
