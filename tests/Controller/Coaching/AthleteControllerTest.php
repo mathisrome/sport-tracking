@@ -10,6 +10,7 @@ use App\Enum\CoachAthleteStatus;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -48,7 +49,7 @@ final class AthleteControllerTest extends WebTestCase
     public function testCoachSeesAthletesAndPendingInvitations(): void
     {
         $pending = self::createInvitation($this->coach, self::INVITED_EMAIL);
-        $ended = self::persistLink((new CoachAthlete($this->coach, 'ended@athlete-controller.test'))->end());
+        $ended = self::persistLink(new CoachAthlete($this->coach, 'ended@athlete-controller.test')->end());
         $otherCoach = self::createUser('other-coach@athlete-controller.test', [User::ROLE_COACH]);
         $foreign = self::createInvitation($otherCoach, 'foreign@athlete-controller.test');
 
@@ -104,7 +105,7 @@ final class AthleteControllerTest extends WebTestCase
         yield 'own email' => [self::COACH_EMAIL, 'Vous ne pouvez pas être votre propre coach.'];
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('invalidInvitations')]
+    #[DataProvider('invalidInvitations')]
     public function testInvalidInvitationIsRefusedOnTheField(string $email, string $error): void
     {
         $this->client->loginUser($this->coach);

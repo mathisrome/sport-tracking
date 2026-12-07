@@ -104,7 +104,7 @@ final class ProgramVoter extends Voter
     private function canCreate(User $user, ?User $athlete, TokenInterface $token, ?Vote $vote): bool
     {
         if ($this->accessDecisionManager->decide($token, [User::ROLE_COACH])) {
-            if (null === $athlete || $athlete === $user || $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $athlete)) {
+            if (!$athlete instanceof User || $athlete === $user || $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $athlete)) {
                 return true;
             }
 
@@ -119,7 +119,7 @@ final class ProgramVoter extends Voter
             return false;
         }
 
-        if (null !== $athlete && $athlete !== $user) {
+        if ($athlete instanceof User && $athlete !== $user) {
             $vote?->addReason('An athlete writes programs for themself only.');
 
             return false;

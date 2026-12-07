@@ -6,6 +6,7 @@ namespace App\Twig\Components;
 
 use App\Dto\PrescribedExerciseRow;
 use App\Entity\SessionExercise;
+use App\Entity\SetLog;
 use App\Entity\User;
 use App\Enum\Locale;
 use App\Enum\SetType;
@@ -189,9 +190,9 @@ final class SessionExerciseCard extends AbstractController
      */
     private function removableRow(SetType $type, array $numbers, int $prescribed): ?int
     {
-        $last = [] === $numbers ? null : $numbers[array_key_last($numbers)];
+        $last = [] === $numbers ? null : array_last($numbers);
 
-        return null !== $last && $last > $prescribed && null === $this->exercise->getSetLog($type, $last) ? $last : null;
+        return null !== $last && $last > $prescribed && !$this->exercise->getSetLog($type, $last) instanceof SetLog ? $last : null;
     }
 
     /**

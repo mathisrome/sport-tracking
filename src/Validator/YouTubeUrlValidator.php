@@ -27,7 +27,7 @@ final class YouTubeUrlValidator extends ConstraintValidator
             throw new UnexpectedValueException($value, 'string');
         }
 
-        if (null === YouTubeVideo::tryFromUrl($value)) {
+        if (!YouTubeVideo::tryFromUrl($value) instanceof YouTubeVideo) {
             $this->context->buildViolation($constraint->message)
                 ->setParameter('{{ value }}', $this->formatValue($value))
                 ->setCode(YouTubeUrl::INVALID_YOUTUBE_URL_ERROR)

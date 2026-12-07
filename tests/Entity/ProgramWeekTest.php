@@ -61,7 +61,7 @@ final class ProgramWeekTest extends KernelTestCase
         $week = $this->week();
         $upper = $week->addDay('Upper')->setSuggestedWeekday(1);
         $week->addDay('Lower');
-        $press = $upper->addExercise((new Exercise(null, Muscle::Chest))->setNameEn('Chest Press'));
+        $press = $upper->addExercise(new Exercise(null, Muscle::Chest)->setNameEn('Chest Press'));
         $press->getPrescription()->setSets(3)->setReps(8, 10)->setRestSeconds(90);
 
         $copy = $week->duplicateDay($upper);
@@ -95,9 +95,9 @@ final class ProgramWeekTest extends KernelTestCase
 
     public function testADuplicatedProgramIsADraftCopyByItsNewAuthor(): void
     {
-        $athlete = (new User())->setEmail('athlete@program-week.test');
-        $coach = (new User())->setEmail('coach@program-week.test');
-        $program = (new Program($athlete, $athlete, 'Hypertrophy', new \DateTimeImmutable('2026-12-07')))
+        $athlete = new User()->setEmail('athlete@program-week.test');
+        $coach = new User()->setEmail('coach@program-week.test');
+        $program = new Program($athlete, $athlete, 'Hypertrophy', new \DateTimeImmutable('2026-12-07'))
             ->setGoal('Bigger arms')
             ->setPlannedWeeks(6);
         $program->addWeek()->addDay('Upper');
@@ -152,9 +152,9 @@ final class ProgramWeekTest extends KernelTestCase
 
     private function week(): ProgramWeek
     {
-        $athlete = (new User())->setEmail('athlete@program-week.test');
+        $athlete = new User()->setEmail('athlete@program-week.test');
 
-        return (new Program($athlete, $athlete, 'Split', new \DateTimeImmutable('today')))->addWeek();
+        return new Program($athlete, $athlete, 'Split', new \DateTimeImmutable('today'))->addWeek();
     }
 
     /**

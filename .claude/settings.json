@@ -1,6 +1,44 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(docker compose exec php bin/*)",
+      "Bash(docker compose exec -T php bin/*)",
+      "Bash(docker compose exec php vendor/bin/*)",
+      "Bash(docker compose exec -T php vendor/bin/*)",
+      "Bash(docker compose exec php composer *)",
+      "Bash(docker compose exec -T php composer *)",
+      "Bash(docker compose ps*)",
+      "Bash(docker compose logs *)",
+      "Bash(docker compose up *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "mcp__ccd_pr__set_monitor"
+    ],
+    "deny": [
+      "Read(.env.local)",
+      "Read(.env.*.local)",
+      "Read(config/secrets/**)",
+      "Bash(rm -rf *)"
+    ]
+  },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/protect-files.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|MultiEdit|Write",

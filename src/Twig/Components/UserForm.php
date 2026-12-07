@@ -11,6 +11,7 @@ use App\Form\UserType;
 use App\Service\UserAdministration;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -38,7 +39,7 @@ final class UserForm extends AbstractController
     }
 
     #[LiveAction]
-    public function save(): Response
+    public function save(): RedirectResponse
     {
         // Invalid: throws a 422 and the component re-renders with every error.
         $this->submitForm();

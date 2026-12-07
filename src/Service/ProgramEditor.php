@@ -8,6 +8,7 @@ use App\Dto\ProgramData;
 use App\Dto\ProgramFilter;
 use App\Dto\ProgramRow;
 use App\Dto\RemovedExercise;
+use App\Entity\CoachAthlete;
 use App\Entity\Exercise;
 use App\Entity\Prescription;
 use App\Entity\Program;
@@ -83,7 +84,7 @@ final readonly class ProgramEditor
             return [$author];
         }
 
-        return [$author, ...array_map(static fn ($link): User => $link->getAthlete() ?? throw new \LogicException('An active link has an athlete.'), $this->coachAthleteRepository->findActiveForCoach($author))];
+        return [$author, ...array_map(static fn (CoachAthlete $link): User => $link->getAthlete() ?? throw new \LogicException('An active link has an athlete.'), $this->coachAthleteRepository->findActiveForCoach($author))];
     }
 
     /**
@@ -159,7 +160,7 @@ final readonly class ProgramEditor
             throw new \DomainException('program.publish.no_published_week');
         }
         $active = $this->programRepository->findActiveFor($program->getAthlete());
-        if (null !== $active && $active !== $program) {
+        if ($active instanceof Program && $active !== $program) {
             throw new \DomainException('program.publish.other_active');
         }
 
@@ -184,6 +185,26 @@ final readonly class ProgramEditor
     public function publishWeek(ProgramWeek $week): void
     {
         $week->publish();
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Stores the day's own fields (name, suggested weekday) as the day form set them. Access is the
+     * caller's (ProgramVoter EDIT on the day's program).
+     */
+    public function saveDay(ProgramDay $day): void
+    {
+        $this->entityManager->persist($day);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Stores the prescription of a program exercise as its form set it. Access is the caller's
+     * (ProgramVoter EDIT on the exercise's program).
+     */
+    public function savePrescription(ProgramExercise $exercise): void
+    {
+        $this->entityManager->persist($exercise);
         $this->entityManager->flush();
     }
 

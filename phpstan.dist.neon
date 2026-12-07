@@ -12,3 +12,13 @@ parameters:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     doctrine:
         objectManagerLoader: tests/object-manager.php
+    phpat:
+        # A violation's message names the broken rule and its reason (because()).
+        show_rule_names: true
+
+services:
+    # Architecture rules of CLAUDE.md (phpat): see the class.
+    -
+        class: App\Tests\Architecture\ArchitectureRules
+        tags:
+            - phpat.test

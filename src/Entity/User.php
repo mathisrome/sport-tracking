@@ -8,6 +8,7 @@ use App\Enum\NotificationEvent;
 use App\Enum\Role;
 use App\Enum\WeightUnit;
 use App\Repository\UserRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -71,7 +72,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
      *
      * @var array<string, list<string>> event value => channel values
      */
-    #[ORM\Column(type: 'json', options: ['default' => '{}'])]
+    #[ORM\Column(type: Types::JSON, options: ['default' => '{}'])]
     private array $notificationPrefs = [];
 
     /** A deactivated account can no longer log in (§6.4, App\Security\UserChecker). */

@@ -12,8 +12,8 @@ use App\Enum\RepsMode;
 use App\Enum\TempoPreset;
 use App\Form\PrescriptionType;
 use App\Security\Voter\ProgramVoter;
+use App\Service\ProgramEditor;
 use App\Util\RestDuration;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -78,7 +78,7 @@ final class ProgramExerciseForm extends AbstractController
     public int $openings = 0;
 
     public function __construct(
-        private readonly EntityManagerInterface $entityManager,
+        private readonly ProgramEditor $editor,
         private readonly TranslatorInterface $translator,
         private readonly LocaleSwitcher $localeSwitcher,
     ) {
@@ -253,11 +253,11 @@ final class ProgramExerciseForm extends AbstractController
 
     private function store(bool $tellTheList = true): void
     {
-        $this->entityManager->flush();
+        $this->editor->savePrescription($this->programExercise);
         // Read the fields back as stored: "3 - 1 - 1" → "3-1-1", "contrôlé" → "Contrôlé".
         $this->resetForm();
         $this->unsaved = false;
-        $this->savedAt = (new \DateTimeImmutable())->format('H:i');
+        $this->savedAt = new \DateTimeImmutable()->format('H:i');
         if ($tellTheList) {
             $this->emitUp('exercise:saved');
         }

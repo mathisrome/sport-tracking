@@ -39,7 +39,7 @@ class SessionExercise
 
     /** Eager: every card shows its name. */
     #[ORM\ManyToOne(fetch: 'EAGER')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'NO ACTION', deferrable: true)]
+    #[ORM\JoinColumn(deferrable: true, nullable: false, onDelete: 'NO ACTION')]
     private Exercise $exercise;
 
     #[ORM\ManyToOne]
@@ -175,7 +175,7 @@ class SessionExercise
         }
 
         $set = $this->getSetLog($type, $number);
-        if (null === $set) {
+        if (!$set instanceof SetLog) {
             $set = new SetLog($this, $type, $number);
             $this->setLogs->add($set);
         }
@@ -191,7 +191,7 @@ class SessionExercise
     public function removeSet(SetType $type, int $number): void
     {
         $set = $this->getSetLog($type, $number);
-        if (null !== $set) {
+        if ($set instanceof SetLog) {
             $this->setLogs->removeElement($set);
         }
     }

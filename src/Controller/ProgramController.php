@@ -12,6 +12,7 @@ use App\Security\Voter\ProgramVoter;
 use App\Service\ProgramEditor;
 use App\Service\ProgramSchedule;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
@@ -110,7 +111,7 @@ final class ProgramController extends AbstractController
     #[Route('/{id<\d+>}/publish', name: 'publish', methods: ['POST'])]
     #[IsCsrfTokenValid(self::PUBLISH_TOKEN_ID)]
     #[IsGranted(ProgramVoter::PUBLISH, 'program', message: 'The program is not yours, or no longer a draft.')]
-    public function publish(Program $program): Response
+    public function publish(Program $program): RedirectResponse
     {
         try {
             $this->editor->publish($program);
@@ -128,7 +129,7 @@ final class ProgramController extends AbstractController
     #[Route('/{id<\d+>}/weeks/{number<\d+>}/duplicate', name: 'week_duplicate', methods: ['POST'])]
     #[IsCsrfTokenValid(self::DUPLICATE_WEEK_TOKEN_ID)]
     #[IsGranted(ProgramVoter::EDIT, 'program', message: 'The program is not yours, or archived.')]
-    public function duplicateWeek(Program $program, int $number): Response
+    public function duplicateWeek(Program $program, int $number): RedirectResponse
     {
         $copy = $this->editor->duplicateWeek($this->week($program, $number));
         $this->addFlash(FlashType::Success->value, 'program.flash.week_duplicated');
@@ -139,7 +140,7 @@ final class ProgramController extends AbstractController
     #[Route('/{id<\d+>}/weeks/{number<\d+>}/publish', name: 'week_publish', methods: ['POST'])]
     #[IsCsrfTokenValid(self::PUBLISH_WEEK_TOKEN_ID)]
     #[IsGranted(ProgramVoter::EDIT, 'program', message: 'The program is not yours, or archived.')]
-    public function publishWeek(Program $program, int $number): Response
+    public function publishWeek(Program $program, int $number): RedirectResponse
     {
         $this->editor->publishWeek($this->week($program, $number));
         $this->addFlash(FlashType::Success->value, 'program.flash.week_published');
@@ -150,7 +151,7 @@ final class ProgramController extends AbstractController
     #[Route('/{id<\d+>}/archive', name: 'archive', methods: ['POST'])]
     #[IsCsrfTokenValid(self::ARCHIVE_TOKEN_ID)]
     #[IsGranted(ProgramVoter::ARCHIVE, 'program', message: 'The program is not yours or already archived.')]
-    public function archive(Program $program): Response
+    public function archive(Program $program): RedirectResponse
     {
         $this->editor->archive($program);
         $this->addFlash(FlashType::Info->value, 'program.flash.archived');
@@ -161,7 +162,7 @@ final class ProgramController extends AbstractController
     #[Route('/{id<\d+>}/duplicate', name: 'duplicate', methods: ['POST'])]
     #[IsCsrfTokenValid(self::DUPLICATE_TOKEN_ID)]
     #[IsGranted(ProgramVoter::DUPLICATE, 'program', message: 'The program is not yours, or no other program may be written.')]
-    public function duplicate(Program $program, #[CurrentUser] User $user): Response
+    public function duplicate(Program $program, #[CurrentUser] User $user): RedirectResponse
     {
         $copy = $this->editor->duplicate($program, $user);
         $this->addFlash(FlashType::Success->value, 'program.flash.duplicated');

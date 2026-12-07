@@ -26,7 +26,7 @@ final readonly class ProgramFilter
     /** A search or a status hides programs: "no match" instead of "no program yet". */
     public function isFiltered(): bool
     {
-        return null !== $this->search() || null !== $this->status;
+        return null !== $this->search() || $this->status instanceof ProgramStatus;
     }
 
     /**

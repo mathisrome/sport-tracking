@@ -49,7 +49,7 @@ final readonly class UserAdministration
 
     public function create(UserData $data): User
     {
-        $user = (new User())
+        $user = new User()
             ->setEmail((string) $data->email)
             ->setFirstName($data->firstName)
             ->setLastName($data->lastName)

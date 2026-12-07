@@ -34,7 +34,7 @@ final class LocaleTest extends WebTestCase
     #[DataProvider('browserLanguages')]
     public function testLoginPageFollowsBrowserLanguage(string $acceptLanguage, string $lang, string $heading): void
     {
-        $client = static::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => $acceptLanguage]);
+        $client = self::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => $acceptLanguage]);
 
         $client->request('GET', '/login');
 
@@ -46,7 +46,7 @@ final class LocaleTest extends WebTestCase
 
     public function testLoginPageSelectorSwitchesLanguageForTheSession(): void
     {
-        $client = static::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        $client = self::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $crawler = $client->request('GET', '/login');
         self::assertSelectorTextContains('[data-test="locale-switcher"] button[lang="en"]', 'English');
         self::assertSelectorTextContains('[data-test="locale-switcher"] button[lang="fr"]', 'Français');
@@ -71,7 +71,7 @@ final class LocaleTest extends WebTestCase
 
     public function testUnknownLocaleIsNotFound(): void
     {
-        $client = static::createClient();
+        $client = self::createClient();
 
         $client->request('GET', '/locale/de');
 
@@ -105,7 +105,7 @@ final class LocaleTest extends WebTestCase
 
     public function testWithoutProfileLanguageTheSidebarFollowsTheBrowser(): void
     {
-        $client = static::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9']);
+        $client = self::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => 'en-US,en;q=0.9']);
         $client->loginUser(self::createUser(self::EMAIL, [User::ROLE_COACH]));
 
         $client->request('GET', '/');
@@ -127,7 +127,7 @@ final class LocaleTest extends WebTestCase
      */
     private function logInThroughForm(Locale $profile, string $other): KernelBrowser
     {
-        $client = static::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => $other, 'HTTP_ORIGIN' => 'http://localhost']);
+        $client = self::createClient(server: ['HTTP_ACCEPT_LANGUAGE' => $other, 'HTTP_ORIGIN' => 'http://localhost']);
         self::createUser(self::EMAIL, [User::ROLE_COACH], $profile);
 
         $client->request('GET', '/locale/'.$other);

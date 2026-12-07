@@ -11,6 +11,7 @@ use App\Form\InvitationType;
 use App\Service\CoachingInvitations;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -40,7 +41,7 @@ final class InvitationForm extends AbstractController
     }
 
     #[LiveAction]
-    public function invite(): Response
+    public function invite(): RedirectResponse
     {
         // Invalid: throws a 422 and the component re-renders with the error.
         $this->submitForm();

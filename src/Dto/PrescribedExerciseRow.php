@@ -53,7 +53,7 @@ final readonly class PrescribedExerciseRow
 
     public function endsBlock(): bool
     {
-        return $this->inBlock() && $this->blockLetters[array_key_last($this->blockLetters)] === $this->letter;
+        return $this->inBlock() && array_last($this->blockLetters) === $this->letter;
     }
 
     /**

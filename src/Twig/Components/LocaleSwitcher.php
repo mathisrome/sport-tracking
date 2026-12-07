@@ -12,10 +12,10 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
  * Language selector (template: components/LocaleSwitcher.html.twig): one link per Locale.
  */
 #[AsTwigComponent]
-final class LocaleSwitcher
+final readonly class LocaleSwitcher
 {
     public function __construct(
-        private readonly TranslationLocaleSwitcher $localeSwitcher,
+        private TranslationLocaleSwitcher $localeSwitcher,
     ) {
     }
 

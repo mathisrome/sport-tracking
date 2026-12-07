@@ -48,7 +48,7 @@ class ProgramDay
     private ?int $suggestedWeekday = null;
 
     /** @var Collection<int, ProgramExercise> Extra lazy: the remove-day dialog only counts them. */
-    #[ORM\OneToMany(targetEntity: ProgramExercise::class, mappedBy: 'day', cascade: ['persist'], orphanRemoval: true, fetch: 'EXTRA_LAZY')]
+    #[ORM\OneToMany(targetEntity: ProgramExercise::class, mappedBy: 'day', cascade: ['persist'], fetch: 'EXTRA_LAZY', orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
     #[Assert\Unique(
         message: 'program_day.exercise_position_taken',
@@ -204,7 +204,7 @@ class ProgramDay
      */
     public function reorderExercises(array $order): static
     {
-        $order = array_values(array_filter($order, fn (ProgramExercise $exercise): bool => $this->exercises->contains($exercise)));
+        $order = array_values(array_filter($order, $this->exercises->contains(...)));
         $rest = array_filter($this->getOrderedExercises(), static fn (ProgramExercise $exercise): bool => !\in_array($exercise, $order, true));
         $this->renumberExercises([...$order, ...array_values($rest)]);
         $this->normalizeBlocks();
@@ -255,7 +255,7 @@ class ProgramDay
      */
     public function groupExercises(array $exercises, ?SetTechnique $technique = null): static
     {
-        if (null !== $technique && !$technique->isBlockTechnique()) {
+        if ($technique instanceof SetTechnique && !$technique->isBlockTechnique()) {
             throw new \DomainException(\sprintf('"%s" is no block technique.', $technique->value));
         }
 
@@ -285,7 +285,7 @@ class ProgramDay
             }
         }
         $this->normalizeBlocks();
-        if (null !== $technique) {
+        if ($technique instanceof SetTechnique) {
             $this->setBlockTechnique($exercises[0], $technique);
         }
 

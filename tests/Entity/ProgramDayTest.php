@@ -258,14 +258,14 @@ final class ProgramDayTest extends TestCase
 
     private function exercise(string $name, Muscle $muscle): Exercise
     {
-        return (new Exercise(null, $muscle))->setNameEn($name);
+        return new Exercise(null, $muscle)->setNameEn($name);
     }
 
     private function day(): ProgramDay
     {
-        $athlete = (new User())->setEmail('athlete@program-day.test');
+        $athlete = new User()->setEmail('athlete@program-day.test');
 
-        return (new Program($athlete, $athlete, 'Split', new \DateTimeImmutable('today')))->addWeek()->addDay('Upper');
+        return new Program($athlete, $athlete, 'Split', new \DateTimeImmutable('today'))->addWeek()->addDay('Upper');
     }
 
     /**

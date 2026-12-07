@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Enum\ExerciseScope;
 use App\Enum\ExerciseSort;
 use App\Enum\Locale;
+use App\Enum\Muscle;
 use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -35,7 +36,7 @@ class ExerciseRepository extends ServiceEntityRepository
     {
         $qb = $this->createQueryBuilder('e');
 
-        if (null === $owner || ExerciseScope::Global === $filter->scope) {
+        if (!$owner instanceof User || ExerciseScope::Global === $filter->scope) {
             $qb->andWhere('e.owner IS NULL');
         } elseif (ExerciseScope::Private === $filter->scope) {
             $qb->andWhere('e.owner = :owner')->setParameter('owner', $owner);
@@ -43,7 +44,7 @@ class ExerciseRepository extends ServiceEntityRepository
             $qb->andWhere('e.owner IS NULL OR e.owner = :owner')->setParameter('owner', $owner);
         }
 
-        if (null !== $filter->muscle) {
+        if ($filter->muscle instanceof Muscle) {
             $qb->andWhere('e.primaryMuscle = :muscle')->setParameter('muscle', $filter->muscle);
         }
 

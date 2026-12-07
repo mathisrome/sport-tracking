@@ -35,7 +35,7 @@ final class UserFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         foreach (self::USERS as $email => [$roles, $firstName, $lastName]) {
-            $user = (new User())
+            $user = new User()
                 ->setEmail($email)
                 ->setRoles($roles)
                 ->setFirstName($firstName)

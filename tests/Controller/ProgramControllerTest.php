@@ -229,7 +229,7 @@ final class ProgramControllerTest extends WebTestCase
     {
         $program = $this->createProgram($this->athlete, $this->coach);
         $week = $this->week($program);
-        $day = $week->addDay('Upper');
+        $week->addDay('Upper');
         $week->publish();
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         $this->client->loginUser($this->athlete);

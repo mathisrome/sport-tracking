@@ -27,7 +27,7 @@ final class ValidTempoValidator extends ConstraintValidator
             throw new UnexpectedValueException($value, 'string');
         }
 
-        if (null === Tempo::tryFromString($value)) {
+        if (!Tempo::tryFromString($value) instanceof Tempo) {
             $this->context->buildViolation($constraint->message)
                 ->setParameter('{{ value }}', $this->formatValue($value))
                 ->setCode(ValidTempo::INVALID_TEMPO_ERROR)

@@ -55,7 +55,7 @@ final class ExerciseFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         foreach (self::EXERCISES as $data) {
-            $exercise = (new Exercise(null, $data['muscle']))
+            $exercise = new Exercise(null, $data['muscle'])
                 ->setNameEn($data['en'])
                 ->setNameFr($data['fr'])
                 ->setSecondaryMuscles($data['secondary'] ?? [])

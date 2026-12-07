@@ -25,20 +25,19 @@ final class AthleteListTest extends WebTestCase
     use ReadsListRows;
 
     private KernelBrowser $client;
-    private User $coach;
     /** @var array<string, int> link ids by athlete's last name */
     private array $ids = [];
 
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->coach = self::createUser('coach@athlete-list.test', [User::ROLE_COACH]);
+        $coach = self::createUser('coach@athlete-list.test', [User::ROLE_COACH]);
         foreach (['Brown' => ['z', '2026-01-01'], 'Adams' => ['y', '2026-03-01'], 'Carter' => ['x', '2026-02-01']] as $last => [$local, $since]) {
             $athlete = self::createUser($local.'@athlete-list.test', [User::ROLE_ATHLETE], firstName: 'Sam', lastName: $last);
-            $link = (new CoachAthlete($this->coach, (string) $athlete->getEmail()))->accept($athlete, new \DateTimeImmutable($since));
+            $link = new CoachAthlete($coach, (string) $athlete->getEmail())->accept($athlete, new \DateTimeImmutable($since));
             $this->ids[$last] = (int) self::persistLink($link)->getId();
         }
-        $this->client->loginUser($this->coach);
+        $this->client->loginUser($coach);
     }
 
     public function testSearchesAndSortsByAClickOnAHeader(): void

@@ -14,10 +14,10 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
  * Messages are translation keys; types other than FlashType are left in the session.
  */
 #[AsTwigComponent]
-final class FlashMessages
+final readonly class FlashMessages
 {
     public function __construct(
-        private readonly RequestStack $requestStack,
+        private RequestStack $requestStack,
     ) {
     }
 

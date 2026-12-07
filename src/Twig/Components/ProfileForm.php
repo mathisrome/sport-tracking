@@ -13,6 +13,7 @@ use App\Service\AvatarStorage;
 use App\Service\ProfileEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -45,7 +46,7 @@ final class ProfileForm extends AbstractController
     }
 
     #[LiveAction]
-    public function save(Request $request): Response
+    public function save(Request $request): RedirectResponse
     {
         // The file sent with the action, under the input's name ("profile[avatar]").
         $files = $request->files->all($this->getFormName());

@@ -1,6 +1,6 @@
 ---
 name: ux-review
-description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before a PR that changes a page, a template, a Live Component, a Stimulus controller, a form or translations, after /code-review and /security-review; also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
+description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before every PR, after /code-review and /security-review, even when the UI seems unchanged (it stops by itself when no UI is touched); also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
 ---
 
 # UX review
@@ -11,7 +11,9 @@ coach, an athlete or the admin experiences, in a real browser. The rules are in
 
 ## 1. Scope
 
-- List the changed UI: `git diff --name-only origin/main...HEAD -- templates/ src/Twig/ src/Controller/ src/Form/ assets/ translations/`.
+- List the changed UI: `git diff --name-only origin/main...HEAD -- templates/ src/Twig/ src/Controller/ src/Form/ src/Dto/ src/Service/ assets/ translations/`.
+  A behaviour change in a shared PHP class (a service a list or a form calls) changes what users
+  see too: follow it to its pages.
 - Map each change to the pages and Live Components a user sees (`bin/console debug:router` for the
   URLs) and to the roles that reach them (admin, coach, athlete): read the `#[IsGranted]` on the
   controller action and on the Live Component class, and the voter it names. A change in a shared component
@@ -56,7 +58,7 @@ if needed.
   directory (`.playwright-mcp/ux-<page>-<role>-<lang>-<width>.png`, git-ignored); paths outside it are
   refused. Take one of each state you report, and of each page at 375 px even when it passes.
 - Clean up: create data only under throwaway names starting with `UX review`, delete it before
-  finishing, and check none is left.
+  finishing, and check none is left. Never change or delete data you didn't create.
 
 ## 3. Report
 

@@ -58,7 +58,7 @@ final class ProgramScheduleTest extends KernelTestCase
      */
     private function program(array $published): Program
     {
-        $athlete = (new User())->setEmail('athlete@program-schedule.test');
+        $athlete = new User()->setEmail('athlete@program-schedule.test');
         $program = new Program($athlete, $athlete, 'Program', new \DateTimeImmutable(self::START));
         for ($number = 1; $number <= 4; ++$number) {
             $week = $program->addWeek();

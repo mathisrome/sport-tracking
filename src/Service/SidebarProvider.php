@@ -32,7 +32,7 @@ final readonly class SidebarProvider
         $currentRoute = $this->requestStack->getMainRequest()?->attributes->get('_route');
         $sections = [];
 
-        foreach (self::sections() as $key => $section) {
+        foreach ($this->sections() as $key => $section) {
             if (!$this->authorizationChecker->isGranted($section['role'])) {
                 continue;
             }
@@ -58,7 +58,7 @@ final readonly class SidebarProvider
      *
      * @return array<string, array{title: TranslatableMessage, role: string, items: array<string, TranslatableMessage|array{TranslatableMessage, string}>}> key => section
      */
-    private static function sections(): array
+    private function sections(): array
     {
         return [
             'training' => [

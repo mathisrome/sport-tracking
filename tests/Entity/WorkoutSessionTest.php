@@ -8,6 +8,7 @@ use App\Entity\Exercise;
 use App\Entity\Program;
 use App\Entity\ProgramDay;
 use App\Entity\SessionExercise;
+use App\Entity\SetLog;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\Muscle;
@@ -62,7 +63,7 @@ final class WorkoutSessionTest extends TestCase
     public function testTheSessionIsPlayedBlockByBlockAndRemembersWhere(): void
     {
         $day = $this->day();
-        $a = $day->addExercise($this->exercise('Press', Muscle::Chest));
+        $day->addExercise($this->exercise('Press', Muscle::Chest));
         $b = $day->addExercise($this->exercise('Row', Muscle::Back));
         $c = $day->addExercise($this->exercise('Curl', Muscle::Biceps));
         $day->groupExercises([$b, $c], SetTechnique::Superset);
@@ -108,18 +109,18 @@ final class WorkoutSessionTest extends TestCase
         $corrected = $exercise->logSet(SetType::Work, 1, 7, Load::fromInput('180', WeightUnit::Lb), null, '9', new \DateTimeImmutable());
         self::assertSame($set, $corrected, 'The same set, corrected.');
         self::assertSame([7, '180', WeightUnit::Lb, '9'], [$set->getReps(), $set->getLoad()?->value, $set->getLoad()?->unit, $set->getRpe()]);
-        self::assertSame([1, 2], array_map(static fn ($s): int => $s->getSetNumber(), $exercise->getSetLogs(SetType::Work)), 'No new set.');
+        self::assertSame([1, 2], array_map(static fn (SetLog $s): int => $s->getSetNumber(), $exercise->getSetLogs(SetType::Work)), 'No new set.');
     }
 
     private function day(): ProgramDay
     {
-        $athlete = (new User())->setEmail('athlete@workout-session.test');
+        $athlete = new User()->setEmail('athlete@workout-session.test');
 
-        return (new Program($athlete, $athlete, 'Program', new \DateTimeImmutable('today')))->addWeek()->publish()->addDay('Upper');
+        return new Program($athlete, $athlete, 'Program', new \DateTimeImmutable('today'))->addWeek()->publish()->addDay('Upper');
     }
 
     private function exercise(string $name, Muscle $muscle): Exercise
     {
-        return (new Exercise(null, $muscle))->setNameEn($name);
+        return new Exercise(null, $muscle)->setNameEn($name);
     }
 }

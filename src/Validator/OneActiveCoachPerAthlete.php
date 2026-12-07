@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraint;
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final class OneActiveCoachPerAthlete extends Constraint
 {
-    public const ALREADY_COACHED_ERROR = '8f3d2a61-4b7e-4c39-a0d5-6e1f9b2c7a48';
+    public const string ALREADY_COACHED_ERROR = '8f3d2a61-4b7e-4c39-a0d5-6e1f9b2c7a48';
 
     protected const ERROR_NAMES = [
         self::ALREADY_COACHED_ERROR => 'ALREADY_COACHED_ERROR',

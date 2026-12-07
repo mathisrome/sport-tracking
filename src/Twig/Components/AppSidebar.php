@@ -12,10 +12,10 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
  * Application sidebar (template: components/AppSidebar.html.twig); its entries come from SidebarProvider.
  */
 #[AsTwigComponent]
-final class AppSidebar
+final readonly class AppSidebar
 {
     public function __construct(
-        private readonly SidebarProvider $sidebarProvider,
+        private SidebarProvider $sidebarProvider,
     ) {
     }
 

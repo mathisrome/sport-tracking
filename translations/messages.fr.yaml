@@ -339,7 +339,7 @@ program:
             type: "Type de bloc"
             alternating: "séries en alternance"
             hint: "Enchaînés en alternance : série 1 de chaque exercice, puis série 2…"
-            help: "Superset, bi-set, giant set, APS : menu ⋮ d'un exercice → « Enchaîner avec… »."
+            help: "Superset, bi-set, giant set, APS : menu ⋮ d'un exercice, puis « Enchaîner avec… »."
         panel:
             reps:
                 label: Répétitions

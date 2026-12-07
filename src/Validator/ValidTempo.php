@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraint;
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 final class ValidTempo extends Constraint
 {
-    public const INVALID_TEMPO_ERROR = '5c6b1f0e-2f0a-4c6e-9d7c-3c1b8e4a7f21';
+    public const string INVALID_TEMPO_ERROR = '5c6b1f0e-2f0a-4c6e-9d7c-3c1b8e4a7f21';
 
     protected const ERROR_NAMES = [
         self::INVALID_TEMPO_ERROR => 'INVALID_TEMPO_ERROR',

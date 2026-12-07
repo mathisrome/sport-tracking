@@ -18,6 +18,7 @@ use App\Tests\Support\CreatesUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
@@ -512,7 +513,7 @@ final class ProgramDayExercisesTest extends WebTestCase
             $props = json_decode($component->render()->crawler()->filter('[data-live-props-value]')->attr('data-live-props-value') ?? '', true, flags: \JSON_THROW_ON_ERROR);
             self::assertIsArray($props);
             $this->client->catchExceptions(true);
-            $send = fn (array $props) => $this->client->request('POST', '/_components/'.$name.'/'.$action, ['data' => json_encode(['props' => $props, 'args' => $args], \JSON_THROW_ON_ERROR)]);
+            $send = fn (array $props): Crawler => $this->client->request('POST', '/_components/'.$name.'/'.$action, ['data' => json_encode(['props' => $props, 'args' => $args], \JSON_THROW_ON_ERROR)]);
 
             // As sent by the page: accepted.
             $send($props);

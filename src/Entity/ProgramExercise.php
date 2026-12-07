@@ -36,7 +36,7 @@ class ProgramExercise
 
     /** Eager: every row shows its name, loaded with the day's exercises instead of one query each. */
     #[ORM\ManyToOne(fetch: 'EAGER')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'NO ACTION', deferrable: true)]
+    #[ORM\JoinColumn(deferrable: true, nullable: false, onDelete: 'NO ACTION')]
     private Exercise $exercise;
 
     /** 1 = A, 2 = B… */

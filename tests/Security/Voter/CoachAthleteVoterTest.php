@@ -36,15 +36,15 @@ final class CoachAthleteVoterTest extends KernelTestCase
     {
         self::authenticateAs($this->coach);
 
-        self::assertTrue(self::canEnd(self::activeLink($this->coach, $this->athlete)));
-        self::assertTrue(self::canEnd(new CoachAthlete($this->coach, 'pending@coach-athlete-voter.test')));
+        self::assertTrue($this->canEnd(self::activeLink($this->coach, $this->athlete)));
+        self::assertTrue($this->canEnd(new CoachAthlete($this->coach, 'pending@coach-athlete-voter.test')));
     }
 
     public function testAnEndedLinkCannotBeEndedAgain(): void
     {
         self::authenticateAs($this->coach);
 
-        self::assertFalse(self::canEnd(self::activeLink($this->coach, $this->athlete)->end()));
+        self::assertFalse($this->canEnd(self::activeLink($this->coach, $this->athlete)->end()));
     }
 
     public function testOtherUsersCannotEndTheLink(): void
@@ -52,14 +52,14 @@ final class CoachAthleteVoterTest extends KernelTestCase
         $link = self::activeLink($this->coach, $this->athlete);
 
         self::authenticateAs(self::createUser('other@coach-athlete-voter.test', [User::ROLE_COACH]));
-        self::assertFalse(self::canEnd($link), 'Another coach.');
+        self::assertFalse($this->canEnd($link), 'Another coach.');
 
         self::authenticateAs($this->athlete);
-        self::assertFalse(self::canEnd($link), 'The athlete is not a coach.');
+        self::assertFalse($this->canEnd($link), 'The athlete is not a coach.');
     }
 
-    private static function canEnd(CoachAthlete $link): bool
+    private function canEnd(CoachAthlete $link): bool
     {
-        return static::getContainer()->get(AuthorizationCheckerInterface::class)->isGranted(CoachAthleteVoter::END, $link);
+        return self::getContainer()->get(AuthorizationCheckerInterface::class)->isGranted(CoachAthleteVoter::END, $link);
     }
 }

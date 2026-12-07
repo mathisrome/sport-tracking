@@ -38,9 +38,9 @@ final class ExerciseTest extends KernelTestCase
 
     public function testNamesAndInstructionsFallBackOnTheOtherLanguage(): void
     {
-        $onlyEn = (new Exercise(null, Muscle::Back))->setNameEn('Pull Up')->setInstructionsEn('Chin over the bar.');
-        $onlyFr = (new Exercise(null, Muscle::Back))->setNameFr('Traction');
-        $both = (new Exercise(null, Muscle::Back))->setNameFr('Traction')->setNameEn('Pull Up');
+        $onlyEn = new Exercise(null, Muscle::Back)->setNameEn('Pull Up')->setInstructionsEn('Chin over the bar.');
+        $onlyFr = new Exercise(null, Muscle::Back)->setNameFr('Traction');
+        $both = new Exercise(null, Muscle::Back)->setNameFr('Traction')->setNameEn('Pull Up');
 
         self::assertSame('Pull Up', $onlyEn->getName(Locale::Fr));
         self::assertSame('Chin over the bar.', $onlyEn->getInstructions(Locale::Fr));
@@ -52,9 +52,9 @@ final class ExerciseTest extends KernelTestCase
 
     public function testAGlobalExerciseShowsItsEnglishNameInParentheses(): void
     {
-        $global = (new Exercise(null, Muscle::Chest))->setNameFr('Développé couché')->setNameEn('Bench Press');
-        $onlyEn = (new Exercise(null, Muscle::Back))->setNameEn('Pull Up');
-        $private = (new Exercise((new User())->setEmail('coach@exercise-test.test'), Muscle::Chest))->setNameFr('Mon développé')->setNameEn('My press');
+        $global = new Exercise(null, Muscle::Chest)->setNameFr('Développé couché')->setNameEn('Bench Press');
+        $onlyEn = new Exercise(null, Muscle::Back)->setNameEn('Pull Up');
+        $private = new Exercise(new User()->setEmail('coach@exercise-test.test'), Muscle::Chest)->setNameFr('Mon développé')->setNameEn('My press');
 
         self::assertSame('Développé couché (Bench Press)', $global->getDisplayName(Locale::Fr));
         self::assertSame('Bench Press', $global->getDisplayName(Locale::En), 'Not repeated when it is the name shown.');
@@ -64,7 +64,7 @@ final class ExerciseTest extends KernelTestCase
 
     public function testAtLeastOneNameIsRequired(): void
     {
-        $exercise = (new Exercise($this->coach, Muscle::Back))->setNameFr('   ')->setNameEn('');
+        $exercise = new Exercise($this->coach, Muscle::Back)->setNameFr('   ')->setNameEn('');
 
         $violations = $this->validate($exercise);
 
@@ -88,25 +88,25 @@ final class ExerciseTest extends KernelTestCase
         self::createExercise($this->coach, 'Pull Up', nameFr: 'Traction');
         $otherCoach = self::createUser('other-coach@exercise.test', [User::ROLE_COACH]);
 
-        $sameOwner = (new Exercise($this->coach, Muscle::Back))->setNameFr('Traction');
+        $sameOwner = new Exercise($this->coach, Muscle::Back)->setNameFr('Traction');
         $violations = $this->validate($sameOwner);
         self::assertCount(1, $violations);
         self::assertSame('nameFr', $violations[0]->getPropertyPath());
         self::assertSame('Un exercice porte déjà ce nom dans cette bibliothèque.', $violations[0]->getMessage());
 
-        self::assertCount(0, $this->validate((new Exercise($otherCoach, Muscle::Back))->setNameFr('Traction')));
-        self::assertCount(0, $this->validate((new Exercise(null, Muscle::Back))->setNameFr(self::GLOBAL_PREFIX.'Traction')));
+        self::assertCount(0, $this->validate(new Exercise($otherCoach, Muscle::Back)->setNameFr('Traction')));
+        self::assertCount(0, $this->validate(new Exercise(null, Muscle::Back)->setNameFr(self::GLOBAL_PREFIX.'Traction')));
     }
 
     public function testAGlobalNameIsUniqueAmongGlobalExercises(): void
     {
         self::createExercise(null, self::GLOBAL_PREFIX.'Pull Up');
 
-        $violations = $this->validate((new Exercise(null, Muscle::Back))->setNameEn(self::GLOBAL_PREFIX.'Pull Up'));
+        $violations = $this->validate(new Exercise(null, Muscle::Back)->setNameEn(self::GLOBAL_PREFIX.'Pull Up'));
 
         self::assertCount(1, $violations);
         self::assertSame('nameEn', $violations[0]->getPropertyPath());
-        self::assertCount(0, $this->validate((new Exercise($this->coach, Muscle::Back))->setNameEn(self::GLOBAL_PREFIX.'Pull Up')));
+        self::assertCount(0, $this->validate(new Exercise($this->coach, Muscle::Back)->setNameEn(self::GLOBAL_PREFIX.'Pull Up')));
     }
 
     public function testTheDatabaseRejectsADuplicateGlobalName(): void
@@ -119,7 +119,7 @@ final class ExerciseTest extends KernelTestCase
 
     public function testTheYouTubeUrlMustBeAVideoLink(): void
     {
-        $exercise = (new Exercise($this->coach, Muscle::Back))->setNameEn('Pull Up');
+        $exercise = new Exercise($this->coach, Muscle::Back)->setNameEn('Pull Up');
 
         self::assertCount(0, $this->validate($exercise->setYoutubeUrl('https://youtu.be/H507axIk8vE')));
         self::assertSame('H507axIk8vE', $exercise->getVideo()?->id);
@@ -133,7 +133,7 @@ final class ExerciseTest extends KernelTestCase
 
     public function testThePrimaryMuscleIsNotASecondaryMuscle(): void
     {
-        $exercise = (new Exercise($this->coach, Muscle::Back))
+        $exercise = new Exercise($this->coach, Muscle::Back)
             ->setNameEn('Pull Up')
             ->setSecondaryMuscles([Muscle::Biceps, Muscle::Back, Muscle::Biceps]);
 

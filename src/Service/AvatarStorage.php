@@ -19,7 +19,7 @@ final readonly class AvatarStorage
     private const string PUBLIC_PATH = 'uploads/avatars';
 
     public function __construct(
-        #[Autowire('%app.avatar_directory%')]
+        #[Autowire(param: 'app.avatar_directory')]
         private string $directory,
         private Packages $packages,
         private Filesystem $filesystem = new Filesystem(),

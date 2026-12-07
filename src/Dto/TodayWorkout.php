@@ -25,6 +25,6 @@ final readonly class TodayWorkout
      */
     public function days(): array
     {
-        return null === $this->inProgress ? ($this->week?->getOrderedDays() ?? []) : [];
+        return $this->inProgress instanceof WorkoutSession ? ([]) : $this->week?->getOrderedDays() ?? [];
     }
 }

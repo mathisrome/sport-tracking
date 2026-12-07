@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Validator;
 
 use App\Entity\CoachAthlete;
+use App\Entity\User;
 use App\Repository\CoachAthleteRepository;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -32,12 +33,12 @@ final class OneActiveCoachPerAthleteValidator extends ConstraintValidator
         }
 
         $athlete = $value->getAthlete();
-        if (!$value->isActive() || null === $athlete) {
+        if (!$value->isActive() || !$athlete instanceof User) {
             return;
         }
 
         $current = $this->coachAthleteRepository->findActiveForAthlete($athlete);
-        if (null === $current || $current === $value) {
+        if (!$current instanceof CoachAthlete || $current === $value) {
             return;
         }
 

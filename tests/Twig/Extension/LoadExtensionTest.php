@@ -43,8 +43,8 @@ final class LoadExtensionTest extends KernelTestCase
         self::bootKernel();
         $container = self::getContainer();
 
-        if (null !== $viewerUnit) {
-            self::authenticateAs((new User())->setEmail('viewer@example.test')->setRoles([User::ROLE_ATHLETE])->setWeightUnit($viewerUnit));
+        if ($viewerUnit instanceof WeightUnit) {
+            self::authenticateAs(new User()->setEmail('viewer@example.test')->setRoles([User::ROLE_ATHLETE])->setWeightUnit($viewerUnit));
         }
 
         $template = $container->get(Environment::class)->createTemplate('{{ load|load }}');

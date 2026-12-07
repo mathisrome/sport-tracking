@@ -4,7 +4,7 @@
 # each Backlog issue with no open blocker, blocked before or never, moves to Ready.
 #
 # Needs the PROJECT_TOKEN secret: a classic PAT with the `repo` and `project` scopes
-# (GITHUB_TOKEN cannot write to a user-owned project).
+# (GITHUB_TOKEN cannot write to a Projects board, user- or organization-owned).
 name: Unblock issues
 
 on:
@@ -41,16 +41,19 @@ jobs:
             const dryRun = context.payload.inputs?.dry_run === true || context.payload.inputs?.dry_run === 'true';
             const { owner, repo } = context.repo;
 
-            const { user } = await github.graphql(`
+            // repositoryOwner: the board may belong to a user or to an organization.
+            const { repositoryOwner } = await github.graphql(`
               query($login: String!, $number: Int!) {
-                user(login: $login) {
-                  projectV2(number: $number) {
-                    id
-                    field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } }
+                repositoryOwner(login: $login) {
+                  ... on ProjectV2Owner {
+                    projectV2(number: $number) {
+                      id
+                      field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name } } }
+                    }
                   }
                 }
               }`, { login: PROJECT_OWNER, number: Number(PROJECT_NUMBER) });
-            const project = user.projectV2;
+            const project = repositoryOwner.projectV2;
             const target = project.field.options.find(o => o.name === TO_STATUS);
             if (!target) throw new Error(`No "${TO_STATUS}" option on the Status field`);
 

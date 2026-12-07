@@ -17,6 +17,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -46,7 +47,7 @@ final class InvitationController extends AbstractController
     public function show(string $token): Response
     {
         $link = $this->coachAthleteRepository->findPendingByToken($token);
-        if (null === $link) {
+        if (!$link instanceof CoachAthlete) {
             return $this->invalid();
         }
 
@@ -59,7 +60,7 @@ final class InvitationController extends AbstractController
     public function accept(string $token, #[CurrentUser] User $user): Response
     {
         $link = $this->coachAthleteRepository->findPendingByToken($token);
-        if (null === $link) {
+        if (!$link instanceof CoachAthlete) {
             return $this->invalid();
         }
 
@@ -79,12 +80,12 @@ final class InvitationController extends AbstractController
     #[Route('/login', name: 'login', methods: ['GET'])]
     public function login(Request $request, string $token): Response
     {
-        if (null === $this->coachAthleteRepository->findPendingByToken($token)) {
+        if (!$this->coachAthleteRepository->findPendingByToken($token) instanceof CoachAthlete) {
             return $this->invalid();
         }
 
         $showUrl = $this->generateUrl('app_invitation_show', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
-        if (null !== $this->getUser()) {
+        if ($this->getUser() instanceof UserInterface) {
             return $this->redirect($showUrl);
         }
 
@@ -97,11 +98,11 @@ final class InvitationController extends AbstractController
     public function register(Request $request, string $token, Security $security): Response
     {
         $link = $this->coachAthleteRepository->findPendingByToken($token);
-        if (null === $link) {
+        if (!$link instanceof CoachAthlete) {
             return $this->invalid();
         }
 
-        if (null !== $this->getUser()) {
+        if ($this->getUser() instanceof UserInterface) {
             return $this->redirectToRoute('app_invitation_show', ['token' => $token]);
         }
 

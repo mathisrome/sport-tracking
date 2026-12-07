@@ -36,7 +36,7 @@ final class TranslatableEnumsTest extends KernelTestCase
         $catalogue = $translator->getCatalogue($locale->value);
 
         $missing = [];
-        foreach (self::translatableEnums() as $enum) {
+        foreach ($this->translatableEnums() as $enum) {
             foreach ($enum::cases() as $case) {
                 self::assertTrue(method_exists($case, 'label'));
                 $key = $case->label()->getMessage();
@@ -73,7 +73,7 @@ final class TranslatableEnumsTest extends KernelTestCase
      *
      * @return list<class-string<\UnitEnum&TranslatableInterface>>
      */
-    private static function translatableEnums(): array
+    private function translatableEnums(): array
     {
         $enums = [];
         foreach (glob(\dirname(__DIR__, 2).'/src/Enum/*.php') ?: [] as $file) {

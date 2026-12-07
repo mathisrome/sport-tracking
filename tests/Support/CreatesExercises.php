@@ -19,7 +19,7 @@ trait CreatesExercises
 
     private static function createExercise(?User $owner, string $nameEn, Muscle $muscle = Muscle::Chest, ?string $nameFr = null): Exercise
     {
-        $exercise = (new Exercise($owner, $muscle))->setNameEn($nameEn)->setNameFr($nameFr);
+        $exercise = new Exercise($owner, $muscle)->setNameEn($nameEn)->setNameFr($nameFr);
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->persist($exercise);
