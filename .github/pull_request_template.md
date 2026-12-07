@@ -10,12 +10,13 @@ Closes #
 changed page or Live Component. See "Before saying it's done" in CLAUDE.md. -->
 
 - [ ] `/code-review` and `/security-review` run, every finding fixed or answered
-- [ ] UI changed: `/ux-review` run (375 px and desktop, FR and EN), screenshots above
+- [ ] `/ux-review` run (375 px and desktop, FR and EN), screenshots above, or its "No UI change"
 
 ## Risk
 
 <!-- Low / medium / sensitive. Sensitive = touches a path listed in REVIEW.md (security, entities and
-migrations, invitations, CI, Docker): say what could go wrong and how it was checked. -->
+migrations, invitations, uploads, users and roles, CI, Docker): say what could go wrong and how it was
+checked. Claude's review in the CI also sets a `risk:*` label: if they differ, say why. -->
 
 ## How to revert
 

@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\TodayWorkout;
+use App\Entity\Program;
 use App\Entity\User;
+use App\Entity\WorkoutSession;
 use App\Repository\ProgramRepository;
 
 /**
@@ -24,12 +26,12 @@ final readonly class TodayWorkoutProvider
     public function for(User $athlete): TodayWorkout
     {
         $inProgress = $this->recorder->resumable($athlete);
-        if (null !== $inProgress) {
+        if ($inProgress instanceof WorkoutSession) {
             return new TodayWorkout($inProgress);
         }
 
         $program = $this->programRepository->findActiveFor($athlete);
 
-        return new TodayWorkout(week: null === $program ? null : $this->schedule->playedWeek($program));
+        return new TodayWorkout(week: $program instanceof Program ? $this->schedule->playedWeek($program) : null);
     }
 }

@@ -18,7 +18,7 @@ final class UserTest extends TestCase
 {
     public function testDisplayNameAndInitialsFallBackOnTheEmail(): void
     {
-        $user = (new User())->setEmail('jeanne.dupont@example.com');
+        $user = new User()->setEmail('jeanne.dupont@example.com');
 
         self::assertSame('jeanne.dupont', $user->getDisplayName());
         self::assertSame('JE', $user->getInitials());
@@ -30,9 +30,9 @@ final class UserTest extends TestCase
 
     public function testMainRoleIsTheHighestOne(): void
     {
-        self::assertSame(Role::Athlete, (new User())->getRole());
-        self::assertSame(Role::Coach, (new User())->setRoles([User::ROLE_ATHLETE, User::ROLE_COACH])->getRole());
-        self::assertSame(Role::Admin, (new User())->setRoles([User::ROLE_ADMIN])->getRole());
+        self::assertSame(Role::Athlete, new User()->getRole());
+        self::assertSame(Role::Coach, new User()->setRoles([User::ROLE_ATHLETE, User::ROLE_COACH])->getRole());
+        self::assertSame(Role::Admin, new User()->setRoles([User::ROLE_ADMIN])->getRole());
     }
 
     /**
@@ -40,8 +40,8 @@ final class UserTest extends TestCase
      */
     public function testTheSessionUserNoLongerMatchesOnceChanged(): void
     {
-        $user = (new User())->setEmail('jeanne@example.com')->setRoles([User::ROLE_COACH])->setPassword('$2y$hash');
-        $reloaded = static fn (): User => (new User())->setEmail('jeanne@example.com')->setRoles([User::ROLE_COACH])->setPassword('$2y$hash');
+        $user = new User()->setEmail('jeanne@example.com')->setRoles([User::ROLE_COACH])->setPassword('$2y$hash');
+        $reloaded = static fn (): User => new User()->setEmail('jeanne@example.com')->setRoles([User::ROLE_COACH])->setPassword('$2y$hash');
         /** @var User $sessionCopy as stored in the session: the password reduced to its CRC32C */
         $sessionCopy = unserialize(serialize($user));
 
@@ -65,7 +65,7 @@ final class UserTest extends TestCase
 
     public function testNotificationChannelsAreChosenPerEvent(): void
     {
-        $user = (new User())
+        $user = new User()
             ->setNotificationChannels(NotificationEvent::WeekPublished, [NotificationChannel::Email, NotificationChannel::Email])
             ->setNotificationChannels(NotificationEvent::CoachComment, []);
 

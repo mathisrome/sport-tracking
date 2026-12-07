@@ -10,6 +10,8 @@ More detail, read when the task touches it:
 - `docs/live-components.md`: forms, lists, the UI kit and its local fixes, testing Live Components.
 - `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
   languages, accessibility); read it before building a page.
+- `docs/writing-fr.md`: writing French (punctuation, quotes, numbers, style, words to avoid); read it
+  before writing French UI text (`messages.fr.yaml`), a French doc or an issue.
 - `REVIEW.md`: what a review of this repo checks; read it before reviewing or opening a PR.
 
 ## Before saying it's done
@@ -19,7 +21,7 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 
 | Changed | Run |
 |---|---|
-| any PHP | `bin/phpunit` (the whole suite before a PR) and `vendor/bin/phpstan analyse --memory-limit=1G` |
+| any PHP | `bin/phpunit` (the whole suite before a PR), `vendor/bin/phpstan analyse --memory-limit=1G` and `vendor/bin/rector --dry-run` |
 | services, config | `bin/console lint:container` and `lint:yaml config/` |
 | templates | `bin/console lint:twig templates/` |
 | translations or UI text | `bin/console lint:translations` and `debug:translation fr --only-missing` (then `en`) |
@@ -28,18 +30,37 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 | a new icon | `bin/console ux:icons:lock` |
 
 Then have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
-`REVIEW.md`), run `/security-review` on the branch's changes, and, when the UI changed, `/ux-review`
-(a real-browser check against `docs/ux-guidelines.md`). Fix what they find, or answer a finding with
-a reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't done until it
-has a test that exercises it the way a caller would: an HTTP request for a controller, a service call
-for a service, not just "it didn't throw".
+`REVIEW.md`), run `/security-review` on the branch's changes and **always** `/ux-review` (a
+real-browser check against `docs/ux-guidelines.md`), without deciding yourself that the UI didn't
+change: a behaviour change in a shared PHP class (a list, a form, a service) changes what users see;
+with no UI touched, the review says so and stops. Fix what they find, or answer a finding with a
+reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't
+done until it has a test that exercises it the way a caller would: an HTTP request for a controller,
+a Live action for a component, a service call for a service, not just "it didn't throw".
+
+Committing, pushing and opening the PR need no permission: once the task is done and those reviews
+have passed (findings fixed or answered), commit, push and open the PR right away, without asking. On
+`main`, branch first. Never merge the PR yourself. Once the PR is open, turn on its Auto-fix in the
+Claude app (CI, conflicts and review comments) right away, without asking. If turning it on is
+refused, say so and carry on.
 
 CI (`.github/workflows/ci.yaml`) runs the same checks, except the browser one, on every PR and push
 to `main`; a red check is fixed before merging. A PR body fills in `.github/pull_request_template.md`
-(testing with proof, risk, how to revert).
+(testing with proof, risk, how to revert). Claude also reviews every PR in the CI
+(`.github/workflows/claude-review.yaml`) against `REVIEW.md`: findings as inline comments, a
+`risk:low` / `risk:medium` / `risk:sensitive` label, and a failing job while an important finding
+stays open; it complements the local reviews, it doesn't replace them.
 
 When a review keeps flagging the same kind of issue, fix it at the source: a rule here, in
 `REVIEW.md`, or a check, not only the line.
+
+## Subagents
+
+Subagents (the `Agent` tool) are allowed, without asking: a wide search of the code (`Explore`),
+independent tasks run in parallel, a review with fresh context. Pages, Live Components and Stimulus
+controllers can go to the project's agent `shadcn-symfony-ux-frontend` (`.claude/agents/`). A
+subagent only knows its brief: give it the goal, the files concerned and what is expected, then check
+what it reports before using it. Two subagents never edit the same files at the same time.
 
 ## Conventions
 
@@ -132,20 +153,47 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
 - Commits and PR titles: `<type>(<scope>): <summary>` (`feat`, `fix`, `docs`, `refactor`, `test`,
   `chore`, `ci`, `perf`, `style`), e.g. `feat(exercises): let the admin manage the global library`.
 - Branches: `<type>/<issue>-<short-slug>`, e.g. `feat/5-program-builder`, `fix/login-redirect`.
-- Working on an issue (a User Story) always happens in a git worktree (`EnterWorktree`), never in the
-  main checkout. Rename its app-generated branch with `git branch -m <type>/<issue>-<slug>` before
-  the first commit or push.
+- **Worktree by default**: any request that changes files (code, config, docs) happens in a git
+  worktree, without waiting for the option to be ticked in the app. If the session isn't in a
+  worktree yet, call `EnterWorktree` before the first change; if it already is (option ticked, or an
+  earlier `EnterWorktree`), stay there without creating a second one. A follow-up of the same task
+  stays on the same branch. Questions, reviews and reads stay in the current folder.
+- Right after entering the worktree, rename its branch to the format above with
+  `git branch -m <type>/<issue>-<slug>`: a generated name (`claude/…`, `worktree-…`) never stays.
+- Issues are User Stories (`.github/ISSUE_TEMPLATE/user-story.md`), tracked on the GitHub project
+  "sport tracking" (https://github.com/users/mathisrome/projects/7): Backlog, Ready, In progress,
+  In review, then Done. A need described by a coach or an athlete goes through `/besoin`
+  (`.claude/skills/besoin/`): an interview in French that ends with the stories created in Backlog.
 
 ## Code style
 
-`@Symfony` php-cs-fixer ruleset and PHPStan level 6 (Symfony, Doctrine, PHPUnit extensions).
+`@Symfony` php-cs-fixer ruleset, Rector (`rector.php`) and PHPStan level 6 (Symfony, Doctrine, PHPUnit
+extensions).
 
 - php-cs-fixer runs by itself: a Claude Code hook (`.claude/hooks/php-cs-fixer.sh`) formats each PHP
   file Claude edits, and the git pre-commit hook (`.githooks/pre-commit`, enable once per clone with
-  `git config core.hooksPath .githooks`) fixes the staged files then runs PHPStan, blocking the
-  commit on an error. Read its output if a commit fails.
+  `git config core.hooksPath .githooks`) fixes the staged files, checks Rector on them, then runs
+  PHPStan, blocking the commit on an error. Read its output if a commit fails.
+- Another hook (`.claude/hooks/protect-files.sh`) refuses Claude's edits to lock files
+  (`composer.lock`, `symfony.lock`, `importmap.php`: change them through Composer or
+  `importmap:require`), local secrets and `config/packages/security.yaml` (ask the user to change it).
+- Rector keeps the code in line with the PHP, Symfony, Doctrine, Twig and PHPUnit versions of
+  `composer.json`: `vendor/bin/rector` applies, `--dry-run` checks (pre-commit and CI). Read its diff
+  like a human's and run the tests: it trusts the declared types. A rule that breaks behaviour is
+  skipped in `withSkip()` with its reason, without touching the rest of the set.
 - Fix PHPStan errors rather than ignoring them. A justified ignore is inline and specific:
   `// @phpstan-ignore <identifier> (reason)`. No baseline.
+- Architecture and access rules are checked by code, in `tests/Architecture/`:
+  - `ArchitectureRules.php` (phpat, run by PHPStan): controllers extend `AbstractController` and don't
+    touch the EntityManager, `Controller/Admin/` controllers carry `#[IsGranted]`, repositories and
+    voters extend their base class, value objects are readonly, entities don't depend on the layers
+    above them.
+  - `AccessControlArchitectureTest.php` (PHPUnit): `ROLE_ADMIN` on every `/admin` route, every route
+    declares its methods (login and logout excepted) and a POST route is POST-only with `#[IsCsrfTokenValid]`, `#[IsGranted]` on
+    every Live Component, `src/` organised by type.
+
+  An exception is declared there with its reason. A rule of this file that code can check goes
+  there rather than staying text.
 
 ## Discover, don't guess
 

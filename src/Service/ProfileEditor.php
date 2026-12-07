@@ -6,9 +6,11 @@ namespace App\Service;
 
 use App\Dto\ProfileData;
 use App\Entity\User;
+use App\Enum\Locale;
 use App\Enum\NotificationEvent;
 use App\EventListener\LocaleListener;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -46,7 +48,7 @@ final readonly class ProfileEditor
             $user->setPassword($this->passwordHasher->hashPassword($user, $data->newPassword));
         }
 
-        if (null !== $data->avatar) {
+        if ($data->avatar instanceof UploadedFile) {
             $this->avatarStorage->replace($user, $data->avatar);
         } elseif ($data->removeAvatar) {
             $this->avatarStorage->remove($user);
@@ -55,7 +57,7 @@ final readonly class ProfileEditor
         $this->entityManager->flush();
 
         // The interface switches language from the next request on (LocaleListener).
-        if (null !== $data->locale) {
+        if ($data->locale instanceof Locale) {
             $this->requestStack->getSession()->set(LocaleListener::SESSION_KEY, $data->locale->value);
         }
     }

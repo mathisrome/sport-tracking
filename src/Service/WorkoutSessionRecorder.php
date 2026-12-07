@@ -49,7 +49,7 @@ final readonly class WorkoutSessionRecorder
     {
         $session = $this->workoutSessionRepository->findInProgressFor($athlete);
 
-        return null !== $session && $session->isStartedOn($this->clock->now()) ? $session : null;
+        return $session instanceof WorkoutSession && $session->isStartedOn($this->clock->now()) ? $session : null;
     }
 
     /**
@@ -65,7 +65,7 @@ final readonly class WorkoutSessionRecorder
 
         try {
             $session = $this->workoutSessionRepository->findInProgressFor($program->getAthlete());
-            if (null !== $session && $session->isStartedOn($this->clock->now())) {
+            if ($session instanceof WorkoutSession && $session->isStartedOn($this->clock->now())) {
                 return $session;
             }
             $session?->abandon($this->clock->now());

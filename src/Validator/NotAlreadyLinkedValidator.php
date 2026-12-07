@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Validator;
 
 use App\Dto\InvitationData;
+use App\Entity\CoachAthlete;
 use App\Repository\CoachAthleteRepository;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -43,7 +44,7 @@ final class NotAlreadyLinkedValidator extends ConstraintValidator
         }
 
         $link = $this->coachAthleteRepository->findOpenForCoachAndEmail($value->coach, $value->email);
-        if (null === $link) {
+        if (!$link instanceof CoachAthlete) {
             return;
         }
 

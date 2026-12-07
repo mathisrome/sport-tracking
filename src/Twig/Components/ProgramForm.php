@@ -13,6 +13,7 @@ use App\Security\Voter\ProgramVoter;
 use App\Service\ProgramEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -46,9 +47,9 @@ final class ProgramForm extends AbstractController
     }
 
     #[LiveAction]
-    public function save(): Response
+    public function save(): RedirectResponse
     {
-        if (null === $this->program) {
+        if (!$this->program instanceof Program) {
             $this->denyAccessUnlessGranted(ProgramVoter::CREATE);
         } else {
             $this->denyAccessUnlessGranted(ProgramVoter::EDIT, $this->program);
@@ -60,7 +61,7 @@ final class ProgramForm extends AbstractController
         /** @var ProgramData $data */
         $data = $this->getForm()->getData();
 
-        if (null !== $this->program) {
+        if ($this->program instanceof Program) {
             $this->editor->update($this->program, $data);
             $this->addFlash(FlashType::Info->value, 'program.flash.updated');
 
@@ -76,7 +77,7 @@ final class ProgramForm extends AbstractController
 
     public function isNew(): bool
     {
-        return null === $this->program;
+        return !$this->program instanceof Program;
     }
 
     /**
@@ -84,7 +85,7 @@ final class ProgramForm extends AbstractController
      */
     protected function instantiateForm(): FormInterface
     {
-        if (null !== $this->program) {
+        if ($this->program instanceof Program) {
             return $this->createForm(ProgramType::class, ProgramData::fromProgram($this->program));
         }
 

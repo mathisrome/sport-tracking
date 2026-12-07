@@ -1,0 +1,25 @@
+# Sensitive paths (see "Sensitive paths" in REVIEW.md): one extended regular expression (grep -E) per
+# line, on a file's path from the repository root. A pull request touching one is labelled
+# `risk:sensitive` by .github/workflows/claude-review.yaml, whatever the review says.
+^src/Security/
+^config/packages/security\.yaml$
+^src/Entity/
+^migrations/
+^src/Controller/SecurityController\.php$
+^src/Controller/InvitationController\.php$
+^src/Service/CoachingInvitations\.php$
+^src/Service/AvatarStorage\.php$
+^src/Controller/Admin/
+^src/Service/UserAdministration\.php$
+^tests/Architecture/
+^\.github/
+^\.githooks/
+^\.claude/settings\.json$
+^\.claude/hooks/
+^Dockerfile
+^compose[^/]*\.ya?ml$
+^frankenphp/
+^REVIEW\.md$
+^CLAUDE\.md$
+^phpstan\.dist\.neon$
+^rector\.php$

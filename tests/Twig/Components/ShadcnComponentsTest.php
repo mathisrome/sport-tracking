@@ -43,7 +43,7 @@ final class ShadcnComponentsTest extends KernelTestCase
 
         $html = $twig->createTemplate($template)->render();
 
-        self::assertStringContainsString($expected, $html);
+        self::assertStringContainsString($expected, (string) $html);
         self::assertMatchesRegularExpression('/class="[^"]+"/', $html);
     }
 }

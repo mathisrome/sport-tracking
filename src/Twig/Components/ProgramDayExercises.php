@@ -203,7 +203,7 @@ final class ProgramDayExercises extends AbstractController
     public function undoRemove(): void
     {
         $this->denyUnlessEditable();
-        if (null !== $this->removed) {
+        if ($this->removed instanceof RemovedExercise) {
             $this->editor->restoreExercise($this->day, $this->removed);
         }
         $this->removed = null;
@@ -256,7 +256,7 @@ final class ProgramDayExercises extends AbstractController
      */
     public function getRemovedName(): ?string
     {
-        if (null === $this->removed) {
+        if (!$this->removed instanceof RemovedExercise) {
             return null;
         }
         $exercise = $this->exerciseRepository->find($this->removed->exerciseId);
@@ -305,13 +305,7 @@ final class ProgramDayExercises extends AbstractController
      */
     public function hasBlock(): bool
     {
-        foreach ($this->day->getBlocks() as $block) {
-            if (\count($block) > 1) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->day->getBlocks(), fn (array $block): bool => \count($block) > 1);
     }
 
     /**

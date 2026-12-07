@@ -48,7 +48,7 @@ final readonly class CoachingInvitations
 
         $locale = $this->currentLocale()->value;
         $coachName = $coach->getDisplayName();
-        $this->mailer->send((new TemplatedEmail())
+        $this->mailer->send(new TemplatedEmail()
             ->to($link->getInvitedEmail())
             ->replyTo(new Address((string) $coach->getEmail(), $coachName))
             ->subject($this->translator->trans('invitation.email.subject', ['%coach%' => $coachName], locale: $locale))
@@ -85,7 +85,7 @@ final readonly class CoachingInvitations
      */
     public function register(CoachAthlete $link, RegistrationData $data): User
     {
-        $user = (new User())
+        $user = new User()
             ->setEmail((string) $data->email)
             ->setFirstName($data->firstName)
             ->setLastName($data->lastName)

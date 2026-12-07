@@ -17,7 +17,7 @@ final class HomeController extends AbstractController
     /**
      * For an athlete (a coach included), the session to resume or the days to launch.
      */
-    #[Route('/', name: 'app_home')]
+    #[Route('/', name: 'app_home', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function index(#[CurrentUser] User $user, TodayWorkoutProvider $todayWorkoutProvider): Response
     {

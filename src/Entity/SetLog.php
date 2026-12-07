@@ -78,7 +78,7 @@ class SetLog
         $this->reps = $reps;
         $this->load = $load?->value;
         $this->loadUnit = $load?->unit;
-        $this->loadLabel = null === $load ? $loadLabel : null;
+        $this->loadLabel = $load instanceof Load ? null : $loadLabel;
         $this->rpe = $rpe;
         $this->loggedAt = $loggedAt;
 
@@ -115,7 +115,7 @@ class SetLog
      */
     public function getLoad(): ?Load
     {
-        return null === $this->load || null === $this->loadUnit ? null : Load::tryFromInput($this->load, $this->loadUnit);
+        return null === $this->load || !$this->loadUnit instanceof WeightUnit ? null : Load::tryFromInput($this->load, $this->loadUnit);
     }
 
     public function getLoadLabel(): ?string

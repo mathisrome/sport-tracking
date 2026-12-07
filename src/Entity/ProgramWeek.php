@@ -93,7 +93,7 @@ class ProgramWeek
 
     public function isPublished(): bool
     {
-        return null !== $this->publishedAt;
+        return $this->publishedAt instanceof \DateTimeImmutable;
     }
 
     public function publish(?\DateTimeImmutable $publishedAt = null): static

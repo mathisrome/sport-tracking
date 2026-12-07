@@ -11,6 +11,7 @@ use App\Enum\FlashType;
 use App\Security\Voter\WorkoutSessionVoter;
 use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -38,7 +39,7 @@ final class WorkoutSessionController extends AbstractController
     #[Route('/start/{id<\d+>}', name: 'start', methods: ['POST'])]
     #[IsCsrfTokenValid(self::START_TOKEN_ID)]
     #[IsGranted(WorkoutSessionVoter::START, 'day', message: 'This day is not yours to play, or not published.')]
-    public function start(ProgramDay $day): Response
+    public function start(ProgramDay $day): RedirectResponse
     {
         $session = $this->recorder->start($day);
         if ($session->getProgramDay() !== $day) {

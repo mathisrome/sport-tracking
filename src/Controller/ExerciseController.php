@@ -11,6 +11,7 @@ use App\Security\Voter\ExerciseVoter;
 use App\Service\ExerciseLibrary;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -45,7 +46,7 @@ final class ExerciseController extends AbstractController
     public function index(#[CurrentUser] User $user): Response
     {
         return $this->render('exercise/index.html.twig', [
-            'title' => new TranslatableMessage(null === $this->library->owner($user) ? 'exercise.library.global_title' : 'exercise.library.title'),
+            'title' => new TranslatableMessage($this->library->owner($user) instanceof User ? 'exercise.library.title' : 'exercise.library.global_title'),
         ]);
     }
 
@@ -66,7 +67,7 @@ final class ExerciseController extends AbstractController
     #[Route('/{id<\d+>}/delete', name: 'delete', methods: ['POST'])]
     #[IsCsrfTokenValid(self::DELETE_TOKEN_ID)]
     #[IsGranted(ExerciseVoter::DELETE, 'exercise', message: 'The exercise is used or not yours.')]
-    public function delete(Exercise $exercise): Response
+    public function delete(Exercise $exercise): RedirectResponse
     {
         $this->entityManager->remove($exercise);
         $this->entityManager->flush();

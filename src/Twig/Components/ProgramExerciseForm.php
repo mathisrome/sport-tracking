@@ -257,7 +257,7 @@ final class ProgramExerciseForm extends AbstractController
         // Read the fields back as stored: "3 - 1 - 1" → "3-1-1", "contrôlé" → "Contrôlé".
         $this->resetForm();
         $this->unsaved = false;
-        $this->savedAt = (new \DateTimeImmutable())->format('H:i');
+        $this->savedAt = new \DateTimeImmutable()->format('H:i');
         if ($tellTheList) {
             $this->emitUp('exercise:saved');
         }

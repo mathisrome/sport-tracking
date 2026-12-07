@@ -24,6 +24,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -42,9 +43,9 @@ final class ProgramTest extends KernelTestCase
     {
         self::bootKernel();
         // In memory: most cases only build and validate the model. Database cases call useDatabase().
-        $this->coach = (new User())->setEmail('coach@program-model.test')->setRoles([User::ROLE_COACH]);
-        $this->athlete = (new User())->setEmail('athlete@program-model.test')->setRoles([User::ROLE_ATHLETE]);
-        $this->exercise = (new Exercise(null, Muscle::Chest))->setNameEn('Machine Chest Press');
+        $this->coach = new User()->setEmail('coach@program-model.test')->setRoles([User::ROLE_COACH]);
+        $this->athlete = new User()->setEmail('athlete@program-model.test')->setRoles([User::ROLE_ATHLETE]);
+        $this->exercise = new Exercise(null, Muscle::Chest)->setNameEn('Machine Chest Press');
     }
 
     /**
@@ -98,10 +99,10 @@ final class ProgramTest extends KernelTestCase
         self::assertNotFalse($reloadedWeek);
         self::assertSame(1, $reloadedWeek->getNumber());
         self::assertFalse($reloadedWeek->isPublished());
-        self::assertSame(['Full Body / Upper', 'Lower'], $reloadedWeek->getDays()->map(static fn (ProgramDay $day) => $day->getName())->getValues());
+        self::assertSame(['Full Body / Upper', 'Lower'], $reloadedWeek->getDays()->map(static fn (ProgramDay $day): string => $day->getName())->getValues());
 
         $exercises = $reloadedWeek->getDays()->first()->getExercises();
-        self::assertSame(['A', 'B'], $exercises->map(static fn (ProgramExercise $e) => $e->getLetter())->getValues());
+        self::assertSame(['A', 'B'], $exercises->map(static fn (ProgramExercise $e): string => $e->getLetter())->getValues());
 
         $first = $exercises->first()->getPrescription();
         self::assertSame(Muscle::Chest, $first->getTargetMuscle(), 'The slot defaults to the exercise primary muscle.');
@@ -198,7 +199,7 @@ final class ProgramTest extends KernelTestCase
     {
         $day = $this->program()->addWeek()->addDay('Day 1');
 
-        self::assertSame($letter, (new ProgramExercise($day, $this->exercise, $position))->getLetter());
+        self::assertSame($letter, new ProgramExercise($day, $this->exercise, $position)->getLetter());
     }
 
     /**
@@ -239,7 +240,7 @@ final class ProgramTest extends KernelTestCase
     #[DataProvider('prescriptions')]
     public function testPrescriptionRules(callable $configure, ?string $invalidPath): void
     {
-        $prescription = (new Prescription(Muscle::Chest))->setReps(8, 12);
+        $prescription = new Prescription(Muscle::Chest)->setReps(8, 12);
         $configure($prescription);
 
         $violations = $this->validator()->validate($prescription);
@@ -257,35 +258,35 @@ final class ProgramTest extends KernelTestCase
      */
     public static function prescriptions(): iterable
     {
-        yield '1 set' => [static fn (Prescription $p) => $p->setSets(1), null];
-        yield '10 sets' => [static fn (Prescription $p) => $p->setSets(10), null];
-        yield '0 sets' => [static fn (Prescription $p) => $p->setSets(0), 'sets'];
-        yield '11 sets' => [static fn (Prescription $p) => $p->setSets(11), 'sets'];
+        yield '1 set' => [static fn (Prescription $p): Prescription => $p->setSets(1), null];
+        yield '10 sets' => [static fn (Prescription $p): Prescription => $p->setSets(10), null];
+        yield '0 sets' => [static fn (Prescription $p): Prescription => $p->setSets(0), 'sets'];
+        yield '11 sets' => [static fn (Prescription $p): Prescription => $p->setSets(11), 'sets'];
 
-        yield 'fixed reps' => [static fn (Prescription $p) => $p->setReps(100), null];
-        yield 'equal min and max' => [static fn (Prescription $p) => $p->setRepsMin(10)->setRepsMax(10), null];
-        yield 'min above max' => [static fn (Prescription $p) => $p->setRepsMin(12)->setRepsMax(8), 'repsMax'];
-        yield 'no reps, no AMRAP' => [static fn (Prescription $p) => $p->setRepsMin(null)->setRepsMax(null), 'repsMin'];
-        yield 'AMRAP' => [static fn (Prescription $p) => $p->setRepsMin(null)->setRepsMax(null)->setAmrap(true), null];
-        yield 'AMRAP with reps min' => [static fn (Prescription $p) => $p->setRepsMax(null)->setAmrap(true), 'repsMin'];
-        yield 'AMRAP with reps max' => [static fn (Prescription $p) => $p->setRepsMin(null)->setAmrap(true), 'repsMax'];
+        yield 'fixed reps' => [static fn (Prescription $p): Prescription => $p->setReps(100), null];
+        yield 'equal min and max' => [static fn (Prescription $p): Prescription => $p->setRepsMin(10)->setRepsMax(10), null];
+        yield 'min above max' => [static fn (Prescription $p): Prescription => $p->setRepsMin(12)->setRepsMax(8), 'repsMax'];
+        yield 'no reps, no AMRAP' => [static fn (Prescription $p): Prescription => $p->setRepsMin(null)->setRepsMax(null), 'repsMin'];
+        yield 'AMRAP' => [static fn (Prescription $p): Prescription => $p->setRepsMin(null)->setRepsMax(null)->setAmrap(true), null];
+        yield 'AMRAP with reps min' => [static fn (Prescription $p): Prescription => $p->setRepsMax(null)->setAmrap(true), 'repsMin'];
+        yield 'AMRAP with reps max' => [static fn (Prescription $p): Prescription => $p->setRepsMin(null)->setAmrap(true), 'repsMax'];
 
-        yield 'RPE 1' => [static fn (Prescription $p) => $p->setTargetRpe('1'), null];
-        yield 'RPE 7.5' => [static fn (Prescription $p) => $p->setTargetRpe('7.5'), null];
-        yield 'RPE 8,5' => [static fn (Prescription $p) => $p->setTargetRpe('8,5'), null];
-        yield 'RPE 10' => [static fn (Prescription $p) => $p->setTargetRpe(10), null];
-        yield 'RPE 0.5' => [static fn (Prescription $p) => $p->setTargetRpe('0.5'), 'targetRpe'];
-        yield 'RPE 10.5' => [static fn (Prescription $p) => $p->setTargetRpe('10.5'), 'targetRpe'];
-        yield 'RPE 8.3' => [static fn (Prescription $p) => $p->setTargetRpe('8.3'), 'targetRpe'];
+        yield 'RPE 1' => [static fn (Prescription $p): Prescription => $p->setTargetRpe('1'), null];
+        yield 'RPE 7.5' => [static fn (Prescription $p): Prescription => $p->setTargetRpe('7.5'), null];
+        yield 'RPE 8,5' => [static fn (Prescription $p): Prescription => $p->setTargetRpe('8,5'), null];
+        yield 'RPE 10' => [static fn (Prescription $p): Prescription => $p->setTargetRpe(10), null];
+        yield 'RPE 0.5' => [static fn (Prescription $p): Prescription => $p->setTargetRpe('0.5'), 'targetRpe'];
+        yield 'RPE 10.5' => [static fn (Prescription $p): Prescription => $p->setTargetRpe('10.5'), 'targetRpe'];
+        yield 'RPE 8.3' => [static fn (Prescription $p): Prescription => $p->setTargetRpe('8.3'), 'targetRpe'];
 
-        yield 'rest 0 s' => [static fn (Prescription $p) => $p->setRestSeconds(0), null];
-        yield 'rest 600 s' => [static fn (Prescription $p) => $p->setRestSeconds(600), null];
-        yield 'rest 601 s' => [static fn (Prescription $p) => $p->setRestSeconds(601), 'restSeconds'];
-        yield 'negative rest' => [static fn (Prescription $p) => $p->setRestSeconds(-1), 'restSeconds'];
+        yield 'rest 0 s' => [static fn (Prescription $p): Prescription => $p->setRestSeconds(0), null];
+        yield 'rest 600 s' => [static fn (Prescription $p): Prescription => $p->setRestSeconds(600), null];
+        yield 'rest 601 s' => [static fn (Prescription $p): Prescription => $p->setRestSeconds(601), 'restSeconds'];
+        yield 'negative rest' => [static fn (Prescription $p): Prescription => $p->setRestSeconds(-1), 'restSeconds'];
 
-        yield 'tempo notation' => [static fn (Prescription $p) => $p->setTempo('3-1-1'), null];
-        yield 'invalid tempo' => [static fn (Prescription $p) => $p->setTempo('slow'), 'tempo'];
-        yield '%RM 101' => [static fn (Prescription $p) => $p->setPercentRm(101), 'percentRm'];
+        yield 'tempo notation' => [static fn (Prescription $p): Prescription => $p->setTempo('3-1-1'), null];
+        yield 'invalid tempo' => [static fn (Prescription $p): Prescription => $p->setTempo('slow'), 'tempo'];
+        yield '%RM 101' => [static fn (Prescription $p): Prescription => $p->setPercentRm(101), 'percentRm'];
     }
 
     public function testAWeekHasAtMost7Days(): void
@@ -298,7 +299,7 @@ final class ProgramTest extends KernelTestCase
         self::assertCount(0, $this->validator()->validate($program));
 
         $week->getDays()->add(new ProgramDay($week, 8, 'Day 8'));
-        $paths = array_map(static fn ($v) => $v->getPropertyPath(), iterator_to_array($this->validator()->validate($program)));
+        $paths = array_map(static fn (ConstraintViolationInterface $v): string => $v->getPropertyPath(), iterator_to_array($this->validator()->validate($program)));
 
         self::assertContains('weeks[0].days', $paths);
         self::assertContains('weeks[0].days[7].position', $paths);

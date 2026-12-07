@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventListener;
 
 use App\Entity\User;
+use App\Enum\Locale;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -39,7 +40,7 @@ final class LocaleListener
     public function onLoginSuccess(LoginSuccessEvent $event): void
     {
         $user = $event->getUser();
-        if ($user instanceof User && null !== $user->getLocale()) {
+        if ($user instanceof User && $user->getLocale() instanceof Locale) {
             $event->getRequest()->getSession()->set(self::SESSION_KEY, $user->getLocale()->value);
         }
     }

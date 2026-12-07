@@ -14,6 +14,7 @@ use App\ValueObject\YouTubeVideo;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -49,9 +50,9 @@ final class ExerciseForm extends AbstractController
     }
 
     #[LiveAction]
-    public function save(): Response
+    public function save(): RedirectResponse
     {
-        if (null === $this->initialFormData) {
+        if (!$this->initialFormData instanceof Exercise) {
             $this->denyAccessUnlessGranted(ExerciseVoter::CREATE);
         } else {
             $this->denyAccessUnlessGranted(ExerciseVoter::EDIT, $this->initialFormData);
@@ -65,7 +66,7 @@ final class ExerciseForm extends AbstractController
         $this->entityManager->persist($exercise);
         $this->entityManager->flush();
 
-        if (null === $this->initialFormData) {
+        if (!$this->initialFormData instanceof Exercise) {
             $this->addFlash(FlashType::Success->value, 'exercise.flash.created');
         } else {
             $this->addFlash(FlashType::Info->value, 'exercise.flash.updated');

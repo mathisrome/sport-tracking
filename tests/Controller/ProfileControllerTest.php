@@ -48,7 +48,7 @@ final class ProfileControllerTest extends WebTestCase
     protected function setUp(): void
     {
         // The stateless "submit" CSRF token is validated against the Origin header.
-        $this->client = static::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
+        $this->client = self::createClient(server: ['HTTP_ORIGIN' => 'http://localhost']);
         self::deleteUser(self::NEW_EMAIL);
         $this->user = self::createUser(self::EMAIL, [User::ROLE_COACH]);
     }
@@ -140,9 +140,9 @@ final class ProfileControllerTest extends WebTestCase
         $form->submitForm(['profile' => ['email' => 'not-an-email', 'firstName' => ''], 'validatedFields' => ['profile.email', 'profile.firstName']]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_email', 'This value is not a valid email address.');
+        $this->assertFieldError('profile_email', 'This value is not a valid email address.');
         // Only the changed fields are reported, not the still-empty last name.
-        self::assertFieldError('profile_firstName', 'This value should not be blank.');
+        $this->assertFieldError('profile_firstName', 'This value should not be blank.');
         self::assertSelectorNotExists('[data-slot="field"][data-invalid="true"]:has(#profile_lastName)');
         self::assertSame(self::EMAIL, $this->reloadUser()->getEmail(), 'A re-render does not save.');
 
@@ -155,7 +155,7 @@ final class ProfileControllerTest extends WebTestCase
         $this->saveProfile(['email' => 'not-an-email']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_email', 'This value is not a valid email address.');
+        $this->assertFieldError('profile_email', 'This value is not a valid email address.');
         self::assertSame(self::EMAIL, $this->reloadUser()->getEmail());
 
         // The logged-in user was left untouched: the next request is still theirs.
@@ -171,36 +171,36 @@ final class ProfileControllerTest extends WebTestCase
         $this->saveProfile(['firstName' => '', 'email' => self::OTHER_EMAIL]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_firstName', 'This value should not be blank.');
-        self::assertFieldError('profile_email', 'This email is already used by another account.');
+        $this->assertFieldError('profile_firstName', 'This value should not be blank.');
+        $this->assertFieldError('profile_email', 'This email is already used by another account.');
     }
 
     public function testPasswordChangeNeedsTheCurrentPassword(): void
     {
         $this->saveProfile(['newPassword' => ['first' => 'new-password', 'second' => 'new-password']]);
         self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_currentPassword', 'The current password is wrong.');
+        $this->assertFieldError('profile_currentPassword', 'The current password is wrong.');
 
         $this->saveProfile([
             'currentPassword' => 'wrong-password',
             'newPassword' => ['first' => 'new-password', 'second' => 'new-password'],
         ]);
         self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_currentPassword', 'The current password is wrong.');
+        $this->assertFieldError('profile_currentPassword', 'The current password is wrong.');
 
         $this->saveProfile([
             'currentPassword' => UserFixtures::PASSWORD,
             'newPassword' => ['first' => 'new-password', 'second' => 'other-password'],
         ]);
         self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_newPassword_first', 'The two passwords do not match.');
+        $this->assertFieldError('profile_newPassword_first', 'The two passwords do not match.');
 
         $this->saveProfile([
             'currentPassword' => UserFixtures::PASSWORD,
             'newPassword' => ['first' => 'short', 'second' => 'short'],
         ]);
         self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_newPassword_first', 'This value is too short.');
+        $this->assertFieldError('profile_newPassword_first', 'This value is too short.');
 
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         self::assertTrue($hasher->isPasswordValid($this->reloadUser(), UserFixtures::PASSWORD));
@@ -272,7 +272,7 @@ final class ProfileControllerTest extends WebTestCase
         $this->saveProfile(avatar: $this->file('avatar.txt', 'not an image'));
 
         self::assertResponseStatusCodeSame(422);
-        self::assertFieldError('profile_avatar', 'The photo must be a JPEG, PNG or WebP image.');
+        $this->assertFieldError('profile_avatar', 'The photo must be a JPEG, PNG or WebP image.');
         self::assertNull($this->reloadUser()->getAvatarPath());
     }
 
@@ -298,7 +298,7 @@ final class ProfileControllerTest extends WebTestCase
     {
         $form = $this->profileForm();
         $form->submitForm(['profile' => $values + self::REQUIRED]);
-        $form->call('save', files: null === $avatar ? [] : ['profile' => ['avatar' => $avatar]]);
+        $form->call('save', files: $avatar instanceof UploadedFile ? ['profile' => ['avatar' => $avatar]] : []);
     }
 
     /**
@@ -321,7 +321,7 @@ final class ProfileControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    private static function assertFieldError(string $id, string $message): void
+    private function assertFieldError(string $id, string $message): void
     {
         self::assertSelectorTextContains(\sprintf('[data-slot="field"][data-invalid="true"]:has(#%s)', $id), $message);
     }

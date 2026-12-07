@@ -24,7 +24,7 @@ trait CreatesUsers
         self::deleteUser($email);
 
         $container = static::getContainer();
-        $user = (new User())->setEmail($email)->setRoles($roles)->setLocale($locale)->setFirstName($firstName)->setLastName($lastName);
+        $user = new User()->setEmail($email)->setRoles($roles)->setLocale($locale)->setFirstName($firstName)->setLastName($lastName);
         $user->setPassword($container->get(UserPasswordHasherInterface::class)->hashPassword($user, UserFixtures::PASSWORD));
         $em = $container->get(EntityManagerInterface::class);
         $em->persist($user);

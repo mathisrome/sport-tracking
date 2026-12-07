@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Constraint;
 #[\Attribute(\Attribute::TARGET_PROPERTY | \Attribute::TARGET_METHOD | \Attribute::IS_REPEATABLE)]
 final class YouTubeUrl extends Constraint
 {
-    public const INVALID_YOUTUBE_URL_ERROR = 'a3f0b2d4-6c1e-4f8a-9b7d-2e5c8a1f4d30';
+    public const string INVALID_YOUTUBE_URL_ERROR = 'a3f0b2d4-6c1e-4f8a-9b7d-2e5c8a1f4d30';
 
     protected const ERROR_NAMES = [
         self::INVALID_YOUTUBE_URL_ERROR => 'INVALID_YOUTUBE_URL_ERROR',

@@ -1,6 +1,11 @@
 <?php
 
-$finder = (new PhpCsFixer\Finder())
+declare(strict_types=1);
+
+use PhpCsFixer\Finder;
+use PhpCsFixer\Config;
+
+$finder = new Finder()
     ->in(__DIR__)
     ->exclude(['var', '.claude'])
     ->notPath([
@@ -9,7 +14,7 @@ $finder = (new PhpCsFixer\Finder())
     ])
 ;
 
-return (new PhpCsFixer\Config())
+return new Config()
     ->setRules([
         '@Symfony' => true,
     ])

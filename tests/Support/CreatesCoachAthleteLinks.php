@@ -19,7 +19,7 @@ trait CreatesCoachAthleteLinks
      */
     private static function activeLink(User $coach, User $athlete): CoachAthlete
     {
-        return (new CoachAthlete($coach, (string) $athlete->getEmail()))->accept($athlete);
+        return new CoachAthlete($coach, (string) $athlete->getEmail())->accept($athlete);
     }
 
     private static function persistLink(CoachAthlete $link): CoachAthlete

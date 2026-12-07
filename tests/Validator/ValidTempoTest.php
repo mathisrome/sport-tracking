@@ -10,6 +10,7 @@ use App\ValueObject\Tempo;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\Component\Validator\ConstraintViolationListInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 final class ValidTempoTest extends KernelTestCase
@@ -45,7 +46,7 @@ final class ValidTempoTest extends KernelTestCase
     public function testRejectsAnInvalidTempoWithATranslatedMessage(Locale $locale, string $message): void
     {
         $violations = self::getContainer()->get(LocaleSwitcher::class)
-            ->runWithLocale($locale->value, fn () => $this->validator()->validate('slow', new ValidTempo()));
+            ->runWithLocale($locale->value, fn (): ConstraintViolationListInterface => $this->validator()->validate('slow', new ValidTempo()));
 
         self::assertCount(1, $violations);
         self::assertSame(ValidTempo::INVALID_TEMPO_ERROR, $violations[0]->getCode());

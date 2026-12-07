@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class Tempo implements TranslatableInterface, \Stringable
 {
-    private const NOTATION_PATTERN = '/^[0-9X](-[0-9X]){2,3}$/';
+    private const string NOTATION_PATTERN = '/^[0-9X](-[0-9X]){2,3}$/';
 
     private function __construct(
         public TempoPreset|string $value,

@@ -25,18 +25,17 @@ final class ExerciseListTest extends WebTestCase
     use ReadsListRows;
 
     private KernelBrowser $client;
-    private User $coach;
     /** @var array<string, int> exercise ids by name */
     private array $ids = [];
 
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->coach = self::createUser('coach@exercise-list.test', [User::ROLE_COACH]);
+        $coach = self::createUser('coach@exercise-list.test', [User::ROLE_COACH]);
         foreach (['Exlist Bravo' => Muscle::Back, 'Exlist Alpha' => Muscle::Quadriceps, 'Exlist Charlie' => Muscle::Chest] as $name => $muscle) {
-            $this->ids[$name] = (int) self::createExercise($this->coach, $name, $muscle)->getId();
+            $this->ids[$name] = (int) self::createExercise($coach, $name, $muscle)->getId();
         }
-        $this->client->loginUser($this->coach);
+        $this->client->loginUser($coach);
     }
 
     public function testFiltersAsTheSearchAndTheMuscleChange(): void

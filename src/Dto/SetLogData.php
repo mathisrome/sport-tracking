@@ -48,7 +48,7 @@ final class SetLogData
         $data = new self($set->getType());
         $data->reps = $set->getReps();
         $load = $set->getLoad();
-        $data->load = null !== $load ? str_replace('.', $decimalSeparator, $load->in($unit)) : $set->getLoadLabel();
+        $data->load = $load instanceof Load ? str_replace('.', $decimalSeparator, $load->in($unit)) : $set->getLoadLabel();
         $rpe = $set->getRpe();
         $data->rpe = null === $rpe ? null : str_replace('.', $decimalSeparator, rtrim(rtrim($rpe, '0'), '.'));
 
@@ -102,7 +102,7 @@ final class SetLogData
     public function validateLoad(ExecutionContextInterface $context): void
     {
         $load = BlankText::toNull($this->load);
-        if (null !== $load && !self::isLoadLabel($load) && null === Load::tryFromInput($load, WeightUnit::Kg)) {
+        if (null !== $load && !self::isLoadLabel($load) && !Load::tryFromInput($load, WeightUnit::Kg) instanceof Load) {
             $context->buildViolation('set_log.load_invalid')->atPath('load')->addViolation();
         }
     }

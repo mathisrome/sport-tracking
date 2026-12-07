@@ -11,6 +11,7 @@ use App\Repository\CoachAthleteRepository;
 use App\Security\Voter\CoachAthleteVoter;
 use App\Service\CoachingInvitations;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -50,7 +51,7 @@ final class AthleteController extends AbstractController
     #[Route('/{id<\d+>}/end', name: 'end', methods: ['POST'])]
     #[IsCsrfTokenValid(self::END_TOKEN_ID)]
     #[IsGranted(CoachAthleteVoter::END, 'link', message: 'The link is not yours or has already ended.')]
-    public function end(CoachAthlete $link): Response
+    public function end(CoachAthlete $link): RedirectResponse
     {
         $wasActive = $link->isActive();
         $this->invitations->end($link);

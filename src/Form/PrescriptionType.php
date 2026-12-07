@@ -51,7 +51,7 @@ final class PrescriptionType extends AbstractType
                 // alone is offered no block type (but keeps the one it has).
                 'disabled' => $options['in_block'],
                 'help' => $options['in_block'] ? 'prescription.help.technique_block' : null,
-                'choice_filter' => $options['in_block'] ? null : static fn (?SetTechnique $technique): bool => null === $technique || !$technique->isBlockTechnique() || $technique === $options['data']?->getTechnique(),
+                'choice_filter' => $options['in_block'] ? null : static fn (?SetTechnique $technique): bool => !$technique instanceof SetTechnique || !$technique->isBlockTechnique() || $technique === $options['data']?->getTechnique(),
             ])
             ->add('warmup', TextType::class, [
                 'label' => 'prescription.field.warmup',
@@ -93,7 +93,7 @@ final class PrescriptionType extends AbstractType
                 'label' => 'prescription.field.tempo',
                 'required' => false,
                 'getter' => fn (Prescription $prescription): ?string => $prescription->getTempo()?->trans($this->translator),
-                'setter' => fn (Prescription $prescription, ?string $tempo) => $prescription->setTempo($this->presetFromLabel($tempo) ?? $tempo),
+                'setter' => fn (Prescription $prescription, ?string $tempo): Prescription => $prescription->setTempo($this->presetFromLabel($tempo) ?? $tempo),
                 'help' => 'prescription.help.tempo',
                 'attr' => ['maxlength' => 20],
             ])

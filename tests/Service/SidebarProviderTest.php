@@ -35,14 +35,14 @@ final class SidebarProviderTest extends KernelTestCase
     #[DataProvider('sectionsByRole')]
     public function testSectionsAreFilteredByRole(string $role, array $expected): void
     {
-        $sections = self::sectionsFor([$role]);
+        $sections = $this->sectionsFor([$role]);
 
         self::assertSame($expected, array_map(static fn (SidebarSection $s): string => $s->key, $sections));
     }
 
     public function testFirstSectionIsOpenAndCurrentRouteIsActive(): void
     {
-        [$training, $coaching] = self::sectionsFor([User::ROLE_COACH], 'app_coaching_dashboard');
+        [$training, $coaching] = $this->sectionsFor([User::ROLE_COACH], 'app_coaching_dashboard');
 
         self::assertTrue($training->open, 'The first section is always open.');
         self::assertFalse($training->items[0]->active);
@@ -63,9 +63,9 @@ final class SidebarProviderTest extends KernelTestCase
     public function testAListItemStaysActiveOnItsSubPages(string $role, string $sectionKey): void
     {
         foreach (['app_exercise_index', 'app_exercise_new', 'app_exercise_edit'] as $route) {
-            $sections = array_filter(self::sectionsFor([$role], $route), static fn (SidebarSection $s): bool => $s->key === $sectionKey);
+            $sections = array_filter($this->sectionsFor([$role], $route), static fn (SidebarSection $s): bool => $s->key === $sectionKey);
             self::assertCount(1, $sections, $route);
-            $section = array_values($sections)[0];
+            $section = array_first($sections);
             $active = array_values(array_filter($section->items, static fn (SidebarItem $item): bool => $item->active));
 
             self::assertTrue($section->open, $route);
@@ -76,7 +76,7 @@ final class SidebarProviderTest extends KernelTestCase
 
     public function testOtherSectionsStayClosed(): void
     {
-        [$training, $coaching] = self::sectionsFor([User::ROLE_COACH], 'app_home');
+        [$training, $coaching] = $this->sectionsFor([User::ROLE_COACH], 'app_home');
 
         self::assertTrue($training->open);
         self::assertTrue($training->items[0]->active);
@@ -85,7 +85,7 @@ final class SidebarProviderTest extends KernelTestCase
 
     public function testEveryItemPointsToAnExistingRoute(): void
     {
-        $sections = self::sectionsFor([User::ROLE_COACH, User::ROLE_ADMIN]);
+        $sections = $this->sectionsFor([User::ROLE_COACH, User::ROLE_ADMIN]);
         $routes = self::getContainer()->get(RouterInterface::class)->getRouteCollection();
 
         self::assertCount(3, $sections);
@@ -103,12 +103,12 @@ final class SidebarProviderTest extends KernelTestCase
      *
      * @return list<SidebarSection>
      */
-    private static function sectionsFor(array $roles, ?string $route = null): array
+    private function sectionsFor(array $roles, ?string $route = null): array
     {
         self::bootKernel();
         $container = self::getContainer();
 
-        self::authenticateAs((new User())->setEmail('sidebar@sport-tracking.test')->setRoles($roles));
+        self::authenticateAs(new User()->setEmail('sidebar@sport-tracking.test')->setRoles($roles));
 
         if (null !== $route) {
             $container->get(RequestStack::class)->push(new Request(attributes: ['_route' => $route]));

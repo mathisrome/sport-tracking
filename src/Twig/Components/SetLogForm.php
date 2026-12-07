@@ -127,7 +127,7 @@ final class SetLogForm extends AbstractController
      */
     public function canRemove(): bool
     {
-        return $this->canLog() && (null === $this->getSetLog() ? $this->removable : $this->editing);
+        return $this->canLog() && ($this->getSetLog() instanceof SetLog ? $this->editing : $this->removable);
     }
 
     /**
@@ -135,7 +135,7 @@ final class SetLogForm extends AbstractController
      */
     public function isOpen(): bool
     {
-        return $this->canLog() && (null === $this->getSetLog() || $this->editing);
+        return $this->canLog() && (!$this->getSetLog() instanceof SetLog || $this->editing);
     }
 
     public function getSetLog(): ?SetLog
@@ -192,7 +192,7 @@ final class SetLogForm extends AbstractController
     protected function instantiateForm(): FormInterface
     {
         $set = $this->getSetLog();
-        $data = null === $set ? new SetLogData($this->type) : SetLogData::fromSetLog($set, $this->viewer()->getWeightUnit(), $this->decimalSeparator());
+        $data = $set instanceof SetLog ? SetLogData::fromSetLog($set, $this->viewer()->getWeightUnit(), $this->decimalSeparator()) : new SetLogData($this->type);
 
         return $this->formFactory->createNamed(
             \sprintf('set_%d_%s_%d', $this->exercise->getId(), $this->type->value, $this->number),

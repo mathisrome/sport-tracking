@@ -94,7 +94,7 @@ final class RoleAccessTest extends WebTestCase
 
     public function testAnonymousIsRedirectedToLogin(): void
     {
-        $client = static::createClient();
+        $client = self::createClient();
 
         foreach (['/', '/coaching', '/admin'] as $path) {
             $client->request('GET', $path);

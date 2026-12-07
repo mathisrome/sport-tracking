@@ -98,7 +98,7 @@ class Exercise
 
     public function isGlobal(): bool
     {
-        return null === $this->owner;
+        return !$this->owner instanceof User;
     }
 
     public function isOwnedBy(User $user): bool

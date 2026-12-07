@@ -25,7 +25,7 @@ final class CoachAthleteFixtures extends Fixture implements DependentFixtureInte
             throw new \LogicException('UserFixtures must load the coach and sportif accounts first.');
         }
 
-        $manager->persist((new CoachAthlete($coach, (string) $athlete->getEmail()))->accept($athlete));
+        $manager->persist(new CoachAthlete($coach, (string) $athlete->getEmail())->accept($athlete));
         $manager->persist(new CoachAthlete($coach, 'invite@example.com'));
         $manager->flush();
     }

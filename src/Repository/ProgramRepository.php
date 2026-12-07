@@ -54,7 +54,7 @@ class ProgramRepository extends ServiceEntityRepository
             ->where('p.athlete = :user OR p.author = :user')
             ->setParameter('user', $user);
 
-        if (null !== $filter->status) {
+        if ($filter->status instanceof ProgramStatus) {
             $qb->andWhere('p.status = :status')->setParameter('status', $filter->status);
         }
 

@@ -187,7 +187,7 @@ final class InvitationControllerTest extends WebTestCase
 
     public function testACancelledOrUnknownInvitationShowsAnInvalidLinkPage(): void
     {
-        $cancelled = self::persistLink((new CoachAthlete($this->coach, self::NEW_EMAIL))->end());
+        $cancelled = self::persistLink(new CoachAthlete($this->coach, self::NEW_EMAIL)->end());
 
         foreach ([$cancelled->getToken(), str_repeat('0', 64)] as $token) {
             foreach (['', '/register', '/login'] as $suffix) {

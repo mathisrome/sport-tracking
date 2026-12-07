@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Dto\UserFilter;
 use App\Entity\User;
+use App\Enum\Role;
 use App\Enum\UserSort;
 use App\Enum\UserStatus;
 use App\Util\LikePattern;
@@ -50,7 +51,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     {
         $qb = $this->createQueryBuilder('u');
 
-        if (null !== $filter->status) {
+        if ($filter->status instanceof UserStatus) {
             $qb->andWhere('u.active = :active')->setParameter('active', UserStatus::Active === $filter->status);
         }
 
@@ -71,7 +72,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         /** @var list<User> $users */
         $users = $qb->addOrderBy('u.email')->getQuery()->getResult();
 
-        if (null === $filter->role) {
+        if (!$filter->role instanceof Role) {
             return $users;
         }
 

@@ -76,7 +76,7 @@ final class ExerciseList extends AbstractController
     /** The global library alone (admin): no global / private filter or column. */
     public function isShowScope(): bool
     {
-        return null !== $this->owner();
+        return $this->owner() instanceof User;
     }
 
     /**

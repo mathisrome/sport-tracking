@@ -64,6 +64,12 @@ jobs:
           docker compose exec -T php bin/console cache:warmup --env=dev -q
           docker compose exec -T php vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=github
 
+      - name: Refactoring rules (Rector)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: |
+          docker compose exec -T php bin/console cache:warmup --env=dev -q
+          docker compose exec -T php vendor/bin/rector --dry-run --no-progress-bar
+
       - name: Container, YAML and Twig lint
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: |
