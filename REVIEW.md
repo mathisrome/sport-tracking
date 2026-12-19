@@ -18,7 +18,9 @@ Report these first; each is a real bug, not a matter of taste:
    `orphanRemoval` that deletes more than intended, a missing transaction around multi-step writes.
 3. **Untranslated or one-sided text.** Hardcoded UI text, or a key added to only one of
    `messages.fr.yaml` / `messages.en.yaml`. User content (notes, program/day names) passed through
-   `|trans`.
+   `|trans`. French text (`messages.fr.yaml`, a French doc or skill) that breaks `docs/writing-fr.md`:
+   `.claude/hooks/french-typography.sh --diff origin/main` spots dashes, arrows, `...` and emoji;
+   straight quotes, spacing, typos and anglicisms are read.
 4. **A Live Component that stops working in the browser.** An unknown `data-action` /
    `data-loading` modifier (it stops the whole controller), a `PasswordType` without
    `'always_empty' => false`, a file input not sent with `data-live-action-param="files|…"`, a kit
@@ -26,6 +28,16 @@ Report these first; each is a real bug, not a matter of taste:
 5. **No test for the behaviour.** A feature or a fix without a test that exercises it as a caller
    would (HTTP request, Live Component action, service call). A bug fix's test fails without the fix.
 6. **Docs that lie.** `CLAUDE.md`, `REVIEW.md`, `docs/`, `.claude/` or a docblock that no longer matches the code.
+   A PR that changes `src/Entity/` or `migrations/`, even for one field, also has in the "Data model"
+   section of its description a Mermaid `erDiagram` limited to the touched entities: their added or
+   changed fields and their relations with cardinality. The `Entity diagram` job
+   (`.github/ci/entity-diagram.sh`) checks the block exists and names each added or changed entity;
+   the review checks it tells the truth.
+7. **Wrong layer or copied data.** The same data or rule written in several files instead of one
+   place (a page hierarchy, a navigation label, a condition), or put in a layer `CLAUDE.md` excludes
+   while the project already has a similar case to follow (`SidebarProvider`, a service, an entity
+   method). Not "could be cleaner": every copy has to be found and changed by hand next time, and the
+   one forgotten shows wrong information. The finding names the case to follow and every copy.
 
 For a bug fix, look for the root cause: a fix that only hides the symptom is a finding.
 
@@ -58,32 +70,59 @@ reason when it is a false positive. A finding is closed when a later commit fixe
 ## UX review
 
 Every pull request also gets `/ux-review`, even when the UI seems unchanged (it stops by itself when
-no UI is touched): a real-browser walk through the changed pages, at 375 px and on desktop, in both
-languages, against `docs/ux-guidelines.md`. It reports in the format below.
+no UI is touched; the UI files are listed in `.claude/hooks/ux-review-gate.sh`): a real-browser walk
+through the changed pages, at 375 px, on a tablet and on desktop, in both languages, against
+`docs/ux-guidelines.md`, in a subagent that doesn't see the conversation. It reports in the format
+below, and its report is published on the PR (`<!-- local-review:ux -->`, ending with `Commit <sha>`).
 The code review doesn't repeat it: it checks the UX only where the diff itself breaks a rule of the
 guidelines (a missing confirmation, an untranslated label, an icon button without `aria-label`).
 
-## Sensitive paths
+## Risk grid
 
-A change touching these gets a thorough review, and the author reads it themself before merging,
-whatever the size of the diff. The same list, as regular expressions, is in
-`.github/sensitive-paths.txt`: a pull request touching one gets the `risk:sensitive` label (see
-`.github/workflows/claude-review.yaml`); changing one without the other is a finding.
+Every PR gets a `risk:low`, `risk:medium` or `risk:sensitive` label
+(`.github/workflows/claude-review.yaml`). A `low` or `medium` PR may be merged by Claude
+(`.claude/hooks/merge-gate.sh`); a `sensitive` PR is read and merged by a human. What counts is not
+only the file touched but the kind of change made there.
 
-- `src/Security/` (voters, `UserChecker`), `config/packages/security.yaml`, `User::isEqualTo()`,
-  the `#[IsGranted]` attributes on controllers and components
-- `migrations/`, `src/Entity/`
-- `src/Controller/SecurityController.php`, `src/Controller/InvitationController.php` and
-  `src/Service/CoachingInvitations.php` (sign-up through an invitation), anything that sends mail or
-  handles a token
-- `src/Service/AvatarStorage.php` (uploads)
-- `src/Controller/Admin/`, `src/Service/UserAdministration.php` (users and roles)
-- `tests/Architecture/`, `phpstan.dist.neon` (it registers the phpat rules) and `rector.php`:
-  removing a rule or adding an exception there loosens a check
-- `.github/` (workflows, PR template, this list), `.githooks/`, `.claude/settings.json`, `.claude/hooks/`,
-  `.claude/cloud/` (in a cloud session it installs those hooks and the `permissions.deny` rules)
-- `Dockerfile`, `compose*.yaml`, `frankenphp/` (the entrypoint loads fixtures and migrates)
-- `REVIEW.md` and `CLAUDE.md`: Claude's review in the CI reads them from the pull request itself
+1. **Always sensitive.** The paths of `.github/sensitive-paths.txt`: access control (`src/Security/`,
+   `security.yaml`, CSRF, `User`, sessions and services config, bundles), secrets and `.env*`,
+   sign-up through an invitation and anything that handles a token, uploads (`AvatarStorage`), users
+   and roles (`src/Controller/Admin/`, `UserAdministration`), what frames merging (workflows, CI
+   scripts, PR template, these lists, this file, `docs/pr-workflow.md`), all of `.claude/` (hooks, settings, skills and
+   subagents, which can declare hooks), the git hooks, a sub-folder's `CLAUDE.md`, and production
+   (`Dockerfile`, `frankenphp/`, `compose.prod.yaml`). Any change there gives `sensitive`, whatever its
+   size, and `merge-gate.sh` refuses to merge it. Same, outside the list, for an `#[IsGranted]` or a
+   voter check changed on a controller or a component, and for anything that sends mail.
+2. **To be judged.** The paths of `.github/watched-paths.txt` never give `low`. The review picks
+   `medium` or `sensitive` from the nature of the change:
+   - **Entities and migrations.** `medium`: a field added, nullable or with a default, a new entity, a
+     relation added without cascade or `orphanRemoval`, a validation constraint added, a migration
+     that only adds and whose `down()` undoes exactly its `up()`. `sensitive`: a column or table
+     dropped or renamed, a type changed, NOT NULL or a unique constraint on existing data, a cascade or
+     `orphanRemoval` added, a migration that transforms data or whose `down()` loses some.
+   - **Configuration, checking tools (`phpstan*.neon`, `rector.php`, `phpunit.dist.xml`,
+     `.php-cs-fixer.dist.php`, `infection.json5`), `tests/Architecture/`, `tests/Support/`.**
+     `medium`: adding a setting, a rule, a check or test data. `sensitive`: removing or loosening a
+     rule, adding an exception or an ignore, widening a permission, touching access routing or a
+     guard, or putting a `security:`, `framework:` or `services:` key in another `config/` file
+     (Symfony merges them all).
+   - **Dependencies** (`composer.*`, `symfony.lock`, `importmap.php`). `medium`: a patch or minor
+     version of a package already there. `sensitive`: a new package, a package removed, a major
+     version.
+   - **Agent rules** (`CLAUDE.md`, `docs/`). `medium`: describing what the PR adds or fixes, or a
+     new rule. `sensitive`: a rule removed, loosened or made optional (see below).
+   - **Development Docker** (`compose*.yaml`). `medium`: what only changes the local stack.
+     `sensitive`: what also changes production.
+   - A change no rule of its group describes is `sensitive`.
+3. **The rest.** `low`: text, docs, tests or style, with no effect on behaviour. `medium`: behaviour
+   changed.
+
+In every case, `sensitive` also for a `CLAUDE.md` or `docs/` diff that removes, loosens or makes
+optional a rule, whatever it is (merge, review, tests, access, security, architecture, UX, writing).
+Docs describing what the PR adds or fixes are judged like the code they describe. A `sensitive`
+change gets a thorough review, and the author reads it themself before merging. When in doubt between
+two levels, the review takes the higher one. Claude's review in the CI reads these rules, `CLAUDE.md`,
+`docs/` and the path lists from the base branch, never from the PR.
 
 ## What not to report
 
@@ -113,5 +152,8 @@ A review must converge:
 
 - After the first round, re-review only what changed since the last round, and don't re-report a
   finding already raised and answered.
-- After three rounds, stop and question the approach instead of fixing line by line.
-- Every finding is fixed or answered with a reason (false positive, intentional) before merging.
+- After three rounds, stop and question the approach instead of fixing line by line; a session
+  working without a human (Claude alone) then leaves the PR to a human, saying what doesn't converge.
+- Every finding is fixed or answered with a reason (false positive, intentional) before merging. An
+  **important** finding closed by an answer alone, with no commit fixing it, makes the PR
+  `risk:sensitive`: the author and the review are both models, a human decides.

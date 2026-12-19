@@ -33,6 +33,10 @@
         <include>
             <directory>src</directory>
         </include>
+        <!-- Run by doctrine:fixtures:load, never by the tests: out of the coverage. -->
+        <exclude>
+            <directory>src/DataFixtures</directory>
+        </exclude>
 
         <deprecationTrigger>
             <method>Doctrine\Deprecations\Deprecation::trigger</method>

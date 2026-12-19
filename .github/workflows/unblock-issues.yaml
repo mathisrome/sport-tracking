@@ -1,7 +1,10 @@
-# When an issue is closed, every issue it was blocking (GitHub "blocked by" relations) whose
-# blockers are now all closed moves from "Backlog" to "Ready" on the project board.
+# When an issue is closed as completed, every issue it was blocking (GitHub "blocked by"
+# relations) moves from "Backlog" to "Ready" on the project board once each of its blockers is
+# closed as completed: one closed as "not planned" (or reopened) still blocks, since what it was
+# meant to provide does not exist. One closed as a duplicate still blocks too, since the original
+# may not be done: move the "blocked by" link to the original issue (the log says so).
 # Run it by hand (Actions > Unblock issues > Run workflow) to sweep every open issue instead:
-# each Backlog issue with no open blocker, blocked before or never, moves to Ready.
+# each Backlog issue that meets this rule, blocked before or never, moves to Ready.
 #
 # Needs the PROJECT_TOKEN secret: a classic PAT with the `repo` and `project` scopes
 # (GITHUB_TOKEN cannot write to a Projects board, user- or organization-owned).
@@ -17,8 +20,10 @@ on:
         type: boolean
         default: false
 
+# One group per issue: GitHub keeps a single pending run per group, so a burst of events on several
+# issues (closed one after the other) would otherwise cancel the pending ones.
 concurrency:
-  group: unblock-issues
+  group: unblock-issues-${{ github.event.issue.number || 'sweep' }}
   cancel-in-progress: false
 
 permissions: {}
@@ -41,6 +46,17 @@ jobs:
             const dryRun = context.payload.inputs?.dry_run === true || context.payload.inputs?.dry_run === 'true';
             const { owner, repo } = context.repo;
 
+            // Why an issue must stay in Backlog, or null when it can move to Ready.
+            // `blockers`: its "blocked by" issues, as returned by the dependencies API.
+            const holdReason = (blockers) => {
+              const pending = blockers.filter(b => !(b.state === 'closed' && b.state_reason === 'completed'));
+              if (pending.length) return `blocked by ${pending.map(b => `#${b.number} (${
+                b.state === 'open' ? 'open'
+                : b.state_reason === 'duplicate' ? 'closed as duplicate: move the "blocked by" link to the original issue'
+                : `closed as ${b.state_reason ?? 'unknown'}`})`).join(', ')}`;
+              return null;
+            };
+
             // repositoryOwner: the board may belong to a user or to an organization.
             const { repositoryOwner } = await github.graphql(`
               query($login: String!, $number: Int!) {
@@ -57,14 +73,20 @@ jobs:
             const target = project.field.options.find(o => o.name === TO_STATUS);
             if (!target) throw new Error(`No "${TO_STATUS}" option on the Status field`);
 
-            // Candidates: issues blocked by the one just closed, or every open issue on a manual run.
+            // Candidates: issues blocked by the one just closed as completed, or every open issue on a
+            // manual run.
             let candidates;
             if (context.eventName === 'issues') {
-              const closed = context.payload.issue.number;
-              const { data } = await github.request('GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking',
-                { owner, repo, issue_number: closed, per_page: 100 });
-              candidates = data.filter(i => i.state === 'open' && i.repository_url.endsWith(`/repos/${owner}/${repo}`));
-              core.info(`#${closed} closed, it was blocking: ${candidates.map(i => '#' + i.number).join(', ') || 'nothing open'}`);
+              const { number: closed, state_reason: reason } = context.payload.issue;
+              if (reason !== 'completed') {
+                candidates = [];
+                core.info(`#${closed} closed as ${reason ?? 'unknown'}, not completed: it unblocks nothing`);
+              } else {
+                const data = await github.paginate('GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocking',
+                  { owner, repo, issue_number: closed, per_page: 100 });
+                candidates = data.filter(i => i.state === 'open' && i.repository_url.endsWith(`/repos/${owner}/${repo}`));
+                core.info(`#${closed} closed as completed, it was blocking: ${candidates.map(i => '#' + i.number).join(', ') || 'nothing open'}`);
+              }
             } else {
               candidates = await github.paginate(github.rest.issues.listForRepo, { owner, repo, state: 'open', per_page: 100 });
               candidates = candidates.filter(i => !i.pull_request);
@@ -73,7 +95,17 @@ jobs:
             const moved = [];
             for (const candidate of candidates) {
               const { data: issue } = await github.rest.issues.get({ owner, repo, issue_number: candidate.number });
-              if ((issue.issue_dependencies_summary?.blocked_by ?? 0) > 0) continue;
+              // The summary only counts open blockers: a blocker closed as "not planned" must still hold.
+              // Only a summary that says 0 skips the call: a missing one reads the blockers anyway.
+              const blockers = issue.issue_dependencies_summary?.total_blocked_by !== 0
+                ? await github.paginate('GET /repos/{owner}/{repo}/issues/{issue_number}/dependencies/blocked_by',
+                    { owner, repo, issue_number: issue.number, per_page: 100 })
+                : [];
+              const reason = holdReason(blockers);
+              if (reason) {
+                core.info(`#${issue.number} stays: ${reason}`);
+                continue;
+              }
 
               const { repository } = await github.graphql(`
                 query($owner: String!, $repo: String!, $number: Int!) {

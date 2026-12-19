@@ -1,0 +1,48 @@
+# A pull request touching the entities (src/Entity/, migrations/) shows in its description a Mermaid
+# erDiagram of the added or modified entities ("Data model" section of the PR template):
+# .github/ci/entity-diagram.sh.
+# Re-run when the description changes (`edited`), so completing it is enough, without a new push.
+# The script comes from the base branch: a pull request doesn't loosen its own check by changing it.
+# This workflow itself is read from the pull request (pull_request event); changing it makes the
+# pull request `risk:sensitive` (`^\.github/`), so a human reads and merges it.
+name: Entity diagram
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: entity-diagram-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  entity-diagram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Check the entity diagram in the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          # Through a variable, never inside the script: the description is free text.
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if [ ! -f .github/ci/entity-diagram.sh ]; then
+            echo "::notice::The base branch has no entity-diagram.sh yet: check skipped."
+            exit 0
+          fi
+          set -o pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --paginate \
+            --jq '.[] | [.status, .filename] | @tsv' > "$RUNNER_TEMP/changed.tsv"
+          printf '%s\n' "$BODY" > "$RUNNER_TEMP/body.md"
+          sh .github/ci/entity-diagram.sh "$RUNNER_TEMP/changed.tsv" "$RUNNER_TEMP/body.md"

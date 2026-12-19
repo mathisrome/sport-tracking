@@ -1,0 +1,58 @@
+# Tests of the Claude Code hooks that enforce the merge rules (.claude/hooks/tests/): the merge gate
+# and guard-bash.sh, the UX review gate, the French typography check; also stopping a worktree's stack
+# at the end of a session (session-end.sh), updating main at its start (session-start.sh) and the cloud
+# session setup. And the CI's own scripts (.github/ci/tests/): the one that spares the CI a check that
+# already passed (reuse.sh), the one that rates a pull request's risk from the path lists (risk.sh),
+# and the one that requires an erDiagram in the description of a pull request touching the entities
+# (entity-diagram.sh). Under a minute, without Docker.
+name: Hooks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  hooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Merge gate
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/merge-gate.test.sh
+      - name: Bash guard
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/guard-bash.test.sh
+      - name: UX review gate
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/ux-review-gate.test.sh
+      - name: French typography
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/french-typography.test.sh
+      - name: Session end
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/session-end.test.sh
+      - name: Session start
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/session-start.test.sh
+      - name: Cloud session
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/cloud-session.test.sh
+      - name: Git hooks (commit-msg, pre-push, pre-commit, branch rules)
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/git-hooks.test.sh
+      - name: CI reuse
+        if: ${{ !cancelled() }}
+        run: sh .github/ci/tests/reuse.test.sh
+      - name: PR risk grid
+        if: ${{ !cancelled() }}
+        run: sh .github/ci/tests/risk.test.sh
+      - name: Entity diagram
+        if: ${{ !cancelled() }}
+        run: sh .github/ci/tests/entity-diagram.test.sh

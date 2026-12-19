@@ -1,26 +1,51 @@
-# Sensitive paths (see "Sensitive paths" in REVIEW.md): one extended regular expression (grep -E) per
-# line, on a file's path from the repository root. A pull request touching one is labelled
-# `risk:sensitive` by .github/workflows/claude-review.yaml, whatever the review says.
+# Always-sensitive paths (see "Risk grid" and "Sensitive paths" in REVIEW.md): one extended regular
+# expression (grep -E) per line, on a file's path from the repository root. A pull request touching
+# one is rated `risk:sensitive` by .github/workflows/claude-review.yaml, whatever the review says, and
+# .claude/hooks/merge-gate.sh refuses to merge it: a human reads it.
+# Only paths where any change needs a human go here. Those where only the nature of the change matters
+# (entities, migrations, configuration, dependencies...) are in watched-paths.txt.
+# Lines starting with # are ignored.
+
+# Access: voters, UserChecker, firewall, CSRF; sessions, trusted proxies, services and bundles loaded
+# by every request.
 ^src/Security/
 ^config/packages/security\.yaml$
-^src/Entity/
-^migrations/
+^config/packages/csrf\.yaml$
+^config/packages/framework\.yaml$
+^config/services\.yaml$
+^config/bundles\.php$
+# Roles, password and User::isEqualTo(), which closes an open session when they change.
+^src/Entity/User\.php$
+# Secrets (encrypted vault and its public key) and the environment's default values.
+^\.env
+^config/secrets/
+# Sign-up through an invitation, login, and the invitation tokens.
 ^src/Controller/SecurityController\.php$
 ^src/Controller/InvitationController\.php$
 ^src/Service/CoachingInvitations\.php$
+# Stored and served files (avatar uploads).
 ^src/Service/AvatarStorage\.php$
+# Users and roles.
 ^src/Controller/Admin/
 ^src/Service/UserAdministration\.php$
-^tests/Architecture/
+# What frames the merge: workflows (CI, review), CI scripts, PR template, these lists. And everything
+# that guides or guards the agents: Claude Code hooks (including the merge gate, and guard-bash.sh
+# which calls it), settings and permissions, cloud session setup, and also skills and subagents,
+# whose frontmatter can declare hooks and permissions that run outside guard-bash.sh; git hooks.
 ^\.github/
+^\.claude/
 ^\.githooks/
-^\.claude/settings\.json$
-^\.claude/hooks/
-^\.claude/cloud/
-^Dockerfile
-^compose[^/]*\.ya?ml$
-^frankenphp/
+# Instructions loaded by local sessions from a subfolder: the CI review removes them before it runs
+# and only sees them in the diff.
+/CLAUDE(\.local)?\.md$
+^CLAUDE\.local\.md$
+/\.claude/
+# The review's own rules.
 ^REVIEW\.md$
-^CLAUDE\.md$
-^phpstan\.dist\.neon$
-^rector\.php$
+# The merge rules Claude follows (the merge gate checks them, but a change to them is a human's).
+^docs/pr-workflow\.md$
+# Production: image, startup (the entrypoint migrates the database and may load fixtures) and
+# composition. A startup failure costs more to repair than a bug in a page.
+^Dockerfile
+^frankenphp/
+^compose\.prod\.ya?ml$

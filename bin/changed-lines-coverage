@@ -1,0 +1,58 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Fails when less than <minimum> % of the executable lines of src/ added or changed by a diff are
+// covered by the tests (CI, "tests" job, on a pull request).
+//
+//   git diff --unified=0 HEAD^1 HEAD -- src/ | bin/changed-lines-coverage <clover.xml> - [minimum]
+//
+// The diff is read from a file or from standard input ("-"); minimum defaults to 80.
+
+use App\Tests\Coverage\ChangedLinesCoverage;
+
+require __DIR__.'/../vendor/autoload.php';
+
+$cloverPath = $argv[1] ?? null;
+$diffPath = $argv[2] ?? null;
+$minimum = (float) ($argv[3] ?? 80);
+
+if (null === $cloverPath || null === $diffPath) {
+    fwrite(STDERR, "Usage: bin/changed-lines-coverage <clover.xml> <diff|-> [minimum]\n");
+    exit(2);
+}
+
+$clover = @file_get_contents($cloverPath);
+$diff = @file_get_contents('-' === $diffPath ? 'php://stdin' : $diffPath);
+if (false === $clover || false === $diff) {
+    fwrite(STDERR, sprintf("Cannot read %s.\n", false === $clover ? $cloverPath : $diffPath));
+    exit(2);
+}
+
+$coverage = ChangedLinesCoverage::fromDiffAndClover($diff, $clover, dirname(__DIR__));
+
+foreach ($coverage->uncoveredRanges() as $file => $ranges) {
+    foreach ($ranges as [$start, $end]) {
+        $lines = $start === $end ? (string) $start : sprintf('%d-%d', $start, $end);
+        echo sprintf("%s:%s not covered\n", $file, $lines);
+        if (false !== getenv('GITHUB_ACTIONS')) {
+            echo sprintf("::warning file=%s,line=%d,endLine=%d::Added line(s) not covered by the tests\n", $file, $start, $end);
+        }
+    }
+}
+
+$summary = sprintf(
+    '%d executable line(s) added or changed under src/, %d covered: %s %% (minimum %s %%).',
+    $coverage->executableCount(),
+    $coverage->coveredCount(),
+    number_format($coverage->percentage(), 1, '.', ''),
+    number_format($minimum, 0, '.', ''),
+);
+
+if (!$coverage->meets($minimum)) {
+    echo (false !== getenv('GITHUB_ACTIONS') ? '::error::' : 'Failed: ').$summary." Add tests that exercise these lines.\n";
+    exit(1);
+}
+
+echo $summary."\n";

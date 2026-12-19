@@ -1,0 +1,39 @@
+// Mutation testing (https://infection.github.io): Infection changes the code of src/ (a negated
+// condition, a `>` turned into `>=`, a removed `return`…) and re-runs the tests that cover the line.
+// A surviving mutant is a behaviour change no test notices: a test that runs the code without
+// checking its result.
+//
+// The CI only mutates the lines the pull request adds or changes (--git-diff-lines), with the
+// coverage already measured by the PHPUnit step (--coverage, --skip-initial-tests), and requires a
+// minimum score on the covered mutants (--min-covered-msi): the coverage of the changed lines is
+// checked separately (bin/changed-lines-coverage). Command: docs/dev-environment.md, "Mutation
+// testing (Infection)".
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["src"],
+        "excludes": [
+            // Run by doctrine:fixtures:load, never by the tests (as in phpunit.dist.xml).
+            "DataFixtures",
+        ],
+    },
+    "phpUnit": {
+        "configDir": ".",
+    },
+    // The test database is shared: few processes in parallel, to limit PostgreSQL locks. A test
+    // failing on a lock or a timeout counts the mutant as killed: a score too high rather than a
+    // wrong failure.
+    "threads": 4,
+    // A functional test boots the kernel and the database: the default 10 s isn't always enough.
+    "timeout": 30,
+    "tmpDir": "var/infection/tmp",
+    // Changed lines with nothing to mutate (use, attribute, docblock) don't fail the threshold.
+    "ignoreMsiWithNoMutations": true,
+    "logs": {
+        "text": "var/infection/infection.log",
+        "summary": "var/infection/summary.log",
+    },
+    "mutators": {
+        "@default": true,
+    },
+}

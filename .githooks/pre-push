@@ -1,0 +1,26 @@
+#!/bin/sh
+# Before each push from a Claude Code session (CLAUDECODE=1): no push to main, no tag pushed or
+# deleted (Sport Tracking deploys nothing from a tag: a tag is a human's call), and not from a branch
+# off the format (lib/claude-rules.sh). A push made by hand is not concerned. guard-bash.sh refuses
+# to drop CLAUDECODE or to skip this hook.
+# Git gives the remote and its URL as arguments, then on standard input one line per ref:
+# <local ref> <local sha> <remote ref> <remote sha>.
+set -eu
+
+[ "${CLAUDECODE:-}" = 1 ] || exit 0
+. "$(dirname "$0")/lib/claude-rules.sh"
+
+while read -r local_ref _ remote_ref _; do
+    case "$remote_ref" in
+        refs/heads/main)
+            echo "push refused: no push to main. Push the branch and open a PR." >&2
+            exit 1 ;;
+        refs/tags/*)
+            echo "push refused: pushing or deleting a tag (${remote_ref#refs/tags/}) is a human's call." >&2
+            exit 1 ;;
+    esac
+    case "$local_ref" in
+        refs/heads/*) claude_check_branch "${local_ref#refs/heads/}" push || exit 1 ;;
+    esac
+done
+exit 0

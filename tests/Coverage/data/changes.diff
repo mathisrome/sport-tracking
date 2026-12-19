@@ -1,0 +1,43 @@
+diff --git a/src/Service/Foo.php b/src/Service/Foo.php
+index 1111111..2222222 100644
+--- a/src/Service/Foo.php
++++ b/src/Service/Foo.php
+@@ -7,5 +7,7 @@ final class Foo
+     {
+     }
++    public function run(): int
++    {
++        $a = 1;
+         return $a;
+-        // old comment
+     }
+@@ -15,0 +20,2 @@ final class Foo
++        $b = 2;
++        $c = 3;
+@@ -24,2 +28,3 @@ final class Foo
+     private int $total = 0;
+-    $old = 0;
++++ $this->total;
++        return $this->total;
+diff --git a/tests/Service/FooTest.php b/tests/Service/FooTest.php
+index 3333333..4444444 100644
+--- a/tests/Service/FooTest.php
++++ b/tests/Service/FooTest.php
+@@ -1,0 +2,1 @@
++        self::assertTrue(true);
+diff --git a/src/Resources/config.yaml b/src/Resources/config.yaml
+new file mode 100644
+index 0000000..5555555
+--- /dev/null
++++ b/src/Resources/config.yaml
+@@ -0,0 +1,2 @@
++foo: bar
++baz: 1
+diff --git a/src/Service/Removed.php b/src/Service/Removed.php
+deleted file mode 100644
+index 6666666..0000000
+--- a/src/Service/Removed.php
++++ /dev/null
+@@ -1,2 +0,0 @@
+-<?php
+-return 1;

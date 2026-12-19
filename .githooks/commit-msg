@@ -1,0 +1,20 @@
+#!/bin/sh
+# Refuses a commit message that doesn't follow Conventional Commits (CLAUDE.md, "Git"):
+# <type>(<scope>): <summary>, the scope being optional. Merge and revert commits and
+# fixup!/squash!/amend! commits pass.
+set -eu
+
+first=$(grep -v '^#' "$1" | sed -n '/./{p;q;}')
+
+case "$first" in
+    Merge\ *|Revert\ *|fixup!\ *|squash!\ *|amend!\ *) exit 0 ;;
+esac
+
+if printf '%s' "$first" | grep -qE '^(feat|fix|docs|refactor|test|chore|ci|perf|style)(\([a-z0-9._/-]+\))?!?: .+'; then
+    exit 0
+fi
+
+echo "commit-msg: \"$first\" doesn't follow Conventional Commits." >&2
+echo "Format: <type>(<scope>): <summary>, type among feat, fix, docs, refactor, test, chore, ci, perf, style." >&2
+echo "Example: feat(exercises): let the admin manage the global library" >&2
+exit 1

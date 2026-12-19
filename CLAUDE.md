@@ -13,7 +13,10 @@ More detail, read when the task touches it:
   languages, accessibility); read it before building a page.
 - `docs/writing-fr.md`: writing French (punctuation, quotes, numbers, style, words to avoid); read it
   before writing French UI text (`messages.fr.yaml`), a French doc or an issue.
-- `REVIEW.md`: what a review of this repo checks; read it before reviewing or opening a PR.
+- `REVIEW.md`: what a review of this repo checks, and the risk grid; read it before reviewing or
+  opening a PR.
+- `docs/pr-workflow.md`: after a PR is opened (follow-up, merge, what the CI does); read it before
+  merging.
 
 ## Before saying it's done
 
@@ -30,36 +33,52 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 | a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot |
 | a new icon | `bin/console ux:icons:lock` |
 
+On a large change (a new page, a new service), `/simplify` can run first: it looks for code that
+rewrites an existing component or service and applies its own fixes. Read its diff like a human's and
+run the checks of the table again. It isn't a local review: nothing to publish on the PR.
+
 Then have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
 `REVIEW.md`), run `/security-review` on the branch's changes and **always** `/ux-review` (a
-real-browser check against `docs/ux-guidelines.md`), without deciding yourself that the UI didn't
-change: a behaviour change in a shared PHP class (a list, a form, a service) changes what users see;
-with no UI touched, the review says so and stops. Fix what they find, or answer a finding with a
+real-browser check against `docs/ux-guidelines.md`, in the `ux-reviewer` subagent, which doesn't see
+the conversation), without deciding yourself that the UI didn't change: a behaviour change in a shared
+PHP class (a list, a form, a service) changes what users see; with no UI touched, the review says so
+and stops. A hook refuses the commit and the PR while UI files changed without a passed `/ux-review`,
+and only that review can record it. Fix what they find, or answer a finding with a
 reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't
 done until it has a test that exercises it the way a caller would: an HTTP request for a controller,
 a Live action for a component, a service call for a service, not just "it didn't throw".
 
 Committing, pushing and opening the PR need no permission: once the task is done and those reviews
 have passed (findings fixed or answered), commit, push and open the PR right away, without asking. On
-`main`, branch first. Never merge the PR yourself. Once the PR is open, turn on its Auto-fix in the
-Claude app (CI, conflicts and review comments) right away, without asking. If turning it on is
-refused, say so and carry on.
+`main`, branch first.
+Once the PR is open: turn on its Auto-fix in the Claude app (CI, conflicts and review comments) right
+away, without asking (if turning it on is refused, say so and carry on), follow it until green,
+publish each local review's report as a PR comment starting with its marker
+(`<!-- local-review:code -->`, `<!-- local-review:security -->`, `<!-- local-review:ux -->`), then merge
+it yourself only through the command `.claude/hooks/merge-gate.sh` checks. A `risk:sensitive` PR, or
+one with no risk label, is merged by a human. The details (merge conditions, what the CI does, Claude's
+review in the CI) are in `docs/pr-workflow.md`: read it before merging. Tags and releases are a
+human's call.
 
-CI (`.github/workflows/ci.yaml`) runs the same checks, except the browser one, on every PR and push
-to `main`; a red check is fixed before merging. A PR body fills in `.github/pull_request_template.md`
-(testing with proof, risk, how to revert). Claude also reviews every PR in the CI
-(`.github/workflows/claude-review.yaml`) against `REVIEW.md`: findings as inline comments, a
-`risk:low` / `risk:medium` / `risk:sensitive` label, and a failing job while an important finding
-stays open; it complements the local reviews, it doesn't replace them.
-
-When a review keeps flagging the same kind of issue, fix it at the source: a rule here, in
-`REVIEW.md`, or a check, not only the line.
+When a review flags the same kind of issue a second time, fix it at the source: a rule here, in
+`REVIEW.md` or `docs/`, or an automated check, not only the line.
 
 ## Subagents
 
 Subagents (the `Agent` tool) are allowed, without asking: a wide search of the code (`Explore`),
 independent tasks run in parallel, a review with fresh context. Pages, Live Components and Stimulus
 controllers can go to the project's agent `shadcn-symfony-ux-frontend` (`.claude/agents/`). A
+subagent that develops follows the same rules as the session: it reads this file,
+`docs/live-components.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
+(`isolation: "worktree"`), runs its stack, checks and reviews there, `/ux-review` included, and stops
+its stack (`docker compose down -v`) before handing back. In a cloud session, `isolation: "worktree"`
+is refused and the VM has one stack, on the main checkout: the subagent creates its folder with
+`git worktree add ../wt-<slug> -b <branch> origin/main`, commits and pushes there without a stack; for
+the checks that need one, the main session removes that folder (`git worktree remove ../wt-<slug>`),
+checks the branch out in its own copy and runs them there. A subagent that can't run a review itself
+says so, and the main session runs it on its branch. It hands back the text of each local review it
+ran, with its findings and what it did about them, so the PR publishes them as comments with their
+markers. `ux-reviewer` is started by `/ux-review` only, to review without seeing the conversation. A
 subagent only knows its brief: give it the goal, the files concerned and what is expected, then check
 what it reports before using it. Two subagents never edit the same files at the same time.
 
@@ -166,6 +185,13 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
   stays on the same branch. Questions, reviews and reads stay in the current folder.
 - Right after entering the worktree, rename its branch to the format above with
   `git branch -m <type>/<issue>-<slug>`: a generated name (`claude/…`, `worktree-…`) never stays.
+- **Cloud session**: no worktree for the session; work in the checkout on a branch, either one in the
+  format above created from `origin/main`, or the `claude/…` branch the session was given (it isn't
+  renamed once pushed: the git hooks accept it in a cloud session only). What changes there (`gh pr`,
+  merge, UX review): `docs/dev-environment.md`, "Cloud session".
+- The git hooks (enabled by the session-start hook) refuse, in a Claude Code session, a commit on
+  `main` or on a branch outside the format, a push to `main`, any tag push, and a message that isn't a
+  Conventional Commit.
 - Issues are User Stories (`.github/ISSUE_TEMPLATE/user-story.md`), tracked on the GitHub project
   "sport tracking" (https://github.com/users/mathisrome/projects/7): Backlog, Ready, In progress,
   In review, then Done. A need described by a coach or an athlete goes through `/besoin`
@@ -177,12 +203,15 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
 extensions).
 
 - php-cs-fixer runs by itself: a Claude Code hook (`.claude/hooks/php-cs-fixer.sh`) formats each PHP
-  file Claude edits, and the git pre-commit hook (`.githooks/pre-commit`, enable once per clone with
-  `git config core.hooksPath .githooks`) fixes the staged files, checks Rector on them, then runs
+  file Claude edits, and the git pre-commit hook (`.githooks/pre-commit`, enabled by the session-start
+  hook, else once per clone with `git config core.hooksPath .githooks`) fixes the staged files, checks Rector on them, then runs
   PHPStan, blocking the commit on an error. Read its output if a commit fails.
-- Another hook (`.claude/hooks/protect-files.sh`) refuses Claude's edits to lock files
+- Another hook (`.claude/hooks/protected-files.sh`) refuses Claude's edits to lock files
   (`composer.lock`, `symfony.lock`, `importmap.php`: change them through Composer or
-  `importmap:require`), local secrets and `config/packages/security.yaml` (ask the user to change it).
+  `importmap:require`), `.env` files and secrets, `config/bundles.php` and
+  `config/packages/security.yaml` (ask the user to change it), by Write/Edit or by Bash.
+- More hooks (Claude Code and git) apply part of these rules and say what to do when they refuse: the
+  list is in `docs/dev-environment.md`, "Hooks".
 - Rector keeps the code in line with the PHP, Symfony, Doctrine, Twig and PHPUnit versions of
   `composer.json`: `vendor/bin/rector` applies, `--dry-run` checks (pre-commit and CI). Read its diff
   like a human's and run the tests: it trusts the declared types. A rule that breaks behaviour is
