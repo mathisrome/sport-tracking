@@ -86,10 +86,17 @@ RUN <<-EOF
 		arm64) lsp_arch=arm64 ;;
 		*) echo "unsupported architecture: $TARGETARCH"; exit 1 ;;
 	esac
-	# The release URL redirects to the latest tag, no API token nor rate limit involved
-	lsp_version=$(basename "$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/symfony/language-tools/releases/latest)")
-	curl -fsSL "https://github.com/symfony/language-tools/releases/download/$lsp_version/symfony-lsp-$lsp_version-linux-$lsp_arch.tar.gz" \
-		| tar -xz -C /usr/local/bin --strip-components=1 --wildcards '*/symfony-lsp'
+	# Latest release tags read by git, not from the releases/latest page or the API: a Claude Code cloud
+	# session refuses both (403) for a repository that isn't its own, while git and the download URL go
+	# through. Pre-releases are skipped, and a tag whose release isn't published yet falls back to the
+	# one before.
+	for lsp_version in $(git ls-remote --tags --refs --sort=-v:refname https://github.com/symfony/language-tools.git 'v*' \
+		| sed -nE 's#.*refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)$#\1#p' | head -n 3); do
+		curl -fsSL "https://github.com/symfony/language-tools/releases/download/$lsp_version/symfony-lsp-$lsp_version-linux-$lsp_arch.tar.gz" \
+			| tar -xz -C /usr/local/bin --strip-components=1 --wildcards '*/symfony-lsp' \
+			&& break
+	done
+	symfony-lsp --version
 EOF
 
 COPY --link frankenphp/conf.d/20-app.dev.ini $PHP_INI_DIR/app.conf.d/

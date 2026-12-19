@@ -21,6 +21,50 @@ Everything runs in Docker (FrankenPHP): there is no PHP, Composer or Symfony CLI
 - `var/` is a container-only volume: files there are invisible from the host. To run an
   ad-hoc PHP script, pipe it: `docker compose exec -T php php < script.php`.
 
+## Cloud session
+
+In a Claude Code cloud session (claude.ai/code, a project thread), the same stack runs in the VM:
+start it with `.claude/cloud/stack.sh up`, which returns once `/login` answers. Run again, it only
+redoes what is missing (a few seconds). The script starts Docker, relays the session's proxy to the
+containers and fetches the Composer packages with git, without touching the repository's Docker files:
+
+- the proxy listens on `127.0.0.1` only, accepts HTTPS only and re-signs TLS with its own certificate
+  (`/root/.ccr/`): `socat` relays it on `172.17.0.1:3128`, `~/.docker/config.json` hands it to builds
+  and containers, and the php image builds on a base (`.claude/cloud/proxy-ca.Dockerfile`) that trusts
+  it, reads Debian over HTTPS and sends pecl through it, swapped in by `~/cloud/compose.cloud.yaml`;
+- the proxy refuses GitHub's API and release pages (403) for a repository that isn't the session's
+  own, whatever the allowed domains: Composer's archives (`api.github.com/.../zipball`) don't come
+  through, but git clones any public repository. Each package of `composer.lock` is fetched by git,
+  8 at a time, into Composer's cache (`~/.cache/sport-tracking-cloud/`), including `phpstan/phpstan`,
+  which has no git source in the lock;
+- the Dockerfile reads Symfony LSP's latest tag with `git ls-remote` for the same reason: the
+  download URL itself goes through.
+
+Set once by a human, in the cloud environment's settings:
+
+1. **Network access**: "Limited", "Allow package managers" ticked, and in **Allowed domains**:
+   `deb.debian.org`, `pecl.php.net`, `getcomposer.org`, `composer.github.io` (image build),
+   `cdn.jsdelivr.net` (`importmap:install`) and `data.jsdelivr.com` (`importmap:require` only).
+2. **Environment variables**: `COMPOSE_FILE=compose.yaml:compose.override.yaml:/root/cloud/compose.cloud.yaml`,
+   so that a `docker compose` run by hand uses the same base image.
+3. **Setup script**: it runs before Claude starts, usually in the folder holding the clones, and its
+   disk is kept for the next sessions when it ends within about five minutes:
+
+   ```bash
+   #!/bin/bash
+   set -euo pipefail
+   apt-get update -q && apt-get install -y -q socat
+   git config --system --add safe.directory '*'
+   d=sport-tracking; [ -d "$d" ] || d=.
+   if [ -f "$d/.claude/cloud/stack.sh" ]; then
+       (cd "$d" && bash .claude/cloud/stack.sh prepare) || true
+   fi
+   ```
+
+   `stack.sh prepare` pulls and builds the images and fills the Composer cache, then stops Docker;
+   the containers aren't kept, so each session still runs `stack.sh up` (under 20 seconds once
+   prepared, about 3 minutes from nothing).
+
 ## Mail
 
 Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to
