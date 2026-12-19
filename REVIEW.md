@@ -80,7 +80,8 @@ whatever the size of the diff. The same list, as regular expressions, is in
 - `src/Controller/Admin/`, `src/Service/UserAdministration.php` (users and roles)
 - `tests/Architecture/`, `phpstan.dist.neon` (it registers the phpat rules) and `rector.php`:
   removing a rule or adding an exception there loosens a check
-- `.github/` (workflows, PR template, this list), `.githooks/`, `.claude/settings.json`, `.claude/hooks/`
+- `.github/` (workflows, PR template, this list), `.githooks/`, `.claude/settings.json`, `.claude/hooks/`,
+  `.claude/cloud/` (in a cloud session it installs those hooks and the `permissions.deny` rules)
 - `Dockerfile`, `compose*.yaml`, `frankenphp/` (the entrypoint loads fixtures and migrates)
 - `REVIEW.md` and `CLAUDE.md`: Claude's review in the CI reads them from the pull request itself
 

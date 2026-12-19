@@ -6,7 +6,8 @@ form login, Messenger, AssetMapper + Tailwind v4, FR/EN. Everything runs in Dock
 
 More detail, read when the task touches it:
 
-- `docs/dev-environment.md`: Docker stacks, worktree URLs, mail, test DB, troubleshooting.
+- `docs/dev-environment.md`: Docker stacks, worktree URLs, cloud sessions (`.claude/cloud/stack.sh up`
+  starts the stack there), mail, test DB, troubleshooting.
 - `docs/live-components.md`: forms, lists, the UI kit and its local fixes, testing Live Components.
 - `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
   languages, accessibility); read it before building a page.

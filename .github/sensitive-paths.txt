@@ -16,6 +16,7 @@
 ^\.githooks/
 ^\.claude/settings\.json$
 ^\.claude/hooks/
+^\.claude/cloud/
 ^Dockerfile
 ^compose[^/]*\.ya?ml$
 ^frankenphp/
