@@ -23,9 +23,11 @@ Everything runs in Docker (FrankenPHP): there is no PHP, Composer or Symfony CLI
 
 ## Cloud session
 
-In a Claude Code cloud session (claude.ai/code, a project thread), the same stack runs in the VM:
-start it with `.claude/cloud/stack.sh up`, which returns once `/login` answers. Run again, it only
-redoes what is missing (a few seconds). The script starts Docker, relays the session's proxy to the
+In a Claude Code cloud session (claude.ai/code, a project thread), the same stack runs in the VM. The
+session-start hook (`.claude/hooks/session-start.sh`) starts it in the background with
+`.claude/cloud/stack.sh up` (log: `/tmp/sport-tracking-cloud.log`); running that command again waits
+for the start in progress, then prints the URL once `/login` answers, and only redoes what is missing
+(a few seconds). The script starts Docker, relays the session's proxy to the
 containers and fetches the Composer packages with git, without touching the repository's Docker files:
 
 - the proxy listens on `127.0.0.1` only, accepts HTTPS only and re-signs TLS with its own certificate
@@ -56,10 +58,19 @@ Set once by a human, in the cloud environment's settings:
    apt-get update -q && apt-get install -y -q socat
    git config --system --add safe.directory '*'
    d=sport-tracking; [ -d "$d" ] || d=.
-   if [ -f "$d/.claude/cloud/stack.sh" ]; then
+   if [ -f "$d/.claude/cloud/install-user-hooks.sh" ]; then
+       sh "$d/.claude/cloud/install-user-hooks.sh"
        (cd "$d" && bash .claude/cloud/stack.sh prepare) || true
    fi
    ```
+
+   A project thread doesn't run the hooks of `.claude/settings.json`, and it starts in the folder
+   holding the clones ([doc](https://code.claude.com/docs/en/claude-projects.md#what-threads-pick-up-from-your-repositories)):
+   `install-user-hooks.sh` copies the repository's hooks and `permissions.deny` into the user's
+   settings (`~/.claude/settings.json`), each through `.claude/cloud/user-hook.sh`, which gives it the
+   repository as `CLAUDE_PROJECT_DIR`, and turns on the git hooks (`core.hooksPath .githooks`). In a
+   session that also loaded the repository's settings, a hook then runs twice: harmless (the guards
+   only read, `stack.sh` has a lock).
 
    `stack.sh prepare` pulls and builds the images and fills the Composer cache, then stops Docker;
    the containers aren't kept, so each session still runs `stack.sh up` (under 20 seconds once
