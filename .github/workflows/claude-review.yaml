@@ -71,6 +71,17 @@ jobs:
             \( -name CLAUDE.md -o -name CLAUDE.local.md -o -name .claude \) -print0 | xargs -0 rm -rf --
           cp .base-rules/CLAUDE.md CLAUDE.md
           if [ -d .base-rules/.claude ]; then cp -R .base-rules/.claude .claude; fi
+          # No code of the PR runs next to the secret: git hooks off (the base's session-start hook would
+          # otherwise point core.hooksPath at the PR's .githooks/, run by any later git command), the
+          # PR's .githooks/ removed, and the base's permission allow list emptied (it lets a session run
+          # git commit or docker compose, which would run the PR's hooks or compose files): the review
+          # only gets the tools of --allowedTools below.
+          git config core.hooksPath /dev/null
+          rm -rf .githooks
+          if [ -f .claude/settings.json ]; then
+            jq '.permissions.allow = []' .claude/settings.json > "$RUNNER_TEMP/settings.json"
+            mv "$RUNNER_TEMP/settings.json" .claude/settings.json
+          fi
 
       - name: Find the sensitive and watched paths the pull request touches
         id: paths

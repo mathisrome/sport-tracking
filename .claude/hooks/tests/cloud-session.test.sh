@@ -7,6 +7,8 @@
 #
 #   sh .claude/hooks/tests/cloud-session.test.sh
 set -u
+# The hook does nothing in a GitHub Actions job (where these tests also run): test it as a session.
+unset GITHUB_ACTIONS
 
 hooks=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d)

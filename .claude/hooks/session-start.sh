@@ -11,6 +11,10 @@
 # What it writes on standard output enters the session's context.
 set -u
 
+# In a GitHub Actions job (Claude's review in the CI), touch nothing: no git hooks turned on, no fetch.
+# The checkout there holds a pull request's code, which must not run next to the job's secrets.
+[ "${GITHUB_ACTIONS:-}" = true ] && exit 0
+
 cwd=$(jq -r '.cwd // empty' 2>/dev/null)
 [ -n "$cwd" ] || cwd=${CLAUDE_PROJECT_DIR:-.}
 top=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null) || exit 0

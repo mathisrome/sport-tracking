@@ -5,6 +5,8 @@
 #
 #   sh .claude/hooks/tests/session-start.test.sh
 set -u
+# The hook does nothing in a GitHub Actions job (where these tests also run): test it as a session.
+unset GITHUB_ACTIONS
 
 here=$(cd "$(dirname "$0")" && pwd)
 hook="$here/../session-start.sh"
@@ -139,6 +141,12 @@ printf '#!/bin/sh\n[ "$1" = info ] || echo abc123\n' > "$tmp/bin/docker"; run
 check "container there: stack running" says "running at http://repo.localhost"
 printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/docker"; run
 check "no container: stack stopped" says "stopped"
+
+# In a GitHub Actions job (Claude's review in the CI): no git hooks turned on, no fetch, nothing said.
+git -C "$tmp/repo" config --unset core.hooksPath 2>/dev/null
+out=$(printf '{"cwd":"%s"}' "$tmp/repo" | GITHUB_ACTIONS=true PATH="$tmp/bin:$PATH" sh "$hook")
+check "GitHub Actions: exits quietly" [ -z "$out" ]
+check "GitHub Actions: git hooks left off" [ -z "$(git -C "$tmp/repo" config core.hooksPath)" ]
 
 [ $fails -eq 0 ] && echo "session-start: all tests pass" || echo "session-start: $fails failure(s)"
 exit $fails
