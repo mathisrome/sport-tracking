@@ -90,6 +90,24 @@ coaching:
             invited: Invitation sent.
             removed: The athlete was removed from your list.
             invitation_cancelled: The invitation was cancelled.
+    athlete:
+        since: Coached since %date%
+        tab:
+            programs: Programs
+            sessions: Sessions
+        sessions:
+            empty: No session yet.
+            no_match: No session matches this filter.
+            filter:
+                all_statuses: All statuses
+            field:
+                date: Date
+                day: Session
+                program: Program
+                status: Status
+                actions: Actions
+            action:
+                view: View
 
 confirm_dialog:
     cancel: Cancel

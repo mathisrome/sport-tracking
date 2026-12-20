@@ -41,18 +41,23 @@ class ProgramRepository extends ServiceEntityRepository
 
     /**
      * The programs the user follows or wrote (for their athletes) matching $filter (search in the
-     * name), archived last, then sorted as $filter says.
+     * name), archived last, then sorted as $filter says. With $athlete, the programs that athlete
+     * follows instead, whoever wrote them (a coach's view of one athlete).
      *
      * @return list<Program>
      */
-    public function findForUser(User $user, ProgramFilter $filter): array
+    public function findForUser(User $user, ProgramFilter $filter, ?User $athlete = null): array
     {
         $qb = $this->createQueryBuilder('p')
             ->addSelect('athlete', 'author')
             ->join('p.athlete', 'athlete')
-            ->join('p.author', 'author')
-            ->where('p.athlete = :user OR p.author = :user')
-            ->setParameter('user', $user);
+            ->join('p.author', 'author');
+
+        if ($athlete instanceof User) {
+            $qb->where('p.athlete = :athlete')->setParameter('athlete', $athlete);
+        } else {
+            $qb->where('p.athlete = :user OR p.author = :user')->setParameter('user', $user);
+        }
 
         if ($filter->status instanceof ProgramStatus) {
             $qb->andWhere('p.status = :status')->setParameter('status', $filter->status);

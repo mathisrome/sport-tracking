@@ -1,0 +1,73 @@
+{#- C2 · An athlete's sessions (App\Twig\Components\WorkoutSessionList). -#}
+{%- set sessions = this.sessions -%}
+{%- set filtered = this.filtered -%}
+{%- set statuses = this.statuses -%}
+<div {{ attributes.defaults({class: 'flex flex-col gap-4'}) }}>
+    <form method="get" class="flex flex-wrap items-center gap-2" data-model="*" data-test="session-filters">
+        <twig:NativeSelect name="status" aria-label="{{ 'coaching.athlete.sessions.field.status'|trans }}">
+            <twig:NativeSelect:Option value="">{{ 'coaching.athlete.sessions.filter.all_statuses'|trans }}</twig:NativeSelect:Option>
+            {% for option in statuses %}
+                <twig:NativeSelect:Option value="{{ option.value }}" :selected="option is same as(status)">{{ option|trans }}</twig:NativeSelect:Option>
+            {% endfor %}
+        </twig:NativeSelect>
+    </form>
+
+    {% if sessions is empty %}
+        <twig:Empty class="border">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon">
+                    <twig:ux:icon name="lucide:dumbbell" />
+                </twig:Empty:Media>
+                <twig:Empty:Title>{{ (filtered ? 'coaching.athlete.sessions.no_match' : 'coaching.athlete.sessions.empty')|trans }}</twig:Empty:Title>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% else %}
+        <twig:Table data-test="session-table">
+            <twig:Table:Header>
+                <twig:Table:Row>
+                    <twig:Table:Head>{{ 'coaching.athlete.sessions.field.date'|trans }}</twig:Table:Head>
+                    <twig:Table:Head>{{ 'coaching.athlete.sessions.field.day'|trans }}</twig:Table:Head>
+                    <twig:Table:Head>{{ 'coaching.athlete.sessions.field.program'|trans }}</twig:Table:Head>
+                    <twig:Table:Head>{{ 'coaching.athlete.sessions.field.status'|trans }}</twig:Table:Head>
+                    <twig:Table:Head class="text-end">{{ 'coaching.athlete.sessions.field.actions'|trans }}</twig:Table:Head>
+                </twig:Table:Row>
+            </twig:Table:Header>
+            <twig:Table:Body>
+                {% for session in sessions %}
+                    {#- The whole row opens the session: the date's link stretches over it, one link per row. -#}
+                    <twig:Table:Row class="relative cursor-pointer" data-test="session-row-{{ session.id }}">
+                        <twig:Table:Cell class="font-medium">
+                            <a
+                                href="{{ path('app_workout_session_show', {id: session.id}) }}"
+                                class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
+                                data-test="session-open"
+                            >{{ session.startedAt|format_date('medium') }}</a>
+                        </twig:Table:Cell>
+                        <twig:Table:Cell>
+                            {{ session.programDay.name }}
+                            <span class="text-muted-foreground">· {{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
+                        </twig:Table:Cell>
+                        <twig:Table:Cell>{{ session.program.name }}</twig:Table:Cell>
+                        <twig:Table:Cell>
+                            <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
+                        </twig:Table:Cell>
+                        <twig:Table:Cell class="text-end">
+                            {#- Says what a click on the row does; out of the tab order (the date's link is the row's link). -#}
+                            <twig:Button
+                                as="a"
+                                href="{{ path('app_workout_session_show', {id: session.id}) }}"
+                                variant="outline"
+                                size="sm"
+                                tabindex="-1"
+                                aria-hidden="true"
+                            >
+                                {{ 'coaching.athlete.sessions.action.view'|trans }}
+                                <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
+                            </twig:Button>
+                        </twig:Table:Cell>
+                    </twig:Table:Row>
+                {% endfor %}
+            </twig:Table:Body>
+        </twig:Table>
+    {% endif %}
+</div>
