@@ -18,6 +18,10 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
+    # The entrypoint gives up at once on a refused MariaDB connection: start once the database is ready.
+    depends_on:
+      database:
+        condition: service_healthy
     ports:
       - name: http
         target: 80
