@@ -17,6 +17,12 @@ final class Version20261220111556 extends AbstractMigration
         return 'Schema on MariaDB (replaces the PostgreSQL migrations): tables, foreign keys and the CHECK constraints the ORM mapping cannot express';
     }
 
+    /** MariaDB commits each DDL statement by itself: no transaction around it. */
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         // this up() migration is auto-generated, please modify it to your needs
