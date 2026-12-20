@@ -3,7 +3,9 @@
 # step, to the pages that show it and to the PHP code that renders them (--pages); --files lists the
 # UI files only; --mark, --check and --check-commit open once the review is recorded, and close
 # again when a UI file changes; in a cloud session they only warn; --stop reminds the session until a
-# review recorded here or a report on the PR covers the UI. docker and gh are replaced by fakes.
+# review recorded here or a report on the PR covers the UI; --since narrows --files and --pages to what
+# changed since a reviewed commit; --last-report finds that commit on the PR. docker and gh are
+# replaced by fakes.
 #
 #   sh .claude/hooks/tests/ux-review-gate.test.sh
 set -u
@@ -179,6 +181,73 @@ git checkout -q -- .
 
 expect "nothing changed, nothing to list" '!templates'
 
+# --since <sha>: a later pass only sees what changed since the reviewed commit; a file brought by a
+# merge of main only keeps the pages the branch also changes.
+expect_since() { # expect_since <description> <mode> <expected pattern (whole line)> | <!absent>
+    name=$1 mode=$2
+    shift 2
+    out=$("$gate" "$mode" --since "$reviewed" "$repo")
+    for want in "$@"; do
+        case "$want" in
+            !*) ! printf '%s\n' "$out" | grep -qF -- "${want#!}" && continue ;;
+            *) printf '%s\n' "$out" | grep -qxF -- "$want" && continue ;;
+        esac
+        fail "$name: \"$want\"" "$out"
+        return
+    done
+    echo "ok: $name"
+}
+start=$(git branch --show-current)
+git checkout -q -b since-test
+echo '<!-- changed -->' >> templates/components/Panel.html.twig
+git commit -qam "feat(x): panel"
+reviewed=$(git rev-parse HEAD)
+expect_since "--since: nothing changed since the review, nothing to list" --pages '!templates'
+echo '<!-- fixed -->' >> templates/page/_summary.html.twig
+expect_since "--since: --files lists only what changed since the review" --files \
+    'templates/page/_summary.html.twig' '!Panel'
+expect_since "--since: --pages leads only to the pages of what changed since" --pages \
+    'templates/page/_summary.html.twig' \
+    '  - templates/other/index.html.twig: PageController::index (src/Controller/PageController.php:11)' \
+    '!page/show.html.twig'
+git commit -qam "fix(x): summary"
+git checkout -q "$start"
+echo '<!-- main -->' >> templates/base.html.twig
+echo '<!-- main -->' >> templates/email/invitation.html.twig
+git commit -qam "feat(y): main"
+git update-ref refs/remotes/origin/main HEAD
+git checkout -q since-test
+git merge -q --no-edit "$start"
+expect_since "--since: a file from main keeps only the pages the branch also changes" --pages \
+    'templates/base.html.twig (not changed by the branch: only the pages it also changes)' \
+    '  - templates/page/show.html.twig: PageController::show (src/Controller/PageController.php:6)' \
+    'templates/email/invitation.html.twig (not changed by the branch: only the pages it also changes)' \
+    '  (not changed by the branch, and on none of its pages: nothing to review)' \
+    '!Invitations::send'
+echo '// changed' >> src/Controller/PageController.php
+expect_since "--since: the branch also changes a controller: main's files keep all their pages" --pages \
+    '  - templates/email/invitation.html.twig: Invitations::send (src/Service/Invitations.php:7)' \
+    '!nothing to review'
+git checkout -q -- .
+git checkout -q "$start"
+git commit -q --allow-empty -m "chore: elsewhere"
+reviewed=$(git rev-parse HEAD)
+git checkout -q since-test
+if "$gate" --pages --since "$reviewed" "$repo" >/dev/null 2>&1; then
+    fail "--since: a commit outside the branch's history is refused" ""
+else
+    echo "ok: --since: a commit outside the branch's history is refused"
+fi
+if "$gate" --mark --since "$reviewed" "$repo" >/dev/null 2>&1; then
+    fail "--since: only with --files or --pages" ""
+else
+    echo "ok: --since: only with --files or --pages"
+fi
+git checkout -q "$start"
+git reset -q --hard HEAD~2
+git branch -q -D since-test
+git update-ref refs/remotes/origin/main HEAD
+
 # --files: UI paths only, untracked included, git-ignored assets/vendor/ left out.
 mkdir -p assets/vendor src/Repository
 echo x > assets/vendor/lib.js
@@ -227,7 +296,7 @@ git checkout -q -b feat/1-x
 cat > "$bin/gh" <<'SH'
 #!/bin/sh
 case "$*" in
-    *pulls\?*) [ -f "$GH_FAKE_DIR/no-pr" ] || echo 7 ;;
+    *pulls\?*|*commits/*/pulls*) [ -f "$GH_FAKE_DIR/no-pr" ] || echo 7 ;;
     *issues/7/comments*) cat "$GH_FAKE_DIR/comments.json" ;;
     *) exit 1 ;;
 esac
@@ -265,6 +334,12 @@ git add -A && git commit -q -m "feat(x): ui"
 reviewed=$(git rev-parse HEAD)
 printf '[[{"body":"<!-- local-review:ux -->\\nNo UX issues found\\n\\nCommit %s"}]]' "$reviewed" > "$bin/comments.json"
 expect_stop "--stop: PR report on the current UI: passes" 0 false
+out=$(GH_FAKE_DIR=$bin PATH="$bin:$PATH" "$gate" --last-report "$repo")
+if [ "$out" = "$reviewed" ]; then echo "ok: --last-report gives the commit of the PR's latest UX report"; else fail "--last-report" "$out"; fi
+git checkout -q --detach
+out=$(GH_FAKE_DIR=$bin PATH="$bin:$PATH" "$gate" --last-report "$repo")
+if [ "$out" = "$reviewed" ]; then echo "ok: --last-report on a detached HEAD (review checkout)"; else fail "--last-report detached" "$out"; fi
+git checkout -q feat/1-x
 echo '<?php' > src/Repository/Y.php
 git add -A && git commit -q -m "feat(x): no ui"
 expect_stop "--stop: non-UI commit after the report: still passes" 0 false

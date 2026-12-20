@@ -21,6 +21,29 @@ Arguments of the command (a scope given by the caller, empty otherwise): $ARGUME
 
 ## 1. Scope
 
+**A later pass is incremental.** Each pass after the first reviews only what changed since the commit
+the latest report covered, not the whole branch again:
+
+- That commit: the one the caller names in the arguments (`since <sha>`), else
+  `.claude/hooks/ux-review-gate.sh --last-report` (the `Commit <sha>` of the latest
+  `<!-- local-review:ux -->` report on the PR, when it is an ancestor of HEAD). None (first pass, or
+  the branch was rebased): review the whole branch, as below.
+- The scope: `ux-review-gate.sh --files --since <sha>` and `--pages --since <sha>`, the pages of those
+  files only, then the same steps as below for them (roles, widths, languages, keyboard), with the
+  same sampling beyond five pages (a layout such as `base.html.twig` lists nearly every page). Also
+  check again every **important** finding of the previous report, fixed or not: one still there stays
+  a finding, and the review isn't recorded.
+- After a merge of `main`: a file the branch doesn't change itself (marked "not changed by the branch")
+  is reviewed only where it meets the branch's change. `--pages --since` already keeps only those
+  pages (all of them when the branch also changes a UI file that isn't a template or a component,
+  whose pages it can't tell); for such a file with no page (CSS, a controller, a translation), read what it changes and
+  look at it on the branch's own pages where it shows. Neither the branch's files nor main's changed
+  since `<sha>` on any page the branch touches: say so and stop.
+- The report's first line says it is an incremental pass since `<sha>`, and lists the pages
+  covered.
+
+The first pass, or a whole review:
+
 - List the changed UI, committed or not: `.claude/hooks/ux-review-gate.sh --files`. The list is
   also empty without `origin/main` (shallow clone, other remote): check it
   (`git merge-base origin/main HEAD`) before concluding there is nothing to review.
