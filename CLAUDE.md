@@ -1,4 +1,4 @@
-# AGENTS.md
+# Sport Tracking
 
 Symfony app for coaches and athletes (training programs). Stack: Symfony (version in `composer.json`),
 Doctrine ORM + migrations, Twig + Symfony UX (Live Components, shadcn kit), SecurityBundle with a
@@ -174,6 +174,8 @@ the class name (`ExerciseLibrary`, `ProfileEditor`).
   (a service exposed by an `#[AsTwigComponent]` class or the controller), e.g.
   `App\Service\SidebarProvider` → `AppSidebar`.
 - UI from the shadcn kit (`templates/components/`, `<twig:Button>`) before custom UI.
+- The Symfony UX skills in `.claude/skills/` are generic upstream copies: where their examples
+  persist through the EntityManager or leave out `#[IsGranted]`, this file's conventions win.
 - Forms that create or edit data, and lists, are Live Components; they re-check access themselves
   (`#[IsGranted]` on the class, voters in each `#[LiveAction]`). How: `docs/live-components.md`.
 - Icons are Lucide (`symfony/ux-icons`), locked in `assets/icons/` with `ux:icons:lock`.

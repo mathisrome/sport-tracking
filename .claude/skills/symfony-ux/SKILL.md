@@ -1,6 +1,6 @@
 ---
 name: symfony-ux
-description: Symfony UX frontend stack -- decision tree and orchestrator for choosing between Stimulus, Turbo, TwigComponent, LiveComponent, UX Icons, and UX Map. Use when the user is unsure which tool fits, wants to combine multiple UX packages, or asks a general frontend architecture question in Symfony. Also trigger when the user asks "which UX package should I use", "how to make this interactive", "should I use Stimulus or LiveComponent", "how to structure my Symfony frontend", "what is the difference between Turbo and LiveComponent", "should this be a Frame or a LiveComponent", "how do these UX packages work together", "what is the Symfony way to do frontend". Do NOT trigger when the user clearly names a specific tool (stimulus, turbo, twig-component, live-component, ux-icons, ux-map) -- defer to the specialized skill instead.
+description: Symfony UX frontend stack -- decision tree and orchestrator for choosing between Stimulus, Turbo, TwigComponent, LiveComponent, UX Icons, and UX Map. Use when the user is unsure which tool fits, wants to combine multiple UX packages, or asks a general frontend architecture question in Symfony. Do NOT trigger when the user clearly names a specific tool (stimulus, turbo, twig-component, live-component, ux-icons) -- defer to the specialized skill instead.
 license: MIT
 metadata:
   author: Simon Andre
@@ -350,4 +350,3 @@ For detailed documentation on each tool, read the dedicated skill:
 - **TwigComponent**: Props, blocks, computed properties, anonymous components, attributes
 - **LiveComponent**: LiveProp, LiveAction, data-model, forms, emit/listen, polling, defer/lazy
 - **UX Icons**: Iconify on-demand, local SVG, icon sets, aliases, `ux:icons:lock` CLI
-- **UX Map**: Leaflet/Google Maps, markers, polygons, polylines, circles, `ComponentWithMapTrait`

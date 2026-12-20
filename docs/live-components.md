@@ -19,7 +19,7 @@ Read this before building or changing a form, a list, or a kit component.
 
 ## UX agent skills
 
-Symfony UX agent skills (live-component, twig-component, stimulus, turbo, ux-icons, ux-map) live in
+Symfony UX agent skills (live-component, twig-component, stimulus, turbo, ux-icons) live in
 `.claude/skills/`, copied from `smnandre/symfony-ux-skills` (MIT). They target UX 2.x: when they
 disagree with the installed UX 3 code, `vendor/symfony/ux-*/` wins (e.g. `submitForm()` throws a
 422 on an invalid form, it does not return). Local fix: their `data-loading="attr(disabled)"` was
