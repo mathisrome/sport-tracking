@@ -14,6 +14,16 @@
     {%- set saved_note = exercise.athleteNote -%}
     {%- set video = this.video -%}
     {%- set instructions = this.instructions -%}
+    {%- set has_video = video or instructions -%}
+    {%- set previous = this.previous -%}
+    {#- Its items open the drawers, then hide: a closed drawer gives the focus back to the menu's button. -#}
+    {#- The kit's ids (Drawer: 'drawer-' ~ id, DropdownMenu: 'dropdown-menu-' ~ id ~ '-trigger'), named once here. -#}
+    {%- set menu_id = 'exercise-menu-' ~ exercise_id -%}
+    {%- set menu_trigger_id = 'dropdown-menu-' ~ menu_id ~ '-trigger' -%}
+    {%- set video_drawer = 'exercise-video-' ~ exercise_id -%}
+    {%- set video_drawer_id = 'drawer-' ~ video_drawer -%}
+    {%- set previous_drawer = 'exercise-previous-' ~ exercise_id -%}
+    {%- set previous_drawer_id = 'drawer-' ~ previous_drawer -%}
 
     <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
         <twig:Card:Header>
@@ -27,21 +37,32 @@
                         {% if skipped %}<twig:Badge variant="destructive" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
                     </div>
                 </div>
-                {% if video or instructions %}
-                    {#- The player is not in the page until the drawer opens (exercise-video): YouTube is reached only then (§8, RGPD). -#}
-                    <twig:Drawer id="exercise-video-{{ exercise_id }}" class="shrink-0">
-                        <twig:Drawer:Trigger>
-                            <twig:Button type="button" variant="outline" class="h-11" {{ ...drawer_trigger_attrs }} data-test="exercise-video-open">
-                                {% if video %}
-                                    <twig:ux:icon name="lucide:circle-play" data-icon="inline-start" />
-                                    {{ 'workout.exercise.video'|trans }}
-                                {% else %}
-                                    <twig:ux:icon name="lucide:book-open" data-icon="inline-start" />
-                                    {{ 'workout.exercise.instructions'|trans }}
-                                {% endif %}
+                {% if has_video or can_log %}
+                    {#- One menu per card (§6.2 A4): what depends on the exercise, kept off the set rows. Its items open the drawers below (command / commandfor). -#}
+                    <twig:DropdownMenu id="{{ menu_id }}" align="end" class="shrink-0">
+                        <twig:DropdownMenu:Trigger>
+                            <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" title="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...dropdown_menu_trigger_attrs }}>
+                                <twig:ux:icon name="lucide:ellipsis" class="size-5" />
                             </twig:Button>
-                        </twig:Drawer:Trigger>
-                        <twig:Drawer:Content data-test="exercise-video-drawer">
+                        </twig:DropdownMenu:Trigger>
+                        <twig:DropdownMenu:Content class="w-56">
+                            {% if has_video %}
+                                <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="{{ video_drawer_id }}" aria-haspopup="dialog" data-controller="dialog-invoker" data-action="click->dialog-invoker#open" data-test="exercise-video-open">
+                                    <twig:ux:icon name="{{ video ? 'lucide:circle-play' : 'lucide:book-open' }}" />{{ (video ? 'workout.exercise.video_and_instructions' : 'workout.exercise.instructions')|trans }}
+                                </twig:DropdownMenu:Item>
+                            {% endif %}
+                            {% if can_log %}
+                                <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="{{ previous_drawer_id }}" aria-haspopup="dialog" data-controller="dialog-invoker" data-action="click->dialog-invoker#open" data-test="exercise-previous-open">
+                                    <twig:ux:icon name="lucide:history" />{{ 'workout.previous.open'|trans }}
+                                </twig:DropdownMenu:Item>
+                            {% endif %}
+                        </twig:DropdownMenu:Content>
+                    </twig:DropdownMenu>
+                {% endif %}
+                {% if has_video %}
+                    {#- The player is not in the page until the drawer opens (exercise-video): YouTube is reached only then (§8, RGPD). -#}
+                    <twig:Drawer id="{{ video_drawer }}" class="contents" data-controller="return-focus" data-return-focus-selector-value="#{{ menu_trigger_id }}">
+                        <twig:Drawer:Content data-test="exercise-video-drawer" data-action="close->return-focus#focus">
                             <div class="mx-auto flex w-full max-w-2xl min-h-0 flex-col">
                                 <twig:Drawer:Header>
                                     <twig:Drawer:Title class="break-words">{{ row.name }}</twig:Drawer:Title>
@@ -69,6 +90,62 @@
                                 <twig:Drawer:Footer>
                                     <twig:Drawer:Close>
                                         <twig:Button type="button" variant="outline" class="h-11" {{ ...drawer_close_attrs }} data-test="exercise-video-close">{{ 'workout.action.close'|trans }}</twig:Button>
+                                    </twig:Drawer:Close>
+                                </twig:Drawer:Footer>
+                            </div>
+                        </twig:Drawer:Content>
+                    </twig:Drawer>
+                {% endif %}
+                {% if can_log %}
+                    {#- Last time on this exercise (§5.8): asked for, never mixed with what is being typed. -#}
+                    <twig:Drawer id="{{ previous_drawer }}" class="contents" data-controller="return-focus" data-return-focus-selector-value="#{{ menu_trigger_id }}">
+                        <twig:Drawer:Content data-test="exercise-previous-drawer" data-action="close->return-focus#focus">
+                            <div class="mx-auto flex w-full max-w-2xl min-h-0 flex-col">
+                                <twig:Drawer:Header>
+                                    <twig:Drawer:Title class="break-words">{{ 'workout.previous.title'|trans }}</twig:Drawer:Title>
+                                    <twig:Drawer:Description data-test="exercise-previous-date">
+                                        {%- if previous -%}
+                                            {{ 'workout.previous.date'|trans({'%name%': row.name, '%date%': previous.date|format_date('full')}) }}
+                                        {%- else -%}
+                                            {{ row.name }}
+                                        {%- endif -%}
+                                    </twig:Drawer:Description>
+                                </twig:Drawer:Header>
+                                <div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4">
+                                    {% if previous %}
+                                        <table class="w-full text-sm" data-test="exercise-previous-sets">
+                                            <thead class="text-xs text-muted-foreground">
+                                                <tr>
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.column.number'|trans }}</th>
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.reps'|trans }}</th>
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.load'|trans }}</th>
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.rpe'|trans }}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="tabular-nums">
+                                                {% for set in previous.sets %}
+                                                    <tr class="border-t" data-test="exercise-previous-set-{{ set.setNumber }}">
+                                                        <th scope="row" class="py-2 text-start font-medium">{{ set.setNumber }}</th>
+                                                        <td class="py-2">{{ set.reps ?? '—' }}</td>
+                                                        <td class="py-2">{{ set.load ? set.load|load : (set.loadLabel ?? '—') }}</td>
+                                                        <td class="py-2">{{ set.rpe ? set.rpe|format_number : '—' }}</td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                        {% if previous.note %}
+                                            <div class="text-sm" data-test="exercise-previous-note">
+                                                <h3 class="mb-1 font-medium">{{ 'workout.exercise.note'|trans }}</h3>
+                                                <p class="whitespace-pre-line text-muted-foreground">{{- previous.note -}}</p>
+                                            </div>
+                                        {% endif %}
+                                    {% else %}
+                                        <p class="text-sm text-muted-foreground" data-test="exercise-previous-empty">{{ 'workout.previous.empty'|trans }}</p>
+                                    {% endif %}
+                                </div>
+                                <twig:Drawer:Footer>
+                                    <twig:Drawer:Close>
+                                        <twig:Button type="button" variant="outline" class="h-11" {{ ...drawer_close_attrs }} data-test="exercise-previous-close">{{ 'workout.action.close'|trans }}</twig:Button>
                                     </twig:Drawer:Close>
                                 </twig:Drawer:Footer>
                             </div>
@@ -122,7 +199,7 @@
 
             <div class="flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
                 {#- Visual headers: each field has its own (hidden) label. -#}
-                <div class="grid grid-cols-[1.75rem_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_2.5rem] gap-2 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
+                <div class="grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] gap-1.5 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
                     <span>{{ 'workout.set.column.number'|trans }}</span>
                     <span>{{ 'workout.set.field.reps'|trans }}</span>
                     <span>{{ 'workout.set.column.load'|trans({'%unit%': app.user.weightUnit.value}) }}</span>
@@ -136,7 +213,7 @@
                         {%- set set_label = set_row.type.rowObject(set_row.number)|trans -%}
                         {%- set focus_attrs = set_row.focused ? {'data-focus-after-render': 'true'} : {} -%}
                         <div class="flex justify-end">
-                            <twig:Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
+                            <twig:Button type="button" variant="ghost" size="lg" class="h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
                                 <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
                                 {{ 'workout.set.remove_short'|trans }}
                             </twig:Button>
@@ -147,21 +224,21 @@
 
             {% if can_log %}
                 <div class="flex flex-wrap gap-2">
-                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addWarmup" data-loading="addAttribute(disabled)" data-test="exercise-add-warmup" {{ ...(focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }}>
+                    <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addWarmup" data-loading="addAttribute(disabled)" data-test="exercise-add-warmup" {{ ...(focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }}>
                         <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
                         {{ 'workout.action.add_warmup'|trans }}
                     </twig:Button>
-                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addSet" data-loading="addAttribute(disabled)" data-test="exercise-add-set" {{ ...(focus_target == 'add-work' ? {'data-focus-after-render': 'true'} : {}) }}>
+                    <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addSet" data-loading="addAttribute(disabled)" data-test="exercise-add-set" {{ ...(focus_target == 'add-work' ? {'data-focus-after-render': 'true'} : {}) }}>
                         <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
                         {{ 'workout.action.add_set'|trans }}
                     </twig:Button>
                     {% if skipped %}
-                        <twig:Button type="button" variant="ghost" class="ms-auto" data-action="live#action" data-live-action-param="unskip" data-loading="addAttribute(disabled)" data-test="exercise-unskip">
+                        <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="unskip" data-loading="addAttribute(disabled)" data-test="exercise-unskip">
                             <twig:ux:icon name="lucide:undo-2" data-icon="inline-start" />
                             {{ 'workout.action.unskip'|trans }}
                         </twig:Button>
                     {% else %}
-                        <twig:Button type="button" variant="ghost" class="ms-auto" data-action="live#action" data-live-action-param="skip" data-loading="addAttribute(disabled)" data-test="exercise-skip">
+                        <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="skip" data-loading="addAttribute(disabled)" data-test="exercise-skip">
                             <twig:ux:icon name="lucide:skip-forward" data-icon="inline-start" />
                             {{ 'workout.action.skip'|trans }}
                         </twig:Button>

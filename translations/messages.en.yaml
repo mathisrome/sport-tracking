@@ -432,6 +432,8 @@ workout:
         warmup: Warm-up
         coach_notes: Coach's notes
     exercise:
+        menu: "Actions for %name%"
+        video_and_instructions: Video and instructions
         video: Video
         instructions: Instructions
         video_description: "The exercise's video and how to perform it."
@@ -439,6 +441,11 @@ workout:
         skipped: Skipped
         note: My note
         note_placeholder: How it felt, machine settings…
+    previous:
+        open: Last session
+        title: Last session
+        date: "%name%, %date%"
+        empty: "No completed session with this exercise yet: this is the first time."
     set:
         table: Sets of %name%
         warmup_label: Warm-up %number%
