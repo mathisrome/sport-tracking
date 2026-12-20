@@ -94,6 +94,10 @@ What changes compared to a local session:
   (`guard-bash.sh` sends it to the gate like `gh pr merge`).
 - `guard-github-tools.sh` refuses the session's GitHub tools that would skip the repository's rules
   (merge, files written through the API, labels, workflows, releases).
+- The clone may have no `origin/HEAD`, which `/security-review` needs (`git log origin/HEAD...`):
+  run `git remote set-head origin main` once. A project thread starts outside the repository, so
+  `/code-review` doesn't apply `REVIEW.md` there: tell its subagent to also check the diff against
+  `REVIEW.md`.
 - `guard-bash.sh` sees an opened PR only through `gh pr create`: run
   `.claude/hooks/ux-review-gate.sh --check` first. The `pre-commit` hook checks the UX review anyway.
 

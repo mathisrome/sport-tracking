@@ -42,8 +42,10 @@ Then review, in two steps:
 1. **In parallel**: have the diff reviewed with fresh context (`/code-review`, or a subagent given only
    the diff and `REVIEW.md`) and run `/security-review` on the branch's changes. They are independent:
    start both at the same time, each in its own subagent (two `Agent` calls in one message, each told
-   to run its skill on the branch and hand back its full report), and wait for both. Then fix what
-   they find, or answer a finding with a reason.
+   to run its skill on the branch against `origin/main` and hand back its full report verbatim), and
+   wait for both. A subagent can't start subagents: `/security-review` then does its false-positive
+   filtering itself, which is fine. In a cloud session, see `docs/dev-environment.md`, "Cloud session".
+   Then fix what they find, or answer a finding with a reason.
 2. **Then** run `/ux-review`, once those fixes are made, since a fix can change what users see:
    **always** (a real-browser check against `docs/ux-guidelines.md`, in the `ux-reviewer` subagent,
    which doesn't see the conversation), without deciding yourself that the UI didn't change: a
@@ -51,8 +53,7 @@ Then review, in two steps:
    UI touched, the review says so and stops. A hook refuses the commit and the PR while UI files
    changed without a passed `/ux-review`, and only that review can record it.
 
-Fix what they find, or answer a finding with a
-reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't
+Fix what they find, or answer a finding with a reason, and only then commit or open the PR: an open security finding blocks the PR. A feature isn't
 done until it has a test that exercises it the way a caller would: an HTTP request for a controller,
 a Live action for a component, a service call for a service, not just "it didn't throw".
 
