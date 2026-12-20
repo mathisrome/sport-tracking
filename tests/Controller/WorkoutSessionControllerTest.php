@@ -220,6 +220,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('addSet');
         $card->call('addSet');
         self::assertSelectorExists('[data-test="set-remove-work-5"][aria-label="Supprimer la série 5"]');
+        // A large touch target on the session screen (about 44 px, docs/ux-guidelines.md).
+        self::assertSelectorExists('[data-test="set-remove-work-5"].h-11');
         self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
         self::assertSelectorNotExists('[data-focus-after-render]', 'No focus moved on an ordinary render.');
         self::assertSelectorNotExists('[data-test="set-work-5"] [data-test="set-remove"]');
@@ -281,7 +283,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="set-work-2"] [data-test="set-remove"]');
         $row = $this->setRow($press, SetType::Work, 2);
         $row->call('edit');
-        self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-remove"]');
+        self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-remove"].h-11');
         $row->call('remove');
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
         // The row stays, emptied: its card moves no focus away from it.

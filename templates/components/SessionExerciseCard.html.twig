@@ -86,7 +86,7 @@
                         {%- set set_label = set_row.type.rowObject(set_row.number)|trans -%}
                         {%- set focus_attrs = set_row.focused ? {'data-focus-after-render': 'true'} : {} -%}
                         <div class="flex justify-end">
-                            <twig:Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
+                            <twig:Button type="button" variant="ghost" size="lg" class="h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
                                 <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
                                 {{ 'workout.set.remove_short'|trans }}
                             </twig:Button>
