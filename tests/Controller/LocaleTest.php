@@ -41,7 +41,7 @@ final class LocaleTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists(\sprintf('html[lang="%s"]', $lang));
         self::assertSelectorTextContains('form h1', $heading);
-        self::assertSelectorExists(\sprintf('[data-test="locale-switcher"] [data-slot="tabs-trigger"][aria-selected="true"][lang="%s"]', $lang));
+        self::assertSelectorExists(\sprintf('[data-test="locale-switcher"] button[aria-current="true"][lang="%s"]', $lang));
     }
 
     public function testLoginPageSelectorSwitchesLanguageForTheSession(): void

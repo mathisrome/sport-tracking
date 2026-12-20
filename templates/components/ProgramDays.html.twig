@@ -8,22 +8,25 @@
     {%- set selected = this.selectedDay -%}
     {%- set max_days = constant('App\\Entity\\ProgramWeek::MAX_DAYS') -%}
 
-    <div class="flex flex-wrap items-center gap-1 border-b" role="tablist" aria-label="{{ 'program.day.selector'|trans }}" data-test="day-tabs">
-        {% for day in days %}
-            {%- set current = day is same as(selected) -%}
-            <button
-                type="button"
-                role="tab"
-                aria-selected="{{ current ? 'true' : 'false' }}"
-                class="-mb-px max-w-48 truncate border-b-2 px-3 py-2 text-sm font-medium transition-colors {{ current ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground' }}"
-                data-action="live#action"
-                data-live-action-param="select"
-                data-live-day-param="{{ day.id }}"
-                {#- One action at a time: a quick second click would act on a re-rendered tab. -#}
-                data-loading="addAttribute(disabled)"
-                data-test="day-tab-{{ day.id }}"
-            >{{ day.name }}</button>
-        {% endfor %}
+    <div class="flex flex-wrap items-center gap-1 border-b">
+        {#- The tablist holds the tabs only (ARIA): the add button and the counter sit beside it. -#}
+        <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="{{ 'program.day.selector'|trans }}" data-test="day-tabs">
+            {% for day in days %}
+                {%- set current = day is same as(selected) -%}
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected="{{ current ? 'true' : 'false' }}"
+                    class="-mb-px max-w-48 truncate border-b-2 px-3 py-2 text-sm font-medium transition-colors {{ current ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground' }}"
+                    data-action="live#action"
+                    data-live-action-param="select"
+                    data-live-day-param="{{ day.id }}"
+                    {#- One action at a time: a quick second click would act on a re-rendered tab. -#}
+                    data-loading="addAttribute(disabled)"
+                    data-test="day-tab-{{ day.id }}"
+                >{{ day.name }}</button>
+            {% endfor %}
+        </div>
         {#- At 7 days the button goes (a disabled one would not say why): the counter says the week is full.
             No :disabled here: data-loading="addAttribute(disabled)" removes the attribute once the request ends. -#}
         {% if editable and not full %}
