@@ -39,7 +39,8 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ]; then
 		fi
 
 		if find ./migrations -iname '*.php' -print -quit | grep --quiet .; then
-			php bin/console doctrine:migrations:migrate --no-interaction --all-or-nothing
+			# No --all-or-nothing: MariaDB commits each schema change by itself.
+			php bin/console doctrine:migrations:migrate --no-interaction
 		fi
 
 		if [ "${LOAD_FIXTURES:-}" = 1 ]; then

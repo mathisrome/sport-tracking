@@ -20,7 +20,7 @@
     "phpUnit": {
         "configDir": ".",
     },
-    // The test database is shared: few processes in parallel, to limit PostgreSQL locks. A test
+    // The test database is shared: few processes in parallel, to limit database locks. A test
     // failing on a lock or a timeout counts the mutant as killed: a score too high rather than a
     // wrong failure.
     "threads": 4,

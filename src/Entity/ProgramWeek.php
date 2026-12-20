@@ -166,7 +166,6 @@ class ProgramWeek
 
     /**
      * Swaps the day with its neighbour, one place earlier (-1) or later (+1); nothing at either end.
-     * Two positions change in one flush: UNIQ_PROGRAM_DAY_POSITION is checked at commit.
      */
     public function moveDay(ProgramDay $day, int $offset): static
     {

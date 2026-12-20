@@ -18,12 +18,11 @@ use Symfony\Component\Validator\Constraints as Assert;
  * athlete, made of weeks (S1, S2…), each of 1 to 7 days.
  *
  * Never deleted: "deleting" archives it, and it still counts in the quota. An athlete has at most
- * one active program (partial unique index UNIQ_PROGRAM_ACTIVE_ATHLETE, predicate spelled the way
- * pg_get_expr returns it, see CoachAthlete).
+ * one active program (unique index UNIQ_PROGRAM_ACTIVE_ATHLETE on activeAthlete, see CoachAthlete).
  */
 #[ORM\Entity(repositoryClass: ProgramRepository::class)]
 #[ORM\HasLifecycleCallbacks]
-#[ORM\UniqueConstraint(name: self::UNIQUE_ACTIVE_ATHLETE, fields: ['athlete'], options: ['where' => "((status)::text = 'active'::text)"])]
+#[ORM\UniqueConstraint(name: self::UNIQUE_ACTIVE_ATHLETE, fields: ['activeAthlete'])]
 class Program
 {
     public const string UNIQUE_ACTIVE_ATHLETE = 'UNIQ_PROGRAM_ACTIVE_ATHLETE';
@@ -36,6 +35,14 @@ class Program
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private User $athlete;
+
+    /**
+     * The athlete while the program is active, else null: only carries UNIQUE_ACTIVE_ATHLETE (NULLs never
+     * collide). Kept in step by the methods that change the status or the athlete.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    private ?User $activeAthlete = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -102,6 +109,9 @@ class Program
     public function setAthlete(User $athlete): static
     {
         $this->athlete = $athlete;
+        if ($this->isActive()) {
+            $this->activeAthlete = $athlete;
+        }
 
         return $this;
     }
@@ -166,6 +176,7 @@ class Program
         }
 
         $this->status = ProgramStatus::Active;
+        $this->activeAthlete = $this->athlete;
 
         return $this;
     }
@@ -176,6 +187,7 @@ class Program
     public function archive(): static
     {
         $this->status = ProgramStatus::Archived;
+        $this->activeAthlete = null;
 
         return $this;
     }

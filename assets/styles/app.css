@@ -158,6 +158,15 @@
 }
 
 /*
+ * A focus page (a session its athlete is playing, `data-focus-mode`) is played full screen: its own
+ * heading and ✕ stand in for the app bar, so its title shows once. Outside any layer, to win over the
+ * bar's `flex` utility.
+ */
+[data-slot='sidebar-inset']:has([data-focus-mode]) > header {
+    display: none;
+}
+
+/*
  * A dropdown sub-menu with no room beside its menu (a phone): under its trigger, or above it near the
  * bottom of the page, aligned to its end, instead of off the screen. Used as
  * `[position-try-fallbacks:flip-inline,--sub-menu-below,--sub-menu-above]`.
