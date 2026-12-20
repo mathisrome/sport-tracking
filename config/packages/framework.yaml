@@ -1,5 +1,10 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
+    # Behind the production reverse proxy (compose.prod.yaml): only the proxies of TRUSTED_PROXIES can
+    # give, by X-Forwarded-*, the client IP (logs) and whether the request came in
+    # HTTPS. Unset (dev, test): none is trusted.
+    trusted_proxies: '%env(default::TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
     secret: '%env(APP_SECRET)%'
 
     # Note that the session will be started ONLY if you read or write from it.
