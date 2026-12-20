@@ -57,7 +57,8 @@ risk label; auto-merge, `--admin`, tags and releases are refused.
   admin, the coach and the athlete of the fixtures, in French and in English. It fails on a response
   >= 400, a console error, a Live Component that doesn't re-render or calls an unknown action, or a
   serious accessibility violation (axe-core, WCAG 2.1 AA; known ones are listed in `AXE_KNOWN`, each
-  to fix and remove). A new page with no link from an existing page, or no data to show, fails it:
+  to fix and remove). Each role walks its pages again on a 375 px touch screen, in French, which also
+  fails on a control under 44 × 44 px, a page wider than the screen and a text field under 16 px. A new page with no link from an existing page, or no data to show, fails it:
   complete `src/DataFixtures/BrowserWalkFixtures.php`, add its path to a role's areas in `ROLES`, or leave it out in
   `EXCLUDED` with its reason;
 - on a push to `main`, `tests` and `browser` are skipped when the commit has the same content as a PR
