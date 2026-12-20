@@ -1,20 +1,41 @@
-{#- Sorting table header (App\Twig\Components\SortableHead), inside a Live Component that has a `sort` action. -#}
+{#- Sorting table header (App\Twig\Components\SortableHead), inside a Live Component that has a `sort` action;
+    with cell=false, the button alone, for the sort bar a list shows instead of its header row under 48rem. -#}
 {%- set column = this.column.value -%}
 {%- set active = this.active -%}
 {%- set icon = this.icon -%}
 {%- set label = this.label -%}
-<twig:Table:Head aria-sort="{{ this.ariaSort }}" {{ ...attributes }}>
+{%- set direction_label = this.directionLabel -%}
+{% if this.cell %}
+    <twig:Table:Head aria-sort="{{ this.ariaSort }}" {{ ...attributes }}>
+        <twig:Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="-ms-2.5 {{ active ? '' : 'text-muted-foreground' }}"
+            data-action="live#action"
+            data-live-action-param="sort"
+            data-live-column-param="{{ column }}"
+            data-test="sort-{{ column }}"
+        >
+            {{ label }}
+            <twig:ux:icon name="{{ icon }}" data-icon="inline-end" aria-hidden="true" />
+        </twig:Button>
+    </twig:Table:Head>
+{% else %}
     <twig:Button
         type="button"
-        variant="ghost"
+        variant="{{ active ? 'secondary' : 'ghost' }}"
         size="sm"
-        class="-ms-2.5 {{ active ? '' : 'text-muted-foreground' }}"
+        class="{{ active ? '' : 'text-muted-foreground' }}"
+        aria-pressed="{{ active ? 'true' : 'false' }}"
         data-action="live#action"
         data-live-action-param="sort"
         data-live-column-param="{{ column }}"
-        data-test="sort-{{ column }}"
+        data-test="sort-bar-{{ column }}"
+        {{ ...attributes }}
     >
         {{ label }}
         <twig:ux:icon name="{{ icon }}" data-icon="inline-end" aria-hidden="true" />
+        {% if active %}<span class="sr-only">({{ direction_label|trans }})</span>{% endif %}
     </twig:Button>
-</twig:Table:Head>
+{% endif %}

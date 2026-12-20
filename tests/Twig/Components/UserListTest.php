@@ -58,6 +58,17 @@ final class UserListTest extends WebTestCase
         self::assertSame($this->idsOf('a', 'c'), self::rowIds($list, 'user-row-'));
     }
 
+    public function testANarrowListSortsFromItsSortBarAndSumsUpEachRow(): void
+    {
+        // Under 48rem (CSS only) the header row is hidden: the bar sorts, the summary holds the hidden columns.
+        $crawler = $this->liveList('UserList')->set('q', self::SEARCH)->render()->crawler();
+        self::assertSame(['name', 'email', 'status'], $crawler->filter('[data-test="user-sort-bar"] button')->each(static fn ($button) => $button->attr('data-live-column-param')));
+        $summary = $crawler->filter(\sprintf('[data-test="user-row-%d"] [data-test="user-summary"]', $this->ids['b']))->text();
+        self::assertStringContainsString('b@'.self::SEARCH, $summary);
+        self::assertStringContainsString('Athlete', $summary);
+        self::assertStringContainsString('Deactivated', $summary);
+    }
+
     public function testACoachCannotDriveIt(): void
     {
         $this->client->loginUser(self::createUser('coach@user-list.test', [User::ROLE_COACH]));

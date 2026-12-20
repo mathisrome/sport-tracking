@@ -215,8 +215,8 @@ async function checkTouchTargets(page) {
 const FIELD_FONT_MIN = 16;
 
 /**
- * The rest of the touch layout rules: no page wider than the screen (a wide table scrolls inside its
- * own container, which doesn't widen the page) and, on a phone, no text field under FIELD_FONT_MIN.
+ * The rest of the touch layout rules: no page wider than the screen and, on a phone, no table scrolling
+ * sideways in its own container and no text field under FIELD_FONT_MIN.
  */
 async function checkTouchLayout(page, phone) {
     return page.evaluate(({ fontMin, phone }) => {
@@ -236,6 +236,15 @@ async function checkTouchLayout(page, phone) {
                 .slice(0, 3)
                 .map(describe);
             problems.push(`page wider than the screen (${document.documentElement.scrollWidth} px for ${width} px), past the edge: ${wide.join(' ; ')}`);
+        }
+
+        // A list folds its secondary columns into a summary line on a phone (docs/ux-guidelines.md): its
+        // table doesn't scroll sideways inside its container either.
+        const tables = !phone ? [] : [...document.querySelectorAll('[data-slot="table-container"]')]
+            .filter((el) => visible(el) && el.scrollWidth > el.clientWidth + 1)
+            .map((el) => `${describe(el.querySelector('table') ?? el)} (${el.scrollWidth} px for ${el.clientWidth} px)`);
+        if (tables.length > 0) {
+            problems.push(`tables scrolling sideways (${tables.length}): ${tables.slice(0, 3).join(' ; ')}`);
         }
 
         const fields = !phone ? [] : [...document.querySelectorAll('input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea')]

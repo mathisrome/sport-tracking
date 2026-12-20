@@ -66,6 +66,7 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="athlete-table"]', 'Sacha Sportif');
         self::assertSelectorTextContains('[data-test="athlete-table"]', self::ATHLETE_EMAIL);
         self::assertSelectorTextContains(\sprintf('[data-test="invitation-row-%d"]', $pending->getId()), self::INVITED_EMAIL);
+        self::assertSelectorTextContains(\sprintf('[data-test="invitation-row-%d"] [data-test="invitation-summary"]', $pending->getId()), 'Invité le');
         // The row button opens its own confirmation (ConfirmDialog wires the alert-dialog controller).
         self::assertSelectorExists(\sprintf('[data-test="invitation-row-%1$d"] [data-test="link-end"][commandfor="alert-dialog-end-link-%1$d"][data-action="click->alert-dialog#open"]', $pending->getId()));
         self::assertCount(0, $crawler->filter(\sprintf('[data-test="invitation-row-%d"]', $ended->getId())), 'An ended invitation is not listed.');
