@@ -28,6 +28,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Run by deploy.yaml on the tag, before the image is built.
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}

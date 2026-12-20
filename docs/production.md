@@ -20,7 +20,7 @@ which terminates HTTPS. On the server, the external network must exist once
 (`docker network create axignis-reverse-proxy`), and the proxy's `Caddyfile` gets the site:
 
 ```
-sport-tracking.example.com {
+sport-tracking.mathisrome.fr {
     reverse_proxy sport-tracking-php:80
 }
 ```
@@ -35,13 +35,13 @@ The server folder is not a checkout: it holds only `compose.yaml` (a copy of `co
 `.env` written by hand, read both by Compose and by the containers:
 
 ```dotenv
-TAG=v1.0.0
+TAG=v0.1.0
 APP_SECRET=<openssl rand -hex 32>
-DEFAULT_URI=https://sport-tracking.example.com
+DEFAULT_URI=https://sport-tracking.mathisrome.fr
 DATABASE_URL=mysql://<user>:<password>@<host>:<port>/<database>?serverVersion=<version>-MariaDB&charset=utf8mb4
 MERCURE_JWT_SECRET=<openssl rand -hex 32>
 MAILER_DSN=smtp://user:pass@smtp.example.com:587
-MAILER_FROM="Sport Tracking <no-reply@sport-tracking.example.com>"
+MAILER_FROM="Sport Tracking <no-reply@sport-tracking.mathisrome.fr>"
 ```
 
 `DEFAULT_URI` is used for the absolute links of mails sent by the worker. `DATABASE_URL` takes the host,
@@ -51,14 +51,59 @@ The server's IP must be allowed in the OVH database's authorised IPs. Compose re
 `APP_SECRET`, `DATABASE_URL` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
 
-## Build, start and update
+## Deploy (a tag)
+
+Production is deployed by pushing a tag of a commit on `main`; tagging is a human's call. The app is in
+beta, so versions stay at `0.x` (`v0.1.0`, then `v0.2.0` for new features, `v0.1.1` for a fix):
+
+```sh
+git tag v0.1.0 origin/main && git push origin v0.1.0
+```
+
+`.github/workflows/deploy.yaml` then checks that the commit is on `main`, runs the CI, builds the image
+(`frankenphp_prod`, `linux/amd64`) and pushes it to GHCR as `ghcr.io/mathisrome/sport-tracking/php:<tag>`
+and `latest`. Over SSH, it copies `compose.prod.yaml` to `<PROJECT_DIR>/compose.yaml` with
+`.github/deploy/deploy.sh`, which pulls the image, migrates the database in a throwaway container (on a
+failed migration the old version keeps serving), writes `TAG` into `.env` and restarts the stack. The job
+fails if `<APP_URL>/login` still doesn't answer 200 after 24 tries (a few minutes). It keeps the 10 latest images on GHCR.
+
+To roll back (a migration isn't undone), on the server: set `TAG=<older tag>` in `.env`, then
+`docker compose pull && docker compose up -d --wait`. That takes one of the 10 kept images. Re-running
+the workflow of an older tag also works, but only within 30 days of its run, and it rebuilds the image.
+
+The workflow reads the GitHub environment `production` (Settings, then Environments):
+
+| Name | Kind | Value |
+|---|---|---|
+| `APP_URL` | variable | the site's URL, e.g. `https://sport-tracking.mathisrome.fr` |
+| `SSH_HOST`, `SSH_USER`, `SSH_PORT` | variables | the server (port 22 by default) |
+| `SSH_KNOWN_HOSTS` | variable | the server's host key: `ssh-keyscan -p <port> <host>`, checked by hand |
+| `PROJECT_DIR` | variable | the server folder: `/var/www/sport-tracking` |
+| `SSH_PRIVATE_KEY` | secret | a key for deployments only, whose public key is in the server user's `authorized_keys` |
+| `GHCR_USERNAME`, `GHCR_TOKEN` | variable, secret | an account and a token with `read:packages`, for the server to pull the image |
+
+The server user must be able to run `docker`. Before the first tag, create the server folder and its
+`.env` (above) and the external network, and add the site to the reverse proxy's `Caddyfile`.
+
+A tag runs the `deploy.yaml` of its own commit, so the "commit on `main`" check can be removed by
+anyone who can push a branch and a tag. What keeps the server's key safe is in the repository settings:
+
+- a tag ruleset (Settings, Rules, Rulesets) on `refs/tags/v*` that restricts creation, update and
+  deletion, with only the admins allowed to bypass it;
+- on the `production` environment, "Deployment branches and tags": selected tags `v*` only.
+
+The image package is created by the workflow's first push, linked to the repository. If it was pushed
+by hand first, give the repository the Admin role in the package settings ("Manage Actions access"),
+or the workflow can neither push nor clean it up.
+
+## By hand
 
 The image is built from a clean checkout, never in the server folder (its `.env` would end up in the
 image), then pushed:
 
 ```sh
-docker build --target frankenphp_prod --platform linux/amd64 -t ghcr.io/mathisrome/sport-tracking/php:v1.0.0 .
-docker push ghcr.io/mathisrome/sport-tracking/php:v1.0.0
+docker build --target frankenphp_prod --platform linux/amd64 -t ghcr.io/mathisrome/sport-tracking/php:v0.1.0 .
+docker push ghcr.io/mathisrome/sport-tracking/php:v0.1.0
 ```
 
 On the server, with `TAG` set in `.env`:

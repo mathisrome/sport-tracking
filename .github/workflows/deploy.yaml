@@ -1,0 +1,174 @@
+# Deploys production on every pushed tag (`git tag v0.1.0 && git push origin v0.1.0`), modelled on
+# Axignis App's deploy workflow:
+# 1. the tagged commit must be on main (merged through a pull request), else nothing is deployed;
+# 2. the CI runs on the tag (ci.yaml);
+# 3. the production FrankenPHP image (target frankenphp_prod of the Dockerfile) is built and pushed to
+#    GHCR, tagged with the git tag and `latest`;
+# 4. on the server, over SSH: compose.prod.yaml becomes compose.yaml, then .github/deploy/deploy.sh
+#    pulls the image, migrates the database, writes the tag into .env and restarts the stack; the job
+#    fails if the site doesn't answer afterwards;
+# 5. GHCR images beyond the 10 most recent are deleted.
+#
+# Settings: GitHub environment "production" (Settings, then Environments), listed in
+# docs/production.md. The app's secrets (APP_SECRET, DATABASE_URL, MAILER_DSN…) stay in the server's .env.
+# Tags and releases are a human's call (CLAUDE.md).
+name: Deploy
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}/php
+
+jobs:
+  # Only a commit already on main (reviewed and merged through a pull request) goes to production: a tag
+  # on a work branch deploys nothing. This guards against mistakes, not against someone who can push: a
+  # tag runs the deploy.yaml of its own commit. The tag ruleset and the environment's protection
+  # (docs/production.md) are what keep the server's key for v* tags pushed by an admin.
+  on-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The tag is a version and its commit is on main
+        run: |
+          # The tag goes into shell commands on the server (deploy.sh): only a plain version is accepted.
+          if ! printf '%s' "$GITHUB_REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Tag $GITHUB_REF_NAME is not a version like v0.1.0: nothing is deployed."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME points to $GITHUB_SHA, which is not on main: nothing is deployed. Tag a commit of main."
+            exit 1
+          fi
+
+  ci:
+    needs: on-main
+    # What ci.yaml's `reuse` job reads: the CI runs and the commit's pull request.
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    uses: ./.github/workflows/ci.yaml
+
+  build:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: frankenphp_prod
+          push: true
+          # The server's processor, whatever the runner's.
+          platforms: linux/amd64
+          tags: |
+            ${{ env.IMAGE }}:${{ github.ref_name }}
+            ${{ env.IMAGE }}:latest
+          # Without a shared cache: pull requests can write GitHub Actions' cache.
+          no-cache: true
+          # One image per GHCR version, without untagged attestation manifests that the cleanup job
+          # could delete, breaking the image.
+          provenance: false
+          sbom: false
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    env:
+      SSH_HOST: ${{ vars.SSH_HOST }}
+      SSH_USER: ${{ vars.SSH_USER }}
+      SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+      PROJECT_DIR: ${{ vars.PROJECT_DIR }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # Pinned host key (no ssh-keyscan): a server that isn't the right one is refused.
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host deploy-target\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "$SSH_HOST" "$SSH_USER" "$SSH_PORT" > ~/.ssh/config
+
+      - name: Log the server in to GHCR
+        env:
+          GHCR_USERNAME: ${{ vars.GHCR_USERNAME }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+        # The token goes through standard input, never in a command line or a file of the repository.
+        run: printf '%s' "$GHCR_TOKEN" | ssh deploy-target "docker login ghcr.io --username '$GHCR_USERNAME' --password-stdin"
+
+      - name: Copy the production stack
+        run: |
+          scp compose.prod.yaml "deploy-target:$PROJECT_DIR/compose.yaml"
+          scp .github/deploy/deploy.sh "deploy-target:$PROJECT_DIR/deploy.sh"
+
+      - name: Deploy
+        run: ssh deploy-target "chmod +x '$PROJECT_DIR/deploy.sh' && '$PROJECT_DIR/deploy.sh' '$TAG' '$PROJECT_DIR'"
+
+      # `docker compose up` can succeed while the site is unreachable (reverse proxy, DNS): only a page
+      # served by the app, through the reverse proxy, says production works.
+      - name: Check the site answers
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          for attempt in $(seq 1 24); do
+            status=$(curl --silent --output /dev/null --max-time 10 --write-out '%{http_code}' "$APP_URL/login" || true)
+            echo "Attempt $attempt: $APP_URL/login answers $status"
+            if [ "$status" = 200 ]; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::$APP_URL/login doesn't answer 200 after deploying $TAG. On the server: docker compose logs --tail 100 php"
+          exit 1
+
+  # Keeps the 10 latest images on GHCR (enough to roll back: re-run this workflow on an older tag) and
+  # deletes the older ones, once production is deployed.
+  cleanup:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/delete-package-versions@v5
+        with:
+          package-name: ${{ github.event.repository.name }}/php
+          package-type: container
+          min-versions-to-keep: 10
