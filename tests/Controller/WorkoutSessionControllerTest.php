@@ -211,15 +211,49 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->loginUser($this->athlete);
         $press = $this->start()->getExercises()[0];
 
-        // An empty added row (past the 3 prescribed sets) offers "Delete"; a prescribed one does not.
+        // An empty added row (past the 3 prescribed sets) offers "Delete", on its card; a prescribed one does not.
         $card = $this->card($press);
         $card->call('addSet');
-        self::assertSelectorExists('[data-test="set-work-4"] [data-test="set-remove"]');
-        self::assertSelectorNotExists('[data-test="set-work-3"] [data-test="set-remove"]');
-        $row = $this->createLiveComponent('SetLogForm', ['exercise' => $this->reloadExercise($press), 'type' => SetType::Work, 'number' => 4, 'removable' => true], $this->client);
+        $card->call('addSet');
+        self::assertSelectorExists('[data-test="set-remove-work-5"]');
+        self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
+        self::assertSelectorNotExists('[data-test="set-work-5"] [data-test="set-remove"]');
+        // Removed: the row before it, now the last one, offers "Delete" in the same render.
+        $card->call('removeRow', ['type' => 'work', 'number' => 5]);
+        self::assertSelectorNotExists('[data-test="set-work-5"]');
+        self::assertSelectorExists('[data-test="set-remove-work-4"]');
+        // Only the removable row goes: a prescribed one, or a stale number, is ignored.
+        $card->call('removeRow', ['type' => 'work', 'number' => 3]);
+        $card->call('removeRow', ['type' => 'nope', 'number' => 4]);
+        self::assertSelectorExists('[data-test="set-work-4"]');
+        $card->call('removeRow', ['type' => 'work', 'number' => 4]);
+        self::assertSelectorNotExists('[data-test="set-work-4"]');
+        self::assertSelectorExists('[data-test="set-work-3"]');
+        self::assertSelectorNotExists('[data-test^="set-remove-"]');
+        // A warm-up row too: none is prescribed.
+        $card->call('addWarmup');
+        $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
+        self::assertSelectorNotExists('[data-test="set-warmup-1"]');
+
+        // Logging an added row tells the card, which no longer offers "Delete" under it.
+        $card->call('addSet');
+        self::assertSelectorExists('[data-test="set-remove-work-4"]');
+        $row = $this->setRow($press, SetType::Work, 4);
+        $row->submitForm([$this->formName($press, SetType::Work, 4) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
+        $this->assertComponentEmitEvent($row, 'set:logged');
+        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'workRows' => 4], $this->client);
         $this->client->catchExceptions(true);
+        $card->call('refresh');
+        self::assertSelectorExists('[data-test="set-work-4"]');
+        self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
+        // Nor removes it: only "Edit" then "Delete" on the row erases a logged set.
+        $card->call('removeRow', ['type' => 'work', 'number' => 4]);
+        self::assertNotNull($this->reloadExercise($press)->getSetLog(SetType::Work, 4));
+        $row = $this->setRow($press, SetType::Work, 4);
+        $row->call('edit');
         $row->call('remove');
         $this->assertComponentEmitEvent($row, 'set:removed')->withData(['type' => 'work', 'number' => 4]);
+        self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 4));
         // The card hears it and drops the row.
         $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'workRows' => 4], $this->client);
         $this->client->catchExceptions(true);
@@ -339,6 +373,10 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 2);
         self::assertSame(403, $row->call('save')->response()->getStatusCode());
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
+        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'workRows' => 4], $this->client);
+        $this->client->catchExceptions(true);
+        self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
+        self::assertSame(403, $card->call('removeRow', ['type' => 'work', 'number' => 4])->response()->getStatusCode());
 
         $this->client->loginUser($this->otherCoach);
         $this->client->request('GET', '/sessions/'.$session->getId());

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Twig\Components;
 
 use App\Dto\PrescribedExerciseRow;
+use App\Dto\SessionSetRow;
 use App\Entity\SessionExercise;
 use App\Entity\SetLog;
 use App\Entity\User;
@@ -30,7 +31,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * set or a set, skip the exercise, leave a note (saved when the field is left).
  *
  * The rows shown are the prescribed sets, or as many as were logged, plus those added on this screen;
- * an added row only exists once its set is logged.
+ * an added row is stored only once its set is logged. Until then, the last one is removed by the card
+ * ("Delete" under it, removeRow()); a logged set is deleted by its own row.
  *
  * Its requests go to /_components: each one needs WorkoutSessionVoter::VIEW, each action LOG.
  */
@@ -88,7 +90,7 @@ final class SessionExerciseCard extends AbstractController
     }
 
     /**
-     * A row logged a set: re-render, the exercise may no longer be skipped.
+     * A row logged a set: re-render, the exercise may no longer be skipped, an added row no longer removed.
      */
     #[LiveListener('set:logged')]
     public function refresh(): void
@@ -96,7 +98,26 @@ final class SessionExerciseCard extends AbstractController
     }
 
     /**
-     * A row deleted its set or was removed: the last added row goes away, the others stay.
+     * "Delete" under the last empty added row: the row goes away. Here rather than in the row, so that
+     * the row before it, now the last one, shows "Delete" in this same re-render, without its own request.
+     * Ignored unless the row is still the removable one (a set logged meanwhile stays).
+     */
+    #[LiveAction]
+    public function removeRow(#[LiveArg] string $type, #[LiveArg] int $number): void
+    {
+        $this->denyUnlessLogging();
+        $removable = match (SetType::tryFrom($type)) {
+            SetType::Warmup => $this->getRemovableWarmup(),
+            SetType::Work => $this->getRemovableWork(),
+            null => null,
+        };
+        if ($number === $removable) {
+            $this->onSetRemoved($type, $number);
+        }
+    }
+
+    /**
+     * A row deleted its logged set: the last added row goes away, the others stay.
      */
     #[LiveListener('set:removed')]
     public function onSetRemoved(#[LiveArg] string $type, #[LiveArg] int $number): void
@@ -157,6 +178,26 @@ final class SessionExerciseCard extends AbstractController
     public function getWorkNumbers(): array
     {
         return $this->numbers(max($this->exercise->getPrescription()->getSets(), $this->exercise->getLastSetNumber(SetType::Work), $this->workRows));
+    }
+
+    /**
+     * The rows in order, warm-up first, each with whether the card offers "Delete" under it.
+     *
+     * @return list<SessionSetRow>
+     */
+    public function getSetRows(): array
+    {
+        $rows = [];
+        foreach ([
+            [SetType::Warmup, $this->getWarmupNumbers(), $this->getRemovableWarmup()],
+            [SetType::Work, $this->getWorkNumbers(), $this->getRemovableWork()],
+        ] as [$type, $numbers, $removable]) {
+            foreach ($numbers as $number) {
+                $rows[] = new SessionSetRow($type, $number, $number === $removable);
+            }
+        }
+
+        return $rows;
     }
 
     /**

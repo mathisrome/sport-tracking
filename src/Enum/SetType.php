@@ -18,6 +18,14 @@ enum SetType: string implements TranslatableInterface
     case Warmup = 'warmup';
     case Work = 'work';
 
+    /**
+     * A set row named by its type and number ("Warm-up 1", "Set 3").
+     */
+    public function rowLabel(int $number): TranslatableMessage
+    {
+        return new TranslatableMessage(self::Warmup === $this ? 'workout.set.warmup_label' : 'workout.set.work_label', ['%number%' => $number]);
+    }
+
     public function label(): TranslatableMessage
     {
         return match ($this) {

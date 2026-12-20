@@ -2,7 +2,7 @@
 <div {{ attributes.defaults({'data-test': 'set-' ~ type.value ~ '-' ~ number}) }}>
     {%- set set_log = this.setLog -%}
     {%- set warmup = type.value == 'warmup' -%}
-    {%- set row_label = (warmup ? 'workout.set.warmup_label' : 'workout.set.work_label')|trans({'%number%': number}) -%}
+    {%- set row_label = type.rowLabel(number)|trans -%}
     {%- set grid = 'grid grid-cols-[1.75rem_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_2.5rem] items-start gap-2' -%}
     {%- set number_cell -%}
         <span class="flex h-10 items-center justify-center rounded-md text-sm font-semibold tabular-nums {{ warmup ? 'text-muted-foreground' : '' }} {{ set_log ? 'bg-primary/10 text-primary' : 'bg-muted' }}" title="{{ row_label }}">
@@ -70,7 +70,7 @@
                 </div>
             {% endif %}
             {% if this.canRemove %}
-                {#- A set logged or added by mistake (§8: corrected without leaving the session). -#}
+                {#- A logged set corrected by mistake (§8: corrected without leaving the session). -#}
                 <div class="col-span-full flex justify-end">
                     <twig:Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="remove" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': row_label}) }}" data-test="set-remove">
                         <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
