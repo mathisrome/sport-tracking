@@ -4,7 +4,7 @@
     {%- set warmup = type.value == 'warmup' -%}
     {%- set row_label = type.rowLabel(number)|trans -%}
     {%- set row_object = type.rowObject(number)|trans -%}
-    {%- set grid = 'grid grid-cols-[1.75rem_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_2.75rem] items-start gap-2' -%}
+    {%- set grid = 'grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] items-start gap-1.5' -%}
     {%- set number_cell -%}
         <span class="flex h-11 items-center justify-center rounded-md text-sm font-semibold tabular-nums {{ warmup ? 'text-muted-foreground' : '' }} {{ set_log ? 'bg-primary/10 text-primary' : 'bg-muted' }}" title="{{ row_label }}">
             <span aria-hidden="true">{{ warmup ? 'workout.set.warmup_short'|trans({'%number%': number}) : number }}</span>
@@ -26,13 +26,13 @@
             {{ number_cell }}
             <div class="grid gap-1">
                 {{ form_label(form.reps, null, {label_attr: {class: 'sr-only'}}) }}
-                {{ form_widget(form.reps, {attr: {class: 'h-11 text-base tabular-nums', placeholder: this.repsHint, 'data-test': 'set-reps'}}) }}
+                {{ form_widget(form.reps, {attr: {class: 'h-11 px-2 text-base tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none', placeholder: this.repsHint, 'data-test': 'set-reps'}}) }}
             </div>
             <div class="grid gap-1" data-controller="keyboard-toggle">
                 {{ form_label(form.load, null, {label_attr: {class: 'sr-only'}}) }}
                 <div class="relative">
                     {{ form_widget(form.load, {attr: {
-                        class: 'h-11 pe-9 text-base tabular-nums',
+                        class: 'h-11 ps-2 pe-9 text-base tabular-nums',
                         inputmode: label_keyboard ? 'text' : 'decimal',
                         'data-keyboard-toggle-target': 'input',
                         'data-test': 'set-load',
@@ -45,7 +45,7 @@
             </div>
             <div class="grid gap-1">
                 {{ form_label(form.rpe, null, {label_attr: {class: 'sr-only'}}) }}
-                {{ form_widget(form.rpe, {attr: {class: 'h-11 text-base tabular-nums', placeholder: this.rpeHint, 'data-test': 'set-rpe'}}) }}
+                {{ form_widget(form.rpe, {attr: {class: 'h-11 px-2 text-base tabular-nums', placeholder: this.rpeHint, 'data-test': 'set-rpe'}}) }}
             </div>
             <div>
                 {#- No :disabled with data-loading: addAttribute(disabled) removes the attribute once the request ends. -#}

@@ -122,7 +122,7 @@
 
             <div class="flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
                 {#- Visual headers: each field has its own (hidden) label. -#}
-                <div class="grid grid-cols-[1.75rem_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_2.75rem] gap-2 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
+                <div class="grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] gap-1.5 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
                     <span>{{ 'workout.set.column.number'|trans }}</span>
                     <span>{{ 'workout.set.field.reps'|trans }}</span>
                     <span>{{ 'workout.set.column.load'|trans({'%unit%': app.user.weightUnit.value}) }}</span>
