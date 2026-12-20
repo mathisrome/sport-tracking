@@ -66,15 +66,25 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
-     * The sessions of an athlete (MCD §4.2: no athlete column, the athlete is the program's).
+     * Keeps $athlete's sessions, aliased $session in $qb (MCD §4.2: no athlete column, the athlete is
+     * the program's), joining their day as "d", its week as "w" and its program as "p". The one place
+     * this rule is written: SessionExerciseRepository uses it too.
+     */
+    public static function whereAthlete(QueryBuilder $qb, string $session, User $athlete): QueryBuilder
+    {
+        return $qb
+            ->join($session.'.programDay', 'd')
+            ->join('d.week', 'w')
+            ->join('w.program', 'p')
+            ->andWhere('p.athlete = :athlete')
+            ->setParameter('athlete', $athlete);
+    }
+
+    /**
+     * The sessions of an athlete.
      */
     private function forAthlete(User $athlete): QueryBuilder
     {
-        return $this->createQueryBuilder('s')
-            ->join('s.programDay', 'd')
-            ->join('d.week', 'w')
-            ->join('w.program', 'p')
-            ->where('p.athlete = :athlete')
-            ->setParameter('athlete', $athlete);
+        return self::whereAthlete($this->createQueryBuilder('s'), 's', $athlete);
     }
 }

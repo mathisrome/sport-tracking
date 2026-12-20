@@ -276,9 +276,11 @@ progression par exercice (A7).
    ajouter une colonne générée PostgreSQL (`GENERATED ALWAYS AS … STORED`) sans changer
    la saisie.
 4. **`session_exercise.source_program_exercise_id`** (ajouté) : lien nullable vers la ligne
-   prescrite d'origine, pour la recherche « même jour, même lettre » de la semaine
-   précédente (§5.8). `ON DELETE SET NULL` : l'historique reste intact via la copie
-   embarquée.
+   prescrite d'origine (écart prescrit / réalisé). `ON DELETE SET NULL` : l'historique reste
+   intact via la copie embarquée. La recherche « même jour, même lettre » de la semaine
+   précédente (§5.8) ne passe pas par ce lien : chaque semaine a ses propres copies des jours
+   et des lignes prescrites. Elle compare le programme, la position du jour dans la semaine et
+   la position de l'exercice (`SessionExerciseRepository::findPreviousOccurrence()`).
 5. **Groupes (APS / Bi Set…)** : simple `group_key` entier partagé par des exercices
    consécutifs d'un même jour, plutôt qu'une entité `ExerciseGroup`. Suffisant tant qu'un
    groupe n'a pas d'attributs propres.
