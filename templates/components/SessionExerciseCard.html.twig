@@ -122,7 +122,7 @@
 
             <div class="flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
                 {#- Visual headers: each field has its own (hidden) label. -#}
-                <div class="grid grid-cols-[1.75rem_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_2.5rem] gap-2 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
+                <div class="grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] gap-1.5 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
                     <span>{{ 'workout.set.column.number'|trans }}</span>
                     <span>{{ 'workout.set.field.reps'|trans }}</span>
                     <span>{{ 'workout.set.column.load'|trans({'%unit%': app.user.weightUnit.value}) }}</span>
@@ -136,7 +136,7 @@
                         {%- set set_label = set_row.type.rowObject(set_row.number)|trans -%}
                         {%- set focus_attrs = set_row.focused ? {'data-focus-after-render': 'true'} : {} -%}
                         <div class="flex justify-end">
-                            <twig:Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
+                            <twig:Button type="button" variant="ghost" size="lg" class="h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
                                 <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
                                 {{ 'workout.set.remove_short'|trans }}
                             </twig:Button>
@@ -147,21 +147,21 @@
 
             {% if can_log %}
                 <div class="flex flex-wrap gap-2">
-                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addWarmup" data-loading="addAttribute(disabled)" data-test="exercise-add-warmup" {{ ...(focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }}>
+                    <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addWarmup" data-loading="addAttribute(disabled)" data-test="exercise-add-warmup" {{ ...(focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }}>
                         <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
                         {{ 'workout.action.add_warmup'|trans }}
                     </twig:Button>
-                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addSet" data-loading="addAttribute(disabled)" data-test="exercise-add-set" {{ ...(focus_target == 'add-work' ? {'data-focus-after-render': 'true'} : {}) }}>
+                    <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addSet" data-loading="addAttribute(disabled)" data-test="exercise-add-set" {{ ...(focus_target == 'add-work' ? {'data-focus-after-render': 'true'} : {}) }}>
                         <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
                         {{ 'workout.action.add_set'|trans }}
                     </twig:Button>
                     {% if skipped %}
-                        <twig:Button type="button" variant="ghost" class="ms-auto" data-action="live#action" data-live-action-param="unskip" data-loading="addAttribute(disabled)" data-test="exercise-unskip">
+                        <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="unskip" data-loading="addAttribute(disabled)" data-test="exercise-unskip">
                             <twig:ux:icon name="lucide:undo-2" data-icon="inline-start" />
                             {{ 'workout.action.unskip'|trans }}
                         </twig:Button>
                     {% else %}
-                        <twig:Button type="button" variant="ghost" class="ms-auto" data-action="live#action" data-live-action-param="skip" data-loading="addAttribute(disabled)" data-test="exercise-skip">
+                        <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="skip" data-loading="addAttribute(disabled)" data-test="exercise-skip">
                             <twig:ux:icon name="lucide:skip-forward" data-icon="inline-start" />
                             {{ 'workout.action.skip'|trans }}
                         </twig:Button>
