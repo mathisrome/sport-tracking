@@ -53,10 +53,6 @@ final class SetLogForm extends AbstractController
     #[LiveProp]
     public int $number = 1;
 
-    /** An empty row added on this screen (the card's last one past the prescription): it may be removed. */
-    #[LiveProp(updateFromParent: true)]
-    public bool $removable = false;
-
     /** A logged set shows its values, locked; "Edit" opens its fields again until the next validation. */
     #[LiveProp]
     public bool $editing = false;
@@ -90,11 +86,12 @@ final class SetLogForm extends AbstractController
         /** @var SetLogData $data */
         $data = $this->getForm()->getData();
         $wasSkipped = $this->exercise->isSkipped();
+        $prescribed = SetType::Work === $this->type ? $this->exercise->getPrescription()->getSets() : 0;
         $this->recorder->logSet($this->exercise, $this->type, $this->number, $data, $this->viewer()->getWeightUnit());
         $this->saved = true;
         $this->editing = false;
-        if ($wasSkipped) {
-            // Logging un-skips the exercise: its card shows it.
+        if ($wasSkipped || $this->number > $prescribed) {
+            // Logging un-skips the exercise, and an added row logged no longer offers its card's "Delete".
             $this->emitUp('set:logged');
         }
     }
@@ -108,8 +105,8 @@ final class SetLogForm extends AbstractController
     }
 
     /**
-     * A set logged or added by mistake: deletes the logged set, and tells the card, which drops an
-     * added row.
+     * A set logged by mistake: deletes it, and tells the card, which drops the row if it was added.
+     * An empty added row is removed by its card (SessionExerciseCard::removeRow()).
      */
     #[LiveAction]
     public function remove(): void
@@ -123,11 +120,11 @@ final class SetLogForm extends AbstractController
     }
 
     /**
-     * Whether the row offers "Delete": a logged set being corrected, or an empty added row.
+     * Whether the row offers "Delete": a logged set being corrected.
      */
     public function canRemove(): bool
     {
-        return $this->canLog() && ($this->getSetLog() instanceof SetLog ? $this->editing : $this->removable);
+        return $this->editing && $this->canLog() && $this->getSetLog() instanceof SetLog;
     }
 
     /**

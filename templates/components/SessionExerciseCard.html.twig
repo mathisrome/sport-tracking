@@ -4,20 +4,16 @@
     {%- set row = this.row -%}
     {%- set p = row.prescription -%}
     {%- set session_exercise = exercise -%}
-    {%- set warmup_type = enum('App\\Enum\\SetType').Warmup -%}
-    {%- set work_type = enum('App\\Enum\\SetType').Work -%}
     {%- set exercise_id = exercise.id -%}
     {%- set can_log = this.canLog -%}
     {%- set skipped = exercise.skipped -%}
-    {%- set warmup_numbers = this.warmupNumbers -%}
-    {%- set work_numbers = this.workNumbers -%}
-    {%- set removable_warmup = this.removableWarmup -%}
-    {%- set removable_work = this.removableWork -%}
+    {%- set set_rows = this.setRows -%}
+    {%- set focus_target = this.focusTarget -%}
     {%- set technique = row.technique -%}
     {%- set note = this.note -%}
     {%- set saved_note = exercise.athleteNote -%}
 
-    <twig:Card class="{{ skipped ? 'opacity-70' : '' }}">
+    <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
         <twig:Card:Header>
             <div class="flex items-start gap-3">
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
@@ -83,21 +79,29 @@
                     <span>{{ 'workout.set.field.rpe'|trans }}</span>
                     <span class="sr-only">{{ 'workout.set.column.action'|trans }}</span>
                 </div>
-                {% for number in warmup_numbers %}
-                    <twig:SetLogForm :exercise="session_exercise" :type="warmup_type" :number="number" :removable="number == removable_warmup" key="set-{{ exercise_id }}-warmup-{{ number }}" />
-                {% endfor %}
-                {% for number in work_numbers %}
-                    <twig:SetLogForm :exercise="session_exercise" :type="work_type" :number="number" :removable="number == removable_work" key="set-{{ exercise_id }}-work-{{ number }}" />
+                {% for set_row in set_rows %}
+                    <twig:SetLogForm :exercise="session_exercise" :type="set_row.type" :number="set_row.number" key="set-{{ exercise_id }}-{{ set_row.type.value }}-{{ set_row.number }}" />
+                    {% if set_row.removable %}
+                        {#- The card's own action: the row before it, then the last one, shows "Delete" without a request of its own. -#}
+                        {%- set set_label = set_row.type.rowObject(set_row.number)|trans -%}
+                        {%- set focus_attrs = set_row.focused ? {'data-focus-after-render': 'true'} : {} -%}
+                        <div class="flex justify-end">
+                            <twig:Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
+                                <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
+                                {{ 'workout.set.remove_short'|trans }}
+                            </twig:Button>
+                        </div>
+                    {% endif %}
                 {% endfor %}
             </div>
 
             {% if can_log %}
                 <div class="flex flex-wrap gap-2">
-                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addWarmup" data-loading="addAttribute(disabled)" data-test="exercise-add-warmup">
+                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addWarmup" data-loading="addAttribute(disabled)" data-test="exercise-add-warmup" {{ ...(focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }}>
                         <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
                         {{ 'workout.action.add_warmup'|trans }}
                     </twig:Button>
-                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addSet" data-loading="addAttribute(disabled)" data-test="exercise-add-set">
+                    <twig:Button type="button" variant="outline" data-action="live#action" data-live-action-param="addSet" data-loading="addAttribute(disabled)" data-test="exercise-add-set" {{ ...(focus_target == 'add-work' ? {'data-focus-after-render': 'true'} : {}) }}>
                         <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
                         {{ 'workout.action.add_set'|trans }}
                     </twig:Button>
@@ -140,3 +144,4 @@
         </twig:Card:Content>
     </twig:Card>
 </div>
+
