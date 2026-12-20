@@ -306,6 +306,64 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorExists('input[data-test="set-load"][value="181,9"]');
     }
 
+    public function testLastTimesSetsAreShownGreyedInTheEmptyFieldsInTheProfileUnit(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $last = $this->start();
+        $press = $last->getExercises()[0];
+        $this->setRow($press, SetType::Warmup, 1)->submitForm([$this->formName($press, SetType::Warmup, 1) => ['reps' => '10', 'load' => '40']], 'save');
+        $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '82,5', 'rpe' => '8,5']], 'save');
+        $this->setRow($press, SetType::Work, 2)->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '7', 'load' => 'PDC', 'rpe' => '9']], 'save');
+        // Ended with "Fin de séance" (not built yet: written straight to the database).
+        self::getContainer()->get(EntityManagerInterface::class)
+            ->createQuery(\sprintf('UPDATE %s s SET s.status = :status, s.finishedAt = :at WHERE s.id = :id', WorkoutSession::class))
+            ->setParameter('status', WorkoutSessionStatus::Completed)
+            ->setParameter('at', new \DateTimeImmutable())
+            ->setParameter('id', $last->getId())
+            ->execute();
+
+        $press = $this->start()->getExercises()[0];
+        self::assertNotSame($last->getId(), $press->getSession()->getId());
+        $card = $this->card($press);
+        $card->call('addWarmup');
+        $card->render();
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-reps"][placeholder="8"]');
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-load"][placeholder="82,5"]');
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-rpe"][placeholder="8,5"]');
+        self::assertSelectorTextSame('[data-test="set-work-1"] [data-test="set-previous"]', 'La dernière fois : 8 × 82,5 kg, RPE 8,5');
+        self::assertSelectorExists('[data-test="set-work-2"] input[data-test="set-load"][placeholder="PDC"]');
+        self::assertSelectorTextSame('[data-test="set-work-2"] [data-test="set-previous"]', 'La dernière fois : 7 × PDC, RPE 9');
+        // Read with each field, by a screen reader.
+        $previousId = (string) $card->render()->crawler()->filter('[data-test="set-work-1"] [data-test="set-previous"]')->attr('id');
+        self::assertCount(3, $card->render()->crawler()->filter(\sprintf('[data-test="set-work-1"] input[aria-describedby="%s"]', $previousId)));
+        // Past last time's sets: the prescription, as before.
+        self::assertSelectorExists('[data-test="set-work-3"] input[data-test="set-reps"][placeholder="6–8"]');
+        self::assertSelectorNotExists('[data-test="set-work-3"] input[data-test="set-load"][placeholder]');
+        self::assertSelectorNotExists('[data-test="set-work-3"] [data-test="set-previous"]');
+        // Never a warm-up.
+        self::assertSelectorNotExists('[data-test="set-warmup-1"] input[data-test="set-load"][placeholder]');
+        self::assertSelectorNotExists('[data-test="set-warmup-1"] [data-test="set-previous"]');
+        // Kept by the row through its own requests.
+        $lastSet = $this->reloadExercise($last->getExercises()[0])->getSetLog(SetType::Work, 1);
+        $row = $this->createLiveComponent('SetLogForm', ['exercise' => $this->reloadExercise($press), 'type' => SetType::Work, 'number' => 1, 'previous' => $lastSet], $this->client);
+        $row->refresh();
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-load"][placeholder="82,5"]');
+        self::assertSelectorTextSame('[data-test="set-work-1"] [data-test="set-previous"]', 'La dernière fois : 8 × 82,5 kg, RPE 8,5');
+        // Another exercise, never done: nothing.
+        $this->card($press->getSession()->getExercises()[1])->render();
+        self::assertSelectorNotExists('[data-test="set-previous"]');
+
+        // In the athlete's current unit.
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $athlete = $em->find(User::class, $this->athlete->getId()) ?? self::fail('The athlete is gone.');
+        $athlete->setWeightUnit(WeightUnit::Lb);
+        $em->flush();
+        $this->client->loginUser($athlete);
+        $this->card($press)->render();
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-load"][placeholder="181,9"]');
+        self::assertSelectorTextSame('[data-test="set-work-1"] [data-test="set-previous"]', 'La dernière fois : 8 × 181,9 lb, RPE 8,5');
+    }
+
     public function testASessionLeftInProgressOnAnEarlierDayIsAbandonedAtTheNextLaunch(): void
     {
         $this->client->loginUser($this->athlete);

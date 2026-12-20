@@ -13,11 +13,13 @@ use App\Enum\SetType;
 use App\Form\SetLogType;
 use App\Security\Voter\WorkoutSessionVoter;
 use App\Service\WorkoutSessionRecorder;
+use App\ValueObject\Load;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -30,7 +32,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * A4 · One set row of an exercise (§7 "Série réalisée"): reps, load (profile unit, or a label such as
  * "PDC") and RPE, saved by "Validate" the moment it is done (§8: nothing is lost if the phone sleeps).
  * A logged set is then locked; "Edit" opens it to be corrected while the session is in progress. Read-only values for
- * whoever may not log (the coach).
+ * whoever may not log (the coach). An empty work row shows, greyed, the set of the same number done last
+ * time on that exercise (§5.8), else the prescribed reps and RPE.
  *
  * Rendered by SessionExerciseCard, keyed by exercise, type and number. Its requests go to /_components:
  * each one needs WorkoutSessionVoter::VIEW, saving needs LOG.
@@ -60,6 +63,13 @@ final class SetLogForm extends AbstractController
     /** Shows "Saved" after the last validation, until the row changes again. */
     #[LiveProp]
     public bool $saved = false;
+
+    /** The set of the same number done last time on this exercise (§5.8), given by the card for a work row. */
+    #[LiveProp]
+    public ?SetLog $previous = null;
+
+    /** @var SetLogData|false|null as shown in the fields, false without one; read once per render */
+    private SetLogData|false|null $previousData = null;
 
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
@@ -156,10 +166,15 @@ final class SetLogForm extends AbstractController
     }
 
     /**
-     * Prescribed reps as a hint in the empty reps field: "8–12", "10", nothing for AMRAP.
+     * Last time's reps as a hint in the empty reps field, else the prescribed ones: "8–12", "10",
+     * nothing for AMRAP.
      */
     public function getRepsHint(): ?string
     {
+        $previous = $this->getPreviousData();
+        if (null !== $previous?->reps) {
+            return (string) $previous->reps;
+        }
         $prescription = $this->exercise->getPrescription();
         if (SetType::Warmup === $this->type || $prescription->isAmrap() || null === $prescription->getRepsMin()) {
             return null;
@@ -169,16 +184,60 @@ final class SetLogForm extends AbstractController
     }
 
     /**
-     * Target RPE as a hint in the empty RPE field ("8,5"), nothing on a warm-up set.
+     * Last time's load as a hint in the empty load field, in the profile unit ("82,5") or a label ("PDC").
+     */
+    public function getLoadHint(): ?string
+    {
+        return $this->getPreviousData()?->load;
+    }
+
+    /**
+     * Last time's RPE as a hint in the empty RPE field, else the target one ("8,5"); nothing on a warm-up set.
      */
     public function getRpeHint(): ?string
     {
+        $previous = $this->getPreviousData();
+        if (null !== $previous?->rpe) {
+            return $previous->rpe;
+        }
         $rpe = $this->exercise->getPrescription()->getTargetRpe();
         if (SetType::Warmup === $this->type || null === $rpe) {
             return null;
         }
 
         return str_replace('.', $this->decimalSeparator(), rtrim(rtrim($rpe, '0'), '.'));
+    }
+
+    /**
+     * Last time's set in words, for screen readers (a placeholder is no label): "Last time: 8 ×
+     * 82,5 kg, RPE 8,5".
+     */
+    public function getPreviousSummary(): ?TranslatableMessage
+    {
+        $previous = $this->getPreviousData();
+        if (!$previous instanceof SetLogData) {
+            return null;
+        }
+        $load = $previous->load ?? '–';
+
+        return new TranslatableMessage('workout.set.previous', [
+            '%reps%' => $previous->reps ?? '–',
+            '%load%' => $this->previous?->getLoad() instanceof Load ? $load.' '.$this->viewer()->getWeightUnit()->value : $load,
+            '%rpe%' => $previous->rpe ?? '–',
+        ]);
+    }
+
+    /**
+     * Last time's set as the fields would show it: in the profile unit and the page's decimal
+     * separator. Never on a warm-up row.
+     */
+    private function getPreviousData(): ?SetLogData
+    {
+        $this->previousData ??= SetType::Work === $this->type && $this->previous instanceof SetLog
+            ? SetLogData::fromSetLog($this->previous, $this->viewer()->getWeightUnit(), $this->decimalSeparator())
+            : false;
+
+        return $this->previousData ?: null;
     }
 
     /**

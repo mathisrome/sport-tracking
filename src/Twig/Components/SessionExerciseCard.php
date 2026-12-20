@@ -12,6 +12,7 @@ use App\Entity\User;
 use App\Enum\Locale;
 use App\Enum\SetType;
 use App\Security\Voter\WorkoutSessionVoter;
+use App\Service\PreviousSetsProvider;
 use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -27,7 +28,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 /**
  * A4 · One exercise of the block on screen: its prescription (muscle, letter, technique, warm-up,
  * sets × reps, tempo, rest, target RPE, coach notes), its sets (children SetLogForm, one per row:
- * warm-up rows first, then the work rows) and what the athlete may do besides logging: add a warm-up
+ * warm-up rows first, then the work rows, each work row with the set done last time, §5.8) and what
+ * the athlete may do besides logging: add a warm-up
  * set or a set, skip the exercise, leave a note (saved when the field is left).
  *
  * The rows shown are the prescribed sets, or as many as were logged, plus those added on this screen;
@@ -60,9 +62,13 @@ final class SessionExerciseCard extends AbstractController
     /** The type of the row that just went away with the focused "Delete": this render moves the focus. A row that stays (a prescribed set emptied) moves nothing. */
     private ?SetType $removedType = null;
 
+    /** @var array<int, SetLog>|null read once per render */
+    private ?array $previousSets = null;
+
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
         private readonly LocaleSwitcher $localeSwitcher,
+        private readonly PreviousSetsProvider $previousSetsProvider,
     ) {
     }
 
@@ -199,7 +205,8 @@ final class SessionExerciseCard extends AbstractController
             [SetType::Work, $this->getWorkNumbers(), $this->getRemovableWork()],
         ] as [$type, $numbers, $removable]) {
             foreach ($numbers as $number) {
-                $rows[] = new SessionSetRow($type, $number, $number === $removable, $focus === \sprintf('remove-%s-%d', $type->value, $number));
+                $previous = SetType::Work === $type ? $this->getPreviousSets()[$number] ?? null : null;
+                $rows[] = new SessionSetRow($type, $number, $number === $removable, $focus === \sprintf('remove-%s-%d', $type->value, $number), $previous);
             }
         }
 
@@ -240,6 +247,17 @@ final class SessionExerciseCard extends AbstractController
     public function canLog(): bool
     {
         return $this->isGranted(WorkoutSessionVoter::LOG, $this->exercise->getSession());
+    }
+
+    /**
+     * The work sets done last time on this exercise (§5.8), by number: only for whoever logs, the
+     * rows of a read-only session showing no field.
+     *
+     * @return array<int, SetLog>
+     */
+    private function getPreviousSets(): array
+    {
+        return $this->previousSets ??= $this->canLog() ? $this->previousSetsProvider->getWorkSets($this->exercise) : [];
     }
 
     private function denyUnlessLogging(): void

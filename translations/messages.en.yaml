@@ -432,6 +432,7 @@ workout:
         saved_warmup: Warm-up %number% saved
         saved_work: Set %number% saved
         load_keyboard: Text or numeric keyboard (label such as “BW”)
+        previous: "Last time: %reps% × %load%, RPE %rpe%"
         column:
             number: "#"
             load: Load (%unit%)

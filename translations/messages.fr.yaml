@@ -432,6 +432,7 @@ workout:
         saved_warmup: Échauffement %number% enregistré
         saved_work: Série %number% enregistrée
         load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
+        previous: "La dernière fois : %reps% × %load%, RPE %rpe%"
         column:
             number: N°
             load: Charge (%unit%)

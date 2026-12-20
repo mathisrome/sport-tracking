@@ -80,7 +80,7 @@
                     <span class="sr-only">{{ 'workout.set.column.action'|trans }}</span>
                 </div>
                 {% for set_row in set_rows %}
-                    <twig:SetLogForm :exercise="session_exercise" :type="set_row.type" :number="set_row.number" key="set-{{ exercise_id }}-{{ set_row.type.value }}-{{ set_row.number }}" />
+                    <twig:SetLogForm :exercise="session_exercise" :type="set_row.type" :number="set_row.number" :previous="set_row.previous" key="set-{{ exercise_id }}-{{ set_row.type.value }}-{{ set_row.number }}" />
                     {% if set_row.removable %}
                         {#- The card's own action: the row before it, then the last one, shows "Delete" without a request of its own. -#}
                         {%- set set_label = set_row.type.rowObject(set_row.number)|trans -%}
