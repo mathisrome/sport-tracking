@@ -80,8 +80,8 @@
                     {{ form_end(form) }}
                     {#- Lined up with the inputs, under the field labels (14px + 8px gap). -#}
                     <div class="flex items-center gap-2 sm:mt-[22px] sm:h-8">
-                        <span class="flex items-center gap-1 text-xs text-muted-foreground" aria-live="polite" data-test="day-saved">
-                            {% if saved %}
+                        <span class="flex items-center gap-1 text-xs text-muted-foreground empty:-me-2" aria-live="polite" data-test="day-saved">
+                            {%- if saved %}
                                 <twig:ux:icon name="lucide:check" class="size-3" />
                                 {{ 'program.day.saved'|trans }}
                             {% elseif unsaved %}
@@ -89,7 +89,7 @@
                                     <twig:ux:icon name="lucide:circle-alert" class="size-3" />
                                     {{ 'program.day.unsaved'|trans }}
                                 </span>
-                            {% endif %}
+                            {% endif -%}
                         </span>
                         {%- set first = selected is same as(days|first) -%}
                         {%- set last = selected is same as(days|last) -%}
