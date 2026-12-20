@@ -77,7 +77,10 @@ docker run --rm --ipc=host --network "$(basename "$PWD")_default" -v "$PWD/.play
   (`main main`).
 - For each page in scope, as each role that reaches it:
   1. **Mobile first**: `browser_resize` to 375×812, then 1280×800, and once to 768×1024 (tablet).
-     Athletes use their phone at the gym.
+     Athletes use their phone at the gym. The CI's page walk (`browser` job) already measures every
+     page at 375 px on a touch screen: controls under 44 × 44 px, a page wider than the screen, text
+     fields under 16 px. Don't measure those again control by control; look at what it can't judge
+     (a cut-off text, overlapping controls, a confusing order, a task that can't be finished).
   2. Walk the main task end to end (create, edit, filter, sort, delete…), as a user would: click,
      type, submit. Then the unhappy paths: an invalid value, an empty list, a long name, a page the
      role may not open, another coach's athlete or program. Dev shows Symfony's exception page for a
