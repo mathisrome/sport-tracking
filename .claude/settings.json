@@ -18,8 +18,11 @@
       "Bash(git add *)",
       "Bash(git commit *)",
       "Bash(.claude/hooks/ux-review-gate.sh --files)",
+      "Bash(.claude/hooks/ux-review-gate.sh --files --since *)",
+      "Bash(.claude/hooks/ux-review-gate.sh --last-report)",
       "Bash(.claude/hooks/ux-review-gate.sh --mark)",
       "Bash(.claude/hooks/ux-review-gate.sh --pages)",
+      "Bash(.claude/hooks/ux-review-gate.sh --pages --since *)",
       "mcp__ccd_pr__set_monitor"
     ],
     "deny": [
