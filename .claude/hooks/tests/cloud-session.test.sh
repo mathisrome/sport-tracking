@@ -47,7 +47,7 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$tmp/launched" ] && break; sleep 0.5; do
 check "cloud session: stack started in the checkout" grep -qx "$repo up" "$tmp/launched"
 check "cloud session: says how to wait for the stack" says ".claude/cloud/stack.sh up"
 check "cloud session: says where the log is" says "/tmp/sport-tracking-cloud.log"
-check "cloud session: work on a branch in this checkout" says "without a worktree, on a branch"
+check "cloud session: work on a branch in the format in this checkout" says "without a worktree, on a <type>/<issue>-<slug> branch created from origin/main"
 check "cloud session: points to the docs" says 'docs/dev-environment.md, "Cloud session"'
 check "cloud session: git hooks turned on" [ "$(git -C "$repo" config core.hooksPath)" = .githooks ]
 

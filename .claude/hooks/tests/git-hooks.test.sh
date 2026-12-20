@@ -47,8 +47,9 @@ check "pre-push: tag refused" code 1 push 1 '' refs/tags/v1.0 refs/tags/v1.0
 check "pre-push: tag deletion refused" code 1 push 1 '' '(delete)' refs/tags/v1.0 0000000000000000000000000000000000000000
 check "pre-push: branch off the format refused" code 1 push 1 '' refs/heads/my-branch refs/heads/my-branch
 check "pre-push: claude/ branch refused locally" code 1 push 1 '' refs/heads/claude/x refs/heads/claude/x
-check "pre-push: claude/ branch allowed in a cloud session" code 0 push 1 true refs/heads/claude/project-thread-ciw4bo refs/heads/claude/project-thread-ciw4bo
-check "pre-push: main still refused in a cloud session" code 1 push 1 true refs/heads/claude/x refs/heads/main
+check "pre-push: claude/ branch refused in a cloud session too" code 1 push 1 true refs/heads/claude/project-thread-ciw4bo refs/heads/claude/project-thread-ciw4bo
+check "pre-push: branch in the format allowed in a cloud session" code 0 push 1 true refs/heads/feat/17-program-view refs/heads/feat/17-program-view
+check "pre-push: main still refused in a cloud session" code 1 push 1 true refs/heads/feat/x refs/heads/main
 check "pre-push: by hand, nothing checked" code 0 push '' '' refs/tags/v1.0 refs/tags/v1.0
 
 # pre-commit in a Claude Code session: branch rules, then the UX review gate (docker fails: no review
@@ -61,12 +62,14 @@ git -C "$repo" update-ref refs/remotes/origin/main HEAD
 cp "$(dirname "$0")/../ux-review-gate.sh" "$repo/.claude/hooks/"
 printf '#!/bin/sh\nexit 1\n' > "$tmp/nodocker/docker"
 chmod +x "$tmp/nodocker/docker"
-commit() { (cd "$repo" && PATH="$tmp/nodocker:$PATH" CLAUDECODE=$1 sh "$githooks/pre-commit"); }
+commit() { (cd "$repo" && PATH="$tmp/nodocker:$PATH" CLAUDECODE=$1 CLAUDE_CODE_REMOTE=${2:-} sh "$githooks/pre-commit"); }
 echo x > "$repo/README.md"; git -C "$repo" add README.md
 check "pre-commit: on main refused" code 1 commit 1
 check "pre-commit: by hand on main, nothing checked" code 0 commit ''
 git -C "$repo" switch -q -c wip
 check "pre-commit: branch off the format refused" code 1 commit 1
+git -C "$repo" branch -q -m claude/project-thread-x
+check "pre-commit: claude/ branch refused in a cloud session" code 1 commit 1 true
 git -C "$repo" branch -q -m feat/1-x
 check "pre-commit: good branch, no UI file, no PHP: passes" code 0 commit 1
 echo '<p>x</p>' > "$repo/templates/a.html.twig"; git -C "$repo" add templates

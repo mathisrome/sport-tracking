@@ -185,10 +185,10 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
   stays on the same branch. Questions, reviews and reads stay in the current folder.
 - Right after entering the worktree, rename its branch to the format above with
   `git branch -m <type>/<issue>-<slug>`: a generated name (`claude/…`, `worktree-…`) never stays.
-- **Cloud session**: no worktree for the session; work in the checkout on a branch, either one in the
-  format above created from `origin/main`, or the `claude/…` branch the session was given (it isn't
-  renamed once pushed: the git hooks accept it in a cloud session only). What changes there (`gh pr`,
-  merge, UX review): `docs/dev-environment.md`, "Cloud session".
+- **Cloud session**: no worktree for the session; work in the checkout on a branch in the format above
+  created from `origin/main` (`git checkout -b <type>/<issue>-<slug> origin/main`), and push that one:
+  the `claude/…` branch the session was given is not used, and the git hooks refuse it there too.
+  What changes there (`gh pr`, merge, UX review): `docs/dev-environment.md`, "Cloud session".
 - The git hooks (enabled by the session-start hook) refuse, in a Claude Code session, a commit on
   `main` or on a branch outside the format, a push to `main`, any tag push, and a message that isn't a
   Conventional Commit.
