@@ -33,12 +33,14 @@ the latest report covered, not the whole branch again:
   same sampling beyond five pages (a layout such as `base.html.twig` lists nearly every page). Also
   check again every **important** finding of the previous report, fixed or not: one still there stays
   a finding, and the review isn't recorded.
+- Shared PHP classes too: read `git diff --name-only <sha> -- src/Service/ src/Dto/` (committed or
+  not) and follow each changed class to its pages, as for a whole review below: they join the scope.
 - After a merge of `main`: a file the branch doesn't change itself (marked "not changed by the branch")
   is reviewed only where it meets the branch's change. `--pages --since` already keeps only those
   pages (all of them when the branch also changes a UI file that isn't a template or a component,
   whose pages it can't tell); for such a file with no page (CSS, a controller, a translation), read what it changes and
-  look at it on the branch's own pages where it shows. Neither the branch's files nor main's changed
-  since `<sha>` on any page the branch touches: say so and stop.
+  look at it on the branch's own pages where it shows. Nothing of the above changed since `<sha>` on
+  any page the branch touches (UI files and shared classes alike): say so and stop.
 - The report's first line says it is an incremental pass since `<sha>`, and lists the pages
   covered.
 
