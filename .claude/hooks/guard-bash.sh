@@ -21,7 +21,7 @@
 # Only the head of each command counts: heredoc bodies are removed, and a quoted string (a commit
 # message, a PR body) becomes one inert word. Exceptions: a merge (`gh pr merge` or
 # `pulls/<n>/merge`), recording the UX review and setting CLAUDE_CODE_REMOTE are also searched for
-# inside strings (bash -c).
+# inside strings (bash -c), not in heredoc bodies.
 set -u
 
 command -v jq >/dev/null || { echo "Command refused: jq is missing, the command cannot be checked (install jq)." >&2; exit 2; }
@@ -53,7 +53,8 @@ $cmd =~ s/(<<-?\s*(['"]?)(\w+)\2[^\n]*\n).*?^[ \t]*\3[ \t]*$/$1/gms;
 
 # What hides in a string (bash -c '...', sh -c, eval) escapes the reading of command heads below. Two
 # things are therefore searched for everywhere, outside heredocs: a `gh pr merge` (if it isn't at the
-# head of a command, where the gate sees it, it is refused after the loop) and recording the UX review.
+# head of a command, where the gate sees it, it is refused after the loop), recording the UX review and
+# setting CLAUDE_CODE_REMOTE.
 # Counted: a merge checked at the head of a command doesn't cover a second one hidden elsewhere.
 my $merge_anywhere = () = $cmd =~ m{\bpr['"\s]+merge\b|pulls/\d+/merge\b}g;
 my $merge_seen = 0;
@@ -69,7 +70,8 @@ deny("no tag or release through the API: Claude doesn't deploy, and tags and rel
 # gh's token would allow all of these calls outside gh (curl...).
 deny("gh's token doesn't leave gh: go through gh itself.")
     if $cmd =~ /\bgh['"\s]+auth['"\s]+token\b/;
-# CLAUDE_CODE_REMOTE=true makes the UX review gate only warn: searched in the whole command, quoted
+# CLAUDE_CODE_REMOTE=true makes the UX review gate only warn: searched in the whole command outside
+# heredocs (like the merge and --mark above: a best effort, merge-gate.sh stays the lock), quoted
 # strings included (bash -c '...'), for an assignment or a command that sets or removes it. A read
 # ("$CLAUDE_CODE_REMOTE", [ $CLAUDE_CODE_REMOTE = true ]) passes; a quoted text naming the variable
 # with = or after export/unset (a grep pattern, a commit message) is refused too: reword it.
