@@ -38,6 +38,26 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
+     * The athlete's sessions, the latest first, with a given status or all of them.
+     *
+     * @return list<WorkoutSession>
+     */
+    public function findForAthlete(User $athlete, ?WorkoutSessionStatus $status = null): array
+    {
+        $qb = $this->forAthlete($athlete)
+            ->addSelect('d', 'w', 'p')
+            ->orderBy('s.startedAt', 'DESC')
+            ->addOrderBy('s.id', 'DESC');
+
+        if ($status instanceof WorkoutSessionStatus) {
+            $qb->andWhere('s.status = :status')->setParameter('status', $status);
+        }
+
+        /* @var list<WorkoutSession> */
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
      * Whether the day was ever played: it then cannot be removed from the editor.
      */
     public function existsForDay(ProgramDay $day): bool

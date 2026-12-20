@@ -9,6 +9,7 @@ use App\Entity\Program;
 use App\Entity\User;
 use App\Enum\FlashType;
 use App\Form\ProgramType;
+use App\Security\Voter\AthleteVoter;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ProgramEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -40,6 +41,13 @@ final class ProgramForm extends AbstractController
     /** The edited program; null = a new one written by the current user. "program" is the form's name. */
     #[LiveProp(fieldName: 'editedProgram')]
     public ?Program $program = null;
+
+    /**
+     * Who a new program is for at first (a coach coming from their athlete's page, C2); ignored unless
+     * the user may write for them. The athlete field still lets them change it.
+     */
+    #[LiveProp]
+    public ?User $athlete = null;
 
     public function __construct(
         private readonly ProgramEditor $editor,
@@ -81,6 +89,18 @@ final class ProgramForm extends AbstractController
     }
 
     /**
+     * Back to where a new program was started from: the athlete's page (C2), else the program list.
+     */
+    public function getCancelUrl(): string
+    {
+        if ($this->athlete instanceof User && $this->athlete !== $this->getUser() && $this->isGranted(AthleteVoter::VIEW, $this->athlete)) {
+            return $this->generateUrl('app_coaching_athlete_show', ['id' => $this->athlete->getId()]);
+        }
+
+        return $this->generateUrl('app_program_index');
+    }
+
+    /**
      * @return FormInterface<ProgramData>
      */
     protected function instantiateForm(): FormInterface
@@ -90,8 +110,12 @@ final class ProgramForm extends AbstractController
         }
 
         $viewer = $this->viewer();
+        $data = $this->editor->newData($viewer);
+        if ($this->athlete instanceof User && $this->isGranted(ProgramVoter::CREATE, $this->athlete)) {
+            $data->athlete = $this->athlete;
+        }
 
-        return $this->createForm(ProgramType::class, $this->editor->newData($viewer), [
+        return $this->createForm(ProgramType::class, $data, [
             'athletes' => $this->editor->athleteChoices($viewer),
         ]);
     }

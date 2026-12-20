@@ -49,11 +49,12 @@ final readonly class ProgramEditor
     }
 
     /**
-     * The programs the user follows or wrote and may still see, with the actions they are allowed.
+     * The programs the user follows or wrote and may still see, with the actions they are allowed;
+     * with $athlete, the programs of that athlete the user may see (C2, the athlete's page).
      *
      * @return list<ProgramRow>
      */
-    public function rows(User $user, ProgramFilter $filter): array
+    public function rows(User $user, ProgramFilter $filter, ?User $athlete = null): array
     {
         return array_map(fn (Program $program): ProgramRow => new ProgramRow(
             (int) $program->getId(),
@@ -67,7 +68,7 @@ final readonly class ProgramEditor
             $this->authorizationChecker->isGranted(ProgramVoter::ARCHIVE, $program),
             $this->authorizationChecker->isGranted(ProgramVoter::DUPLICATE, $program),
         ), array_values(array_filter(
-            $this->programRepository->findForUser($user, $filter),
+            $this->programRepository->findForUser($user, $filter, $athlete),
             // Not what a former coach wrote for an athlete who left.
             fn (Program $program): bool => $this->authorizationChecker->isGranted(ProgramVoter::VIEW, $program),
         )));
