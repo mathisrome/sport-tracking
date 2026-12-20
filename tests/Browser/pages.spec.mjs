@@ -3,7 +3,8 @@
 // JavaScript exception, a Live Component that doesn't connect, doesn't re-render or calls an action
 // that doesn't exist, a serious accessibility violation (axe-core, WCAG 2.1 AA).
 // Each role walks its pages again on touch screens, a 375 px phone and a 768 px tablet, where a control
-// under 44 × 44 px (or squeezed to nothing) and a page wider than the screen fail too (TOUCH below).
+// under 44 × 44 px (or squeezed to nothing) and a page wider than the screen fail too, and on the phone
+// a text field under 16 px (TOUCH below).
 //
 // Routes come from `bin/console debug:router --format=json` (ROUTES_FILE): a new page is visited
 // without changing anything here, by every role whose area (ROLES below) holds its path. Parameters
@@ -157,23 +158,19 @@ async function checkAccessibility(page, stats) {
 // docs/ux-guidelines.md), a link inside running text being the only exception, and no page may scroll
 // sideways.
 const TOUCH = { locale: 'fr' };
+// `phone`: Safari zooms into a text field under 16 px on an iPhone only (an iPad doesn't), so the field
+// size is checked on the phone; the `md:` text-sm of fields is fine on the tablet.
 const TOUCH_SCREENS = [
-    { label: '375 px phone', viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true },
-    { label: '768 px tablet', viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true },
+    { label: '375 px phone', viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true, phone: true },
+    { label: '768 px tablet', viewport: { width: 768, height: 1024 }, hasTouch: true, isMobile: true, phone: false },
 ];
 const TOUCH_MIN = 44;
 
 /**
- * Visible controls smaller than TOUCH_MIN in either direction, measured where a finger lands, and a page
- * wider than the screen. A control squeezed to no width by its neighbours (a grid of fixed columns) is
- * still visible: it fails as 0 px wide.
+ * Visible controls smaller than TOUCH_MIN in either direction, measured where a finger lands. A control
+ * squeezed to no width by its neighbours (a grid of fixed columns) is still visible: it fails as 0 px wide.
  */
 async function checkTouchTargets(page) {
-    const problems = [];
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (overflow > 0) {
-        problems.push(`the page scrolls sideways (${overflow} px wider than the screen)`);
-    }
     const small = await page.evaluate((min) => {
         const selector = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="tab"], [role="menuitem"], [role="option"], [role="button"]';
         const visible = (el) => {
@@ -211,11 +208,45 @@ async function checkTouchTargets(page) {
             .map(({ el, size }) => `${el.outerHTML.replace(/\s+/g, ' ').slice(0, 120)} (${Math.round(size.width)} × ${Math.round(size.height)} px)`);
     }, TOUCH_MIN);
 
-    if (small.length > 0) {
-        problems.push(`touch targets under ${TOUCH_MIN} × ${TOUCH_MIN} px (${small.length}): ${small.slice(0, 5).join(' ; ')}`);
-    }
+    return small.length > 0 ? [`touch targets under ${TOUCH_MIN} × ${TOUCH_MIN} px (${small.length}): ${small.slice(0, 5).join(' ; ')}`] : [];
+}
 
-    return problems;
+// A text field under this size makes Safari zoom the page in when it is touched (docs/ux-guidelines.md).
+const FIELD_FONT_MIN = 16;
+
+/**
+ * The rest of the touch layout rules: no page wider than the screen (a wide table scrolls inside its
+ * own container, which doesn't widen the page) and, on a phone, no text field under FIELD_FONT_MIN.
+ */
+async function checkTouchLayout(page, phone) {
+    return page.evaluate(({ fontMin, phone }) => {
+        const problems = [];
+        const width = document.documentElement.clientWidth;
+        const visible = (el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({ opacityProperty: true });
+        };
+        const describe = (el) => el.outerHTML.replace(/\s+/g, ' ').slice(0, 120);
+
+        if (document.documentElement.scrollWidth > width) {
+            // The innermost elements past the right edge: where to look.
+            const past = (el) => el.getBoundingClientRect().right > width + 0.5;
+            const wide = [...document.body.querySelectorAll('*')]
+                .filter((el) => !el.closest('.sf-toolbar') && visible(el) && past(el) && ![...el.children].some(past))
+                .slice(0, 3)
+                .map(describe);
+            problems.push(`page wider than the screen (${document.documentElement.scrollWidth} px for ${width} px), past the edge: ${wide.join(' ; ')}`);
+        }
+
+        const fields = !phone ? [] : [...document.querySelectorAll('input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="submit"], [type="button"], [type="reset"], [type="image"]), select, textarea')]
+            .filter((el) => !el.closest('.sf-toolbar') && visible(el) && parseFloat(getComputedStyle(el).fontSize) < fontMin)
+            .map((el) => `${describe(el)} (${getComputedStyle(el).fontSize})`);
+        if (fields.length > 0) {
+            problems.push(`text fields under ${fontMin} px, Safari zooms in (${fields.length}): ${fields.slice(0, 5).join(' ; ')}`);
+        }
+
+        return problems;
+    }, { fontMin: FIELD_FONT_MIN, phone });
 }
 
 async function settle(page) {
@@ -307,7 +338,7 @@ async function visit(page, errors, url, testInfo, label, stats) {
     problems.push(...await checkLiveComponents(page, stats), ...errors);
     problems.push(...await checkAccessibility(page, stats));
     if (stats.touch) {
-        problems.push(...await checkTouchTargets(page));
+        problems.push(...await checkTouchTargets(page), ...await checkTouchLayout(page, stats.touch.phone));
     }
 
     const links = await page.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => a.href));
@@ -372,8 +403,8 @@ async function crawl(page, errors, testInfo, list, stats) {
     }
 }
 
-/** Logs the role in and walks every page of its areas; `touch` adds the touch target check. */
-async function walk(page, testInfo, role, locale, touch = false) {
+/** Logs the role in and walks every page of its areas; `touch` (one of TOUCH_SCREENS) adds the touch checks. */
+async function walk(page, testInfo, role, locale, touch = null) {
     const stats = { pages: 0, components: 0, actions: 0, axeKnown: new Set(), touch };
     const errors = await watch(page);
     await login(page, errors, role, locale, testInfo, stats);
@@ -395,8 +426,8 @@ for (const screen of TOUCH_SCREENS) {
         test.use({ viewport: screen.viewport, hasTouch: screen.hasTouch, isMobile: screen.isMobile });
 
         for (const role of ROLES) {
-            test(`${role.label} (${TOUCH.locale}, ${screen.label} touch screen): touch targets of ${role.areas.join(', ')}`, async ({ page }, testInfo) => {
-                await walk(page, testInfo, role, TOUCH.locale, true);
+            test(`${role.label} (${TOUCH.locale}, ${screen.label} touch screen): touch layout of ${role.areas.join(', ')}`, async ({ page }, testInfo) => {
+                await walk(page, testInfo, role, TOUCH.locale, screen);
             });
         }
     });

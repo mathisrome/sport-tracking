@@ -29,7 +29,8 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   text is the only exception. The page walk of the CI (`tests/Browser/pages.spec.mjs`) fails on a
   smaller one, or a page that scrolls sideways, at 375 px and at 768 px.
 - Form fields use 16 px text on a phone (`text-base md:text-sm`): under 16 px, Safari zooms the page in
-  when the field is touched.
+  when the field is touched. The CI's page walk fails on a smaller one, and on a page wider than the
+  screen, at 375 px.
 - Athlete session screens: a numeric keyboard for loads and reps (`inputmode="decimal"` / `"numeric"`),
   and every set saved as soon as it is entered, so nothing is lost when the phone sleeps.
 - On touch screens, no action depends on drag and drop or hover alone (`ProgramDayExercises` shows

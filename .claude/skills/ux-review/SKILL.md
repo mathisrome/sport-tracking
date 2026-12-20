@@ -21,6 +21,31 @@ Arguments of the command (a scope given by the caller, empty otherwise): $ARGUME
 
 ## 1. Scope
 
+**A later pass is incremental.** Each pass after the first reviews only what changed since the commit
+the latest report covered, not the whole branch again:
+
+- That commit: the one the caller names in the arguments (`since <sha>`), else
+  `.claude/hooks/ux-review-gate.sh --last-report` (the `Commit <sha>` of the latest
+  `<!-- local-review:ux -->` report on the PR, when it is an ancestor of HEAD). None (first pass, or
+  the branch was rebased): review the whole branch, as below.
+- The scope: `ux-review-gate.sh --files --since <sha>` and `--pages --since <sha>`, the pages of those
+  files only, then the same steps as below for them (roles, widths, languages, keyboard), with the
+  same sampling beyond five pages (a layout such as `base.html.twig` lists nearly every page). Also
+  check again every **important** finding of the previous report, fixed or not: one still there stays
+  a finding, and the review isn't recorded.
+- Shared PHP classes too: read `git diff --name-only <sha> -- src/Service/ src/Dto/` (committed or
+  not) and follow each changed class to its pages, as for a whole review below: they join the scope.
+- After a merge of `main`: a file the branch doesn't change itself (marked "not changed by the branch")
+  is reviewed only where it meets the branch's change. `--pages --since` already keeps only those
+  pages (all of them when the branch also changes a UI file that isn't a template or a component,
+  whose pages it can't tell); for such a file with no page (CSS, a controller, a translation), read what it changes and
+  look at it on the branch's own pages where it shows. Nothing of the above changed since `<sha>` on
+  any page the branch touches (UI files and shared classes alike): say so and stop.
+- The report's first line says it is an incremental pass since `<sha>`, and lists the pages
+  covered.
+
+The first pass, or a whole review:
+
 - List the changed UI, committed or not: `.claude/hooks/ux-review-gate.sh --files`. The list is
   also empty without `origin/main` (shallow clone, other remote): check it
   (`git merge-base origin/main HEAD`) before concluding there is nothing to review.
@@ -77,7 +102,12 @@ docker run --rm --ipc=host --network "$(basename "$PWD")_default" -v "$PWD/.play
   (`main main`).
 - For each page in scope, as each role that reaches it:
   1. **Mobile first**: `browser_resize` to 375×812, then 1280×800, and once to 768×1024 (tablet).
-     Athletes use their phone at the gym.
+     Athletes use their phone at the gym. The CI's page walk (`browser` job, after the push) measures
+     the first render of each page it visits, at 375 px on a touch screen, with its fixture data:
+     controls under 44 × 44 px, a page wider than the screen, text fields under 16 px. Don't measure
+     those again on that first render; do measure them where the walk doesn't go: an opened dialog,
+     drawer or menu, a form showing its errors, a list after a Live re-render, a long name, and the
+     pages it leaves out (`EXCLUDED` in `tests/Browser/pages.spec.mjs`: the invitation pages).
   2. Walk the main task end to end (create, edit, filter, sort, delete…), as a user would: click,
      type, submit. Then the unhappy paths: an invalid value, an empty list, a long name, a page the
      role may not open, another coach's athlete or program. Dev shows Symfony's exception page for a

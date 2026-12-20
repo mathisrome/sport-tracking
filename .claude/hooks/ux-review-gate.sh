@@ -8,6 +8,16 @@
 #                                           that show it: the templates using it, step by step
 #                                           (component, include, extends, embed, form theme), up to
 #                                           the PHP code that renders them (controller, mailer);
+#   ux-review-gate.sh --files --since <sha> [dir]
+#   ux-review-gate.sh --pages --since <sha> [dir]
+#                                           the same, only for what changed since <sha> (the commit an
+#                                           earlier /ux-review report covered, an ancestor of HEAD): a
+#                                           later pass reviews only that. A file the branch itself
+#                                           doesn't change (brought by a merge of main) only counts on
+#                                           the pages the branch also changes: --pages keeps those;
+#   ux-review-gate.sh --last-report [dir]   the commit named by the latest `<!-- local-review:ux -->`
+#                                           report on the open PR of the branch (or of the detached
+#                                           HEAD's commit), if it is an ancestor of HEAD; empty otherwise;
 #   ux-review-gate.sh --mark [dir]          records that /ux-review approved their current state;
 #   ux-review-gate.sh --check [dir]         exit code 2 and what to do when UI files changed with no
 #                                           approved review since (called by guard-bash.sh before
@@ -37,6 +47,16 @@ set -u
 
 mode=${1:-}
 dir=${2:-.}
+since=''
+if [ "${2:-}" = --since ]; then
+    case "$mode" in
+        --files|--pages) ;;
+        *) echo "--since only goes with --files or --pages." >&2; exit 1 ;;
+    esac
+    since=${3:-}
+    dir=${4:-.}
+    [ -n "$since" ] || { echo "--since needs a commit." >&2; exit 1; }
+fi
 if [ "$mode" = --stop ]; then
     # The session's folder, else the repository's (a cloud session starts in the folder of the clones).
     # Without jq, nothing can be read: no reminder (a Stop hook that can't tell would never let go).
@@ -62,6 +82,13 @@ ui_files() {
     base=$(git merge-base origin/main HEAD 2>/dev/null) || return 0
     # shellcheck disable=SC2086
     { git -c core.quotepath=false diff --no-renames --name-only "$base" -- $UI_PATHS
+      git -c core.quotepath=false ls-files --others --exclude-standard -- $UI_PATHS; } | sort -u
+}
+
+# UI files that differ between <since> and the working tree (untracked ones included).
+ui_files_since() {
+    # shellcheck disable=SC2086
+    { git -c core.quotepath=false diff --no-renames --name-only "$since" -- $UI_PATHS
       git -c core.quotepath=false ls-files --others --exclude-standard -- $UI_PATHS; } | sort -u
 }
 
@@ -137,10 +164,10 @@ renderers_of() {
     done
 }
 
-# Pages of each changed template or component. A file with no page found says so: the review then
-# picks its pages by hand.
+# Pages of each changed template or component (the file list on standard input). A file with no page
+# found says so: the review then picks its pages by hand.
 pages() {
-    ui_files | while IFS= read -r f; do
+    while IFS= read -r f; do
         case "$f" in
             templates/*.twig|src/Twig/Components/*.php) ;;
             *) continue ;;
@@ -161,6 +188,50 @@ pages() {
         if [ -s "$found" ]; then sort -u "$found"; else echo "  (no page found: pick the pages by hand)"; fi
         rm -f "$seen" "$todo" "$found"
     done
+}
+
+# Pages of what changed since <since>. A file of the branch's own diff keeps all its pages; one the
+# branch doesn't change (brought by a merge of main) keeps only the pages the branch's own files also
+# lead to, where the two changes meet. The walk only follows templates and components: when the branch
+# also changes another UI file (controller, form, CSS, translation...), whose pages it can't tell,
+# main's files keep all their pages.
+pages_since() {
+    branch_files=$(mktemp) && branch_pages=$(mktemp) && out=$(mktemp) || return 1
+    ui_files > "$branch_files"
+    if grep -qvE '^(templates/.*\.twig|src/Twig/Components/.*\.php)$' "$branch_files"; then
+        ui_files_since | pages
+        rm -f "$branch_files" "$branch_pages" "$out"
+        return
+    fi
+    pages < "$branch_files" | grep '^  - ' | sort -u > "$branch_pages"
+    ui_files_since | pages > "$out"
+    current=''
+    kept=0
+    end_group() {
+        [ -z "$current" ] || grep -qxF "$current" "$branch_files" || [ "$kept" = 1 ] \
+            || echo "  (not changed by the branch, and on none of its pages: nothing to review)"
+    }
+    while IFS= read -r line; do
+        case "$line" in
+            '  '*)
+                if grep -qxF "$current" "$branch_files"; then
+                    printf '%s\n' "$line"
+                elif [ "$line" = '  (no page found: pick the pages by hand)' ]; then
+                    printf '%s\n' "$line"
+                    kept=1
+                elif grep -qxF -- "$line" "$branch_pages"; then
+                    printf '%s\n' "$line"
+                    kept=1
+                fi ;;
+            *)
+                end_group
+                current=$line
+                kept=0
+                if grep -qxF "$current" "$branch_files"; then echo "$current"; else echo "$current (not changed by the branch: only the pages it also changes)"; fi ;;
+        esac
+    done < "$out"
+    end_group
+    rm -f "$branch_files" "$branch_pages" "$out"
 }
 
 mark_file="$(git rev-parse --absolute-git-dir)/ux-review-ok"
@@ -199,16 +270,29 @@ refuse_unless_marked() {
 # The latest `<!-- local-review:ux -->` report on the branch's open PR covers the current state: the
 # commit it names exists here and the UI files are the same in it as in the working tree (none
 # untracked). Any read error (no gh, no network, no PR) counts as no report.
-pr_report_covers() {
+# The commit named by the latest `<!-- local-review:ux -->` report on the open PR of the branch, or,
+# on a detached HEAD (a review checkout on the Mac), of the PR whose commits hold HEAD. Empty when there
+# is none or it isn't here.
+last_report_sha() {
     slug=$(git remote get-url origin 2>/dev/null | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
     branch=$(git branch --show-current)
-    [ -n "$slug" ] && [ -n "$branch" ] && command -v gh >/dev/null && command -v jq >/dev/null || return 1
-    pr=$(gh api "repos/$slug/pulls?state=open&head=${slug%%/*}:$branch" --jq '.[0].number // empty' 2>/dev/null)
-    [ -n "$pr" ] || return 1
+    [ -n "$slug" ] && command -v gh >/dev/null && command -v jq >/dev/null || return 0
+    if [ -n "$branch" ]; then
+        pr=$(gh api "repos/$slug/pulls?state=open&head=${slug%%/*}:$branch" --jq '.[0].number // empty' 2>/dev/null)
+    else
+        pr=$(gh api "repos/$slug/commits/$(git rev-parse HEAD)/pulls" --jq '[.[] | select(.state == "open")][0].number // empty' 2>/dev/null)
+    fi
+    [ -n "$pr" ] || return 0
     sha=$(gh api "repos/$slug/issues/$pr/comments" --paginate --slurp 2>/dev/null \
         | jq -r '[.[][] | .body // "" | select(startswith("<!-- local-review:ux -->"))] | last // ""' 2>/dev/null \
         | grep -oE 'Commit [0-9a-f]{40}' | tail -n 1 | cut -d' ' -f2)
-    [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2>/dev/null || return 1
+    [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2>/dev/null && echo "$sha"
+}
+
+pr_report_covers() {
+    [ -n "$(git branch --show-current)" ] || return 1
+    sha=$(last_report_sha)
+    [ -n "$sha" ] || return 1
     # shellcheck disable=SC2086
     git diff --quiet "$sha" -- $UI_PATHS || return 1
     # shellcheck disable=SC2086
@@ -235,11 +319,25 @@ case "$mode" in
         } >&2
         exit 2
         ;;
-    --files)
-        ui_files
+    --files|--pages)
+        if [ -z "$since" ]; then
+            if [ "$mode" = --files ]; then ui_files; else ui_files | pages; fi
+            exit 0
+        fi
+        # Without origin/main, the branch's own files can't be told from main's.
+        if ! git merge-base origin/main HEAD >/dev/null 2>&1; then
+            echo "No origin/main here (shallow clone, other remote, not fetched): fetch it, or review the whole branch, without --since." >&2
+            exit 1
+        fi
+        if ! git cat-file -e "$since^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$since" HEAD; then
+            echo "$since is not a commit of this branch's history (rebased, or not fetched): review the whole branch, without --since." >&2
+            exit 1
+        fi
+        if [ "$mode" = --files ]; then ui_files_since; else pages_since; fi
         ;;
-    --pages)
-        pages
+    --last-report)
+        sha=$(last_report_sha)
+        [ -z "$sha" ] || ! git merge-base --is-ancestor "$sha" HEAD || echo "$sha"
         ;;
     --mark)
         if [ -z "$(ui_files)" ]; then
@@ -258,7 +356,7 @@ case "$mode" in
         refuse_unless_marked
         ;;
     *)
-        echo "Usage: $0 --files|--pages|--mark|--check|--check-commit [dir], or --stop" >&2
+        echo "Usage: $0 --files|--pages [--since <sha>] [dir], --last-report|--mark|--check|--check-commit [dir], or --stop" >&2
         exit 1
         ;;
 esac
