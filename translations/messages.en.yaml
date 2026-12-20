@@ -232,6 +232,7 @@ program:
         archived: Archived
     me: Me
     by: By %name%
+    for: For %name%
     weeks_count: '{1}%count% week|]1,Inf[%count% weeks'
     index:
         title: Programs

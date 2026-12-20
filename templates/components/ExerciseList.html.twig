@@ -65,7 +65,7 @@
             <twig:Table:Body>
                 {% for row in rows %}
                     <twig:Table:Row data-test="exercise-row-{{ row.id }}">
-                        <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                        <twig:Table:Cell class="font-medium whitespace-normal">
                             {{ row.name }}
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
                             <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="exercise-summary">
