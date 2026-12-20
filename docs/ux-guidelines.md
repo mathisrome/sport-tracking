@@ -18,7 +18,8 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   button cut off, the sidebar opens as a drawer, every action reachable. A list never scrolls
   sideways, not even inside its own container: while it is under 48rem wide (a container query,
   `@container` and `@3xl:`), its secondary columns are hidden and fold into a summary line under the
-  row's name, and only the name and the actions stay as columns (`ProgramList`, `ProgramDayExercises`).
+  row's name, and only the name and the actions stay as columns, with at most a narrow icon-only column
+  next to them (the exercise video link) (`ProgramList`, `ExerciseList`, `ProgramDayExercises`).
   The CI's page walk fails on a table that scrolls sideways at 375 px.
 - From 768 px (a tablet in portrait), the sidebar takes its share of the width: a row of fixed columns
   follows the room its container has (a container query, `@container` and `@3xl:`), not the

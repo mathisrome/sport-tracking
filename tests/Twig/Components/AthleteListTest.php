@@ -58,6 +58,16 @@ final class AthleteListTest extends WebTestCase
         self::assertStringContainsString('No athlete matches this search.', (string) $list->render());
     }
 
+    public function testANarrowListSortsFromItsSortBarAndSumsUpEachRow(): void
+    {
+        // Under 48rem (CSS only) the header row is hidden: the bar sorts, the summary holds the hidden columns.
+        $crawler = $this->liveList('AthleteList')->render()->crawler();
+        self::assertSame(['name', 'email', 'since'], $crawler->filter('[data-test="athlete-sort-bar"] button')->each(static fn ($button) => $button->attr('data-live-column-param')));
+        $summary = $crawler->filter(\sprintf('[data-test="athlete-row-%d"] [data-test="athlete-summary"]', $this->ids['Adams']))->text();
+        self::assertStringContainsString('y@athlete-list.test', $summary);
+        self::assertStringContainsString('Coached since Mar 1, 2026', $summary);
+    }
+
     public function testAnAthleteCannotDriveIt(): void
     {
         $this->client->loginUser(self::createUser('athlete@athlete-list.test', [User::ROLE_ATHLETE]));

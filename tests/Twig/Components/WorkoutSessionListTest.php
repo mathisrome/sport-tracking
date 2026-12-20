@@ -70,4 +70,13 @@ final class WorkoutSessionListTest extends WebTestCase
         $list->set('status', 'completed');
         self::assertStringContainsString('No session matches this filter.', (string) $list->render());
     }
+
+    public function testANarrowRowSumsUpItsHiddenColumns(): void
+    {
+        $list = $this->createLiveComponent('WorkoutSessionList', ['athlete' => $this->athlete], $this->client);
+        $summary = $list->render()->crawler()->filter(\sprintf('[data-test="session-row-%d"] [data-test="session-summary"]', $this->ids['Monday']))->text();
+        self::assertStringContainsString('Abandoned', $summary);
+        self::assertStringContainsString('Haut du corps', $summary);
+        self::assertStringContainsString('Force', $summary);
+    }
 }

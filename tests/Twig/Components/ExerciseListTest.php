@@ -74,6 +74,14 @@ final class ExerciseListTest extends WebTestCase
         self::assertSame($this->idsOf('Exlist Alpha', 'Exlist Bravo', 'Exlist Charlie'), self::rowIds($crawler, 'exercise-row-'));
     }
 
+    public function testANarrowListSortsFromItsSortBarAndSumsUpEachRow(): void
+    {
+        // Under 48rem (CSS only) the header row is hidden: the bar sorts, the summary holds the hidden columns.
+        $crawler = $this->liveList('ExerciseList')->set('q', 'Exlist')->render()->crawler();
+        self::assertSame(['name', 'muscle', 'scope'], $crawler->filter('[data-test="exercise-sort-bar"] button')->each(static fn ($button) => $button->attr('data-live-column-param')), 'A coach sees the global library and their own.');
+        self::assertStringContainsString('Back', $crawler->filter(\sprintf('[data-test="exercise-row-%d"] [data-test="exercise-summary"]', $this->ids['Exlist Bravo']))->text());
+    }
+
     public function testAnAthleteCannotDriveIt(): void
     {
         $this->client->loginUser(self::createUser('athlete@exercise-list.test', [User::ROLE_ATHLETE]));
