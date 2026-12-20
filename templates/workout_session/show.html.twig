@@ -16,7 +16,7 @@
                     {% endif %}
                 </p>
             </div>
-            <twig:Button as="a" href="{{ path('app_home') }}" variant="ghost" size="icon-lg" aria-label="{{ (session.inProgress ? 'workout.action.pause' : 'workout.action.close')|trans }}" title="{{ (session.inProgress ? 'workout.action.pause' : 'workout.action.close')|trans }}" data-workout-leave data-test="workout-pause">
+            <twig:Button as="a" href="{{ path('app_home') }}" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ (session.inProgress ? 'workout.action.pause' : 'workout.action.close')|trans }}" title="{{ (session.inProgress ? 'workout.action.pause' : 'workout.action.close')|trans }}" data-workout-leave data-test="workout-pause">
                 <twig:ux:icon name="lucide:x" class="size-5" />
             </twig:Button>
         </div>
