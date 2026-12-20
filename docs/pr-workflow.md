@@ -58,7 +58,7 @@ risk label; auto-merge, `--admin`, tags and releases are refused.
   >= 400, a console error, a Live Component that doesn't re-render or calls an unknown action, or a
   serious accessibility violation (axe-core, WCAG 2.1 AA; known ones are listed in `AXE_KNOWN`, each
   to fix and remove). A new page with no link from an existing page, or no data to show, fails it:
-  complete `tests/Browser/seed.php`, add its path to a role's areas in `ROLES`, or leave it out in
+  complete `src/DataFixtures/BrowserWalkFixtures.php`, add its path to a role's areas in `ROLES`, or leave it out in
   `EXCLUDED` with its reason;
 - on a push to `main`, `tests` and `browser` are skipped when the commit has the same content as a PR
   whose CI passed (`.github/ci/reuse.sh`).
