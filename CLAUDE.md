@@ -54,8 +54,9 @@ Then review, in two steps:
    changed without a passed `/ux-review`, and only that review can record it.
 
 Fix what they find, or answer a finding with a reason, and only then commit or open the PR: an open
-security finding blocks the PR. A feature isn't done until it has a test that exercises it the way a caller would: an HTTP request
-for a controller, a Live action for a component, a service call for a service, not just "it didn't throw".
+security finding blocks the PR. A feature isn't done until it has a test that exercises it the way a
+caller would: an HTTP request for a controller, a Live action for a component, a service call for a
+service, not just "it didn't throw".
 
 Committing, pushing and opening the PR need no permission: once the task is done and those reviews
 have passed (findings fixed or answered), commit, push and open the PR right away, without asking. On
