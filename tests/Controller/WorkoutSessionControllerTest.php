@@ -79,7 +79,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 1/3');
         self::assertSelectorExists('[data-controller~="wake-lock"]');
         // Played full screen: the day's name shows once, in the page's heading, and moving on is pinned to the bottom.
-        self::assertSelectorNotExists('[data-slot="sidebar-inset"] > header');
+        self::assertSelectorExists('[data-slot="sidebar-inset"] [data-focus-mode]');
         self::assertSelectorTextContains('h1[data-test="workout-day"]', 'Haut du corps');
         self::assertSelectorExists('nav.sticky.bottom-0 [data-test="workout-next"]');
         $card = \sprintf('[data-test="session-exercise-%d"]', $session->getExercises()[0]->getId());
@@ -477,7 +477,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->request('GET', '/sessions/'.$session->getId());
         self::assertResponseIsSuccessful();
         // Not theirs to play: the app bar stays.
-        self::assertSelectorExists('[data-slot="sidebar-inset"] > header');
+        self::assertSelectorNotExists('[data-focus-mode]');
         self::assertSelectorNotExists('[data-test="workout-player"] form');
         self::assertSelectorNotExists('[data-test="exercise-add-set"]');
         self::assertSelectorTextContains('[data-test="set-work-1"] [data-test="set-load"]', '82,5 kg');

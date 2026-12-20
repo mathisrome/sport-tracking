@@ -5,7 +5,7 @@
 
 {% block main %}
     {#- Outside the Live Component: its re-renders never release the screen lock nor forget the rows typed but not validated. -#}
-    <div class="mx-auto flex w-full max-w-xl flex-col gap-4" {% if session.inProgress %}data-controller="wake-lock unsaved-sets" data-unsaved-sets-message-value="{{ 'workout.unsaved_sets'|trans }}"{% endif %}>
+    <div class="mx-auto flex w-full max-w-xl flex-col gap-4" {% if focus_mode %}data-focus-mode{% endif %} {% if session.inProgress %}data-controller="wake-lock unsaved-sets" data-unsaved-sets-message-value="{{ 'workout.unsaved_sets'|trans }}"{% endif %}>
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
                 <h1 class="truncate text-xl font-bold" data-test="workout-day">{{ session.programDay.name }}</h1>
