@@ -1,12 +1,61 @@
----
-# Production environment override
+# Production stack, standalone (not merged with compose.yaml): docs/production.md.
+# Behind the shared Caddy reverse proxy (axignis/axignis-reverse-proxy), which terminates HTTPS and
+# reaches php as sport-tracking-php:80 on the external network axignis-reverse-proxy. Secrets and
+# settings come from the .env next to this file on the server.
 services:
   php:
-    image: ${IMAGES_PREFIX:-}app-php-prod
-    build:
-      context: .
-      target: frankenphp_prod
+    # No `hostname`: a one-off `docker compose run` container would take it, and the reverse proxy
+    # would send it part of the visitors. container_name is enough to reach sport-tracking-php.
+    container_name: sport-tracking-php
+    # Built from a checkout (docs/production.md), never in the server folder: its .env holds the secrets.
+    image: ghcr.io/mathisrome/sport-tracking/php:${TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env
     environment:
-      APP_SECRET: ${APP_SECRET}
-      MERCURE_PUBLISHER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET}
-      MERCURE_SUBSCRIBER_JWT_KEY: ${CADDY_MERCURE_JWT_SECRET}
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
+      # Plain HTTP for any host: HTTPS ends at the reverse proxy.
+      SERVER_NAME: "http://:80"
+      CADDY_GLOBAL_OPTIONS: "auto_https off"
+      # The reverse proxy is the only way in (no published port); it sends X-Forwarded-*.
+      TRUSTED_PROXIES: private_ranges
+      # The managed MariaDB at OVH, outside this stack: docs/production.md.
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      # The app doesn't use Mercure, but the Caddyfile serves a hub: never with a known key.
+      MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET:?set MERCURE_JWT_SECRET in .env}
+      MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET:?set MERCURE_JWT_SECRET in .env}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      - avatars:/app/public/uploads/avatars
+    networks:
+      - axignis-reverse-proxy
+
+  # Sends the mails of the "async" Messenger transport. Restarts every hour to release memory.
+  worker:
+    image: ghcr.io/mathisrome/sport-tracking/php:${TAG:-latest}
+    # Bypass the app entrypoint: php has already migrated the database.
+    entrypoint: ["docker-php-entrypoint"]
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600"]
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
+      # The managed MariaDB at OVH, outside this stack: docs/production.md.
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+    depends_on:
+      php:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+volumes:
+  caddy_data:
+  caddy_config:
+  avatars:
+
+networks:
+  # Created once on the server, shared with the reverse proxy.
+  axignis-reverse-proxy:
+    external: true
