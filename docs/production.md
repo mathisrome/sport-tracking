@@ -1,13 +1,15 @@
 # Production
 
 The production stack is `compose.prod.yaml`, a standalone file modelled on Axignis App's: it is never
-merged with `compose.yaml` (the dev stack). It runs three containers:
+merged with `compose.yaml` (the dev stack). It runs two containers:
 
 | Service | What it does |
 |---|---|
 | `php` (`sport-tracking-php`) | FrankenPHP, image `frankenphp_prod` of the `Dockerfile`, plain HTTP on port 80; migrates the database at start (`frankenphp/docker-entrypoint.sh`) |
 | `worker` | `messenger:consume async`: sends the mails (invitations) |
-| `database` | MariaDB 11.8, data in the `mariadb_data` volume |
+
+The database is not in the stack: it is a managed MariaDB at OVH, reached through `DATABASE_URL`.
+Dev, tests and CI run MariaDB 11.8 in a container (`compose.yaml`).
 
 Profile photos are kept in the `avatars` volume (`public/uploads/avatars`).
 
@@ -36,16 +38,17 @@ The server folder is not a checkout: it holds only `compose.yaml` (a copy of `co
 TAG=v1.0.0
 APP_SECRET=<openssl rand -hex 32>
 DEFAULT_URI=https://sport-tracking.example.com
-MARIADB_PASSWORD=<URL-safe: openssl rand -hex 24>
-MARIADB_ROOT_PASSWORD=<openssl rand -hex 24>
+DATABASE_URL=mysql://<user>:<password>@<host>:<port>/<database>?serverVersion=<version>-MariaDB&charset=utf8mb4
 MERCURE_JWT_SECRET=<openssl rand -hex 32>
 MAILER_DSN=smtp://user:pass@smtp.example.com:587
 MAILER_FROM="Sport Tracking <no-reply@sport-tracking.example.com>"
 ```
 
-`DEFAULT_URI` is used for the absolute links of mails sent by the worker. `MARIADB_PASSWORD` goes into
-`DATABASE_URL` as is: keep it URL-safe. Compose refuses to start without `APP_SECRET`,
-`MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
+`DEFAULT_URI` is used for the absolute links of mails sent by the worker. `DATABASE_URL` takes the host,
+port, user and database given by OVH; percent-encode the password if it isn't URL-safe, and set
+`serverVersion` to the exact version of the OVH database (`SELECT VERSION();`, e.g. `11.4.5-MariaDB`).
+The server's IP must be allowed in the OVH database's authorised IPs. Compose refuses to start without
+`APP_SECRET`, `DATABASE_URL` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
 
 ## Build, start and update
@@ -65,4 +68,4 @@ docker compose pull && docker compose up -d --wait
 docker compose logs -f php worker
 ```
 
-`php` migrates the database when it starts; `worker` waits for it to be healthy.
+`php` migrates the database when it starts; `worker` waits for `php` to be healthy.

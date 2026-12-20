@@ -19,7 +19,8 @@ services:
       CADDY_GLOBAL_OPTIONS: "auto_https off"
       # The reverse proxy is the only way in (no published port); it sends X-Forwarded-*.
       TRUSTED_PROXIES: private_ranges
-      DATABASE_URL: mysql://${MARIADB_USER:-app}:${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}@database:3306/${MARIADB_DATABASE:-app}?serverVersion=11.8.10-MariaDB&charset=utf8mb4
+      # The managed MariaDB at OVH, outside this stack: docs/production.md.
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
       # The app doesn't use Mercure, but the Caddyfile serves a hub: never with a known key.
       MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET:?set MERCURE_JWT_SECRET in .env}
       MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET:?set MERCURE_JWT_SECRET in .env}
@@ -27,11 +28,7 @@ services:
       - caddy_data:/data
       - caddy_config:/config
       - avatars:/app/public/uploads/avatars
-    depends_on:
-      database:
-        condition: service_healthy
     networks:
-      - back
       - axignis-reverse-proxy
 
   # Sends the mails of the "async" Messenger transport. Restarts every hour to release memory.
@@ -45,42 +42,20 @@ services:
       - .env
     environment:
       APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
-      DATABASE_URL: mysql://${MARIADB_USER:-app}:${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}@database:3306/${MARIADB_DATABASE:-app}?serverVersion=11.8.10-MariaDB&charset=utf8mb4
+      # The managed MariaDB at OVH, outside this stack: docs/production.md.
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
     depends_on:
       php:
         condition: service_healthy
     healthcheck:
       disable: true
-    networks:
-      - back
-
-  database:
-    image: mariadb:11.8
-    restart: unless-stopped
-    environment:
-      MARIADB_DATABASE: ${MARIADB_DATABASE:-app}
-      MARIADB_USER: ${MARIADB_USER:-app}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?set MARIADB_PASSWORD in .env}
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?set MARIADB_ROOT_PASSWORD in .env}
-    healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
-    volumes:
-      - mariadb_data:/var/lib/mysql
-    networks:
-      - back
 
 volumes:
   caddy_data:
   caddy_config:
   avatars:
-  mariadb_data:
 
 networks:
-  back:
   # Created once on the server, shared with the reverse proxy.
   axignis-reverse-proxy:
     external: true
