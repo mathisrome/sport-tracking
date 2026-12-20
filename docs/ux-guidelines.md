@@ -15,10 +15,11 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 ## 1. Mobile first
 
 - Every page works at 375 px wide, whoever uses it: no horizontal scroll of the page, no text or
-  button cut off, the sidebar opens as a drawer, every action reachable. A wide table may scroll
-  inside its own container (`Table` does it); a screen athletes use during a session shows a summary
-  instead (see `ProgramDayExercises`: hidden columns while the list is under 48rem wide, a summary
-  line).
+  button cut off, the sidebar opens as a drawer, every action reachable. A list never scrolls
+  sideways, not even inside its own container: while it is under 48rem wide (a container query,
+  `@container` and `@3xl:`), its secondary columns are hidden and fold into a summary line under the
+  row's name, and only the name and the actions stay as columns (`ProgramList`, `ProgramDayExercises`).
+  The CI's page walk fails on a table that scrolls sideways at 375 px.
 - From 768 px (a tablet in portrait), the sidebar takes its share of the width: a row of fixed columns
   follows the room its container has (a container query, `@container` and `@3xl:`), not the
   viewport's `md:`, so that no text is squeezed to nothing and the page never scrolls sideways.
@@ -115,8 +116,6 @@ happens to touch the page.
   exercise matches these filters"); no `<twig:Empty>` has an action; pending invitations, program days
   and day exercises use a plain `<p>` instead.
 - The four lists show no loading state while filtering or sorting.
-- Tables only scroll horizontally on mobile: at 375 px the exercise library shows only its Name
-  column, edit and delete need a sideways scroll.
 - Saving, deleting or cancelling from a filtered exercise list comes back to a bare `/exercises`: the
   filters are lost.
 - 403 and 404 are Symfony's default error pages: English only, "An Error Occurred" (no
