@@ -11,6 +11,8 @@ Read this before building or changing a form, a list, or a kit component.
 - Kit files carry local fixes; re-apply them after a `ux:install` overwrites them:
   `alert_dialog_controller.js` and `dialog_controller.js` `disconnect()` return early without a
   `dialog` target (Turbo or a Live re-render removes the dialog first).
+  `Avatar/Fallback.html.twig` writes the initials in `text-foreground` (the kit's `text-muted-foreground`
+  on `bg-muted` is under the 4.5:1 contrast of WCAG AA).
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
   scope: read them into a variable before the component tag.
 - Pass translated `label` props to kit components whose defaults are English.
