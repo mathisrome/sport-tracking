@@ -9,7 +9,7 @@ use Symfony\Component\Translation\LocaleSwitcher as TranslationLocaleSwitcher;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
- * Language selector (template: components/LocaleSwitcher.html.twig): one link per Locale.
+ * Language selector (template: components/LocaleSwitcher.html.twig): one submit button per Locale.
  */
 #[AsTwigComponent]
 final readonly class LocaleSwitcher

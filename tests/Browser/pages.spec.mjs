@@ -113,14 +113,10 @@ async function watch(page) {
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 const AXE_IMPACTS = ['serious', 'critical'];
 
-// Known violations, already there before this check and to fix separately: a node is left out when a
+// Known violations, to fix separately (none today): a node is left out when a
 // rule has its axe id and its HTML matches. A rule hides the problem everywhere it shows up: remove
 // it as soon as it is fixed. { id, html: /…/, reason: '…' }
-const AXE_KNOWN = [
-    { id: 'aria-valid-attr-value', html: /data-slot="tabs-trigger"[^>]*aria-controls="tab-(fr|en)-description"/, reason: 'language tabs of the login page point at a panel that doesn\'t exist' },
-    { id: 'aria-required-children', html: /role="tablist"[^>]*data-test="day-tabs"/, reason: 'day tabs of a program hold other elements than tabs' },
-    { id: 'color-contrast', html: /data-slot="avatar-fallback"/, reason: 'initials of the avatar fallback (kit colours) are under 4.5:1' },
-];
+const AXE_KNOWN = [];
 
 /** Accessibility of the page with axe-core. Symfony's debug toolbar is left out. */
 async function checkAccessibility(page, stats) {
@@ -252,8 +248,8 @@ async function login(page, errors, role, locale, testInfo, stats) {
     expect(await page.locator('html').getAttribute('lang'), 'language of the login page').toBe(locale);
     await page.locator('#email').fill(role.email);
     await page.locator('#password').fill(PASSWORD);
-    // The language tabs of the login page are submit buttons too.
-    await page.locator('form button[type="submit"]:not([role="tab"])').click();
+    // The language buttons of the login page are submit buttons too, in their own form.
+    await page.locator('form:not([data-test="locale-switcher"]) button[type="submit"]').click();
     await page.waitForURL((url) => url.pathname !== '/login', { timeout: 15_000 }).catch(() => {});
     expect(new URL(page.url()).pathname, `login of ${role.email} failed: ${errors.join(' ; ')}`).not.toBe('/login');
 }
