@@ -16,12 +16,18 @@ import { expect, test } from '@playwright/test';
 // own: browser.coach coaches browser.sportif, who follows a program and has a session.
 const PASSWORD = 'password';
 
-// Each role walks the routes whose path starts with one of its areas. A route of no area is never
+// Each role walks the routes whose path starts with one of its areas, but those of its `without`
+// rules (a page the role's account can't reach, walked by another role). A route of no area is never
 // visited: the `unreached routes` test says so.
 const ROLES = [
     { label: 'admin', email: 'browser.admin@sport-tracking.test', areas: ['/admin', '/exercises', '/profile', '/'] },
     { label: 'coach', email: 'browser.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/profile', '/'] },
-    { label: 'athlete', email: 'browser.sportif@sport-tracking.test', areas: ['/programs', '/sessions', '/profile', '/'] },
+    {
+        label: 'athlete',
+        email: 'browser.sportif@sport-tracking.test',
+        areas: ['/programs', '/sessions', '/profile', '/'],
+        without: [{ name: /^app_program_edit$/, reason: 'the program editor is its author\'s: browser.sportif follows their coach\'s program, the coach walks the editor' }],
+    },
 ];
 const LOCALES = ['fr', 'en'];
 
@@ -300,7 +306,8 @@ for (const role of ROLES) {
             const stats = { pages: 0, components: 0, actions: 0, axeKnown: new Set() };
             const errors = await watch(page);
             await login(page, errors, role, locale, testInfo, stats);
-            const list = pageRoutes().filter((route) => role.areas.some((area) => inArea(route.path, area)));
+            const list = pageRoutes().filter((route) => role.areas.some((area) => inArea(route.path, area))
+                && !(role.without ?? []).some((rule) => rule.name.test(route.name)));
             await crawl(page, errors, testInfo, list, stats);
         });
     }
