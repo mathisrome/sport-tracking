@@ -31,8 +31,9 @@ every container of the shared network, not only the proxy.
 
 ## Server folder
 
-The server folder is not a checkout: it holds only `compose.yaml` (a copy of `compose.prod.yaml`) and a
-`.env` written by hand, read both by Compose and by the containers:
+The server folder is not a checkout: it holds `compose.yaml` (a copy of `compose.prod.yaml`) and
+`deploy.sh`, both copied by each deploy, and a `.env` written by hand, read both by Compose and by the
+containers:
 
 ```dotenv
 TAG=v0.1.0
