@@ -43,8 +43,8 @@ MAILER_FROM="Sport Tracking <no-reply@sport-tracking.example.com>"
 ```
 
 `DEFAULT_URI` is used for the absolute links of mails sent by the worker. `POSTGRES_PASSWORD` goes into
-`DATABASE_URL` as is: keep it URL-safe. Compose refuses to start without `POSTGRES_PASSWORD` and
-`MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
+`DATABASE_URL` as is: keep it URL-safe. Compose refuses to start without `APP_SECRET`,
+`POSTGRES_PASSWORD` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
 
 ## Build, start and update

@@ -13,6 +13,7 @@ services:
     env_file:
       - .env
     environment:
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
       # Plain HTTP for any host: HTTPS ends at the reverse proxy.
       SERVER_NAME: "http://:80"
       CADDY_GLOBAL_OPTIONS: "auto_https off"
@@ -43,6 +44,7 @@ services:
     env_file:
       - .env
     environment:
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
       DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@database:5432/${POSTGRES_DB:-app}?serverVersion=16&charset=utf8
     depends_on:
       php:
