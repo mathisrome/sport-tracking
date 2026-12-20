@@ -20,7 +20,8 @@
 #   files, .env files, config/secrets/, security.yaml, bundles.php), with the reason for each.
 # Only the head of each command counts: heredoc bodies are removed, and a quoted string (a commit
 # message, a PR body) becomes one inert word. Exceptions: a merge (`gh pr merge` or
-# `pulls/<n>/merge`) and recording the UX review are also searched for inside strings (bash -c).
+# `pulls/<n>/merge`), recording the UX review and setting CLAUDE_CODE_REMOTE are also searched for
+# inside strings (bash -c).
 set -u
 
 command -v jq >/dev/null || { echo "Command refused: jq is missing, the command cannot be checked (install jq)." >&2; exit 2; }
@@ -68,6 +69,12 @@ deny("no tag or release through the API: Claude doesn't deploy, and tags and rel
 # gh's token would allow all of these calls outside gh (curl...).
 deny("gh's token doesn't leave gh: go through gh itself.")
     if $cmd =~ /\bgh['"\s]+auth['"\s]+token\b/;
+# CLAUDE_CODE_REMOTE=true makes the UX review gate only warn: searched in the whole command, quoted
+# strings included (bash -c '...'), for an assignment or a command that sets or removes it. A read
+# ("$CLAUDE_CODE_REMOTE") passes.
+deny("CLAUDE_CODE_REMOTE tells the hooks the session runs in the cloud: don't set, change or remove it.")
+    if $cmd =~ /\bCLAUDE_CODE_REMOTE\s*\+?=/
+       || $cmd =~ /\b(?:unset|export|declare|typeset|readonly|local|read|printf\s+-v|env\b[^;&|]*-u)\b[^;&|]*?\bCLAUDE_CODE_REMOTE\b/;
 deny("only /ux-review records the UX review (ux-review-gate.sh --mark, from its ux-reviewer subagent), "
      . "and the ux-review-ok marker isn't touched by hand.")
     if $ENV{GUARD_AGENT} ne 'ux-reviewer'
@@ -108,9 +115,6 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
     # neither is changed on the fly (prefix, unset, env -u, export, git config).
     deny("CLAUDECODE tells the git hooks the command comes from Claude: don't change or remove it.")
         if $seg =~ /(?:^|\s)CLAUDECODE=/ || $seg =~ /^(?:unset|env)\b.*\bCLAUDECODE\b/;
-    # CLAUDE_CODE_REMOTE=true makes the UX review gate warn instead of refusing (ux-review-gate.sh).
-    deny("CLAUDE_CODE_REMOTE tells the hooks the session runs in the cloud: don't set, change or remove it.")
-        if $seg =~ /(?:^|\s)CLAUDE_CODE_REMOTE=/ || $seg =~ /^(?:unset|env)\b.*\bCLAUDE_CODE_REMOTE\b/;
     deny("git configuration passed through the environment (GIT_CONFIG_*) can skip the git hooks.")
         if $seg =~ /\bGIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS|GLOBAL|SYSTEM|NOSYSTEM)\b/;
     deny("core.hooksPath and git aliases can skip the git hooks: don't change them.")
