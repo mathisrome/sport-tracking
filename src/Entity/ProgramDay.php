@@ -16,10 +16,12 @@ use Symfony\Component\Validator\Constraints as Assert;
  * A day of a program week (§5.3), e.g. "Full Body / Upper", with its ordered exercises (A, B, C…).
  *
  * Position 1–7, unique within the week: also a CHECK (CHK_PROGRAM_DAY_POSITION), declared in the
- * migration since the ORM mapping cannot express it.
+ * migration since the ORM mapping cannot express it. Uniqueness is kept by ProgramWeek, which
+ * renumbers its days: MariaDB checks a unique index row by row, so two days swapping places in one
+ * flush would collide.
  */
 #[ORM\Entity(repositoryClass: ProgramDayRepository::class)]
-#[ORM\UniqueConstraint(name: 'UNIQ_PROGRAM_DAY_POSITION', fields: ['week', 'position'])]
+#[ORM\Index(name: 'IDX_PROGRAM_DAY_POSITION', fields: ['week', 'position'])]
 class ProgramDay
 {
     public const string CHECK_POSITION = 'CHK_PROGRAM_DAY_POSITION';
@@ -197,7 +199,6 @@ class ProgramDay
     /**
      * Puts the exercises in the given order (drag and drop) and recomputes their letters. Exercises of
      * this day left out keep their relative order, after the given ones; others are ignored.
-     * Several positions change in one flush: UNIQ_PROGRAM_EXERCISE_POSITION is checked at commit.
      * An exercise dropped out of its block leaves it; one dropped between two exercises of a block splits it.
      *
      * @param list<ProgramExercise> $order
