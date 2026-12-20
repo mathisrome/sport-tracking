@@ -7,7 +7,7 @@ merged with `compose.yaml` (the dev stack). It runs three containers:
 |---|---|
 | `php` (`sport-tracking-php`) | FrankenPHP, image `frankenphp_prod` of the `Dockerfile`, plain HTTP on port 80; migrates the database at start (`frankenphp/docker-entrypoint.sh`) |
 | `worker` | `messenger:consume async`: sends the mails (invitations) |
-| `database` | PostgreSQL 16, data in the `database_data` volume |
+| `database` | MariaDB 11.8, data in the `mariadb_data` volume |
 
 Profile photos are kept in the `avatars` volume (`public/uploads/avatars`).
 
@@ -36,15 +36,16 @@ The server folder is not a checkout: it holds only `compose.yaml` (a copy of `co
 TAG=v1.0.0
 APP_SECRET=<openssl rand -hex 32>
 DEFAULT_URI=https://sport-tracking.example.com
-POSTGRES_PASSWORD=<URL-safe: openssl rand -hex 24>
+MARIADB_PASSWORD=<URL-safe: openssl rand -hex 24>
+MARIADB_ROOT_PASSWORD=<openssl rand -hex 24>
 MERCURE_JWT_SECRET=<openssl rand -hex 32>
 MAILER_DSN=smtp://user:pass@smtp.example.com:587
 MAILER_FROM="Sport Tracking <no-reply@sport-tracking.example.com>"
 ```
 
-`DEFAULT_URI` is used for the absolute links of mails sent by the worker. `POSTGRES_PASSWORD` goes into
+`DEFAULT_URI` is used for the absolute links of mails sent by the worker. `MARIADB_PASSWORD` goes into
 `DATABASE_URL` as is: keep it URL-safe. Compose refuses to start without `APP_SECRET`,
-`POSTGRES_PASSWORD` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
+`MARIADB_PASSWORD`, `MARIADB_ROOT_PASSWORD` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
 
 ## Build, start and update
