@@ -210,6 +210,42 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSame(SessionExercise::NOTE_MAX_LENGTH, mb_strlen((string) $capped->getAthleteNote()), 'Capped on the server.');
     }
 
+    public function testTheVideoAndInstructionsOpenInADrawerThePlayerOnlyOnceOpened(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        [$press, $squat, $curl] = array_map(
+            static fn (ProgramExercise $exercise): Exercise => $exercise->getExercise(),
+            $this->reloadDay()->getExercises()->toArray(),
+        );
+        $press->setYoutubeUrl('https://youtu.be/dQw4w9WgXcQ')->setInstructionsFr('Omoplates serrées.')->setInstructionsEn('Shoulder blades back.');
+        $curl->setInstructionsEn('Elbows still.');
+        $em->flush();
+
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
+        $card = \sprintf('[data-test="session-exercise-%d"]', $session->getExercises()[0]->getId());
+        self::assertSelectorTextSame($card.' [data-test="exercise-video-open"]', 'Vidéo');
+        self::assertSelectorExists($card.' [data-test="exercise-video-open"][commandfor][aria-haspopup="dialog"]');
+        self::assertSelectorExists($card.' dialog[data-test="exercise-video-drawer"]:not([open])');
+        // The privacy-friendly player, added by exercise-video once the drawer opens: no <iframe>, nothing from YouTube before.
+        self::assertSelectorExists($card.' [data-controller="exercise-video"][data-exercise-video-src-value="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"]');
+        self::assertCount(0, $crawler->filter('iframe'));
+        self::assertStringNotContainsString('youtube.com/', (string) $this->client->getResponse()->getContent(), 'Only the nocookie embed URL, as a value.');
+        // The instructions in the user's language.
+        self::assertSelectorTextSame($card.' [data-test="exercise-instructions"] p', 'Omoplates serrées.');
+
+        // Instructions in the other language only: shown, no player, the button says so.
+        $curlCard = $this->card($session->getExercises()[2])->render()->crawler();
+        self::assertSame('Consignes', trim($curlCard->filter('[data-test="exercise-video-open"]')->text()));
+        self::assertSame('Elbows still.', $curlCard->filter('[data-test="exercise-instructions"] p')->text());
+        self::assertCount(0, $curlCard->filter('[data-test="exercise-video-player"]'));
+
+        // Neither: no button, no drawer.
+        $squatCard = $this->card($session->getExercises()[1])->render()->crawler();
+        self::assertCount(0, $squatCard->filter('[data-test="exercise-video-open"], dialog'));
+    }
+
     public function testASetAddedOrLoggedByMistakeIsRemoved(): void
     {
         $this->client->loginUser($this->athlete);
