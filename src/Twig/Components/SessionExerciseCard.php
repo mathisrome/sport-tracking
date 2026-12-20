@@ -57,6 +57,9 @@ final class SessionExerciseCard extends AbstractController
     #[LiveProp(writable: true)]
     public string $note = '';
 
+    /** The type of the row that just went away with the focused "Delete": this render moves the focus. A row that stays (a prescribed set emptied) moves nothing. */
+    private ?SetType $removedType = null;
+
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
         private readonly LocaleSwitcher $localeSwitcher,
@@ -124,8 +127,10 @@ final class SessionExerciseCard extends AbstractController
     {
         if (SetType::Warmup->value === $type && $number === $this->warmupRows) {
             $this->warmupRows = $number - 1;
+            $this->removedType = SetType::Warmup;
         } elseif (SetType::Work->value === $type && $number === $this->workRows) {
             $this->workRows = $number - 1;
+            $this->removedType = SetType::Work;
         }
     }
 
@@ -181,23 +186,39 @@ final class SessionExerciseCard extends AbstractController
     }
 
     /**
-     * The rows in order, warm-up first, each with whether the card offers "Delete" under it.
+     * The rows in order, warm-up first, each with whether the card offers "Delete" under it and focuses it.
      *
      * @return list<SessionSetRow>
      */
     public function getSetRows(): array
     {
         $rows = [];
+        $focus = $this->getFocusTarget();
         foreach ([
             [SetType::Warmup, $this->getWarmupNumbers(), $this->getRemovableWarmup()],
             [SetType::Work, $this->getWorkNumbers(), $this->getRemovableWork()],
         ] as [$type, $numbers, $removable]) {
             foreach ($numbers as $number) {
-                $rows[] = new SessionSetRow($type, $number, $number === $removable);
+                $rows[] = new SessionSetRow($type, $number, $number === $removable, $focus === \sprintf('remove-%s-%d', $type->value, $number));
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * After a removal, what takes the focus that went with the "Delete" pressed: the "Delete" of the row
+     * of the same type now removable ("remove-work-4"), else that type's add button ("add-work"); null
+     * on any other render.
+     */
+    public function getFocusTarget(): ?string
+    {
+        if (!$this->removedType instanceof SetType || !$this->canLog()) {
+            return null;
+        }
+        $removable = SetType::Warmup === $this->removedType ? $this->getRemovableWarmup() : $this->getRemovableWork();
+
+        return null !== $removable ? \sprintf('remove-%s-%d', $this->removedType->value, $removable) : 'add-'.$this->removedType->value;
     }
 
     /**

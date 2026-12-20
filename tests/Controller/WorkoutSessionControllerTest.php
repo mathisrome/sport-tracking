@@ -109,7 +109,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // Locked once validated: its values, no field, an "Edit" button.
         self::assertSelectorNotExists('[data-test="set-work-1"] input');
         self::assertSelectorTextContains('[data-test="set-work-1"] [data-test="set-load"]', '82,5 kg');
-        self::assertSelectorExists('[data-test="set-work-1"] [data-test="set-edit"]');
+        self::assertSelectorExists('[data-test="set-work-1"] [data-test="set-edit"][aria-label="Modifier la série 1"]');
+        self::assertSelectorTextSame('[data-test="set-work-1"] [data-test="set-saved"]', 'Série 1 enregistrée');
         // "Edit" opens the fields, shown back as typed, in French.
         $row->call('edit');
         self::assertSelectorExists('input[data-test="set-load"][value="82,5"]');
@@ -171,6 +172,9 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->setRow($press, SetType::Warmup, 1)->submitForm([$this->formName($press, SetType::Warmup, 1) => ['reps' => '12', 'load' => '40', 'rpe' => '']], 'save');
         self::assertResponseIsSuccessful();
         self::assertSame(12, $this->reloadExercise($press)->getSetLog(SetType::Warmup, 1)?->getReps(), 'No RPE needed on a warm-up set.');
+        // Its French labels agree with "échauffement".
+        self::assertSelectorTextSame('[data-test="set-warmup-1"] [data-test="set-saved"]', 'Échauffement 1 enregistré');
+        self::assertSelectorExists('[data-test="set-warmup-1"] [data-test="set-edit"][aria-label="Modifier l\'échauffement 1"]');
         $this->setRow($press, SetType::Work, 4)->submitForm([$this->formName($press, SetType::Work, 4) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
 
         // A logged added row is counted once: the next one added is the next number, no phantom row.
@@ -215,13 +219,17 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card = $this->card($press);
         $card->call('addSet');
         $card->call('addSet');
-        self::assertSelectorExists('[data-test="set-remove-work-5"]');
+        self::assertSelectorExists('[data-test="set-remove-work-5"][aria-label="Supprimer la série 5"]');
         self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
+        self::assertSelectorNotExists('[data-focus-after-render]', 'No focus moved on an ordinary render.');
         self::assertSelectorNotExists('[data-test="set-work-5"] [data-test="set-remove"]');
         // Removed: the row before it, now the last one, offers "Delete" in the same render.
         $card->call('removeRow', ['type' => 'work', 'number' => 5]);
         self::assertSelectorNotExists('[data-test="set-work-5"]');
         self::assertSelectorExists('[data-test="set-remove-work-4"]');
+        // The focus, gone with the button pressed, goes to the next "Delete" up.
+        self::assertSelectorExists('[data-test="set-remove-work-4"][data-focus-after-render]');
+        self::assertSelectorNotExists('[data-test="exercise-add-set"][data-focus-after-render]');
         // Only the removable row goes: a prescribed one, or a stale number, is ignored.
         $card->call('removeRow', ['type' => 'work', 'number' => 3]);
         $card->call('removeRow', ['type' => 'nope', 'number' => 4]);
@@ -230,10 +238,15 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="set-work-4"]');
         self::assertSelectorExists('[data-test="set-work-3"]');
         self::assertSelectorNotExists('[data-test^="set-remove-"]');
-        // A warm-up row too: none is prescribed.
+        // None left: the focus goes to "Add a set".
+        self::assertSelectorExists('[data-test="exercise-add-set"][data-focus-after-render]');
+        // A warm-up row too: none is prescribed. Its French label agrees with "échauffement".
         $card->call('addWarmup');
+        self::assertSelectorExists('[data-test="set-remove-warmup-1"][aria-label="Supprimer l\'échauffement 1"]');
         $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
         self::assertSelectorNotExists('[data-test="set-warmup-1"]');
+        self::assertSelectorExists('[data-test="exercise-add-warmup"][data-focus-after-render]');
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
 
         // Logging an added row tells the card, which no longer offers "Delete" under it.
         $card->call('addSet');
@@ -271,6 +284,9 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-remove"]');
         $row->call('remove');
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
+        // The row stays, emptied: its card moves no focus away from it.
+        $this->card($press)->call('onSetRemoved', ['type' => 'work', 'number' => 2]);
+        self::assertSelectorNotExists('[data-focus-after-render]');
         self::assertSelectorExists('[data-test="set-work-2"] input[data-test="set-load"][value=""], [data-test="set-work-2"] input[data-test="set-load"]:not([value])');
     }
 

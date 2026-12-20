@@ -3,6 +3,7 @@
     {%- set set_log = this.setLog -%}
     {%- set warmup = type.value == 'warmup' -%}
     {%- set row_label = type.rowLabel(number)|trans -%}
+    {%- set row_object = type.rowObject(number)|trans -%}
     {%- set grid = 'grid grid-cols-[1.75rem_minmax(0,0.8fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_2.5rem] items-start gap-2' -%}
     {%- set number_cell -%}
         <span class="flex h-10 items-center justify-center rounded-md text-sm font-semibold tabular-nums {{ warmup ? 'text-muted-foreground' : '' }} {{ set_log ? 'bg-primary/10 text-primary' : 'bg-muted' }}" title="{{ row_label }}">
@@ -53,8 +54,8 @@
                     size="icon-lg"
                     variant="{{ set_log ? 'secondary' : 'default' }}"
                     class="size-10"
-                    aria-label="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_label}) }}"
-                    title="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_label}) }}"
+                    aria-label="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_object}) }}"
+                    title="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_object}) }}"
                     data-loading="addAttribute(disabled)"
                     data-test="set-validate"
                 >
@@ -72,7 +73,7 @@
             {% if this.canRemove %}
                 {#- A logged set corrected by mistake (§8: corrected without leaving the session). -#}
                 <div class="col-span-full flex justify-end">
-                    <twig:Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="remove" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': row_label}) }}" data-test="set-remove">
+                    <twig:Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="remove" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': row_object}) }}" data-test="set-remove">
                         <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
                         {{ 'workout.set.remove_short'|trans }}
                     </twig:Button>
@@ -80,7 +81,7 @@
             {% endif %}
             {{ form_rest(form) }}
         {{ form_end(form) }}
-        <p class="sr-only" aria-live="polite" data-test="set-saved">{{ this.saved ? 'workout.set.saved'|trans({'%set%': row_label}) : '' }}</p>
+        <p class="sr-only" aria-live="polite" data-test="set-saved">{{ this.saved ? type.savedMessage(number)|trans : '' }}</p>
     {% else %}
         <div class="{{ grid }} text-sm" data-test="set-readonly">
             {{ number_cell }}
@@ -97,13 +98,13 @@
             <span class="flex h-10 items-center tabular-nums" data-test="set-rpe">{{ set_log and set_log.rpe ? set_log.rpe|format_number : '–' }}</span>
             {% if this.canLog %}
                 {#- Locked once validated: "Edit" opens the fields again. -#}
-                <twig:Button type="button" variant="ghost" size="icon-lg" class="size-10" data-action="live#action" data-live-action-param="edit" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.edit'|trans({'%set%': row_label}) }}" title="{{ 'workout.set.edit'|trans({'%set%': row_label}) }}" data-test="set-edit">
+                <twig:Button type="button" variant="ghost" size="icon-lg" class="size-10" data-action="live#action" data-live-action-param="edit" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" title="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" data-test="set-edit">
                     <twig:ux:icon name="lucide:pencil" class="size-4" />
                 </twig:Button>
             {% else %}
                 <span></span>
             {% endif %}
         </div>
-        <p class="sr-only" aria-live="polite" data-test="set-saved">{{ this.saved ? 'workout.set.saved'|trans({'%set%': row_label}) : '' }}</p>
+        <p class="sr-only" aria-live="polite" data-test="set-saved">{{ this.saved ? type.savedMessage(number)|trans : '' }}</p>
     {% endif %}
 </div>

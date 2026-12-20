@@ -26,6 +26,23 @@ enum SetType: string implements TranslatableInterface
         return new TranslatableMessage(self::Warmup === $this ? 'workout.set.warmup_label' : 'workout.set.work_label', ['%number%' => $number]);
     }
 
+    /**
+     * The row as the object of an action, with its article in French: "Delete set 3", "Supprimer
+     * l'échauffement 1".
+     */
+    public function rowObject(int $number): TranslatableMessage
+    {
+        return new TranslatableMessage(self::Warmup === $this ? 'workout.set.warmup_object' : 'workout.set.work_object', ['%number%' => $number]);
+    }
+
+    /**
+     * Announced once the row is validated, agreed with its noun in French ("Échauffement 1 enregistré").
+     */
+    public function savedMessage(int $number): TranslatableMessage
+    {
+        return new TranslatableMessage(self::Warmup === $this ? 'workout.set.saved_warmup' : 'workout.set.saved_work', ['%number%' => $number]);
+    }
+
     public function label(): TranslatableMessage
     {
         return match ($this) {

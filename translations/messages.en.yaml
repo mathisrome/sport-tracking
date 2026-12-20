@@ -416,12 +416,15 @@ workout:
         warmup_label: Warm-up %number%
         warmup_short: W%number%
         work_label: Set %number%
+        warmup_object: warm-up %number%
+        work_object: set %number%
         validate: Validate %set%
         update: Correct %set%
         edit: Edit %set%
         remove: Delete %set%
         remove_short: Delete
-        saved: "%set% saved"
+        saved_warmup: Warm-up %number% saved
+        saved_work: Set %number% saved
         load_keyboard: Text or numeric keyboard (label such as “BW”)
         column:
             number: "#"

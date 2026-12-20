@@ -416,12 +416,15 @@ workout:
         warmup_label: Échauffement %number%
         warmup_short: É%number%
         work_label: Série %number%
-        validate: Valider la %set%
-        update: Corriger la %set%
-        edit: Modifier la %set%
-        remove: Supprimer la %set%
+        warmup_object: l'échauffement %number%
+        work_object: la série %number%
+        validate: Valider %set%
+        update: Corriger %set%
+        edit: Modifier %set%
+        remove: Supprimer %set%
         remove_short: Supprimer
-        saved: "%set% enregistrée"
+        saved_warmup: Échauffement %number% enregistré
+        saved_work: Série %number% enregistrée
         load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
         column:
             number: N°
