@@ -25,9 +25,12 @@
         {%- set widget_attr = {attr: {'aria-describedby': id ~ '_help'}} -%}
     {%- endif -%}
     <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
-        {{- form_widget(form, widget_attr) -}}
+        {#- On a touch screen, box and label sit in a 44 px row: the label is the touch target (Apple HIG). -#}
+        <div class="flex shrink-0 items-center pointer-coarse:min-h-11">
+            {{- form_widget(form, widget_attr) -}}
+        </div>
         <div class="grid gap-1.5">
-            {{- form_label(form) -}}
+            {{- form_label(form, null, {label_attr: label_attr|merge({class: ('pointer-coarse:min-h-11 ' ~ (label_attr.class ?? ''))|trim})}) -}}
             {{- form_help(form) -}}
             {{- form_errors(form) -}}
         </div>
@@ -90,7 +93,8 @@
         {%- for child in form %}
             <div class="flex items-center gap-2">
                 {{- form_widget(child) -}}
-                {{- form_label(child, null, {translation_domain: choice_translation_domain, label_attr: {class: 'font-normal'}}) -}}
+                {#- The label fills the cell and, on a touch screen, a 44 px row: the whole cell toggles the box. -#}
+                {{- form_label(child, null, {translation_domain: choice_translation_domain, label_attr: {class: 'flex-1 font-normal pointer-coarse:min-h-11'}}) -}}
             </div>
         {% endfor -%}
     </div>

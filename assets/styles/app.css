@@ -141,6 +141,20 @@
         --tw-ring-offset-color: #fff;
         --tw-ring-offset-shadow: 0 0 #0000;
     }
+    /*
+     * "Reduce motion" (iOS, macOS, Windows): sheets, dialogs and menus appear without sliding or fading
+     * (Apple HIG, WCAG 2.3.3). Their end state is unchanged.
+     */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
 }
 
 /*

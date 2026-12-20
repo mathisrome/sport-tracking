@@ -18,9 +18,16 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   button cut off, the sidebar opens as a drawer, every action reachable. A wide table may scroll
   inside its own container (`Table` does it); a screen athletes use during a session shows a summary
   instead (see `ProgramDayExercises`: hidden columns below `md`, a summary line).
-- Athlete session screens: large touch targets (about 44 px), a numeric keyboard for loads and reps
-  (`inputmode="decimal"` / `"numeric"`), and every set saved as soon as it is entered, so nothing is
-  lost when the phone sleeps.
+- On a touch screen, every control is at least 44 × 44 px (Apple HIG; WCAG 2.5.5), on every page and
+  for every role: the kit's components grow to 44 px under `pointer-coarse:` and keep their compact
+  size with a mouse. A custom control does the same (`pointer-coarse:min-h-11`, `pointer-coarse:size-11`);
+  a checkbox's label is its touch target. Two targets side by side don't overlap. A link inside running
+  text is the only exception. The page walk of the CI (`tests/Browser/pages.spec.mjs`) fails on a
+  smaller one at 375 px.
+- Form fields use 16 px text on a phone (`text-base md:text-sm`): under 16 px, Safari zooms the page in
+  when the field is touched.
+- Athlete session screens: a numeric keyboard for loads and reps (`inputmode="decimal"` / `"numeric"`),
+  and every set saved as soon as it is entered, so nothing is lost when the phone sleeps.
 - On touch screens, no action depends on drag and drop or hover alone (`ProgramDayExercises` shows
   up/down buttons on `pointer-coarse` instead of the drag handle).
 
@@ -109,7 +116,6 @@ happens to touch the page.
   filters are lost.
 - 403 and 404 are Symfony's default error pages: English only, "An Error Occurred" (no
   `templates/bundles/TwigBundle/Exception/`).
-- Two nested `<main>`: the kit's `Sidebar:Inset` and the one in `layout/app.html.twig`.
 - The breadcrumb has a single level, even on detail and creation pages.
 - No marker for required fields.
 - The drag handle in `ProgramDayExercises` has a `title` but no `aria-label`.
