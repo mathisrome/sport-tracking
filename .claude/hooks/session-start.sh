@@ -84,7 +84,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
     cat <<TEXT
 Cloud session: this checkout's Docker stack is starting in the background (log: $log).
 Before using it, wait until it answers: run .claude/cloud/stack.sh up (in the background, or with a 10-minute timeout); it waits for the start in progress, then prints the URL.
-Here, work directly in this checkout, without a worktree, on a branch: the claude/… branch the session was given, or a <type>/<issue>-<slug> one. What changes in the cloud: docs/dev-environment.md, "Cloud session".
+Here, work directly in this checkout, without a worktree, on a <type>/<issue>-<slug> branch created from origin/main (not the claude/… branch the session was given: the git hooks refuse it), and push that one. What changes in the cloud: docs/dev-environment.md, "Cloud session".
 TEXT
     exit 0
 fi

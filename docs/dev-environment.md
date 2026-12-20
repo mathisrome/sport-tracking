@@ -84,8 +84,8 @@ docs don't say a project thread reads that file.
 What changes compared to a local session:
 
 - No worktree for the session: the VM has this clone only, and its one stack mounts this folder. Work
-  on a branch: a `<type>/<issue>-<slug>` one created from `origin/main`, or the `claude/…` branch the
-  session was given (the git hooks accept it only when `CLAUDE_CODE_REMOTE=true`). A subagent that
+  on a `<type>/<issue>-<slug>` branch created from `origin/main`, and push that one. The `claude/…`
+  branch the session was given is not used: the git hooks refuse it, as everywhere. A subagent that
   edits files makes its own folder with `git worktree add` (`CLAUDE.md`, "Subagents").
 - `gh pr` and `gh issue` fail (GraphQL refused): use the session's GitHub tools or
   `gh api repos/mathisrome/sport-tracking/…`. The GitHub project board isn't reachable.
