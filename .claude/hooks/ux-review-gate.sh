@@ -14,7 +14,20 @@
 #                                           `gh pr create`);
 #   ux-review-gate.sh --check-commit [dir]  the same, only when the commit stages a UI file (called
 #                                           by .githooks/pre-commit in a Claude Code session, which
-#                                           reads the index of the commit in progress).
+#                                           reads the index of the commit in progress);
+#   ux-review-gate.sh --stop                Claude Code Stop hook (JSON input on stdin): before the
+#                                           session ends its turn, exit code 2 and a reminder when UI
+#                                           files changed and no review covers their current state,
+#                                           neither a passed one recorded here (--mark) nor a report on
+#                                           the branch's open PR (a `<!-- local-review:ux -->` comment
+#                                           whose "Commit <sha>" has the same UI files). Once per
+#                                           turn: a reminder, not a lock.
+#
+# In a cloud session (CLAUDE_CODE_REMOTE=true), --check and --check-commit only warn: the session
+# commits and pushes its UI changes before /ux-review, which may run on the user's Mac, in another
+# checkout whose mark this one can't see (CLAUDE.md, "UX review on the Mac"). There, --stop reminds
+# the session, and merge-gate.sh still refuses the merge without a published report covering the
+# head commit's UI files.
 #
 # The mark is a fingerprint of those files' content, kept in the checkout's git dir (one per
 # worktree): a UI change after the review makes it stale. Without Docker to run the stack and the
@@ -24,6 +37,18 @@ set -u
 
 mode=${1:-}
 dir=${2:-.}
+if [ "$mode" = --stop ]; then
+    # The session's folder, else the repository's (a cloud session starts in the folder of the clones).
+    # Without jq, nothing can be read: no reminder (a Stop hook that can't tell would never let go).
+    command -v jq >/dev/null || exit 0
+    # Not in the CI: its Claude review keeps the repository's hooks and can't run /ux-review.
+    [ -n "${GITHUB_ACTIONS:-}" ] && exit 0
+    input=$(cat)
+    [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
+    # In a cloud session, .claude/cloud/user-hook.sh gives the repository as cwd and CLAUDE_PROJECT_DIR.
+    dir=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
+    git -C "${dir:-.}" rev-parse --show-toplevel >/dev/null 2>&1 || dir=${CLAUDE_PROJECT_DIR:-.}
+fi
 top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$top" || exit 0
 
@@ -140,9 +165,19 @@ pages() {
 
 mark_file="$(git rev-parse --absolute-git-dir)/ux-review-ok"
 
+marked() { [ -f "$mark_file" ] && [ "$(cat "$mark_file")" = "$(fingerprint)" ]; }
+
 refuse_unless_marked() {
     files=$(ui_files)
     [ -n "$files" ] || exit 0
+    if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+        marked && exit 0
+        {
+            echo "Note: the UI changed with no UX review recorded in this checkout. Cloud session: let through,"
+            echo "since /ux-review may run on the Mac (CLAUDE.md). Run it before saying the task is done."
+        } >&2
+        exit 0
+    fi
     if ! docker info >/dev/null 2>&1; then
         {
             echo "Refused: the UI changed, and without Docker the UX review can't run (stack, browser)."
@@ -150,7 +185,7 @@ refuse_unless_marked() {
         } >&2
         exit 2
     fi
-    [ -f "$mark_file" ] && [ "$(cat "$mark_file")" = "$(fingerprint)" ] && exit 0
+    marked && exit 0
     count=$(printf '%s\n' "$files" | wc -l | tr -d ' ')
     {
         echo "Refused: the UI changed since origin/main with no approved UX review ($count files):"
@@ -161,7 +196,45 @@ refuse_unless_marked() {
     exit 2
 }
 
+# The latest `<!-- local-review:ux -->` report on the branch's open PR covers the current state: the
+# commit it names exists here and the UI files are the same in it as in the working tree (none
+# untracked). Any read error (no gh, no network, no PR) counts as no report.
+pr_report_covers() {
+    slug=$(git remote get-url origin 2>/dev/null | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
+    branch=$(git branch --show-current)
+    [ -n "$slug" ] && [ -n "$branch" ] && command -v gh >/dev/null && command -v jq >/dev/null || return 1
+    pr=$(gh api "repos/$slug/pulls?state=open&head=${slug%%/*}:$branch" --jq '.[0].number // empty' 2>/dev/null)
+    [ -n "$pr" ] || return 1
+    sha=$(gh api "repos/$slug/issues/$pr/comments" --paginate --slurp 2>/dev/null \
+        | jq -r '[.[][] | .body // "" | select(startswith("<!-- local-review:ux -->"))] | last // ""' 2>/dev/null \
+        | grep -oE 'Commit [0-9a-f]{40}' | tail -n 1 | cut -d' ' -f2)
+    [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2>/dev/null || return 1
+    # shellcheck disable=SC2086
+    git diff --quiet "$sha" -- $UI_PATHS || return 1
+    # shellcheck disable=SC2086
+    [ -z "$(git ls-files --others --exclude-standard -- $UI_PATHS)" ]
+}
+
 case "$mode" in
+    --stop)
+        # A detached HEAD (a review checkout, a bisect) delivers nothing: no reminder.
+        [ -n "$(git branch --show-current)" ] || exit 0
+        files=$(ui_files)
+        [ -n "$files" ] || exit 0
+        marked && exit 0
+        pr_report_covers && exit 0
+        count=$(printf '%s\n' "$files" | wc -l | tr -d ' ')
+        {
+            echo "Reminder: the UI changed since origin/main ($count files) and no UX review covers its current"
+            echo "state, neither a passed one recorded in this checkout nor a report on the branch's open PR"
+            echo "(a <!-- local-review:ux --> report ending with \"Commit <sha>\" whose UI files match)."
+            echo "Before saying the task is done: run /ux-review (on the Mac if it answers, else here; CLAUDE.md),"
+            echo "fix its important findings, publish its report on the PR. If you aren't done yet (a review,"
+            echo "the CI or the user to wait for), or this session only runs the review and hands its report"
+            echo "back, say so and end the turn: this reminder comes once per turn."
+        } >&2
+        exit 2
+        ;;
     --files)
         ui_files
         ;;
@@ -185,7 +258,7 @@ case "$mode" in
         refuse_unless_marked
         ;;
     *)
-        echo "Usage: $0 --files|--pages|--mark|--check|--check-commit [dir]" >&2
+        echo "Usage: $0 --files|--pages|--mark|--check|--check-commit [dir], or --stop" >&2
         exit 1
         ;;
 esac

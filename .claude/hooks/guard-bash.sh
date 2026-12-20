@@ -4,7 +4,7 @@
 #   container, not on the host;
 # - the schema changes through migrations, never doctrine:schema:update;
 # - nothing that skips the git hooks (--no-verify, commit -n, -c core.hooksPath=..., git config
-#   core.hooksPath or an alias, GIT_CONFIG_*, CLAUDECODE changed or removed): they are what refuses a
+#   core.hooksPath or an alias, GIT_CONFIG_*, CLAUDECODE or CLAUDE_CODE_REMOTE changed or removed): they are what refuses a
 #   commit on main, a branch outside the format, a push to main and a display commit without a UX
 #   review (.githooks/pre-commit, .githooks/pre-push), reading the real repository;
 # - no `gh pr create` when the display changed without a passed UX review (ux-review-gate.sh);
@@ -20,7 +20,8 @@
 #   files, .env files, config/secrets/, security.yaml, bundles.php), with the reason for each.
 # Only the head of each command counts: heredoc bodies are removed, and a quoted string (a commit
 # message, a PR body) becomes one inert word. Exceptions: a merge (`gh pr merge` or
-# `pulls/<n>/merge`) and recording the UX review are also searched for inside strings (bash -c).
+# `pulls/<n>/merge`), recording the UX review and setting CLAUDE_CODE_REMOTE are also searched for
+# inside strings (bash -c), not in heredoc bodies.
 set -u
 
 command -v jq >/dev/null || { echo "Command refused: jq is missing, the command cannot be checked (install jq)." >&2; exit 2; }
@@ -52,7 +53,8 @@ $cmd =~ s/(<<-?\s*(['"]?)(\w+)\2[^\n]*\n).*?^[ \t]*\3[ \t]*$/$1/gms;
 
 # What hides in a string (bash -c '...', sh -c, eval) escapes the reading of command heads below. Two
 # things are therefore searched for everywhere, outside heredocs: a `gh pr merge` (if it isn't at the
-# head of a command, where the gate sees it, it is refused after the loop) and recording the UX review.
+# head of a command, where the gate sees it, it is refused after the loop), recording the UX review and
+# setting CLAUDE_CODE_REMOTE.
 # Counted: a merge checked at the head of a command doesn't cover a second one hidden elsewhere.
 my $merge_anywhere = () = $cmd =~ m{\bpr['"\s]+merge\b|pulls/\d+/merge\b}g;
 my $merge_seen = 0;
@@ -68,6 +70,14 @@ deny("no tag or release through the API: Claude doesn't deploy, and tags and rel
 # gh's token would allow all of these calls outside gh (curl...).
 deny("gh's token doesn't leave gh: go through gh itself.")
     if $cmd =~ /\bgh['"\s]+auth['"\s]+token\b/;
+# CLAUDE_CODE_REMOTE=true makes the UX review gate only warn: searched in the whole command outside
+# heredocs (like the merge and --mark above: a best effort, merge-gate.sh stays the lock), quoted
+# strings included (bash -c '...'), for an assignment or a command that sets or removes it. A read
+# ("$CLAUDE_CODE_REMOTE", [ $CLAUDE_CODE_REMOTE = true ]) passes; a quoted text naming the variable
+# with = or after export/unset (a grep pattern, a commit message) is refused too: reword it.
+deny("CLAUDE_CODE_REMOTE tells the hooks the session runs in the cloud: don't set, change or remove it.")
+    if $cmd =~ /(?<![\$\w])CLAUDE_CODE_REMOTE\s*\+?=/ || $cmd =~ /\$\{CLAUDE_CODE_REMOTE:?=/
+       || $cmd =~ /\b(?:unset|export|declare|typeset|readonly|local|read|printf\s+-v|env\b[^;&|]*-u)\b[^;&|]*?\bCLAUDE_CODE_REMOTE\b/;
 deny("only /ux-review records the UX review (ux-review-gate.sh --mark, from its ux-reviewer subagent), "
      . "and the ux-review-ok marker isn't touched by hand.")
     if $ENV{GUARD_AGENT} ne 'ux-reviewer'
