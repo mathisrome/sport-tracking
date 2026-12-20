@@ -150,6 +150,23 @@ docker run --rm --ipc=host --network "$(basename "$PWD" | tr A-Z a-z)_default" -
   (git-ignored). FrankenPHP's hot reload and YouTube's player are replaced by empty answers: they
   aren't the app.
 
+## Real iPhone in the iOS Simulator (macOS)
+
+To check a page in real mobile Safari on the smallest supported iPhone, the iPhone SE (3rd
+generation), 375×667 pt (the 13 mini is as narrow but taller):
+
+```bash
+xcodebuild -downloadPlatform iOS   # once: the iOS runtime, about 9 GB, no Apple account
+xcrun simctl create "iPhone SE (3rd generation)" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$(xcrun simctl list runtimes | awk '/^iOS/ {print $NF}' | tail -1)"
+xcrun simctl boot "iPhone SE (3rd generation)"
+xcrun simctl openurl booted http://sport-tracking.localhost
+```
+
+- The simulator shares the Mac's network: `*.localhost` stacks (worktrees included) open as they
+  are, nothing to add to `/etc/hosts`.
+- `xcrun simctl list runtimes` shows what is installed; a runtime is removed with
+  `xcrun simctl runtime delete <id>`.
+
 ## Mail
 
 Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to
