@@ -30,7 +30,7 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 | templates | `bin/console lint:twig templates/` |
 | translations or UI text | `bin/console lint:translations` and `debug:translation fr --only-missing` (then `en`) |
 | entities | `bin/console doctrine:schema:validate` and a migration from `make:migration` |
-| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot |
+| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/`, `docs/pr-workflow.md`) |
 | a new icon | `bin/console ux:icons:lock` |
 
 On a large change (a new page, a new service), `/simplify` can run first: it looks for code that
