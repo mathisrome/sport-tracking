@@ -65,14 +65,14 @@ final class ProgramForm extends AbstractController
             $this->editor->update($this->program, $data);
             $this->addFlash(FlashType::Info->value, 'program.flash.updated');
 
-            return $this->redirectToRoute('app_program_show', ['id' => $this->program->getId()], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_program_edit', ['id' => $this->program->getId()], Response::HTTP_SEE_OTHER);
         }
 
         $this->denyAccessUnlessGranted(ProgramVoter::CREATE, $data->athlete);
         $program = $this->editor->create($this->viewer(), $data);
         $this->addFlash(FlashType::Success->value, 'program.flash.created');
 
-        return $this->redirectToRoute('app_program_show', ['id' => $program->getId()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_program_edit', ['id' => $program->getId()], Response::HTTP_SEE_OTHER);
     }
 
     public function isNew(): bool

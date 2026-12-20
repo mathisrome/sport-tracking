@@ -64,7 +64,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         $day = $this->createDay($this->athlete, $this->coach);
 
         // The program page shows the day, and the library (with the coach's own exercises) to add from.
-        $this->client->request('GET', '/programs/'.$day->getWeek()->getProgram()->getId());
+        $this->client->request('GET', '/programs/'.$day->getWeek()->getProgram()->getId().'/edit');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="exercises-empty"]', 'ajoutez-en un depuis la bibliothèque');
         self::assertSelectorTextContains(\sprintf('[data-test="exercise-option-%d"]', $this->press->getId()), 'Développé machine');
@@ -506,7 +506,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         // The other coach rewrites the props of their own components to the coach's day / exercise: refused,
         // the props being signed (checksum) and not writable.
         foreach ([
-            ['ProgramDayExercises', ['day' => $otherDay], 'day', $day->getId(), 'edit', ['id' => $otherPress->getId()]],
+            ['ProgramDayExercises', ['day' => $otherDay, 'editMode' => true], 'day', $day->getId(), 'edit', ['id' => $otherPress->getId()]],
             ['ProgramExerciseForm', ['programExercise' => $otherPress], 'programExercise', $press->getId(), 'close', []],
         ] as [$name, $mount, $prop, $victimId, $action, $args]) {
             $component = $this->createLiveComponent($name, $mount, $this->client);
@@ -535,7 +535,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         $this->client->loginUser($this->coach);
         $day = $this->createDay($this->athlete, $this->coach);
 
-        $this->client->request('GET', '/programs/'.$day->getWeek()->getProgram()->getId());
+        $this->client->request('GET', '/programs/'.$day->getWeek()->getProgram()->getId().'/edit');
         self::assertSelectorNotExists(\sprintf('[data-test="exercise-option-%d"]', $hisCurl->getId()));
 
         $this->list($day)->call('add', ['exercise' => $hisCurl->getId()]);
@@ -557,7 +557,7 @@ final class ProgramDayExercisesTest extends WebTestCase
 
     private function list(ProgramDay $day): TestLiveComponent
     {
-        $component = $this->createLiveComponent('ProgramDayExercises', ['day' => $this->reload($day)], $this->client);
+        $component = $this->createLiveComponent('ProgramDayExercises', ['day' => $this->reload($day), 'editMode' => true], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;

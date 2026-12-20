@@ -12,6 +12,8 @@
     playedWeek = null,
     ## bool The viewer may duplicate and publish weeks.
     editable = false,
+    ## string Route of the week links: the read view (A2) or the editor (C3).
+    route = 'app_program_show',
     ## string CSRF token id of the duplicate form.
     duplicateTokenId = '',
     ## string CSRF token id of the publish form.
@@ -24,7 +26,7 @@
                 {%- set current = w is same as(week) -%}
                 <twig:Button
                     as="a"
-                    href="{{ path('app_program_show', {id: program.id, week: w.number}) }}"
+                    href="{{ path(route, {id: program.id, week: w.number}) }}"
                     variant="{{ current ? 'secondary' : 'ghost' }}"
                     size="sm"
                     aria-current="{{ current ? 'page' : 'false' }}"

@@ -34,8 +34,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * prescription of one exercise being edited in a side panel (child ProgramExerciseForm, keyed by
  * exercise). Adding (Combobox of the library, under the last row) opens the new exercise's panel;
  * reordering (drag and drop, or the row menu), grouping consecutive exercises into a block (§5.6, from the
- * row menu: "Group with C", "Remove from the block") and removing (undoable) are actions. Read-only rows
- * for whoever may not edit the program.
+ * row menu: "Group with C", "Remove from the block") and removing (undoable) are actions, in the editor
+ * ($editMode). Read-only rows on A2 and for whoever may not edit the program.
  *
  * Rendered by ProgramDays for its selected day. Its requests go to /_components: every action checks
  * ProgramVoter::EDIT on the day's program, looks the row up among the day's own exercises, and only
@@ -49,6 +49,10 @@ final class ProgramDayExercises extends AbstractController
 
     #[LiveProp]
     public ProgramDay $day;
+
+    /** In the editor (C3) rather than the read view (A2), given by ProgramDays. */
+    #[LiveProp]
+    public bool $editMode = false;
 
     /** Id of the exercise whose panel is open. */
     #[LiveProp]
@@ -279,7 +283,7 @@ final class ProgramDayExercises extends AbstractController
     public function isEditable(): bool
     {
         // Read by the template and its actions: one voter decision (possibly a query) per request.
-        return $this->editable ??= $this->isGranted(ProgramVoter::EDIT, $this->day->getWeek()->getProgram());
+        return $this->editable ??= $this->editMode && $this->isGranted(ProgramVoter::EDIT, $this->day->getWeek()->getProgram());
     }
 
     private function denyUnlessEditable(): void

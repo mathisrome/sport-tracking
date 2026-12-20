@@ -24,7 +24,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * Programs (§5.3) and C3 · the program editor, the same for a coach (for an athlete or themself) and
  * an athlete writing their own (§4, journeys 1, 4, 5). Rights are decided by ProgramVoter.
  *
- * The list holds the programs the user follows or wrote. The general information and the days are
+ * The list holds the programs the user follows or wrote. A program opens on A2 (show), the way its
+ * athlete follows it; its author edits it in C3 (edit), where the general information and the days are
  * Live Components (ProgramForm, ProgramDays), which save through their own requests. The author
  * prepares the weeks one after the other (duplicate, adapt, publish) and publishes the program; its
  * athlete only sees the published weeks (#16).
@@ -72,28 +73,55 @@ final class ProgramController extends AbstractController
     }
 
     /**
-     * The editor for its author, with every week (?week=n, the last one by default). A read-only view
-     * for its athlete and their coach, of the published weeks only (?week=n, the played week by default:
-     * the last published one while the current week is not ready).
+     * A2 · The program as its athlete follows it, for whoever may see it (its athlete, their coach, its
+     * author): the published weeks only (?week=n, the played week by default: the last published one while
+     * the current week is not ready), a tab per day and the button that launches it. Its author finds
+     * "Edit" there, which opens the editor.
      */
     #[Route('/{id<\d+>}', name: 'show', methods: ['GET'])]
     #[IsGranted(ProgramVoter::VIEW, 'program')]
-    public function show(Program $program, #[MapQueryParameter] ?int $week = null): Response
+    public function show(Program $program, #[CurrentUser] User $user, #[MapQueryParameter] ?int $week = null): Response
     {
-        $editable = $this->isGranted(ProgramVoter::EDIT, $program);
-        $weeks = $editable ? $program->getWeeks()->getValues() : $program->getPublishedWeeks();
+        $weeks = $program->getPublishedWeeks();
         $played = $this->schedule->playedWeek($program);
-        $default = $editable ? ($weeks[\count($weeks) - 1] ?? null) : $played;
-        $current = array_find($weeks, static fn (ProgramWeek $w): bool => $w->getNumber() === $week) ?? $default;
+        $shown = $this->pickWeek($weeks, $week) ?? $played;
+        // The last published week: a draft week is not revealed to the athlete.
+        $last = $weeks[\count($weeks) - 1] ?? null;
 
         return $this->render('program/show.html.twig', [
             'program' => $program,
             'weeks' => $weeks,
-            'week' => $current,
+            'week' => $shown,
             'played_week' => $played,
             'current_week_number' => $this->schedule->currentWeekNumber($program),
-            'has_days' => null !== $current && !$current->getDays()->isEmpty(),
-            'editable' => $editable,
+            // Weeks can be added past the planned ones: "week 7/7", never "7/6".
+            'week_count' => max($program->getPlannedWeeks(), $last instanceof ProgramWeek ? $last->getNumber() : 0),
+            ...$this->people($program, $user),
+            'can_edit' => $this->isGranted(ProgramVoter::EDIT, $program),
+            'can_archive' => $this->isGranted(ProgramVoter::ARCHIVE, $program),
+            'can_duplicate' => $this->isGranted(ProgramVoter::DUPLICATE, $program),
+            'archive_token_id' => self::ARCHIVE_TOKEN_ID,
+            'duplicate_token_id' => self::DUPLICATE_TOKEN_ID,
+        ]);
+    }
+
+    /**
+     * C3 · The editor, for its author, with every week (?week=n, the last one by default).
+     */
+    #[Route('/{id<\d+>}/edit', name: 'edit', methods: ['GET'])]
+    #[IsGranted(ProgramVoter::EDIT, 'program')]
+    public function edit(Program $program, #[CurrentUser] User $user, #[MapQueryParameter] ?int $week = null): Response
+    {
+        $weeks = $program->getWeeks()->getValues();
+        $shown = $this->pickWeek($weeks, $week) ?? ($weeks[\count($weeks) - 1] ?? null);
+
+        return $this->render('program/edit.html.twig', [
+            'program' => $program,
+            'weeks' => $weeks,
+            'week' => $shown,
+            'played_week' => $this->schedule->playedWeek($program),
+            'has_days' => null !== $shown && !$shown->getDays()->isEmpty(),
+            ...$this->people($program, $user),
             'can_archive' => $this->isGranted(ProgramVoter::ARCHIVE, $program),
             'can_duplicate' => $this->isGranted(ProgramVoter::DUPLICATE, $program),
             'can_publish' => $this->isGranted(ProgramVoter::PUBLISH, $program),
@@ -120,7 +148,7 @@ final class ProgramController extends AbstractController
             $this->addFlash(FlashType::Destructive->value, $e->getMessage());
         }
 
-        return $this->redirectToRoute('app_program_show', ['id' => $program->getId()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_program_edit', ['id' => $program->getId()], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -134,7 +162,7 @@ final class ProgramController extends AbstractController
         $copy = $this->editor->duplicateWeek($this->week($program, $number));
         $this->addFlash(FlashType::Success->value, 'program.flash.week_duplicated');
 
-        return $this->redirectToRoute('app_program_show', ['id' => $program->getId(), 'week' => $copy->getNumber()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_program_edit', ['id' => $program->getId(), 'week' => $copy->getNumber()], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id<\d+>}/weeks/{number<\d+>}/publish', name: 'week_publish', methods: ['POST'])]
@@ -145,7 +173,7 @@ final class ProgramController extends AbstractController
         $this->editor->publishWeek($this->week($program, $number));
         $this->addFlash(FlashType::Success->value, 'program.flash.week_published');
 
-        return $this->redirectToRoute('app_program_show', ['id' => $program->getId(), 'week' => $number], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_program_edit', ['id' => $program->getId(), 'week' => $number], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id<\d+>}/archive', name: 'archive', methods: ['POST'])]
@@ -167,7 +195,29 @@ final class ProgramController extends AbstractController
         $copy = $this->editor->duplicate($program, $user);
         $this->addFlash(FlashType::Success->value, 'program.flash.duplicated');
 
-        return $this->redirectToRoute('app_program_show', ['id' => $copy->getId()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_program_edit', ['id' => $copy->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * The header's people (program/_people.html.twig): the athlete's coach for this program is its author,
+     * unless the athlete wrote it.
+     *
+     * @return array{coach: ?User, viewer_is_athlete: bool}
+     */
+    private function people(Program $program, User $viewer): array
+    {
+        return [
+            'coach' => $program->isAuthoredBy($program->getAthlete()) ? null : $program->getAuthor(),
+            'viewer_is_athlete' => $program->getAthlete() === $viewer,
+        ];
+    }
+
+    /**
+     * @param list<ProgramWeek> $weeks
+     */
+    private function pickWeek(array $weeks, ?int $number): ?ProgramWeek
+    {
+        return null === $number ? null : array_find($weeks, static fn (ProgramWeek $w): bool => $w->getNumber() === $number);
     }
 
     private function week(Program $program, int $number): ProgramWeek

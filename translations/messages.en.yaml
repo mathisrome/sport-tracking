@@ -219,8 +219,11 @@ program:
         title: New program
         intro: "Week 1 is created with the program: you will then add its days."
     show:
+        athlete: "Athlete: %name%"
+        coach: "Coach: %name%"
+        self_written: Personal program
+        week_progress: "Week %number%/%total%"
         general: General information
-        for_by: "For %athlete% · written by %author%"
         general_summary: "Starts %date% · %weeks%"
     field:
         name: Name
@@ -238,6 +241,7 @@ program:
         new: New program
         edit: Edit
         view: View
+        view_as_athlete: View the program
         create: Create the program
         save: Save
         cancel: Cancel
@@ -277,6 +281,7 @@ program:
             duplicate: "Duplicate W%number%"
             publish: "Publish W%number%"
     day:
+        paused: "Session paused: %day%"
         selector: Days of the week
         count: "%count%/%max% days"
         count_full: "%count%/%max% days · maximum reached"
@@ -291,6 +296,7 @@ program:
             name: Day name
             suggested_weekday: Suggested day
         action:
+            start: Start the session
             add: Add a day
             menu: Day options
             move_left: Move left
