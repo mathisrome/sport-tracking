@@ -53,8 +53,15 @@ risk label; auto-merge, `--admin`, tags and releases are refused.
   `infection.json5`, docs/dev-environment.md "Mutation testing"): at least 80 % of the covered mutants
   killed. A surviving mutant is a behaviour change no test notices: add the assertion that kills it,
   not a test that runs the line without checking its result;
-- on a push to `main`, `tests` is skipped when the commit has the same content as a PR whose CI passed
-  (`.github/ci/reuse.sh`).
+- `browser`: every GET page opened in Chromium (`tests/Browser/`, Playwright), logged in as the
+  admin, the coach and the athlete of the fixtures, in French and in English. It fails on a response
+  >= 400, a console error, a Live Component that doesn't re-render or calls an unknown action, or a
+  serious accessibility violation (axe-core, WCAG 2.1 AA; known ones are listed in `AXE_KNOWN`, each
+  to fix and remove). A new page with no link from an existing page, or no data to show, fails it:
+  complete `src/DataFixtures/BrowserWalkFixtures.php`, add its path to a role's areas in `ROLES`, or leave it out in
+  `EXCLUDED` with its reason;
+- on a push to `main`, `tests` and `browser` are skipped when the commit has the same content as a PR
+  whose CI passed (`.github/ci/reuse.sh`).
 
 `.github/workflows/hooks.yaml` runs the hooks' tests (`.claude/hooks/tests/`, `.github/ci/tests/`), in
 under a minute, without Docker. `.github/workflows/entity-diagram.yaml` requires an `erDiagram` in the
