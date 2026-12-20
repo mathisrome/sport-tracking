@@ -51,7 +51,24 @@ Then review, in two steps:
    which doesn't see the conversation), without deciding yourself that the UI didn't change: a
    behaviour change in a shared PHP class (a list, a form, a service) changes what users see; with no
    UI touched, the review says so and stops. A hook refuses the commit and the PR while UI files
-   changed without a passed `/ux-review`, and only that review can record it.
+   changed without a passed `/ux-review`, and only that review can record it (in a cloud session it
+   only warns, see below; a Stop hook then reminds the session until a review covers the UI).
+
+**UX review on the Mac (cloud session).** A cloud session does all the work itself (code, checks,
+fixes, commits, PR); only `/ux-review` may go to the user's Mac, where it runs faster. When it is time
+for `/ux-review`:
+
+- **Mac reachable** (the session can start a Remote Control session on it, in this repository's
+  folder, and it starts): push the branch, then start that local session with this brief: fetch the
+  branch, check it out in a new worktree (`git worktree add ../wt-ux-<slug> origin/<branch>`), start
+  its stack there, run `/ux-review` there, hand back the full report verbatim (it ends with the
+  reviewed commit's sha), then stop the stack (`docker compose down -v`) and remove the worktree. It
+  edits, commits and pushes nothing. The cloud session then fixes the findings itself, pushes, runs
+  the review again the same way if needed, and publishes the report on the PR as usual
+  (`<!-- local-review:ux -->`, `Commit <sha>` of the reviewed commit).
+- **Mac not reachable** (no tool to reach it, device offline, approval not given right away, or the
+  local session fails or hands back no report): run `/ux-review` here in the cloud, as for any
+  session. Don't wait for the Mac, don't block, don't leave the task half done.
 
 Fix what they find, or answer a finding with a reason, and only then commit or open the PR: an open
 security finding blocks the PR. A feature isn't done until it has a test that exercises it the way a

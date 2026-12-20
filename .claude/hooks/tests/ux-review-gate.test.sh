@@ -2,10 +2,13 @@
 # Tests of ux-review-gate.sh, on a small temporary repository: a changed component leads, step by
 # step, to the pages that show it and to the PHP code that renders them (--pages); --files lists the
 # UI files only; --mark, --check and --check-commit open once the review is recorded, and close
-# again when a UI file changes. docker is replaced by a fake.
+# again when a UI file changes; in a cloud session they only warn; --stop reminds the session until a
+# review recorded here or a report on the PR covers the UI. docker and gh are replaced by fakes.
 #
 #   sh .claude/hooks/tests/ux-review-gate.test.sh
 set -u
+# The cloud-session cases set it themselves.
+unset CLAUDE_CODE_REMOTE
 
 here=$(cd "$(dirname "$0")" && pwd)
 gate="$here/../ux-review-gate.sh"
@@ -209,5 +212,66 @@ expect_status "UI file changed after the review: --check refuses again" 2 --chec
 printf '#!/bin/sh\nexit 1\n' > "$bin/docker"
 PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
 expect_status "no Docker: --check refuses even with a recorded review" 2 --check
+
+# Cloud session: --check and --check-commit warn without refusing (the review may run on the Mac).
+printf '#!/bin/sh\nexit 0\n' > "$bin/docker"
+cloud_status() { CLAUDE_CODE_REMOTE=true PATH="$bin:$PATH" "$gate" "$@" "$repo" >/dev/null 2>&1; echo $?; }
+got=$(cloud_status --check)
+if [ "$got" = 0 ]; then echo "ok: cloud session, no review: --check lets it through"; else fail "cloud --check (code $got)" ""; fi
+got=$(cloud_status --check-commit)
+if [ "$got" = 0 ]; then echo "ok: cloud session, no review: --check-commit lets it through"; else fail "cloud --check-commit (code $got)" ""; fi
+
+# --stop: the Stop hook. gh is a fake: the open PR is #7, its comments are in $bin/comments.json.
+git remote add origin https://github.com/acme/app.git
+git checkout -q -b feat/1-x
+cat > "$bin/gh" <<'SH'
+#!/bin/sh
+case "$*" in
+    *pulls\?*) [ -f "$GH_FAKE_DIR/no-pr" ] || echo 7 ;;
+    *issues/7/comments*) cat "$GH_FAKE_DIR/comments.json" ;;
+    *) exit 1 ;;
+esac
+SH
+chmod +x "$bin/gh"
+echo '[[]]' > "$bin/comments.json"
+stop_status() { # stop_status <stop_hook_active> [cwd]
+    printf '{"stop_hook_active":%s,"cwd":"%s"}' "$1" "${2:-$repo}" \
+        | GH_FAKE_DIR=$bin CLAUDE_PROJECT_DIR=$repo PATH="$bin:$PATH" "$gate" --stop >/dev/null 2>&1
+    echo $?
+}
+expect_stop() { # expect_stop <description> <expected code> <stop_hook_active> [cwd]
+    name=$1 want=$2
+    shift 2
+    got=$(stop_status "$@")
+    if [ "$got" = "$want" ]; then echo "ok: $name"; else fail "$name (code $got, expected $want)" ""; fi
+}
+git stash -q -u
+expect_stop "--stop: no UI change: passes" 0 false
+git stash pop -q
+echo z >> assets/app.js
+expect_stop "--stop: UI changed, no review, no report: reminds" 2 false
+expect_stop "--stop: once per turn (stop_hook_active)" 0 true
+expect_stop "--stop: session outside the repository, CLAUDE_PROJECT_DIR used" 2 false /
+git add -A && git commit -q -m "feat(x): ui"
+reviewed=$(git rev-parse HEAD)
+printf '[[{"body":"<!-- local-review:ux -->\\nNo UX issues found\\n\\nCommit %s"}]]' "$reviewed" > "$bin/comments.json"
+expect_stop "--stop: PR report on the current UI: passes" 0 false
+echo '<?php' > src/Repository/Y.php
+git add -A && git commit -q -m "feat(x): no ui"
+expect_stop "--stop: non-UI commit after the report: still passes" 0 false
+echo w >> assets/app.js
+expect_stop "--stop: UI changed after the report (uncommitted): reminds" 2 false
+git commit -qam "feat(x): more ui"
+expect_stop "--stop: UI committed after the report: reminds" 2 false
+echo x > assets/new.js
+git checkout -q "$reviewed" -- assets/app.js
+expect_stop "--stop: untracked UI file after the report: reminds" 2 false
+rm assets/new.js
+printf '[[{"body":"quote <!-- local-review:ux --> Commit %s"}]]' "$reviewed" > "$bin/comments.json"
+expect_stop "--stop: a comment quoting the marker isn't a report" 2 false
+touch "$bin/no-pr"
+expect_stop "--stop: no open PR: reminds" 2 false
+PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
+expect_stop "--stop: review recorded in this checkout: passes" 0 false
 
 [ "$failures" -eq 0 ] && echo "All cases pass." || { echo "$failures failing case(s)."; exit 1; }
