@@ -45,7 +45,9 @@ Then review, in two steps:
    to run its skill on the branch against `origin/main` and hand back its full report verbatim), and
    wait for both. A subagent can't start subagents: `/security-review` then does its false-positive
    filtering itself, which is fine. In a cloud session, see `docs/dev-environment.md`, "Cloud session".
-   Then fix what they find, or answer a finding with a reason.
+   Then fix what they find, or answer a finding with a reason. `/security-review` didn't see those
+   fixes: when they change code (not only wording), run `/security-review` again on the fixes alone
+   (the commits since the reviewed one) before going on.
 2. **Then** run `/ux-review`, once those fixes are made, since a fix can change what users see:
    **always** (a real-browser check against `docs/ux-guidelines.md`, in the `ux-reviewer` subagent,
    which doesn't see the conversation), without deciding yourself that the UI didn't change: a
