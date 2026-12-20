@@ -1,7 +1,7 @@
 {#- Logo and language switcher at the top of the pages reachable without an account (login, invitation). -#}
 <header class="flex items-center justify-between gap-2">
     <a href="{{ path('app_home') }}" class="flex items-center gap-2 font-medium pointer-coarse:min-h-11">
-        <div class="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+        <div class="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <twig:ux:icon name="lucide:dumbbell" class="size-4" aria-hidden="true"/>
         </div>
         {{ 'app.name'|trans }}
