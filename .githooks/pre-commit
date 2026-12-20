@@ -1,26 +1,49 @@
 #!/bin/sh
-# Lints staged PHP files before each commit, inside the php container:
-# php-cs-fixer fixes them (and re-stages them), Rector checks them, then PHPStan analyses the project.
-# Enable once per clone: git config core.hooksPath .githooks
-# Skip in an emergency: git commit --no-verify
+# Before each commit:
+# - in a Claude Code session, the branch rules (lib/claude-rules.sh) and the UX review of a commit
+#   that stages a UI file (.claude/hooks/ux-review-gate.sh);
+# - for everyone, the staged PHP files, in the php container: php-cs-fixer fixes them (and re-stages
+#   them), Rector checks them, then PHPStan analyses the project.
+# Turned on by git config core.hooksPath .githooks (the Claude Code SessionStart hook does it).
+# In an emergency, by hand: git commit --no-verify
 set -eu
+
+top=$(git rev-parse --show-toplevel)
+
+if [ "${CLAUDECODE:-}" = 1 ]; then
+    . "$(dirname "$0")/lib/claude-rules.sh"
+    claude_check_branch "$(git branch --show-current)" commit || exit 1
+    # Reads the index of the commit in progress, `git commit -a`'s included.
+    if [ -x "$top/.claude/hooks/ux-review-gate.sh" ]; then
+        "$top/.claude/hooks/ux-review-gate.sh" --check-commit "$top" || exit 1
+    fi
+fi
 
 files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
 [ -z "$files" ] && exit 0
 
-# The checkout's own stack (a worktree runs one, with its own vendor/), else the main checkout's:
-# it mounts the main checkout on /app, and a worktree in .claude/worktrees/ is a sub-folder of it.
-main=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
-top=$(git rev-parse --show-toplevel)
-if docker compose --project-directory "$top" exec -T php true 2>/dev/null; then
-    php() { docker compose --project-directory "$top" exec -T php "$@"; }
-else
-    workdir="/app${top#"$main"}"
-    php() { docker compose --project-directory "$main" exec -T -w "$workdir" php "$@"; }
+# Without Docker answering (Docker stopped, a session without it), the PHP checks can't run here:
+# the CI runs the same ones.
+if ! docker info >/dev/null 2>&1; then
+    echo "pre-commit: Docker doesn't answer, PHP checks left to the CI." >&2
+    exit 0
 fi
+# The checkout's own stack, else the main checkout's for a worktree under it, else a throwaway
+# container (see lib/docker-php.sh).
+. "$(dirname "$0")/lib/docker-php.sh"
+php() { docker_php "$@"; }
 
-if ! php true 2>/dev/null; then
+if [ "$docker_php_mode" = none ] && [ -n "$docker_php_other" ]; then
+    echo "pre-commit: the running php container mounts $docker_php_other, not $top." >&2
+    exit 1
+fi
+if [ "$docker_php_mode" = none ] || ! php true 2>/dev/null; then
     echo "pre-commit: the php container is not running (docker compose up -d --wait)." >&2
+    exit 1
+fi
+if [ ! -f "$top/vendor/autoload.php" ]; then
+    echo "pre-commit: no vendor/ in $top. Run:" >&2
+    echo "  docker compose $docker_php_how php composer install" >&2
     exit 1
 fi
 
@@ -34,7 +57,7 @@ if [ -n "$partial" ]; then
     # shellcheck disable=SC2086
     php vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --dry-run --quiet --path-mode=intersection -- $partial || {
         echo "pre-commit: style issues in partially staged files:$partial" >&2
-        echo "Run: docker compose exec php vendor/bin/php-cs-fixer fix" >&2
+        echo "Run: docker compose $docker_php_how php vendor/bin/php-cs-fixer fix" >&2
         exit 1
     }
 fi
@@ -44,9 +67,6 @@ if [ -n "$full" ]; then
     # shellcheck disable=SC2086
     git add -- $full
 fi
-
-# Rector and PHPStan read the compiled container (var/ lives in the container, not on the host).
-php test -f var/cache/dev/App_KernelDevDebugContainer.xml || php bin/console cache:warmup --env=dev -q
 
 # Rector, on the staged files rector.php covers (not migrations/ nor its skipped files), changing nothing.
 rector_files=""
@@ -58,11 +78,13 @@ for f in $files; do
         *) rector_files="$rector_files $f" ;;
     esac
 done
-if [ -n "$rector_files" ]; then
-    # shellcheck disable=SC2086
-    php vendor/bin/rector process --dry-run --no-progress-bar -- $rector_files || {
-        echo "pre-commit: Rector suggests changes. Run: docker compose exec php vendor/bin/rector" >&2
-        exit 1
-    }
-fi
-php vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=raw
+# Rector and PHPStan read the compiled container (var/ lives in the container, not on the host). One
+# call: in run mode, var/ is an anonymous volume (compose.override.yaml) gone with the throwaway
+# container.
+# shellcheck disable=SC2086
+php sh -c 'test -f var/cache/dev/App_KernelDevDebugContainer.xml || php bin/console cache:warmup --env=dev -q
+[ "$#" -eq 0 ] || vendor/bin/rector process --dry-run --no-progress-bar -- "$@" || {
+    echo "pre-commit: Rector suggests changes. Run: docker compose '"$docker_php_how"' php vendor/bin/rector" >&2
+    exit 1
+}
+exec vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=raw' rector $rector_files

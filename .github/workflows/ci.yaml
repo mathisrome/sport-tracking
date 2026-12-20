@@ -1,7 +1,25 @@
 # Checks every pull request and every push to main in the dev stack (compose.yaml +
-# compose.override.yaml, php + database only), with the same commands as CLAUDE.md's
-# "Before saying it's done" checklist. Each check is its own step: a failure names what broke,
+# compose.override.yaml, php + database only), with the commands of CLAUDE.md's "Before saying it's
+# done" checklist. Two jobs in parallel, each with its own stack: `checks` (static analysis, lint,
+# translations, schema, icons, Composer lock) and `tests` (PHPUnit, and on a pull request the coverage
+# and mutation testing of the changed lines). Each check is its own step: a failure names what broke,
 # and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
+# The job names `checks` and `tests` are the check names the merge gate (.claude/hooks/merge-gate.sh)
+# waits for, with `review` from claude-review.yaml: renaming one means updating it there.
+#
+# The dev image comes from the GitHub Actions cache (.github/actions/dev-stack).
+#
+# Caches (actions/cache): vendor/, public/bundles/ and assets/vendor/ (.github/actions/dev-stack), and
+# php-cs-fixer's, which only reads the files changed since the pull request's last run (or, failing
+# that, main's). PHPStan's result cache is not kept: phpstan.dist.neon sets no tmpDir, so it stays in
+# the container's /tmp. Rector's, which doesn't follow the types of the classes it calls, is not kept
+# either.
+#
+# Nothing is redone on content already checked: the `reuse` job (.github/ci/reuse.sh) compares, on a
+# push to main, the commit with the pull request it comes from. Same content and the pull request's CI
+# passed: `tests` is skipped, and only `checks` runs (and writes the main caches the pull requests
+# start from: image, vendor/, php-cs-fixer). When in doubt, or if `reuse` fails, everything runs. To
+# re-run everything by hand on main: `gh workflow run ci.yaml`.
 name: CI
 
 on:
@@ -18,7 +36,37 @@ permissions:
   contents: read
 
 jobs:
+  reuse:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A failure here is not a CI failure: without an answer, the other jobs run.
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      passed: ${{ steps.reuse.outputs.passed }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Checks that already passed on this content
+        id: reuse
+        # Under the job's timeout: a stuck call fails the step, and the other jobs run.
+        timeout-minutes: 3
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(sh .github/ci/reuse.sh "$GITHUB_REPOSITORY" "$GITHUB_REF" "$(git rev-parse HEAD)" 2> "$RUNNER_TEMP/reuse.txt")
+          tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/reuse.txt"
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
+
   checks:
+    needs: reuse
+    # `reuse` only runs on a push: skipped elsewhere, which `!cancelled()` lets through.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -26,33 +74,25 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - uses: docker/setup-buildx-action@v3
-
-      - name: Build the dev image
-        uses: docker/bake-action@v6
+      - name: Restore the analysis cache (php-cs-fixer)
+        uses: actions/cache/restore@v6
         with:
-          source: .
-          pull: true
-          load: true
-          files: |
-            compose.yaml
-            compose.override.yaml
-          targets: php
-          set: |
-            *.cache-from=type=gha,scope=${{ github.ref }}
-            *.cache-from=type=gha,scope=refs/heads/main
-            *.cache-to=type=gha,scope=${{ github.ref }},mode=max
+          path: .php-cs-fixer.cache
+          key: static-analysis-${{ github.ref }}-${{ github.sha }}
+          restore-keys: |
+            static-analysis-${{ github.ref }}-
+            static-analysis-refs/heads/main-
 
       - name: Start the stack
         id: stack
-        run: |
-          # The container runs as uid 1000 (nonroot), the checkout belongs to the runner's user:
-          # let it write vendor/, assets/vendor/ and the tool caches.
-          chmod -R a+rwX .
-          # compose.override.yaml joins the shared Traefik network, created by compose.proxy.yaml in dev.
-          docker network create sport-tracking-proxy
-          # The entrypoint installs vendor/, migrates the dev database and loads the fixtures.
-          docker compose up --wait --no-build php database
+        uses: ./.github/actions/dev-stack
+
+      - name: Lock file matches its manifest (Composer)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        # --no-check-publish: the repository is a project, not a published package; the rest is strict
+        # (warnings included) and a composer.lock behind composer.json fails. No JavaScript lock file: the front end
+        # goes through AssetMapper (importmap.php), without package.json.
+        run: docker compose exec -T php composer validate --strict --no-check-publish
 
       - name: Coding standard (php-cs-fixer)
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
@@ -86,9 +126,11 @@ jobs:
 
       - name: Doctrine mapping matches the migrations
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
-        # The entrypoint ran every migration on the dev database: a mapping change without its
-        # migration fails here.
-        run: docker compose exec -T php bin/console doctrine:schema:validate
+        # The entrypoint already ran every migration on the dev database (run again here, without
+        # effect): a mapping change without its migration fails here.
+        run: |
+          docker compose exec -T php bin/console doctrine:migrations:migrate --no-interaction
+          docker compose exec -T php bin/console doctrine:schema:validate
 
       - name: Icons are locked in assets/icons/
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
@@ -100,13 +142,89 @@ jobs:
             exit 1
           fi
 
-      - name: Tests (PHPUnit)
+      - name: Save the analysis cache
+        # Only when everything passed: a cache never comes from a failed analysis.
+        if: success()
+        uses: actions/cache/save@v6
+        with:
+          path: .php-cs-fixer.cache
+          key: static-analysis-${{ github.ref }}-${{ github.sha }}
+
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs php database
+
+  tests:
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: sport-tracking-ci
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # On a pull request, HEAD is the merge commit and HEAD^1 the base: their diff gives the lines
+          # the pull request adds (coverage of the changed lines).
+          fetch-depth: 2
+
+      - name: Start the stack
+        id: stack
+        uses: ./.github/actions/dev-stack
+        with:
+          # The checks job builds the same image in parallel and writes the cache: a single writer.
+          cache-to: false
+
+      - name: Build the assets (Tailwind)
+        id: assets
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        run: docker compose exec -T php bin/console tailwind:build
+
+      - name: Tests (PHPUnit)
+        id: phpunit
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.assets.outcome == 'success' }}
+        # The entrypoint only prepares the dev database: the test database is created and migrated
+        # here. On a pull request, PCOV measures the coverage (reports in var/coverage/, a volume of
+        # the php container): Clover for the coverage of the changed lines, XML and JUnit for
+        # Infection, which reuses this measure without running the suite again.
+        env:
+          COVERAGE: ${{ github.event_name == 'pull_request' }}
         run: |
-          docker compose exec -T php bin/console tailwind:build
           docker compose exec -T php bin/console --env=test doctrine:database:create --if-not-exists
           docker compose exec -T php bin/console --env=test doctrine:migrations:migrate --no-interaction
-          docker compose exec -T php bin/phpunit
+          if [ "$COVERAGE" = true ]; then
+            docker compose exec -T php php -d pcov.enabled=1 bin/phpunit --coverage-clover var/coverage/clover.xml \
+              --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml
+          else
+            docker compose exec -T php bin/phpunit
+          fi
+
+      - name: Coverage of the changed lines (80 % minimum)
+        # Only on a pull request: a push to main has no base to compare with.
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.phpunit.outcome == 'success' }}
+        # Executable lines of src/ added or changed by the pull request (diff against its base),
+        # covered by at least one test: bin/changed-lines-coverage.
+        run: |
+          git diff --unified=0 --no-color --find-renames HEAD^1 HEAD -- src/ \
+            | docker compose exec -T -e GITHUB_ACTIONS php bin/changed-lines-coverage var/coverage/clover.xml - 80
+
+      - name: Mutation testing of the changed lines (Infection, 80 % minimum)
+        # Only on a pull request, like the coverage. Infection (infection.json5) mutates the lines of
+        # src/ the pull request adds or changes (diff against its base HEAD^1) and re-runs the tests
+        # that cover them: a surviving mutant is a behaviour change no test notices, reported as an
+        # annotation on its line. The score only counts covered mutants, the coverage being checked
+        # by the previous step. A pull request without a line of src/, or whose lines give no mutant
+        # (use, attribute, docblock), passes. A file renamed then changed is not mutated (Infection
+        # only reads the added or modified files of the diff).
+        # --only-covering-test-cases only re-runs the tests that cover the line, not their whole
+        # class: a class run by most tests stays within the time limit.
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.phpunit.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          docker compose exec -T -e GITHUB_ACTIONS php vendor/bin/infection \
+            --git-diff-lines --git-diff-base=HEAD^1 \
+            --coverage=var/coverage --skip-initial-tests --only-covering-test-cases \
+            --min-covered-msi=80 --logger-github --no-progress
 
       - name: Stack logs
         if: failure()

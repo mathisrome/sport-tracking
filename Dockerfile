@@ -68,7 +68,9 @@ ARG USER_GID=1000
 # dev dependencies
 RUN <<-EOF
 	mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"
-	install-php-extensions xdebug
+	# PCOV measures the test coverage (CI): disabled by default (20-app.dev.ini), enabled by
+	# `php -d pcov.enabled=1 bin/phpunit --coverage-…`, much faster than Xdebug.
+	install-php-extensions xdebug pcov
 	groupadd -g "$USER_GID" nonroot
 	useradd -m -s /bin/bash -u "$USER_UID" -g "$USER_GID" nonroot
 	git config --system --add safe.directory /app

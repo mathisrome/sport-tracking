@@ -1,32 +1,67 @@
 ---
 name: ux-review
-description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before every PR, after /code-review and /security-review, even when the UI seems unchanged (it stops by itself when no UI is touched); also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
+description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before the commit and the PR when the branch changes the UI (a hook refuses them otherwise), after /code-review and /security-review, even when the UI seems unchanged (it stops by itself when no UI is touched); also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
+context: fork
+agent: ux-reviewer
+background: false
 ---
 
 # UX review
 
-The third review before a PR, after `/code-review` (bugs) and `/security-review`: it checks what a
-coach, an athlete or the admin experiences, in a real browser. The rules are in
-`docs/ux-guidelines.md`; read them first. Report only; fixing is a separate step.
+The third review before a commit or a PR that changes the UI, after `/code-review` (bugs) and
+`/security-review`: it checks what a coach, an athlete or the admin experiences, in a real browser.
+The rules are in `docs/ux-guidelines.md`; read them first. Report only; fixing is a separate step.
+
+This review runs in a subagent (`ux-reviewer`) that doesn't see the conversation that wrote the
+code: everything it needs comes from the repository (the branch's diff, the docs) and the browser.
+The report goes back to the main conversation, which fixes and runs `/ux-review` again.
+
+Arguments of the command (a scope given by the caller, empty otherwise): $ARGUMENTS
 
 ## 1. Scope
 
-- List the changed UI: `git diff --name-only origin/main...HEAD -- templates/ src/Twig/ src/Controller/ src/Form/ src/Dto/ src/Service/ assets/ translations/`.
-  A behaviour change in a shared PHP class (a service a list or a form calls) changes what users
-  see too: follow it to its pages.
-- Map each change to the pages and Live Components a user sees (`bin/console debug:router` for the
-  URLs) and to the roles that reach them (admin, coach, athlete): read the `#[IsGranted]` on the
-  controller action and on the Live Component class, and the voter it names. A change in a shared component
-  (`templates/components/`, `base.html.twig`, `layout/`) means every page using it: pick the two or
-  three most used.
-- No UI change: say "No UI change, nothing to review" and stop.
+- List the changed UI, committed or not: `.claude/hooks/ux-review-gate.sh --files`. The list is
+  also empty without `origin/main` (shallow clone, other remote): check it
+  (`git merge-base origin/main HEAD`) before concluding there is nothing to review.
+- A behaviour change in a shared PHP class (a service a list or a form calls, under `src/Service/`
+  or `src/Dto/`) changes what users see too, though the list doesn't show it: read
+  `git diff --name-only origin/main...HEAD` and follow such a class to its pages.
+- Map each change to the pages and Live Components a user sees
+  (`docker compose exec php bin/console debug:router` for the URLs) and to the roles that reach them
+  (admin, coach, athlete): read the `#[IsGranted]` on the controller action and on the Live
+  Component class, and the voter it names.
+- A shared template (a component of `templates/components/`, a partial, `base.html.twig`,
+  `layout/`, the form theme `form/shadcn_layout.html.twig`) touches every page using it:
+  `.claude/hooks/ux-review-gate.sh --pages` lists them, with the PHP method that renders each (a
+  controller, or a service for an email). Up to five pages, review them all; beyond that, pick one of
+  each kind (list, detail, form) and of each role, and say in the report which ones.
+- Also look for where what the change shows comes back (the same block, the same label, the same
+  action, e.g. with `grep` on the block's title): the consistency rules of `docs/ux-guidelines.md`
+  ("Page structure") compare those places.
+- Empty list and no shared class changed: say "No UI change, nothing to review" and stop.
 
 ## 2. In the browser
 
-Use the Playwright MCP tools (`mcp__plugin_playwright_playwright__*`, headless), never the user's
-own browser. The stack is the checkout's own: `http://<checkout folder>.localhost`
-(http://sport-tracking.localhost for the main checkout); start it with `docker compose up -d --wait`
-if needed.
+Use the Playwright `browser_*` tools (headless), whatever their prefix, never the user's own
+browser. The stack is the one of the checkout or worktree under review (`docker compose up -d --wait`;
+in a cloud session, `.claude/cloud/stack.sh up`), at `http://<checkout folder>.localhost`
+(http://sport-tracking.localhost for the main checkout); http://localhost lists the running ones
+(see `docs/dev-environment.md`).
+
+Without those MCP tools (a cloud session whose account has no Playwright plugin), walk the same
+path with Playwright scripts written in `.playwright-mcp/` (git-ignored; `var/` is a container-only
+volume, out of reach). This subagent has neither Edit nor Write: write each script through Bash,
+with a heredoc (`cat > .playwright-mcp/walk.mjs <<'JS'`). Run them in the Playwright image on the
+stack's network, where the app answers at `http://php`, screenshots in `.playwright-mcp/` too:
+
+```bash
+docker run --rm --ipc=host --network "$(basename "$PWD")_default" -v "$PWD/.playwright-mcp:/work" -w /work \
+  mcr.microsoft.com/playwright:v<version>-noble \
+  sh -c 'npm install --silent --no-save playwright@<version> >/dev/null && node walk.mjs'
+```
+
+`<version>` is the same in the image tag and in the npm package (a recent Playwright release);
+`<project>_default` is the compose project's network (`docker network ls`).
 
 - Log in through the login form with the fixture accounts `claude.admin@`, `claude.coach@`,
   `claude.sportif@sport-tracking.test`; the password is `UserFixtures::PASSWORD` in
@@ -40,32 +75,34 @@ if needed.
   hidden profiler markup also matches `table`/`th` queries: scope them to the page's content
   (`main main`).
 - For each page in scope, as each role that reaches it:
-  1. **Mobile first**: `browser_resize` to 375×812, then 1280×800. Athletes use their phone at the
-     gym.
+  1. **Mobile first**: `browser_resize` to 375×812, then 1280×800, and once to 768×1024 (tablet).
+     Athletes use their phone at the gym.
   2. Walk the main task end to end (create, edit, filter, sort, delete…), as a user would: click,
      type, submit. Then the unhappy paths: an invalid value, an empty list, a long name, a page the
-     role may not open. Dev shows Symfony's exception page for a 403/404: judge what users see in
-     production at `/_error/403` and `/_error/404`.
+     role may not open, another coach's athlete or program. Dev shows Symfony's exception page for a
+     403/404: judge what users see in production at `/_error/403` and `/_error/404`.
   3. Both languages: open `/locale/en` or `/locale/fr` (`app_locale_switch`), which changes the
      session's language only, then look again for overflowing or untranslated text. Don't change a
      fixture account's profile language.
   4. Keyboard: Tab through the main form or dialog once; focus visible, order logical, Escape closes
      a dialog.
-  5. After each interaction, check `browser_console_messages` for JavaScript exceptions: one usually
-     means a dead Live Component. Known noise, not findings: `404 /_wdt/…` (the toolbar) and a `422`
-     from `/_components/…` when a form is invalid.
+  5. After each interaction, read `browser_console_messages` with `level: "error"` (the tool only
+     returns the messages since the last navigation: read it before changing page) for JavaScript
+     exceptions: one usually means a dead Live Component. Known noise, not findings: `404 /_wdt/…`
+     (the toolbar) and a `422` from `/_components/…` when a form is invalid.
 - Screenshots: `browser_take_screenshot` with a file name relative to the session's working
   directory (`.playwright-mcp/ux-<page>-<role>-<lang>-<width>.png`, git-ignored); paths outside it are
   refused. Take one of each state you report, and of each page at 375 px even when it passes.
 - Clean up: create data only under throwaway names starting with `UX review`, delete it before
-  finishing, and check none is left. Never change or delete data you didn't create.
+  finishing, and check none is left. The dev database may hold real data: never change or delete
+  data you didn't create.
 
 ## 3. Report
 
 Same format as `REVIEW.md`:
 
-- First line: the number of findings by level, or "No UX issues found", then the pages, roles and
-  widths covered.
+- First line: the number of findings by level, or "No UX issues found", then the pages, roles,
+  widths and languages covered.
 - Each finding: **important** (a user can't finish the task, loses data or is misled), **nit**
   (friction, polish) or **pre-existing** (already there on `main`); the page and role; what happens,
   step by step; the rule broken in `docs/ux-guidelines.md`; the screenshot; the `file:line` to change
@@ -73,3 +110,27 @@ Same format as `REVIEW.md`:
 - Same problem in several places: one finding listing every place.
 - Taste is not a finding: report what breaks a rule of the guidelines or stops a user, not "I'd make
   the button blue". A rule missing from the guidelines can be proposed at the end, apart.
+
+## 4. Record the review
+
+When the report has no **important** finding, record the review:
+`.claude/hooks/ux-review-gate.sh --mark`, and say so in the report. The git `pre-commit` hook then
+lets the commit through, and `guard-bash.sh` the `gh pr create` command. A finding this subagent
+itself dismisses as a false positive, with its reason in the report, doesn't count as important.
+
+Otherwise, don't record it: the main conversation fixes, then runs `/ux-review` again. If it judges
+an important finding a false positive, it runs `/ux-review` again with its reason as the argument;
+this subagent decides. `guard-bash.sh` refuses `--mark` outside this subagent: a guard against
+forgetting, not a barrier against whoever wants to get around it.
+
+A UI file changed after the review makes the mark stale: run the review again on what changed.
+
+## 5. End of the report
+
+The main conversation doesn't read this skill: it only gets the report. So end it with this
+reminder, in two or three lines, addressed to it:
+
+> Publish this report as a comment on the PR: it starts with `<!-- local-review:ux -->` and ends
+> with `Commit <sha>` (the full 40-character sha), the commit holding the reviewed state of the UI
+> files (the one made right after this review). If a UI file changes afterwards, `merge-gate.sh`
+> refuses the merge: run `/ux-review` again and publish a new report.

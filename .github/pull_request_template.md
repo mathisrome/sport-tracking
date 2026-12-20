@@ -1,24 +1,56 @@
 Closes #
 
+## In short
+
+<!-- Two or three sentences in everyday words, understandable without having followed the work: what
+changes for the user (coach, athlete, admin) or for the team, and why. No file, class or command
+name here. -->
+
 ## What and why
 
-<!-- What changes for the user, and why. The diff says how. -->
+<!-- The detail, in full sentences: each change first says what it does, then where (the code as
+support). The diff says how. -->
 
 ## Testing
 
 <!-- Proof, not "tested": the commands run with their result, the tests added, a screenshot of each
 changed page or Live Component. See "Before saying it's done" in CLAUDE.md. -->
 
-- [ ] `/code-review` and `/security-review` run, every finding fixed or answered
-- [ ] `/ux-review` run (375 px and desktop, FR and EN), screenshots above, or its "No UI change"
+| Acceptance criterion of the issue | Test that exercises it |
+|---|---|
+| <!-- "Given..., when..., then...", one per row; without an issue, remove this table --> | <!-- `tests/...Test.php::testName` --> |
+
+- [ ] `/code-review` and `/security-review` run, every finding fixed or answered, their reports
+  published as comments (`<!-- local-review:code -->`, `<!-- local-review:security -->`)
+- [ ] `/ux-review` run (375 px, tablet and desktop, FR and EN), screenshots above, or its "No UI
+  change"; report published as a comment (`<!-- local-review:ux -->`)
+
+## Data model
+
+<!-- If the pull request changes src/Entity/ or migrations/: a ```mermaid erDiagram block limited to
+the touched entities, with their added or changed fields and their relations with their cardinality
+(the "Entity diagram" job checks it), then one sentence on what changes. Example:
+
+```mermaid
+erDiagram
+    ProgramWeek ||--o{ ProgramDay : contains
+    ProgramDay {
+        string notes "added, optional"
+    }
+```
+
+Otherwise, remove this section. -->
 
 ## Risk
 
-<!-- Low / medium / sensitive. Sensitive = touches a path listed in REVIEW.md (security, entities and
-migrations, invitations, uploads, users and roles, CI, Docker): say what could go wrong and how it was
-checked. Claude's review in the CI also sets a `risk:*` label: if they differ, say why. -->
+<!-- Low / medium / sensitive, following the "Risk grid" of REVIEW.md. Sensitive: touches a path of
+.github/sensitive-paths.txt (access, invitations, uploads, users and roles, CI, agent settings,
+production), or a path of .github/watched-paths.txt (entities, migrations, configuration,
+dependencies, check tools...) in a way that loses or loosens something: say what could go wrong and
+how it was checked. Claude's review in the CI also sets a `risk:*` label: if they differ, say why. -->
 
 ## How to revert
 
-<!-- Usually "revert the squash commit". Say what else it takes: a migration to roll back
-(`doctrine:migrations:migrate prev`), data written in the meantime, a mail already sent. -->
+<!-- Usually "revert the pull request (`git revert` of its commit on main)". Say what else it takes: a
+migration to roll back (`doctrine:migrations:migrate prev`), data written in the meantime, a mail
+already sent, an uploaded avatar. -->

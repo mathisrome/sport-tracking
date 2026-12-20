@@ -2,7 +2,7 @@
 name: besoin
 description: Entretien de recueil d'un besoin avec un coach ou un sportif qui n'est pas informaticien, jusqu'aux user stories créées sur GitHub (issues dans le Backlog du projet). Lancé uniquement par /besoin.
 disable-model-invocation: true
-allowed-tools: Read, Grep, Glob, Agent(Explore), Write(var/besoins/**), Edit(var/besoins/**), Bash(.claude/skills/besoin/scripts/create-issues.sh *), Bash(gh issue list *)
+allowed-tools: Read, Grep, Glob, Agent(Explore), Write(var/besoins/**), Edit(var/besoins/**), Bash(.claude/skills/besoin/scripts/create-issues.sh *), Bash(.claude/skills/besoin/scripts/list-stories.sh), Bash(.claude/skills/besoin/scripts/list-stories.sh *)
 ---
 
 # /besoin : recueillir un besoin et créer les user stories
@@ -16,15 +16,22 @@ fait ; ce qui y est mal compris sera mal fait.
 **Pendant /besoin, tu ne modifies pas le projet** : pas de code, pas de template, pas de
 documentation, pas de commit, même s'il le demande (réponds que c'est noté dans le besoin et que ce
 sera fait ensuite). Tu peux lire le code pour vérifier ce qui existe, sans en parler. Tu n'écris que
-dans `var/besoins/` et tu ne lances que `.claude/skills/besoin/scripts/create-issues.sh` et
-`gh issue list`.
+dans `var/besoins/` et tu ne lances que les deux scripts du skill : `list-stories.sh` (lecture des
+stories existantes) et `create-issues.sh`.
 
 Avant la première question, lis `references/ce-que-fait-sport-tracking.md` (dans le dossier de ce
-skill) : il décrit ce que l'application sait déjà faire. Puis regarde ce qui est déjà prévu :
-`gh issue list --repo mathisrome/sport-tracking --state open --limit 100`. Ne lui fais pas réexpliquer
-ce qui existe ou ce qui est déjà prévu, et dis-lui quand ce qu'il décrit existe déjà ou s'en approche
-(un besoin déjà prévu se complète, il ne se duplique pas : note-le dans « Lien avec l'existant »). En
-cas de doute, vérifie dans `src/` ou dans `docs/cahier-des-charges.md` plutôt que de lui demander.
+skill) : il décrit ce que l'application sait déjà faire. Puis regarde ce qui est déjà prévu : lance
+`.claude/skills/besoin/scripts/list-stories.sh` (sans argument), qui liste les user stories déjà
+demandées et pas encore livrées, une par ligne (`#<numéro> <titre>`) ;
+`.claude/skills/besoin/scripts/list-stories.sh <numéro>` (le numéro sans `#`) donne le détail de l'une
+d'elles. Comme `create-issues.sh`, lance-le toujours sous cette forme, depuis la racine du dépôt, sans
+`bash` devant ni chemin absolu. S'il échoue (GitHub injoignable), continue l'entretien sans la liste,
+relance-le avant la validation, et s'il échoue encore, écris dans « Lien avec l'existant » que les
+stories existantes n'ont pas pu être consultées. Ne lui fais pas réexpliquer ce qui existe ou ce qui
+est déjà prévu, et dis-lui quand ce qu'il décrit existe déjà ou s'en approche (un besoin déjà prévu
+se complète, il ne se duplique pas : note-le dans « Lien avec l'existant »). En cas de doute, vérifie
+dans `src/`, dans le détail de la story ou dans `docs/cahier-des-charges.md` plutôt que de lui
+demander.
 
 Si /besoin est lancé avec du texte (`/besoin suivre les records`), c'est le sujet : commence par lui.
 

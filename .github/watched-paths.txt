@@ -1,0 +1,30 @@
+# Watched paths (see "Risk grid" in REVIEW.md): same format as sensitive-paths.txt.
+# A pull request touching one is never rated `low`; the review of
+# .github/workflows/claude-review.yaml decides between `medium` and `sensitive` from the nature of the
+# change, following REVIEW.md's rules for each group below.
+# Lines starting with # are ignored.
+
+# Schema and data.
+^src/Entity/
+^migrations/
+# The rest of the application's configuration (routes, bundle settings).
+^config/
+# Dependencies: an added package runs with the application.
+^composer\.(json|lock)$
+^symfony\.lock$
+^importmap\.php$
+# Tools that check the code: a rule removed or an exclusion added there loosens a check.
+^phpstan[^/]*\.neon$
+^phpunit\.dist\.xml$
+^rector\.php$
+^\.php-cs-fixer\.dist\.php$
+^infection\.json5$
+^tests/Architecture/
+# Data and accounts of the access tests.
+^tests/Support/
+# Development Docker stack (compose.prod.yaml is in sensitive-paths.txt).
+^compose[^/]*\.ya?ml$
+# Rules for the agents: CLAUDE.md and docs/ are never `low`, since Claude can merge `medium` itself; the
+# review gives `sensitive` to a diff that removes or loosens a rule there (REVIEW.md, "Risk grid").
+^CLAUDE\.md$
+^docs/

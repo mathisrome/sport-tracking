@@ -76,6 +76,50 @@ Set once by a human, in the cloud environment's settings:
    the containers aren't kept, so each session still runs `stack.sh up` (under 20 seconds once
    prepared, about 3 minutes from nothing).
 
+Once in a session, check: `git config core.hooksPath` answers `.githooks` (git hooks), and
+`git commit --no-verify --dry-run` is refused (Claude Code hooks). The git hooks are sure to run (git
+starts them); the Claude Code hooks copied into `~/.claude/settings.json` are a best effort, since the
+docs don't say a project thread reads that file.
+
+What changes compared to a local session:
+
+- No worktree for the session: the VM has this clone only, and its one stack mounts this folder. Work
+  on a branch: a `<type>/<issue>-<slug>` one created from `origin/main`, or the `claude/…` branch the
+  session was given (the git hooks accept it only when `CLAUDE_CODE_REMOTE=true`). A subagent that
+  edits files makes its own folder with `git worktree add` (`CLAUDE.md`, "Subagents").
+- `gh pr` and `gh issue` fail (GraphQL refused): use the session's GitHub tools or
+  `gh api repos/mathisrome/sport-tracking/…`. The GitHub project board isn't reachable.
+- `merge-gate.sh` reads the PR through the REST API: merge with `gh api -X PUT
+  repos/mathisrome/sport-tracking/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`
+  (`guard-bash.sh` sends it to the gate like `gh pr merge`).
+- `guard-github-tools.sh` refuses the session's GitHub tools that would skip the repository's rules
+  (merge, files written through the API, labels, workflows, releases).
+- `guard-bash.sh` sees an opened PR only through `gh pr create`: run
+  `.claude/hooks/ux-review-gate.sh --check` first. The `pre-commit` hook checks the UX review anyway.
+
+## Hooks
+
+Part of `CLAUDE.md`'s rules is applied by hooks; a refusal says what to do instead. A Claude Code hook
+gets the tool call as JSON on stdin; exit code 2 refuses the call (before) or sends the message back to
+Claude (after). Their tests are in `.claude/hooks/tests/`, run by `.github/workflows/hooks.yaml`.
+
+| Hook | When | Effect |
+|---|---|---|
+| `.claude/hooks/session-start.sh` | start of a Claude Code session | turns on the git hooks when no `core.hooksPath` is set; fetches `origin/main` and, in a checkout on `main`, fast-forwards it (never over a local commit or file); elsewhere says how far behind the branch is; says where the stack answers and whether it runs; in a cloud session, starts the stack in the background ("Cloud session"); does nothing in a GitHub Actions job (Claude's CI review, where the checkout holds a PR's code) |
+| `.claude/hooks/session-end.sh` | end of a Claude Code session (not `/clear` nor `/resume`) | in a worktree of `.claude/worktrees/`, stops its stack (`docker compose down`, data kept), detached; nothing in the main checkout, nor while another `claude` or `node` process works in the worktree, nor without `lsof` |
+| `.claude/hooks/require-worktree.sh` | before Claude writes a file | refuses a change to the main checkout on `main` (a git-ignored file excepted): use a worktree (cloud session: a branch) |
+| `.claude/hooks/protected-files.sh` | before Claude writes a file | refuses the files of its list, by exact name, with each one's reason: lock files (`composer.lock`, `symfony.lock`, `importmap.php`), `.env` and local `.env.*` files (not `.env.test` nor `.env.dev`), `config/secrets/`, `config/packages/security.yaml`, `config/bundles.php`; `--list` gives the same list to `guard-bash.sh` |
+| `.claude/hooks/guard-github-tools.sh` | before Claude calls a GitHub (MCP) tool | `guard-bash.sh`'s counterpart outside Bash: refuses a merge, a file written through the API, a release, a workflow run or re-run, and a label changed on an issue or a PR (creating an issue with its labels passes, except `risk:*`); the tools concerned are the matcher in `.claude/settings.json` |
+| `.claude/hooks/guard-bash.sh` | before a Claude command | refuses what git doesn't see: PHP, Composer, `bin/console`, `bin/phpunit` or `vendor/bin/` on the host, `doctrine:schema:update`, what skips the git hooks (`--no-verify`, `commit -n`, `-c core.hooksPath`, `git config core.hooksPath` or `alias.*`, `GIT_CONFIG_*`, `CLAUDECODE` changed or removed), `gh pr create` while the UI changed without a passed UX review, `ux-review-gate.sh --mark` (or the `ux-review-ok` mark) outside the `ux-reviewer` subagent, `gh pr merge` or its REST twin without `merge-gate.sh`'s consent (or hidden in a `bash -c`), any other merge through the API, auto-merge, a `risk:*` label set by hand, a tag or release created through the API, `gh release …`, `gh workflow run`, `gh auth token`, and a Bash write (redirection, `tee`, `sed -i`, `cp`…) to the files of `protected-files.sh`; it reads only the head of each command (not quoted text nor heredocs), except for merges and the UX review |
+| `.claude/hooks/ux-review-gate.sh` | called by `guard-bash.sh`, `pre-commit` and `/ux-review` | `--files` lists the UI files changed since `origin/main`, `--pages` the pages that show them, `--mark` records the passed review (only from the `ux-reviewer` subagent of `/ux-review`), `--check` and `--check-commit` refuse without it; also refuses without Docker (no review possible), opens without `origin/main` |
+| `.claude/hooks/merge-gate.sh` | called by `guard-bash.sh` before `gh pr merge` or its REST twin | refuses the merge unless it is `gh pr merge <n> --squash --match-head-commit <sha>` (no `--admin` nor `--auto`) of an open PR to `main` whose head is `<sha>`, with every check green (`checks`, `tests` and `review` included), Claude's review summary of that commit, one `risk:low` or `risk:medium` label, no sensitive path (list read on `main`), not behind `main`, `main`'s CI green and the local review reports published (`docs/pr-workflow.md`); reads GitHub through the REST API only and closes when it can't read it; only a sensitive or missing label, a sensitive path or a base other than `main` hand the PR to a human |
+| `.claude/hooks/php-cs-fixer.sh` | after Claude writes a file | formats the PHP file in the php container |
+| `.claude/hooks/french-typography.sh` | after Claude writes a file | flags dashes, arrows, `...` and emoji in added French text (`translations/*.fr.yaml`, the French docs it lists, `*.fr.md`; `docs/writing-fr.md`); `--diff origin/main` reviews a branch |
+| `.claude/hooks/icons-lock.sh` | after Claude writes a file | flags a Lucide icon missing from `assets/icons/` (`ux:icons:import`) |
+| `.githooks/pre-commit` | `git commit` | in a Claude Code session: refuses a commit on `main` or on a branch outside the format, and a commit that stages a UI file without a passed UX review; for everyone: fixes the style of the staged PHP files, checks Rector on them, runs PHPStan (left to the CI when Docker doesn't answer) |
+| `.githooks/pre-push` | `git push` | in a Claude Code session: refuses a push to `main`, any tag push or deletion, and a push from a branch outside the format |
+| `.githooks/commit-msg` | `git commit` | requires Conventional Commits |
+
 ## Mail
 
 Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to
@@ -107,3 +151,41 @@ Mailpit (`http://mail.<project>.localhost`); after changing a message handler,
 - Moving classes in bulk: script it in Python (namespace from the PSR-4 path, `re.escape` for
   references), never zsh `echo`/perl on `App\...` strings; then add `use` lines for classes that
   shared the old namespace and check with `lint:container` + phpunit.
+
+## Mutation testing (Infection)
+
+Infection (`infection.json5`) changes the code of `src/` (a negated condition, a `>` turned into
+`>=`, a removed `return`…) and re-runs the tests that cover the line. A **killed** mutant makes a
+test fail; a mutant that **escapes** is a behaviour change no test notices. On a PR, the CI only
+mutates the lines of `src/` the PR adds or changes, and requires at least 80 % of the covered
+mutants to be killed ("Covered Code MSI"); each escaped mutant is annotated on its line. Lines with
+nothing to mutate (`use`, attribute, docblock) pass; changed lines the tests don't cover at all, if
+the coverage step lets them through, drop the score to 0: cover them. A file renamed then changed
+is not mutated.
+
+The coverage step before it (`bin/changed-lines-coverage`, see its header) requires 80 % of the
+executable lines of `src/` the PR adds or changes to be covered; PCOV measures it (installed in the
+dev image, off unless `php -d pcov.enabled=1`). `src/DataFixtures/` is out of both.
+
+Locally, on the lines changed by the branch, stack running:
+
+```bash
+docker compose run --rm --no-deps -v "$(git rev-parse --path-format=absolute --git-common-dir):$(git rev-parse --path-format=absolute --git-common-dir)" php sh -c 'bin/console tailwind:build && php -d pcov.enabled=1 bin/phpunit --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml && vendor/bin/infection --git-diff-lines --git-diff-base=origin/main --coverage=var/coverage --skip-initial-tests --only-covering-test-cases --show-mutations'
+```
+
+- One container for the whole chain: `var/` is a volume of each container, so a new one first
+  builds the CSS the pages need (Tailwind), and Infection reads the coverage PHPUnit has just
+  written there.
+- The common `.git` folder is mounted at the same path as on the host: in a worktree, `.git` is a
+  file pointing to it, and without it git doesn't find the repository.
+- `--show-mutations` prints the diff of each escaped mutant; the details are also in
+  `var/infection/infection.log`, in the container.
+- For a single file, replace `--git-diff-lines --git-diff-base=origin/main` with its path
+  (`vendor/bin/infection src/Service/….php --coverage=…`): the two don't combine.
+- A mutant whose covering tests took longer than `timeout` (30 s, from the JUnit report) in total is
+  skipped (`S`), not counted in the score: typically an entity or controller line run by many
+  functional tests.
+
+An escaped mutant is fixed by the assertion that kills it. If it changes nothing observable (an
+equivalent mutant, e.g. a `>=` giving the same result as `>` on the possible data), say so in reply
+to the finding, or exclude it in `infection.json5` (`mutators.<Mutator>.ignore`, with its reason).
