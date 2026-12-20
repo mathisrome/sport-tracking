@@ -46,7 +46,7 @@ MAILER_FROM="Sport Tracking <no-reply@sport-tracking.example.com>"
 
 `DEFAULT_URI` is used for the absolute links of mails sent by the worker. `DATABASE_URL` takes the host,
 port, user and database given by OVH; percent-encode the password if it isn't URL-safe, and set
-`serverVersion` to the exact version of the OVH database (`SELECT VERSION();`, e.g. `11.4.5-MariaDB`).
+`<version>` to the exact version of the OVH database (`SELECT VERSION();`, e.g. `11.4.5`, giving `serverVersion=11.4.5-MariaDB`).
 The server's IP must be allowed in the OVH database's authorised IPs. Compose refuses to start without
 `APP_SECRET`, `DATABASE_URL` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
