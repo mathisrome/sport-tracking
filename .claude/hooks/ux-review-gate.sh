@@ -324,6 +324,11 @@ case "$mode" in
             if [ "$mode" = --files ]; then ui_files; else ui_files | pages; fi
             exit 0
         fi
+        # Without origin/main, the branch's own files can't be told from main's.
+        if ! git merge-base origin/main HEAD >/dev/null 2>&1; then
+            echo "No origin/main here (shallow clone, other remote, not fetched): fetch it, or review the whole branch, without --since." >&2
+            exit 1
+        fi
         if ! git cat-file -e "$since^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$since" HEAD; then
             echo "$since is not a commit of this branch's history (rebased, or not fetched): review the whole branch, without --since." >&2
             exit 1

@@ -243,6 +243,12 @@ if "$gate" --mark --since "$reviewed" "$repo" >/dev/null 2>&1; then
 else
     echo "ok: --since: only with --files or --pages"
 fi
+git update-ref -d refs/remotes/origin/main
+if "$gate" --pages --since "$(git rev-parse HEAD~1)" "$repo" >/dev/null 2>&1; then
+    fail "--since: refused without origin/main" ""
+else
+    echo "ok: --since: refused without origin/main"
+fi
 git checkout -q "$start"
 git reset -q --hard HEAD~2
 git branch -q -D since-test
