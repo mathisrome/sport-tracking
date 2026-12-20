@@ -3,6 +3,8 @@
     placeholder = '',
     ## boolean Whether the button toggling the list is rendered.
     showTrigger = true,
+    ## string Accessible label of the button toggling the list (project change: the kit hardcodes it in English).
+    triggerLabel = 'Toggle the list',
     ## boolean Whether the button clearing the selection is rendered.
     showClear = false,
     ## boolean Whether the input is disabled.
@@ -38,7 +40,7 @@
                 <twig:InputGroup:Button
                     size="icon-xs"
                     variant="ghost"
-                    aria-label="Toggle the list"
+                    aria-label="{{ triggerLabel }}"
                     class="aria-expanded:bg-transparent group-has-[[data-combobox-target=clear]:not([hidden])]/input-group:hidden"
                     :disabled="disabled"
                     {{ ...combobox_trigger_attrs }}

@@ -6,7 +6,7 @@
     <div class="grid min-h-svh lg:grid-cols-2">
         <div class="flex flex-col gap-4 p-6 md:p-10">
             {{ include('layout/_brand_header.html.twig') }}
-            <div class="flex flex-1 items-center justify-center">
+            <main class="flex flex-1 items-center justify-center">
                 <div class="w-full max-w-xs">
                     <twig:LoginForm
                         action="{{ path('app_login') }}"
@@ -14,7 +14,7 @@
                         error="{{ error ? error.messageKey|trans(error.messageData, 'security') : null }}"
                     />
                 </div>
-            </div>
+            </main>
         </div>
         <div class="relative hidden bg-muted lg:block">
             <img

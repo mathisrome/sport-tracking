@@ -2,6 +2,8 @@
 // English, and fails on what no PHP test sees: a response >= 400 (page or asset), a console error, a
 // JavaScript exception, a Live Component that doesn't connect, doesn't re-render or calls an action
 // that doesn't exist, a serious accessibility violation (axe-core, WCAG 2.1 AA).
+// Each role walks its pages a second time on a 375 px touch screen, where a control under 44 × 44 px
+// fails too (TOUCH below).
 //
 // Routes come from `bin/console debug:router --format=json` (ROUTES_FILE): a new page is visited
 // without changing anything here, by every role whose area (ROLES below) holds its path. Parameters
@@ -149,6 +151,54 @@ async function checkAccessibility(page, stats) {
     return problems;
 }
 
+// Touch walk: each role walks its pages again on a phone (the smallest iPhone the app supports, a touch
+// screen, French: the longer texts), where every control must be at least 44 × 44 px (Apple HIG,
+// docs/ux-guidelines.md). A link inside running text is the only exception.
+const TOUCH = { locale: 'fr', viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true };
+const TOUCH_MIN = 44;
+
+/** Visible controls smaller than TOUCH_MIN in either direction, measured where a finger lands. */
+async function checkTouchTargets(page) {
+    const small = await page.evaluate((min) => {
+        const selector = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, [role="tab"], [role="menuitem"], [role="option"], [role="button"]';
+        const visible = (el) => {
+            const rect = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            return rect.width > 0 && rect.height > 0 && style.visibility !== 'hidden' && el.checkVisibility({ opacityProperty: true });
+        };
+        // A link in running text (other words around it in its parent): exempt (WCAG 2.5.8).
+        const inText = (el) => el.tagName === 'A' && getComputedStyle(el).display === 'inline'
+            && /\S/.test((el.parentElement?.textContent ?? '').replace(el.textContent, ''));
+        // Where a finger lands: a checkbox or a radio with its label, a link stretched over its row
+        // (an absolute ::after at inset 0, ProgramList) over that row.
+        const area = (el) => {
+            const rects = [el.getBoundingClientRect()];
+            if (el.matches('input[type="checkbox"], input[type="radio"]')) {
+                for (const label of el.labels ?? []) {
+                    rects.push(label.getBoundingClientRect());
+                }
+            }
+            const after = getComputedStyle(el, '::after');
+            if (el.tagName === 'A' && after.position === 'absolute' && el.offsetParent
+                && ['top', 'right', 'bottom', 'left'].every((side) => after[side] === '0px')) {
+                rects.push(el.offsetParent.getBoundingClientRect());
+            }
+            const left = Math.min(...rects.map((r) => r.left));
+            const top = Math.min(...rects.map((r) => r.top));
+            return { width: Math.max(...rects.map((r) => r.right)) - left, height: Math.max(...rects.map((r) => r.bottom)) - top };
+        };
+        const controls = [...document.querySelectorAll(selector)].filter((el) => !el.closest('.sf-toolbar') && visible(el) && !inText(el));
+        return controls
+            // The outermost control only (a button inside a link is one target).
+            .filter((el) => !controls.some((other) => other !== el && other.contains(el)))
+            .map((el) => ({ el, size: area(el) }))
+            .filter(({ size }) => Math.round(size.width) < min || Math.round(size.height) < min)
+            .map(({ el, size }) => `${el.outerHTML.replace(/\s+/g, ' ').slice(0, 120)} (${Math.round(size.width)} × ${Math.round(size.height)} px)`);
+    }, TOUCH_MIN);
+
+    return small.length > 0 ? [`touch targets under ${TOUCH_MIN} × ${TOUCH_MIN} px (${small.length}): ${small.slice(0, 5).join(' ; ')}`] : [];
+}
+
 async function settle(page) {
     await page.waitForLoadState('networkidle');
 }
@@ -237,6 +287,9 @@ async function visit(page, errors, url, testInfo, label, stats) {
     errors.length = 0;
     problems.push(...await checkLiveComponents(page, stats), ...errors);
     problems.push(...await checkAccessibility(page, stats));
+    if (stats.touch) {
+        problems.push(...await checkTouchTargets(page));
+    }
 
     const links = await page.locator('a[href]').evaluateAll((anchors) => anchors.map((a) => a.href));
     if (problems.length > 0) {
@@ -300,18 +353,33 @@ async function crawl(page, errors, testInfo, list, stats) {
     }
 }
 
+/** Logs the role in and walks every page of its areas; `touch` adds the touch target check. */
+async function walk(page, testInfo, role, locale, touch = false) {
+    const stats = { pages: 0, components: 0, actions: 0, axeKnown: new Set(), touch };
+    const errors = await watch(page);
+    await login(page, errors, role, locale, testInfo, stats);
+    const list = pageRoutes().filter((route) => role.areas.some((area) => inArea(route.path, area))
+        && !(role.without ?? []).some((rule) => rule.name.test(route.name)));
+    await crawl(page, errors, testInfo, list, stats);
+}
+
 for (const role of ROLES) {
     for (const locale of LOCALES) {
         test(`${role.label} (${locale}): pages of ${role.areas.join(', ')}`, async ({ page }, testInfo) => {
-            const stats = { pages: 0, components: 0, actions: 0, axeKnown: new Set() };
-            const errors = await watch(page);
-            await login(page, errors, role, locale, testInfo, stats);
-            const list = pageRoutes().filter((route) => role.areas.some((area) => inArea(route.path, area))
-                && !(role.without ?? []).some((rule) => rule.name.test(route.name)));
-            await crawl(page, errors, testInfo, list, stats);
+            await walk(page, testInfo, role, locale);
         });
     }
 }
+
+test.describe('touch', () => {
+    test.use({ viewport: TOUCH.viewport, hasTouch: TOUCH.hasTouch, isMobile: TOUCH.isMobile });
+
+    for (const role of ROLES) {
+        test(`${role.label} (${TOUCH.locale}, 375 px touch screen): touch targets of ${role.areas.join(', ')}`, async ({ page }, testInfo) => {
+            await walk(page, testInfo, role, TOUCH.locale, true);
+        });
+    }
+});
 
 test('unreached routes: every page belongs to a role\'s area', () => {
     const unreached = pageRoutes()

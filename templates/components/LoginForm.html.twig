@@ -46,7 +46,7 @@
                     <twig:Field:Label for="password">{{ 'security.login.password'|trans }}</twig:Field:Label>
                     <a
                         href="#"
-                        class="ms-auto text-sm underline-offset-4 hover:underline"
+                        class="ms-auto inline-flex items-center text-sm underline-offset-4 hover:underline pointer-coarse:-mt-3 pointer-coarse:-mb-2 pointer-coarse:min-h-11"
                     >
                         {{ 'security.login.forgot_password'|trans }}
                     </a>
@@ -65,7 +65,7 @@
                 <twig:Button type="submit">{{ 'security.login.submit'|trans }}</twig:Button>
                 <twig:Field:Description class="text-center">
                     {{ 'security.login.no_account'|trans }}
-                    <a href="#" class="underline underline-offset-4">
+                    <a href="#" class="inline-flex items-center underline underline-offset-4 pointer-coarse:min-h-11">
                         {{ 'security.login.sign_up'|trans }}
                     </a>
                 </twig:Field:Description>

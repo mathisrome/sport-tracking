@@ -4,6 +4,13 @@
 // browser.sportif's session, whose exercise has a video and French instructions.
 import { expect, test } from '@playwright/test';
 
+// FrankenPHP's hot reload (dev stack only, base.html.twig) morphs the open page whenever a file changes
+// under /app, which the other tests' traces and screenshots do (tests/Browser/results/): a morph would
+// close the drawer or drop its player mid-test. Left out, as in the page walk (pages.spec.mjs, watch()).
+test.beforeEach(async ({ page }) => {
+    await page.route(/cdn\.jsdelivr\.net\/npm\/(frankenphp-hot-reload|idiomorph)/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+});
+
 test('athlete: the exercise video loads only in the open drawer', async ({ page }) => {
     await page.goto('/locale/fr');
     await page.goto('/login');

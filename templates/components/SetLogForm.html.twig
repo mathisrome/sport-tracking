@@ -32,13 +32,13 @@
                 {{ form_label(form.load, null, {label_attr: {class: 'sr-only'}}) }}
                 <div class="relative">
                     {{ form_widget(form.load, {attr: {
-                        class: 'h-11 ps-2 pe-9 text-base tabular-nums',
+                        class: 'h-11 ps-2 pe-11 text-base tabular-nums',
                         inputmode: label_keyboard ? 'text' : 'decimal',
                         'data-keyboard-toggle-target': 'input',
                         'data-test': 'set-load',
                     }}) }}
                     {#- The numeric keyboard has no letters: this one switches to the full keyboard for a label ("PDC"). -#}
-                    <button type="button" class="absolute inset-y-0 end-0 flex w-9 items-center justify-center text-muted-foreground hover:text-foreground" data-action="keyboard-toggle#toggle" aria-label="{{ 'workout.set.load_keyboard'|trans }}" title="{{ 'workout.set.load_keyboard'|trans }}" tabindex="-1">
+                    <button type="button" class="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground" data-action="keyboard-toggle#toggle" aria-label="{{ 'workout.set.load_keyboard'|trans }}" title="{{ 'workout.set.load_keyboard'|trans }}" tabindex="-1">
                         <twig:ux:icon name="lucide:type" class="size-3.5" />
                     </button>
                 </div>

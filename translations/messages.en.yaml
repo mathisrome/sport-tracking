@@ -330,6 +330,7 @@ program:
         empty_editable: "No exercise for this day yet: add one from the library below."
         add: Add an exercise
         add_placeholder: Add an exercise from the library…
+        add_toggle: Show the exercise list
         no_match: No exercise found.
         sets_reps: "%sets% × %reps%"
         sets_reps_range: "%sets% × %min%–%max%"
