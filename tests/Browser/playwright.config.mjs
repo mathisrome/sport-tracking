@@ -1,7 +1,7 @@
 // Walk of every page in Chromium (the `browser` job of .github/workflows/ci.yaml): see
 // pages.spec.mjs. It runs in the Playwright image, on the Docker stack's network:
 //
-//   docker compose exec -T php php tests/Browser/seed.php
+//   docker compose exec -T php bin/console doctrine:fixtures:load --group=browser --append -n
 //   docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json
 //   docker run --rm --ipc=host --network <compose project>_default -v "$PWD:/app" -w /app/tests/Browser \
 //     mcr.microsoft.com/playwright:v<@playwright/test version of package.json>-noble \
@@ -20,7 +20,7 @@ export default defineConfig({
     // One test walks every page of one account in one language: a minute isn't enough.
     timeout: 10 * 60 * 1000,
     fullyParallel: true,
-    // No more than 4 at once: each test logs in, and login throttling refuses too many attempts.
+    // No more than 4 at once, and half the CPUs: the browsers share the machine with the dev stack.
     workers: Math.min(4, Math.ceil(availableParallelism() / 2)),
     forbidOnly: !!process.env.CI,
     retries: 0,

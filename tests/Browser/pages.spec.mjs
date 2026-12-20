@@ -6,22 +6,22 @@
 // Routes come from `bin/console debug:router --format=json` (ROUTES_FILE): a new page is visited
 // without changing anything here, by every role whose area (ROLES below) holds its path. Parameters
 // ({id}, {number}…) are resolved through a link to that route found on a page already visited. A
-// route that doesn't resolve fails: add the data to tests/Browser/seed.php or the fixtures, or leave
+// route that doesn't resolve fails: add the data to src/DataFixtures/BrowserWalkFixtures.php, or leave
 // the route out in EXCLUDED with its reason.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-// Accounts of src/DataFixtures/UserFixtures.php (password UserFixtures::PASSWORD). claude.coach
-// coaches claude.sportif, who follows a program and has a session (tests/Browser/seed.php).
+// Accounts of src/DataFixtures/BrowserWalkFixtures.php (password UserFixtures::PASSWORD), the walk's
+// own: browser.coach coaches browser.sportif, who follows a program and has a session.
 const PASSWORD = 'password';
 
 // Each role walks the routes whose path starts with one of its areas. A route of no area is never
 // visited: the `unreached routes` test says so.
 const ROLES = [
-    { label: 'admin', email: 'claude.admin@sport-tracking.test', areas: ['/admin', '/exercises', '/profile', '/'] },
-    { label: 'coach', email: 'claude.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/profile', '/'] },
-    { label: 'athlete', email: 'claude.sportif@sport-tracking.test', areas: ['/programs', '/sessions', '/profile', '/'] },
+    { label: 'admin', email: 'browser.admin@sport-tracking.test', areas: ['/admin', '/exercises', '/profile', '/'] },
+    { label: 'coach', email: 'browser.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/profile', '/'] },
+    { label: 'athlete', email: 'browser.sportif@sport-tracking.test', areas: ['/programs', '/sessions', '/profile', '/'] },
 ];
 const LOCALES = ['fr', 'en'];
 
@@ -294,7 +294,7 @@ async function crawl(page, errors, testInfo, list, stats) {
         console.log(`  accessibility, known violation left out: ${rule.id} (${rule.reason})`);
     }
     for (const route of pending) {
-        expect.soft(route.path, `${route.name}: no link to this route on the visited pages (add the data to tests/Browser/seed.php, or leave the route out in EXCLUDED)`).toBe('resolved');
+        expect.soft(route.path, `${route.name}: no link to this route on the visited pages (add the data to src/DataFixtures/BrowserWalkFixtures.php, or leave the route out in EXCLUDED)`).toBe('resolved');
     }
 }
 

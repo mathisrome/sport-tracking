@@ -126,16 +126,18 @@ The CI's `browser` job (`docs/pr-workflow.md`) opens every page with each role a
 (`tests/Browser/pages.spec.mjs`). To run it locally, stack running (in a cloud session too):
 
 ```bash
-docker compose exec -T php php tests/Browser/seed.php
+docker compose exec -T php bin/console doctrine:fixtures:load --group=browser --append -n
 docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json
 docker run --rm --ipc=host --network "$(basename "$PWD" | tr A-Z a-z)_default" -v "$PWD:/app" -w /app/tests/Browser \
   mcr.microsoft.com/playwright:v$(node -p "require('./tests/Browser/package.json').devDependencies['@playwright/test']")-noble \
   sh -c 'npm ci --no-audit --no-fund && npx playwright test'
 ```
 
-- `seed.php` writes to the dev database only (it refuses `APP_ENV=test`) and runs again without
-  duplicates: claude.coach coaches claude.sportif, who follows a published program with a started
-  session, and claude.coach has a private exercise.
+- The walk has its own accounts, `browser.{admin,coach,sportif}@sport-tracking.test`
+  (`src/DataFixtures/BrowserWalkFixtures.php`): browser.coach coaches browser.sportif, who follows a
+  published program with a started session. A new dev database gets them with the other fixtures;
+  the first command adds them to an existing one without purging it, and does nothing once they are
+  there. The `claude.*` accounts stay untouched.
 - Without node on the host, read the version in `tests/Browser/package.json`. The network is
   `<compose project>_default` (the checkout's folder name, lower-cased).
 - Screenshots, traces and the HTML report land in `tests/Browser/results/` and `tests/Browser/report/`

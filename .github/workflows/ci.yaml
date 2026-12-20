@@ -253,14 +253,11 @@ jobs:
       - name: Build the assets (Tailwind)
         run: docker compose exec -T php bin/console tailwind:build
 
-      - name: Test data and route list
-        # The fixtures (loaded into the dev database by the entrypoint), completed so that every page
-        # has a link to follow, then the routes the walk visits. var/ is a volume of the php
-        # container, which neither the runner nor the Playwright container sees: the list is written
-        # by the runner into tests/Browser/ (git-ignored).
-        run: |
-          docker compose exec -T php php tests/Browser/seed.php
-          docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json
+      - name: Route list
+        # The walk's data are fixtures (BrowserWalkFixtures), loaded into the dev database by the
+        # entrypoint. var/ is a volume of the php container, which neither the runner nor the
+        # Playwright container sees: the list is written by the runner into tests/Browser/ (git-ignored).
+        run: docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json
 
       - name: Every page in Chromium (Playwright)
         # The Playwright image of the version pinned in tests/Browser/package.json (browsers included),
