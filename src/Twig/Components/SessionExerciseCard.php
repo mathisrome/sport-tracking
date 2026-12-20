@@ -13,6 +13,7 @@ use App\Enum\Locale;
 use App\Enum\SetType;
 use App\Security\Voter\WorkoutSessionVoter;
 use App\Service\WorkoutSessionRecorder;
+use App\ValueObject\YouTubeVideo;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -26,7 +27,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * A4 · One exercise of the block on screen: its prescription (muscle, letter, technique, warm-up,
- * sets × reps, tempo, rest, target RPE, coach notes), its sets (children SetLogForm, one per row:
+ * sets × reps, tempo, rest, target RPE, coach notes), the exercise's video and instructions (a
+ * drawer, its player loaded only once opened), its sets (children SetLogForm, one per row:
  * warm-up rows first, then the work rows) and what the athlete may do besides logging: add a warm-up
  * set or a set, skip the exercise, leave a note (saved when the field is left).
  *
@@ -167,6 +169,22 @@ final class SessionExerciseCard extends AbstractController
             $this->exercise->getExercise()->getDisplayName(Locale::resolve($this->localeSwitcher->getLocale())),
             $this->exercise->getPrescription(),
         );
+    }
+
+    /**
+     * The exercise's video, shown in the drawer opened by "Video" (§6.2 A4).
+     */
+    public function getVideo(): ?YouTubeVideo
+    {
+        return $this->exercise->getExercise()->getVideo();
+    }
+
+    /**
+     * The exercise's instructions in the user's language, else in the other one.
+     */
+    public function getInstructions(): ?string
+    {
+        return $this->exercise->getExercise()->getInstructions(Locale::resolve($this->localeSwitcher->getLocale()));
     }
 
     /**

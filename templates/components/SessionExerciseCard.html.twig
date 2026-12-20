@@ -12,6 +12,8 @@
     {%- set technique = row.technique -%}
     {%- set note = this.note -%}
     {%- set saved_note = exercise.athleteNote -%}
+    {%- set video = this.video -%}
+    {%- set instructions = this.instructions -%}
 
     <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
         <twig:Card:Header>
@@ -25,6 +27,54 @@
                         {% if skipped %}<twig:Badge variant="destructive" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
                     </div>
                 </div>
+                {% if video or instructions %}
+                    {#- The player is not in the page until the drawer opens (exercise-video): YouTube is reached only then (§8, RGPD). -#}
+                    <twig:Drawer id="exercise-video-{{ exercise_id }}" class="shrink-0">
+                        <twig:Drawer:Trigger>
+                            <twig:Button type="button" variant="outline" class="h-11" {{ ...drawer_trigger_attrs }} data-test="exercise-video-open">
+                                {% if video %}
+                                    <twig:ux:icon name="lucide:circle-play" data-icon="inline-start" />
+                                    {{ 'workout.exercise.video'|trans }}
+                                {% else %}
+                                    <twig:ux:icon name="lucide:book-open" data-icon="inline-start" />
+                                    {{ 'workout.exercise.instructions'|trans }}
+                                {% endif %}
+                            </twig:Button>
+                        </twig:Drawer:Trigger>
+                        <twig:Drawer:Content data-test="exercise-video-drawer">
+                            <div class="mx-auto flex w-full max-w-2xl min-h-0 flex-col">
+                                <twig:Drawer:Header>
+                                    <twig:Drawer:Title class="break-words">{{ row.name }}</twig:Drawer:Title>
+                                    <twig:Drawer:Description class="sr-only">{{ 'workout.exercise.video_description'|trans }}</twig:Drawer:Description>
+                                </twig:Drawer:Header>
+                                <div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4">
+                                    {% if video %}
+                                        <div
+                                            class="aspect-video w-full shrink-0 overflow-hidden rounded-lg bg-muted"
+                                            data-controller="exercise-video"
+                                            data-exercise-video-src-value="{{ video.embedUrl }}"
+                                            data-exercise-video-title-value="{{ 'workout.exercise.video_title'|trans({'%name%': row.name}) }}"
+                                            data-live-ignore
+                                            data-test="exercise-video-player"
+                                        ></div>
+                                    {% endif %}
+                                    {% if instructions %}
+                                        <div class="text-sm" data-test="exercise-instructions">
+                                            <h3 class="mb-1 font-medium">{{ 'workout.exercise.instructions'|trans }}</h3>
+                                            {#- pre-line on the text alone: the template's own line breaks must not show. -#}
+                                            <p class="whitespace-pre-line text-muted-foreground">{{- instructions -}}</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <twig:Drawer:Footer>
+                                    <twig:Drawer:Close>
+                                        <twig:Button type="button" variant="outline" class="h-11" {{ ...drawer_close_attrs }} data-test="exercise-video-close">{{ 'workout.action.close'|trans }}</twig:Button>
+                                    </twig:Drawer:Close>
+                                </twig:Drawer:Footer>
+                            </div>
+                        </twig:Drawer:Content>
+                    </twig:Drawer>
+                {% endif %}
             </div>
         </twig:Card:Header>
         <twig:Card:Content class="flex flex-col gap-4">
