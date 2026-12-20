@@ -8,6 +8,7 @@ use App\Entity\Program;
 use App\Entity\ProgramWeek;
 use App\Entity\User;
 use App\Enum\FlashType;
+use App\Repository\UserRepository;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ProgramEditor;
 use App\Service\ProgramSchedule;
@@ -44,6 +45,7 @@ final class ProgramController extends AbstractController
     public function __construct(
         private readonly ProgramEditor $editor,
         private readonly ProgramSchedule $schedule,
+        private readonly UserRepository $userRepository,
     ) {
     }
 
@@ -58,10 +60,11 @@ final class ProgramController extends AbstractController
 
     /**
      * The form is the ProgramForm Live Component. An athlete who already wrote their program is told
-     * why they cannot write another one.
+     * why they cannot write another one. ?athlete=<id> (from a coach's athlete page, C2) chooses who it
+     * is for at first; ProgramForm ignores an athlete the user may not write for.
      */
     #[Route('/new', name: 'new', methods: ['GET'])]
-    public function new(): Response
+    public function new(#[MapQueryParameter] ?int $athlete = null): Response
     {
         if (!$this->isGranted(ProgramVoter::CREATE)) {
             return $this->render('program/quota_reached.html.twig', [
@@ -69,7 +72,9 @@ final class ProgramController extends AbstractController
             ], new Response(status: Response::HTTP_FORBIDDEN));
         }
 
-        return $this->render('program/new.html.twig');
+        return $this->render('program/new.html.twig', [
+            'athlete' => null === $athlete ? null : $this->userRepository->find($athlete),
+        ]);
     }
 
     /**
