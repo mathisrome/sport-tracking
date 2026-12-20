@@ -52,9 +52,7 @@ services:
       retries: 20
       start_period: 60s
     volumes:
-      - database_data:/var/lib/mysql:rw
-      # The app user may create the test databases (app_test, app_test<N> with ParaTest).
-      - ./docker/mariadb/grant-test-databases.sql:/docker-entrypoint-initdb.d/grant-test-databases.sql:ro
+      - mariadb_data:/var/lib/mysql:rw
 ###< doctrine/doctrine-bundle ###
 
 volumes:
@@ -64,5 +62,5 @@ volumes:
 ###< symfony/mercure-bundle ###
 
 ###> doctrine/doctrine-bundle ###
-  database_data:
+  mariadb_data:
 ###< doctrine/doctrine-bundle ###

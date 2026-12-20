@@ -97,6 +97,8 @@ services:
   database:
     ports:
       - "3306"
+    volumes:
+      - ./docker/mariadb/grant-test-databases.sh:/docker-entrypoint-initdb.d/grant-test-databases.sh:ro
 ###< doctrine/doctrine-bundle ###
 
 ###> symfony/mailer ###

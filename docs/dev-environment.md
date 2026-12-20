@@ -165,6 +165,8 @@ Mailpit (`http://mail.<project>.localhost`); after changing a message handler,
 - Missing `app_test` DB: `bin/console --env=test doctrine:database:create`, then
   `--env=test doctrine:migrations:migrate -n`. Tests failing on `Undefined column` = the test DB
   lags behind the migrations: run that migrate again (it is not migrated with the dev DB).
+- Since 2026-12-20 the database is MariaDB (`mariadb_data` volume): a stack created before keeps
+  an unused PostgreSQL volume (`database_data`), which `docker compose down -v` removes.
 
 ## Troubleshooting
 
