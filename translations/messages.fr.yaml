@@ -414,6 +414,10 @@ workout:
         warmup: Échauffement
         coach_notes: Notes du coach
     exercise:
+        video: Vidéo
+        instructions: Consignes
+        video_description: "Vidéo de l'exercice et ses consignes d'exécution."
+        video_title: "Vidéo : %name%"
         skipped: Ignoré
         note: Ma note
         note_placeholder: Sensations, réglage de la machine…

@@ -414,6 +414,10 @@ workout:
         warmup: Warm-up
         coach_notes: Coach's notes
     exercise:
+        video: Video
+        instructions: Instructions
+        video_description: "The exercise's video and how to perform it."
+        video_title: "Video: %name%"
         skipped: Skipped
         note: My note
         note_placeholder: How it felt, machine settings…
