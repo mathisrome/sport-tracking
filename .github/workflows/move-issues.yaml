@@ -128,11 +128,13 @@ jobs:
                 item = addProjectV2ItemById.item;
               }
               // A branch push and its PR, a few seconds apart, run in different groups and can race: once
-              // the branch has an open PR, that PR's run moves the issue, so the push never sends it back.
+              // the branch has an open PR (not a draft), that PR's run moves the issue, so the push never
+              // sends it back.
               if (context.eventName === 'create') {
                 const { data: prs } = await github.rest.pulls.list({ owner, repo, state: 'open', head: `${owner}:${context.payload.ref}` });
-                if (prs.length) {
-                  core.info(`#${number}: ${context.payload.ref} already has PR #${prs[0].number}, which moves it`);
+                const ready = prs.find(p => !p.draft);
+                if (ready) {
+                  core.info(`#${number}: ${context.payload.ref} already has PR #${ready.number}, which moves it`);
                   continue;
                 }
               }
