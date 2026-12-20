@@ -41,6 +41,8 @@ if [ "$mode" = --stop ]; then
     # The session's folder, else the repository's (a cloud session starts in the folder of the clones).
     # Without jq, nothing can be read: no reminder (a Stop hook that can't tell would never let go).
     command -v jq >/dev/null || exit 0
+    # Not in the CI: its Claude review keeps the repository's hooks and can't run /ux-review.
+    [ -n "${GITHUB_ACTIONS:-}" ] && exit 0
     input=$(cat)
     [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
     # In a cloud session, .claude/cloud/user-hook.sh gives the repository as cwd and CLAUDE_PROJECT_DIR.
@@ -215,6 +217,8 @@ pr_report_covers() {
 
 case "$mode" in
     --stop)
+        # A detached HEAD (a review checkout, a bisect) delivers nothing: no reminder.
+        [ -n "$(git branch --show-current)" ] || exit 0
         files=$(ui_files)
         [ -n "$files" ] || exit 0
         marked && exit 0

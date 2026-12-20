@@ -8,7 +8,7 @@
 #   sh .claude/hooks/tests/ux-review-gate.test.sh
 set -u
 # The cloud-session cases set it themselves.
-unset CLAUDE_CODE_REMOTE
+unset CLAUDE_CODE_REMOTE GITHUB_ACTIONS
 
 here=$(cd "$(dirname "$0")" && pwd)
 gate="$here/../ux-review-gate.sh"
@@ -252,6 +252,15 @@ echo z >> assets/app.js
 expect_stop "--stop: UI changed, no review, no report: reminds" 2 false
 expect_stop "--stop: once per turn (stop_hook_active)" 0 true
 expect_stop "--stop: session outside the repository, CLAUDE_PROJECT_DIR used" 2 false /
+got=$(printf '{"stop_hook_active":false,"cwd":"%s"}' "$repo" | GITHUB_ACTIONS=true PATH="$bin:$PATH" "$gate" --stop >/dev/null 2>&1; echo $?)
+if [ "$got" = 0 ]; then echo "ok: --stop: in the CI (GITHUB_ACTIONS): no reminder"; else fail "--stop in the CI (code $got)" ""; fi
+git stash -q
+git checkout -q --detach
+git stash pop -q
+expect_stop "--stop: detached HEAD: no reminder" 0 false
+git stash -q
+git checkout -q feat/1-x
+git stash pop -q
 git add -A && git commit -q -m "feat(x): ui"
 reviewed=$(git rev-parse HEAD)
 printf '[[{"body":"<!-- local-review:ux -->\\nNo UX issues found\\n\\nCommit %s"}]]' "$reviewed" > "$bin/comments.json"
