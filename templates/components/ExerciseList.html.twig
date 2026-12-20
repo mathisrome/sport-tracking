@@ -4,7 +4,7 @@
 {%- set delete_token_id = this.deleteTokenId -%}
 {%- set muscles = this.muscles -%}
 {%- set scopes = this.scopes -%}
-<div {{ attributes.defaults({class: 'flex flex-col gap-4'}) }}>
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
     <form method="get" class="flex flex-wrap items-center gap-2" data-model="debounce(300)|*" data-test="exercise-filters">
         <twig:Input
             type="search"
@@ -40,14 +40,23 @@
             </twig:Empty:Header>
         </twig:Empty>
     {% else %}
+        {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
+        <div class="flex flex-wrap items-center gap-1 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="exercise-sort-bar">
+            <span class="me-1 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
+            <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').Name" :sort="sort" :direction="direction" label="{{ 'exercise.field.name'|trans }}" />
+            <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').PrimaryMuscle" :sort="sort" :direction="direction" label="{{ 'exercise.field.primary_muscle'|trans }}" />
+            {% if show_scope %}
+                <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').Scope" :sort="sort" :direction="direction" label="{{ 'exercise.field.library'|trans }}" />
+            {% endif %}
+        </div>
         <twig:Table data-test="exercise-table">
-            <twig:Table:Header>
+            <twig:Table:Header class="hidden @3xl:table-header-group">
                 <twig:Table:Row>
                     <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').Name" :sort="sort" :direction="direction" label="{{ 'exercise.field.name'|trans }}" />
-                    <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').PrimaryMuscle" :sort="sort" :direction="direction" label="{{ 'exercise.field.primary_muscle'|trans }}" />
-                    <twig:Table:Head>{{ 'exercise.field.secondary_muscles'|trans }}</twig:Table:Head>
+                    <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').PrimaryMuscle" :sort="sort" :direction="direction" label="{{ 'exercise.field.primary_muscle'|trans }}" class="hidden @3xl:table-cell" />
+                    <twig:Table:Head class="hidden @3xl:table-cell">{{ 'exercise.field.secondary_muscles'|trans }}</twig:Table:Head>
                     {% if show_scope %}
-                        <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').Scope" :sort="sort" :direction="direction" label="{{ 'exercise.field.library'|trans }}" />
+                        <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').Scope" :sort="sort" :direction="direction" label="{{ 'exercise.field.library'|trans }}" class="hidden @3xl:table-cell" />
                     {% endif %}
                     <twig:Table:Head>{{ 'exercise.field.video'|trans }}</twig:Table:Head>
                     <twig:Table:Head class="text-end">{{ 'exercise.field.actions'|trans }}</twig:Table:Head>
@@ -56,11 +65,21 @@
             <twig:Table:Body>
                 {% for row in rows %}
                     <twig:Table:Row data-test="exercise-row-{{ row.id }}">
-                        <twig:Table:Cell class="font-medium">{{ row.name }}</twig:Table:Cell>
-                        <twig:Table:Cell>
+                        <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                            {{ row.name }}
+                            {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="exercise-summary">
+                                <twig:Badge variant="secondary">{{ row.primaryMuscle|trans }}</twig:Badge>
+                                {% for secondary in row.secondaryMuscles %}
+                                    <twig:Badge variant="outline">{{ secondary|trans }}</twig:Badge>
+                                {% endfor %}
+                                {% if show_scope %}<span>{{ row.scope|trans }}</span>{% endif %}
+                            </div>
+                        </twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">
                             <twig:Badge variant="secondary">{{ row.primaryMuscle|trans }}</twig:Badge>
                         </twig:Table:Cell>
-                        <twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">
                             <div class="flex flex-wrap gap-1">
                                 {% for secondary in row.secondaryMuscles %}
                                     <twig:Badge variant="outline">{{ secondary|trans }}</twig:Badge>
@@ -68,7 +87,7 @@
                             </div>
                         </twig:Table:Cell>
                         {% if show_scope %}
-                            <twig:Table:Cell>
+                            <twig:Table:Cell class="hidden @3xl:table-cell">
                                 {{ row.scope|trans }}
                             </twig:Table:Cell>
                         {% endif %}

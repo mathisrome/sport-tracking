@@ -3,7 +3,7 @@
 {%- set status_token_id = this.statusTokenId -%}
 {%- set roles = this.roles -%}
 {%- set statuses = this.statuses -%}
-<div {{ attributes.defaults({class: 'flex flex-col gap-4'}) }}>
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
     <form method="get" class="flex flex-wrap items-center gap-2" data-model="debounce(300)|*" data-test="user-filters">
         <twig:Input
             type="search"
@@ -37,25 +37,40 @@
             </twig:Empty:Header>
         </twig:Empty>
     {% else %}
+        {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
+        <div class="flex flex-wrap items-center gap-1 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="user-sort-bar">
+            <span class="me-1 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
+            <twig:SortableHead :cell="false" :column="enum('App\\Enum\\UserSort').Name" :sort="sort" :direction="direction" label="{{ 'admin.users.field.name'|trans }}" />
+            <twig:SortableHead :cell="false" :column="enum('App\\Enum\\UserSort').Email" :sort="sort" :direction="direction" label="{{ 'profile.field.email'|trans }}" />
+            <twig:SortableHead :cell="false" :column="enum('App\\Enum\\UserSort').Status" :sort="sort" :direction="direction" label="{{ 'admin.users.field.status'|trans }}" />
+        </div>
         <twig:Table data-test="user-table">
-            <twig:Table:Header>
+            <twig:Table:Header class="hidden @3xl:table-header-group">
                 <twig:Table:Row>
                     <twig:SortableHead :column="enum('App\\Enum\\UserSort').Name" :sort="sort" :direction="direction" label="{{ 'admin.users.field.name'|trans }}" />
-                    <twig:SortableHead :column="enum('App\\Enum\\UserSort').Email" :sort="sort" :direction="direction" label="{{ 'profile.field.email'|trans }}" />
-                    <twig:Table:Head>{{ 'admin.users.field.role'|trans }}</twig:Table:Head>
-                    <twig:SortableHead :column="enum('App\\Enum\\UserSort').Status" :sort="sort" :direction="direction" label="{{ 'admin.users.field.status'|trans }}" />
+                    <twig:SortableHead :column="enum('App\\Enum\\UserSort').Email" :sort="sort" :direction="direction" label="{{ 'profile.field.email'|trans }}" class="hidden @3xl:table-cell" />
+                    <twig:Table:Head class="hidden @3xl:table-cell">{{ 'admin.users.field.role'|trans }}</twig:Table:Head>
+                    <twig:SortableHead :column="enum('App\\Enum\\UserSort').Status" :sort="sort" :direction="direction" label="{{ 'admin.users.field.status'|trans }}" class="hidden @3xl:table-cell" />
                     <twig:Table:Head class="text-end">{{ 'admin.users.field.actions'|trans }}</twig:Table:Head>
                 </twig:Table:Row>
             </twig:Table:Header>
             <twig:Table:Body>
                 {% for row in rows %}
                     <twig:Table:Row data-test="user-row-{{ row.id }}">
-                        <twig:Table:Cell class="font-medium">{{ row.name }}</twig:Table:Cell>
-                        <twig:Table:Cell>{{ row.email }}</twig:Table:Cell>
-                        <twig:Table:Cell>
+                        <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                            {{ row.name }}
+                            {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="user-summary">
+                                <span class="break-all">{{ row.email }}</span>
+                                <twig:Badge variant="secondary">{{ row.role|trans }}</twig:Badge>
+                                <twig:Badge variant="{{ row.active ? 'outline' : 'destructive' }}">{{ row.status|trans }}</twig:Badge>
+                            </div>
+                        </twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ row.email }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">
                             <twig:Badge variant="secondary">{{ row.role|trans }}</twig:Badge>
                         </twig:Table:Cell>
-                        <twig:Table:Cell data-test="user-status">
+                        <twig:Table:Cell class="hidden @3xl:table-cell" data-test="user-status">
                             <twig:Badge variant="{{ row.active ? 'outline' : 'destructive' }}">{{ row.status|trans }}</twig:Badge>
                         </twig:Table:Cell>
                         <twig:Table:Cell class="text-end">

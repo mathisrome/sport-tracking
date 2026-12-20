@@ -57,6 +57,26 @@ final class ProgramListTest extends WebTestCase
         self::assertSame($this->idsOf('Charlie', 'Bravo', 'Alpha', 'Archived'), self::rowIds($list, 'program-row-'));
     }
 
+    public function testANarrowListSortsFromItsSortBarAndSumsUpEachRow(): void
+    {
+        // Under 48rem (CSS only) the header row is hidden: the sort bar sorts with the same action.
+        $list = $this->liveList('ProgramList');
+        $bar = $list->render()->crawler()->filter('[data-test="program-sort-bar"]');
+        self::assertSame('true', $bar->filter('[data-test="sort-bar-start"]')->attr('aria-pressed'));
+        self::assertStringContainsString('(descending)', $bar->filter('[data-test="sort-bar-start"]')->text());
+        self::assertSame('false', $bar->filter('[data-test="sort-bar-name"]')->attr('aria-pressed'));
+
+        $list->call('sort', ['column' => $bar->filter('[data-test="sort-bar-name"]')->attr('data-live-column-param')]);
+        $crawler = $list->render()->crawler();
+        self::assertSame($this->idsOf('Alpha', 'Bravo', 'Charlie', 'Archived'), self::rowIds($crawler, 'program-row-'));
+        self::assertSame('true', $crawler->filter('[data-test="sort-bar-name"]')->attr('aria-pressed'));
+
+        // The folded columns: status, start date and planned weeks under the name.
+        $summary = $crawler->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-summary"]', $this->ids['Alpha']))->text();
+        self::assertStringContainsString('Draft', $summary);
+        self::assertStringContainsString('Jan 1, 2026', $summary);
+    }
+
     public function testFiltersAsTheSearchAndTheStatusChange(): void
     {
         $list = $this->liveList('ProgramList')->set('q', 'ar');

@@ -69,6 +69,7 @@ coaching:
         no_match: No athlete matches this search.
         filter:
             search: Search a name or an email…
+        invited_on: Invited on %date%
         invitations_empty: No pending invitation.
         field:
             name: Name
@@ -185,6 +186,11 @@ admin:
 coming_soon:
     title: Coming soon
 
+list:
+    sort_by: Sort by
+    sort:
+        ascending: ascending
+        descending: descending
 muscle:
     quadriceps: Quadriceps
     chest: Chest
@@ -225,6 +231,7 @@ program:
         active: Active
         archived: Archived
     me: Me
+    by: By %name%
     weeks_count: '{1}%count% week|]1,Inf[%count% weeks'
     index:
         title: Programs

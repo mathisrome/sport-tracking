@@ -21,7 +21,7 @@
         <twig:AthleteList />
     </section>
 
-    <section class="flex flex-col gap-2">
+    <section class="@container flex flex-col gap-2">
         <h2 class="text-lg font-semibold">{{ 'coaching.athletes.section.invitations'|trans }}</h2>
         {% if invitations is empty %}
             <p class="text-sm text-muted-foreground" data-test="invitations-empty">{{ 'coaching.athletes.invitations_empty'|trans }}</p>
@@ -30,15 +30,19 @@
                 <twig:Table:Header>
                     <twig:Table:Row>
                         <twig:Table:Head>{{ 'coaching.athletes.field.email'|trans }}</twig:Table:Head>
-                        <twig:Table:Head>{{ 'coaching.athletes.field.invited_at'|trans }}</twig:Table:Head>
+                        <twig:Table:Head class="hidden @3xl:table-cell">{{ 'coaching.athletes.field.invited_at'|trans }}</twig:Table:Head>
                         <twig:Table:Head class="text-end">{{ 'coaching.athletes.field.actions'|trans }}</twig:Table:Head>
                     </twig:Table:Row>
                 </twig:Table:Header>
                 <twig:Table:Body>
                     {% for link in invitations %}
                         <twig:Table:Row data-test="invitation-row-{{ link.id }}">
-                            <twig:Table:Cell class="font-medium">{{ link.invitedEmail }}</twig:Table:Cell>
-                            <twig:Table:Cell>{{ link.invitedAt|format_date('medium') }}</twig:Table:Cell>
+                            <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                                <span class="break-all">{{ link.invitedEmail }}</span>
+                                {#- Under 48rem the date folds into this line (docs/ux-guidelines.md, mobile first). -#}
+                                <div class="mt-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="invitation-summary">{{ 'coaching.athletes.invited_on'|trans({'%date%': link.invitedAt|format_date('medium')}) }}</div>
+                            </twig:Table:Cell>
+                            <twig:Table:Cell class="hidden @3xl:table-cell">{{ link.invitedAt|format_date('medium') }}</twig:Table:Cell>
                             <twig:Table:Cell class="text-end">
                                 <twig:ConfirmDialog
                                     id="end-link-{{ link.id }}"

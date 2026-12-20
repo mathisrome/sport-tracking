@@ -5,7 +5,7 @@
 {%- set duplicate_token_id = this.duplicateTokenId -%}
 {%- set statuses = this.statuses -%}
 {%- set for_athlete = this.forAthlete -%}
-<div {{ attributes.defaults({class: 'flex flex-col gap-4'}) }}>
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
     <form method="get" class="flex flex-wrap items-center gap-2" data-model="debounce(300)|*" data-test="program-filters">
         <twig:Input
             type="search"
@@ -33,17 +33,26 @@
             </twig:Empty:Header>
         </twig:Empty>
     {% else %}
+        {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
+        <div class="flex flex-wrap items-center gap-1 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="program-sort-bar">
+            <span class="me-1 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
+            <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ProgramSort').Name" :sort="sort" :direction="direction" label="{{ 'program.field.name'|trans }}" />
+            {% if not for_athlete %}
+                <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ProgramSort').Athlete" :sort="sort" :direction="direction" label="{{ 'program.field.athlete'|trans }}" />
+            {% endif %}
+            <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ProgramSort').StartDate" :sort="sort" :direction="direction" label="{{ 'program.field.start_date'|trans }}" />
+        </div>
         <twig:Table data-test="program-table">
-            <twig:Table:Header>
+            <twig:Table:Header class="hidden @3xl:table-header-group">
                 <twig:Table:Row>
                     <twig:SortableHead :column="enum('App\\Enum\\ProgramSort').Name" :sort="sort" :direction="direction" label="{{ 'program.field.name'|trans }}" />
                     {% if not for_athlete %}
-                        <twig:SortableHead :column="enum('App\\Enum\\ProgramSort').Athlete" :sort="sort" :direction="direction" label="{{ 'program.field.athlete'|trans }}" />
+                        <twig:SortableHead :column="enum('App\\Enum\\ProgramSort').Athlete" :sort="sort" :direction="direction" label="{{ 'program.field.athlete'|trans }}" class="hidden @3xl:table-cell" />
                     {% endif %}
-                    <twig:Table:Head>{{ 'program.field.author'|trans }}</twig:Table:Head>
-                    <twig:Table:Head>{{ 'program.field.status'|trans }}</twig:Table:Head>
-                    <twig:SortableHead :column="enum('App\\Enum\\ProgramSort').StartDate" :sort="sort" :direction="direction" label="{{ 'program.field.start_date'|trans }}" />
-                    <twig:Table:Head>{{ 'program.field.planned_weeks'|trans }}</twig:Table:Head>
+                    <twig:Table:Head class="hidden @3xl:table-cell">{{ 'program.field.author'|trans }}</twig:Table:Head>
+                    <twig:Table:Head class="hidden @3xl:table-cell">{{ 'program.field.status'|trans }}</twig:Table:Head>
+                    <twig:SortableHead :column="enum('App\\Enum\\ProgramSort').StartDate" :sort="sort" :direction="direction" label="{{ 'program.field.start_date'|trans }}" class="hidden @3xl:table-cell" />
+                    <twig:Table:Head class="hidden @3xl:table-cell">{{ 'program.field.planned_weeks'|trans }}</twig:Table:Head>
                     <twig:Table:Head class="text-end">{{ 'program.field.actions'|trans }}</twig:Table:Head>
                 </twig:Table:Row>
             </twig:Table:Header>
@@ -52,22 +61,33 @@
                     {#- The whole row opens the program: the name's link stretches over it (after:inset-0), the
                         action buttons sit above it (relative z-10). One link per row for keyboards and screen readers. -#}
                     <twig:Table:Row class="relative cursor-pointer" data-test="program-row-{{ row.id }}">
-                        <twig:Table:Cell class="font-medium">
+                        {%- set athlete_name = row.athleteName ?? 'program.me'|trans -%}
+                        {%- set author_name = row.authorName ?? 'program.me'|trans -%}
+                        {%- set start_date = row.startDate|format_date('medium') -%}
+                        {%- set weeks = 'program.weeks_count'|trans({'%count%': row.plannedWeeks}) -%}
+                        <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
                             <a
                                 href="{{ path('app_program_show', {id: row.id}) }}"
                                 class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
                                 data-test="program-open"
                             >{{ row.name }}</a>
+                            {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="program-summary">
+                                <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
+                                {% if not for_athlete %}<span>{{ athlete_name }}</span>{% endif %}
+                                {% if row.authorName %}<span>{{ 'program.by'|trans({'%name%': row.authorName}) }}</span>{% endif %}
+                                <span>{{ start_date }} · {{ weeks }}</span>
+                            </div>
                         </twig:Table:Cell>
                         {% if not for_athlete %}
-                            <twig:Table:Cell>{{ row.athleteName ?? 'program.me'|trans }}</twig:Table:Cell>
+                            <twig:Table:Cell class="hidden @3xl:table-cell">{{ athlete_name }}</twig:Table:Cell>
                         {% endif %}
-                        <twig:Table:Cell>{{ row.authorName ?? 'program.me'|trans }}</twig:Table:Cell>
-                        <twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ author_name }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">
                             <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
                         </twig:Table:Cell>
-                        <twig:Table:Cell>{{ row.startDate|format_date('medium') }}</twig:Table:Cell>
-                        <twig:Table:Cell>{{ 'program.weeks_count'|trans({'%count%': row.plannedWeeks}) }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ start_date }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ weeks }}</twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
                             <div class="relative z-10 flex items-center justify-end gap-1">
                                 {% if row.duplicable %}
@@ -92,10 +112,11 @@
                                         href="{{ path('app_program_edit', {id: row.id}) }}"
                                         variant="outline"
                                         size="sm"
+                                        aria-label="{{ 'program.action.edit'|trans }}"
                                         data-test="program-edit"
                                     >
                                         <twig:ux:icon name="lucide:pencil" data-icon="inline-start" />
-                                        {{ 'program.action.edit'|trans }}
+                                        <span class="hidden @3xl:inline">{{ 'program.action.edit'|trans }}</span>
                                     </twig:Button>
                                 {% else %}
                                     {#- Says what a click on the row does; out of the tab order (the name's link is the row's link). -#}
@@ -108,7 +129,7 @@
                                         aria-hidden="true"
                                         data-test="program-open-button"
                                     >
-                                        {{ 'program.action.view'|trans }}
+                                        <span class="hidden @3xl:inline">{{ 'program.action.view'|trans }}</span>
                                         <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
                                     </twig:Button>
                                 {% endif %}
