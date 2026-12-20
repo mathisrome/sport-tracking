@@ -164,8 +164,8 @@ xcrun simctl openurl booted http://sport-tracking.localhost
 
 - The simulator shares the Mac's network: `*.localhost` stacks (worktrees included) open as they
   are, nothing to add to `/etc/hosts`.
-- `xcrun simctl list runtimes` shows what is installed; a runtime is removed with
-  `xcrun simctl runtime delete <id>`.
+- `xcrun simctl runtime list` shows the installed runtimes with their disk-image UUID; free the
+  space with `xcrun simctl runtime delete <UUID>`.
 
 ## Mail
 
