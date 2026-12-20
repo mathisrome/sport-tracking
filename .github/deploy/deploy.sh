@@ -27,5 +27,8 @@ else
     printf '\nTAG=%s\n' "$TAG" >> .env
 fi
 
-docker compose up --detach --wait --remove-orphans
+docker compose up --detach --remove-orphans
+# Waits for php only: the worker has no healthcheck, and some Compose versions fail `--wait` on it
+# ("has no healthcheck configured").
+docker compose up --detach --wait php
 docker image prune --force
