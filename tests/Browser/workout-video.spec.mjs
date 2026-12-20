@@ -40,3 +40,33 @@ test('athlete: the exercise video loads only in the open drawer', async ({ page 
     // The menu's item is hidden again: the focus goes back to the menu's button.
     await expect(menu).toBeFocused();
 });
+
+test('athlete: the last session opens from the card menu, even without Invoker Commands', async ({ page }) => {
+    // A browser without Invoker Commands (Safari before 26.2): no `commandForElement`, and the items'
+    // `command` taken away below, so that only the dialog-invoker fallback can open the drawer.
+    await page.addInitScript(() => {
+        delete HTMLButtonElement.prototype.commandForElement;
+    });
+    await page.goto('/locale/fr');
+    await page.goto('/login');
+    await page.locator('#email').fill('browser.sportif@sport-tracking.test');
+    await page.locator('#password').fill('password');
+    await page.locator('form:not([data-test="locale-switcher"]) button[type="submit"]').click();
+    await page.waitForURL((url) => url.pathname !== '/login');
+
+    await page.goto('/');
+    await page.locator('[data-test="workout-resume"]').click();
+    await page.waitForURL(/\/sessions\/\d+$/);
+    await page.locator('[data-test="exercise-previous-open"]').evaluate((item) => item.removeAttribute('command'));
+
+    const menu = page.locator('[data-test="exercise-menu"]');
+    await menu.click();
+    await page.locator('[data-test="exercise-previous-open"]').click();
+    const drawer = page.locator('dialog[open][data-test="exercise-previous-drawer"]');
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('heading', { name: 'Dernière séance' })).toBeVisible();
+
+    await drawer.locator('[data-test="exercise-previous-close"]').click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+    await expect(menu).toBeFocused();
+});

@@ -17,7 +17,13 @@
     {%- set has_video = video or instructions -%}
     {%- set previous = this.previous -%}
     {#- Its items open the drawers, then hide: a closed drawer gives the focus back to the menu's button. -#}
-    {%- set menu_trigger_id = 'dropdown-menu-exercise-menu-' ~ exercise_id ~ '-trigger' -%}
+    {#- The kit's ids (Drawer: 'drawer-' ~ id, DropdownMenu: 'dropdown-menu-' ~ id ~ '-trigger'), named once here. -#}
+    {%- set menu_id = 'exercise-menu-' ~ exercise_id -%}
+    {%- set menu_trigger_id = 'dropdown-menu-' ~ menu_id ~ '-trigger' -%}
+    {%- set video_drawer = 'exercise-video-' ~ exercise_id -%}
+    {%- set video_drawer_id = 'drawer-' ~ video_drawer -%}
+    {%- set previous_drawer = 'exercise-previous-' ~ exercise_id -%}
+    {%- set previous_drawer_id = 'drawer-' ~ previous_drawer -%}
 
     <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
         <twig:Card:Header>
@@ -33,7 +39,7 @@
                 </div>
                 {% if has_video or can_log %}
                     {#- One menu per card (§6.2 A4): what depends on the exercise, kept off the set rows. Its items open the drawers below (command / commandfor). -#}
-                    <twig:DropdownMenu id="exercise-menu-{{ exercise_id }}" align="end" class="shrink-0">
+                    <twig:DropdownMenu id="{{ menu_id }}" align="end" class="shrink-0">
                         <twig:DropdownMenu:Trigger>
                             <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" title="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...dropdown_menu_trigger_attrs }}>
                                 <twig:ux:icon name="lucide:ellipsis" class="size-5" />
@@ -41,12 +47,12 @@
                         </twig:DropdownMenu:Trigger>
                         <twig:DropdownMenu:Content class="w-56">
                             {% if has_video %}
-                                <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="drawer-exercise-video-{{ exercise_id }}" aria-haspopup="dialog" data-test="exercise-video-open">
+                                <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="{{ video_drawer_id }}" aria-haspopup="dialog" data-controller="dialog-invoker" data-action="click->dialog-invoker#open" data-test="exercise-video-open">
                                     <twig:ux:icon name="{{ video ? 'lucide:circle-play' : 'lucide:book-open' }}" />{{ (video ? 'workout.exercise.video_and_instructions' : 'workout.exercise.instructions')|trans }}
                                 </twig:DropdownMenu:Item>
                             {% endif %}
                             {% if can_log %}
-                                <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="drawer-exercise-previous-{{ exercise_id }}" aria-haspopup="dialog" data-test="exercise-previous-open">
+                                <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="{{ previous_drawer_id }}" aria-haspopup="dialog" data-controller="dialog-invoker" data-action="click->dialog-invoker#open" data-test="exercise-previous-open">
                                     <twig:ux:icon name="lucide:history" />{{ 'workout.previous.open'|trans }}
                                 </twig:DropdownMenu:Item>
                             {% endif %}
@@ -55,7 +61,7 @@
                 {% endif %}
                 {% if has_video %}
                     {#- The player is not in the page until the drawer opens (exercise-video): YouTube is reached only then (§8, RGPD). -#}
-                    <twig:Drawer id="exercise-video-{{ exercise_id }}" class="contents" data-controller="return-focus" data-return-focus-selector-value="#{{ menu_trigger_id }}">
+                    <twig:Drawer id="{{ video_drawer }}" class="contents" data-controller="return-focus" data-return-focus-selector-value="#{{ menu_trigger_id }}">
                         <twig:Drawer:Content data-test="exercise-video-drawer" data-action="close->return-focus#focus">
                             <div class="mx-auto flex w-full max-w-2xl min-h-0 flex-col">
                                 <twig:Drawer:Header>
@@ -92,7 +98,7 @@
                 {% endif %}
                 {% if can_log %}
                     {#- Last time on this exercise (§5.8): asked for, never mixed with what is being typed. -#}
-                    <twig:Drawer id="exercise-previous-{{ exercise_id }}" class="contents" data-controller="return-focus" data-return-focus-selector-value="#{{ menu_trigger_id }}">
+                    <twig:Drawer id="{{ previous_drawer }}" class="contents" data-controller="return-focus" data-return-focus-selector-value="#{{ menu_trigger_id }}">
                         <twig:Drawer:Content data-test="exercise-previous-drawer" data-action="close->return-focus#focus">
                             <div class="mx-auto flex w-full max-w-2xl min-h-0 flex-col">
                                 <twig:Drawer:Header>
