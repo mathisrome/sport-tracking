@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Coaching;
 
 use App\Entity\CoachAthlete;
+use App\Entity\Program;
 use App\Entity\User;
+use App\Entity\WorkoutSession;
 use App\Enum\CoachAthleteStatus;
+use App\Repository\ProgramRepository;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -235,6 +239,160 @@ final class AthleteControllerTest extends WebTestCase
         // An invalid CSRF token is an authentication failure: the firewall sends back to the login.
         self::assertResponseRedirects('/login');
         self::assertSame(CoachAthleteStatus::Active, self::links()->find($link->getId())?->getStatus());
+    }
+
+    public function testTheAthleteRowOpensTheAthletePage(): void
+    {
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', '/coaching/athletes');
+
+        $this->client->click($crawler->filter('[data-test="athlete-open"]')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('/coaching/athletes/'.$this->athlete->getId(), $this->client->getRequest()->getPathInfo());
+    }
+
+    public function testCoachSeesTheAthletePageWithTheirProgramsAndSessions(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $byCoach = new Program($this->athlete, $this->coach, 'Force', new \DateTimeImmutable('2026-01-05'));
+        $day = $byCoach->addWeek()->publish()->addDay('Haut du corps');
+        $byCoach->activate();
+        $bySelf = new Program($this->athlete, $this->athlete, 'Mon cardio', new \DateTimeImmutable('2026-03-02'));
+        $otherAthlete = self::createUser('other-athlete@athlete-controller.test', [User::ROLE_ATHLETE]);
+        self::createActiveLink($this->coach, $otherAthlete);
+        $foreign = new Program($otherAthlete, $this->coach, 'Autre athlète', new \DateTimeImmutable('2026-01-05'));
+        $session = WorkoutSession::start($day, 1, new \DateTimeImmutable('2026-01-06 18:00'));
+        foreach ([$byCoach, $bySelf, $foreign, $session] as $entity) {
+            $em->persist($entity);
+        }
+        $em->flush();
+
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main h1', 'Sacha Sportif');
+        self::assertSelectorTextContains('[data-test="athlete-header"]', self::ATHLETE_EMAIL);
+        self::assertSelectorTextContains('[data-test="sidebar-section-coaching"] [data-active="true"]', 'Mes athlètes');
+        self::assertSelectorTextContains('[data-test="athlete-tab-programs"][aria-selected="true"]', 'Programmes');
+        self::assertSelectorTextContains('[data-test="athlete-tab-sessions"]', 'Séances');
+
+        // Programs tab: every program the athlete follows, whoever wrote it, and no one else's.
+        $programs = $crawler->filter('[data-test="athlete-programs"]');
+        self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"]', $byCoach->getId())));
+        self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"]', $bySelf->getId())));
+        self::assertCount(0, $programs->filter(\sprintf('[data-test="program-row-%d"]', $foreign->getId())));
+        // The coach duplicates what they wrote, not what the athlete wrote for themself.
+        self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-duplicate"]', $byCoach->getId())));
+        self::assertCount(0, $programs->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-duplicate"]', $bySelf->getId())));
+        self::assertStringNotContainsString('Athlète', $programs->filter('thead')->text(), 'Every row is the athlete\'s: no Athlete column.');
+        self::assertSame('/programs/new?athlete='.$this->athlete->getId(), $crawler->filter('[data-test="athlete-program-new"]')->attr('href'));
+
+        // Sessions tab.
+        $sessions = $crawler->filter('[data-test="athlete-sessions"]');
+        self::assertStringContainsString('Haut du corps', $sessions->filter(\sprintf('[data-test="session-row-%d"]', $session->getId()))->text());
+        self::assertStringContainsString('Force', $sessions->filter(\sprintf('[data-test="session-row-%d"]', $session->getId()))->text());
+        self::assertSame('/sessions/'.$session->getId(), $sessions->filter('[data-test="session-open"]')->attr('href'));
+    }
+
+    public function testTheSessionsTabCanBeOpenedFromTheUrl(): void
+    {
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId().'?tab=sessions');
+
+        self::assertSelectorExists('[data-test="athlete-tab-sessions"][aria-selected="true"]');
+        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance pour le moment.');
+
+        // A filtered session list, reloaded, opens back on its tab.
+        $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId().'?session_status=completed');
+        self::assertSelectorExists('[data-test="athlete-tab-sessions"][aria-selected="true"]');
+        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance ne correspond à ce filtre.');
+    }
+
+    public function testDuplicatingAProgramFromTheAthletePageGivesTheAthleteACopy(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $program = new Program($this->athlete, $this->coach, 'Force', new \DateTimeImmutable('2026-01-05'));
+        $program->addWeek();
+        $em->persist($program);
+        $em->flush();
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId());
+
+        $this->client->submit($crawler->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-duplicate"]', $program->getId()))->closest('form')->form());
+
+        self::assertResponseRedirects();
+        $copy = self::getContainer()->get(ProgramRepository::class)->findOneBy(['name' => 'Force (copie)', 'athlete' => $this->athlete->getId()]);
+        self::assertNotNull($copy);
+        self::assertSame($this->coach->getId(), $copy->getAuthor()->getId());
+    }
+
+    public function testTheNewProgramFormStartsWithTheAthleteChosen(): void
+    {
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', '/programs/new?athlete='.$this->athlete->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame((string) $this->athlete->getId(), $crawler->filter('[name="program[athlete]"] option[selected]')->attr('value'));
+        self::assertSame('/coaching/athletes/'.$this->athlete->getId(), $crawler->filter('[data-test="program-cancel"]')->attr('href'));
+    }
+
+    public function testTheNewProgramFormIgnoresAnAthleteTheCoachDoesNotCoach(): void
+    {
+        $stranger = self::createUser('stranger@athlete-controller.test', [User::ROLE_ATHLETE]);
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', '/programs/new?athlete='.$stranger->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSame((string) $this->coach->getId(), $crawler->filter('[name="program[athlete]"] option[selected]')->attr('value'), 'The coach themself, by default.');
+        self::assertCount(0, $crawler->filter(\sprintf('[name="program[athlete]"] option[value="%d"]', $stranger->getId())));
+        self::assertSame('/programs', $crawler->filter('[data-test="program-cancel"]')->attr('href'));
+    }
+
+    public function testACoachCannotOpenTheAthletePageOfAnotherCoach(): void
+    {
+        $otherCoach = self::createUser('other-coach@athlete-controller.test', [User::ROLE_COACH]);
+        $this->client->loginUser($otherCoach);
+
+        $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId());
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAFormerCoachCannotOpenTheAthletePageAnyMore(): void
+    {
+        $link = self::links()->findActiveForAthlete($this->athlete);
+        self::assertNotNull($link);
+        self::persistLink($link->end());
+        $this->client->loginUser($this->coach);
+
+        $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId());
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testAnAthleteCannotOpenAnAthletePage(): void
+    {
+        $this->client->loginUser($this->athlete);
+
+        $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId());
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheAthleteListsRefuseAnAthleteOfAnotherCoach(): void
+    {
+        $otherCoach = self::createUser('other-coach@athlete-controller.test', [User::ROLE_COACH]);
+        $this->client->loginUser($otherCoach);
+
+        // Live Components are served by /_components: they check the athlete themselves.
+        foreach (['ProgramList', 'WorkoutSessionList'] as $name) {
+            $component = $this->createLiveComponent($name, ['athlete' => $this->athlete], $this->client);
+            $this->client->catchExceptions(true);
+            $component->response();
+            self::assertResponseStatusCodeSame(403, $name);
+        }
     }
 
     /**

@@ -8,11 +8,14 @@ use App\Entity\CoachAthlete;
 use App\Entity\User;
 use App\Enum\FlashType;
 use App\Repository\CoachAthleteRepository;
+use App\Security\Voter\AthleteVoter;
 use App\Security\Voter\CoachAthleteVoter;
+use App\Security\Voter\ProgramVoter;
 use App\Service\CoachingInvitations;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -20,7 +23,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * C6 · My athletes: the coach's athletes and pending invitations, invite by email, remove an
- * athlete or cancel an invitation.
+ * athlete or cancel an invitation. C2 · An athlete's page: their programs and their sessions.
  */
 #[Route('/coaching/athletes', name: 'app_coaching_athlete_')]
 #[IsGranted(User::ROLE_COACH)]
@@ -28,6 +31,9 @@ final class AthleteController extends AbstractController
 {
     /** One token for every "end" form: the link comes from the route, CoachAthleteVoter decides. */
     public const string END_TOKEN_ID = 'end-coach-athlete';
+
+    /** The tabs of an athlete's page (?tab=), the first one by default. */
+    public const array TABS = ['programs', 'sessions'];
 
     public function __construct(
         private readonly CoachingInvitations $invitations,
@@ -45,6 +51,29 @@ final class AthleteController extends AbstractController
         return $this->render('coaching/athlete/index.html.twig', [
             'invitations' => $this->coachAthleteRepository->findPendingForCoach($coach),
             'end_token_id' => self::END_TOKEN_ID,
+        ]);
+    }
+
+    /**
+     * C2 · One of the coach's athletes: a tab for their programs (ProgramList for that athlete, with
+     * "New program" for them and duplicate on the rows the coach wrote) and one for their sessions
+     * (WorkoutSessionList). Another coach's athlete, or a former one, answers 403.
+     */
+    #[Route('/{id<\d+>}', name: 'show', methods: ['GET'])]
+    #[IsGranted(AthleteVoter::VIEW, 'athlete', message: 'You do not coach this athlete.')]
+    public function show(
+        User $athlete,
+        #[MapQueryParameter] ?string $tab = null,
+        #[MapQueryParameter(name: 'session_status')] ?string $sessionStatus = null,
+    ): Response {
+        // A reload of a filtered session list (?session_status=) opens back on its tab.
+        $tab ??= null !== $sessionStatus ? 'sessions' : null;
+
+        return $this->render('coaching/athlete/show.html.twig', [
+            'athlete' => $athlete,
+            'link' => $this->coachAthleteRepository->findActiveForAthlete($athlete),
+            'tab' => \in_array($tab, self::TABS, true) ? $tab : self::TABS[0],
+            'can_create_program' => $this->isGranted(ProgramVoter::CREATE, $athlete),
         ]);
     }
 

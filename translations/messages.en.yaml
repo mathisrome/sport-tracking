@@ -90,6 +90,24 @@ coaching:
             invited: Invitation sent.
             removed: The athlete was removed from your list.
             invitation_cancelled: The invitation was cancelled.
+    athlete:
+        since: Coached since %date%
+        tab:
+            programs: Programs
+            sessions: Sessions
+        sessions:
+            empty: No session yet.
+            no_match: No session matches this filter.
+            filter:
+                all_statuses: All statuses
+            field:
+                date: Date
+                day: Session
+                program: Program
+                status: Status
+                actions: Actions
+            action:
+                view: View
 
 confirm_dialog:
     cancel: Cancel
@@ -414,9 +432,20 @@ workout:
         warmup: Warm-up
         coach_notes: Coach's notes
     exercise:
+        menu: "Actions for %name%"
+        video_and_instructions: Video and instructions
+        video: Video
+        instructions: Instructions
+        video_description: "The exercise's video and how to perform it."
+        video_title: "Video: %name%"
         skipped: Skipped
         note: My note
         note_placeholder: How it felt, machine settings…
+    previous:
+        open: Last session
+        title: Last session
+        date: "%name%, %date%"
+        empty: "No completed session with this exercise yet: this is the first time."
     set:
         table: Sets of %name%
         warmup_label: Warm-up %number%

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\SessionExercise;
+use App\Entity\SetLog;
+use App\Enum\SetType;
+use App\Enum\WorkoutSessionStatus;
 use App\Service\ExerciseUsageChecker;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -31,5 +34,41 @@ class SessionExerciseRepository extends ServiceEntityRepository implements Exerc
             ->setParameter('exercises', $exercises)
             ->getQuery()
             ->getSingleColumnResult();
+    }
+
+    /**
+     * The latest occurrence of $current's library exercise, with work sets logged, in a completed
+     * session of the same athlete (§5.8 "semaine précédente"). With $sameSlot, only in the same
+     * program, on the same day (its position in the week) and at the same letter: a Top Set and a
+     * Back Off Set of one exercise in a day each find their own. Without, in any program and day; the
+     * first letter of the latest session then.
+     */
+    public function findPreviousOccurrence(SessionExercise $current, bool $sameSlot): ?SessionExercise
+    {
+        $session = $current->getSession();
+        $qb = WorkoutSessionRepository::whereAthlete($this->createQueryBuilder('se')->join('se.session', 's'), 's', $session->getAthlete())
+            ->andWhere('se.exercise = :exercise')
+            ->andWhere('s.status = :completed')
+            ->andWhere('s <> :session')
+            ->andWhere(\sprintf('EXISTS (SELECT 1 FROM %s l WHERE l.sessionExercise = se AND l.type = :work)', SetLog::class))
+            ->setParameter('exercise', $current->getExercise())
+            ->setParameter('completed', WorkoutSessionStatus::Completed)
+            ->setParameter('session', $session)
+            ->setParameter('work', SetType::Work)
+            ->orderBy('s.finishedAt', 'DESC')
+            ->addOrderBy('s.id', 'DESC')
+            ->addOrderBy('se.position', 'ASC')
+            ->setMaxResults(1);
+        if ($sameSlot) {
+            $qb->andWhere('p = :program')
+                ->andWhere('d.position = :day')
+                ->andWhere('se.position = :position')
+                ->setParameter('program', $session->getProgram())
+                ->setParameter('day', $session->getProgramDay()->getPosition())
+                ->setParameter('position', $current->getPosition());
+        }
+
+        /* @var ?SessionExercise */
+        return $qb->getQuery()->getOneOrNullResult();
     }
 }

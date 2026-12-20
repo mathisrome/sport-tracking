@@ -88,7 +88,8 @@ What changes compared to a local session:
   branch the session was given is not used: the git hooks refuse it, as everywhere. A subagent that
   edits files makes its own folder with `git worktree add` (`CLAUDE.md`, "Subagents").
 - `gh pr` and `gh issue` fail (GraphQL refused): use the session's GitHub tools or
-  `gh api repos/mathisrome/sport-tracking/…`. The GitHub project board isn't reachable.
+  `gh api repos/mathisrome/sport-tracking/…`. The GitHub project board isn't reachable: issues move on
+  it through `move-issues.yaml` (`CLAUDE.md`, "Git").
 - `merge-gate.sh` reads the PR through the REST API: merge with `gh api -X PUT
   repos/mathisrome/sport-tracking/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`
   (`guard-bash.sh` sends it to the gate like `gh pr merge`).
