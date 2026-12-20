@@ -1,6 +1,6 @@
 ---
 name: ux-review
-description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before the commit and the PR when the branch changes the UI (a hook refuses them otherwise), after /code-review and /security-review, even when the UI seems unchanged (it stops by itself when no UI is touched); also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
+description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before the commit and the PR when the branch changes the UI (a hook refuses them otherwise), after /code-review and /security-review (run in parallel) and their fixes, even when the UI seems unchanged (it stops by itself when no UI is touched); also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
 context: fork
 agent: ux-reviewer
 background: false
@@ -8,8 +8,9 @@ background: false
 
 # UX review
 
-The third review before a commit or a PR that changes the UI, after `/code-review` (bugs) and
-`/security-review`: it checks what a coach, an athlete or the admin experiences, in a real browser.
+The third review before a commit or a PR that changes the UI. `/code-review` (bugs) and
+`/security-review` run first, in parallel; this one comes once their fixes are made, since a fix can
+change what users see: it checks what a coach, an athlete or the admin experiences, in a real browser.
 The rules are in `docs/ux-guidelines.md`; read them first. Report only; fixing is a separate step.
 
 This review runs in a subagent (`ux-reviewer`) that doesn't see the conversation that wrote the
