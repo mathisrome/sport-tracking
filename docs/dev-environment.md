@@ -120,6 +120,28 @@ Claude (after). Their tests are in `.claude/hooks/tests/`, run by `.github/workf
 | `.githooks/pre-push` | `git push` | in a Claude Code session: refuses a push to `main`, any tag push or deletion, and a push from a branch outside the format |
 | `.githooks/commit-msg` | `git commit` | requires Conventional Commits |
 
+## Page walk in the browser (Playwright)
+
+The CI's `browser` job (`docs/pr-workflow.md`) opens every page with each role and in both languages
+(`tests/Browser/pages.spec.mjs`). To run it locally, stack running (in a cloud session too):
+
+```bash
+docker compose exec -T php php tests/Browser/seed.php
+docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json
+docker run --rm --ipc=host --network "$(basename "$PWD" | tr A-Z a-z)_default" -v "$PWD:/app" -w /app/tests/Browser \
+  mcr.microsoft.com/playwright:v$(node -p "require('./tests/Browser/package.json').devDependencies['@playwright/test']")-noble \
+  sh -c 'npm ci --no-audit --no-fund && npx playwright test'
+```
+
+- `seed.php` writes to the dev database only (it refuses `APP_ENV=test`) and runs again without
+  duplicates: claude.coach coaches claude.sportif, who follows a published program with a started
+  session, and claude.coach has a private exercise.
+- Without node on the host, read the version in `tests/Browser/package.json`. The network is
+  `<compose project>_default` (the checkout's folder name, lower-cased).
+- Screenshots, traces and the HTML report land in `tests/Browser/results/` and `tests/Browser/report/`
+  (git-ignored). FrankenPHP's hot reload and YouTube's player are replaced by empty answers: they
+  aren't the app.
+
 ## Mail
 
 Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to

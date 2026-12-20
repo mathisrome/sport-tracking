@@ -1,8 +1,9 @@
 # Checks every pull request and every push to main in the dev stack (compose.yaml +
 # compose.override.yaml, php + database only), with the commands of CLAUDE.md's "Before saying it's
-# done" checklist. Two jobs in parallel, each with its own stack: `checks` (static analysis, lint,
-# translations, schema, icons, Composer lock) and `tests` (PHPUnit, and on a pull request the coverage
-# and mutation testing of the changed lines). Each check is its own step: a failure names what broke,
+# done" checklist. Three jobs in parallel, each with its own stack: `checks` (static analysis, lint,
+# translations, schema, icons, Composer lock), `tests` (PHPUnit, and on a pull request the coverage
+# and mutation testing of the changed lines) and `browser` (every page opened in Chromium, by each
+# role and in both languages, tests/Browser/). Each check is its own step: a failure names what broke,
 # and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
 # The job names `checks` and `tests` are the check names the merge gate (.claude/hooks/merge-gate.sh)
 # waits for, with `review` from claude-review.yaml: renaming one means updating it there.
@@ -17,7 +18,7 @@
 #
 # Nothing is redone on content already checked: the `reuse` job (.github/ci/reuse.sh) compares, on a
 # push to main, the commit with the pull request it comes from. Same content and the pull request's CI
-# passed: `tests` is skipped, and only `checks` runs (and writes the main caches the pull requests
+# passed: `tests` and `browser` are skipped, and only `checks` runs (and writes the main caches the pull requests
 # start from: image, vendor/, php-cs-fixer). When in doubt, or if `reuse` fails, everything runs. To
 # re-run everything by hand on main: `gh workflow run ci.yaml`.
 name: CI
@@ -225,6 +226,57 @@ jobs:
             --git-diff-lines --git-diff-base=HEAD^1 \
             --coverage=var/coverage --skip-initial-tests --only-covering-test-cases \
             --min-covered-msi=80 --logger-github --no-progress
+
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs php database
+
+  browser:
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: sport-tracking-ci
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Start the stack
+        uses: ./.github/actions/dev-stack
+        with:
+          # The checks job builds the same image in parallel and writes the cache: a single writer.
+          cache-to: false
+
+      - name: Build the assets (Tailwind)
+        run: docker compose exec -T php bin/console tailwind:build
+
+      - name: Test data and route list
+        # The fixtures (loaded into the dev database by the entrypoint), completed so that every page
+        # has a link to follow, then the routes the walk visits. var/ is a volume of the php
+        # container, which neither the runner nor the Playwright container sees: the list is written
+        # by the runner into tests/Browser/ (git-ignored).
+        run: |
+          docker compose exec -T php php tests/Browser/seed.php
+          docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json
+
+      - name: Every page in Chromium (Playwright)
+        # The Playwright image of the version pinned in tests/Browser/package.json (browsers included),
+        # on the stack's network: the app answers on http://php (tests/Browser/playwright.config.mjs).
+        run: |
+          version=$(node -p "require('./tests/Browser/package.json').devDependencies['@playwright/test']")
+          docker run --rm --ipc=host --network "${COMPOSE_PROJECT_NAME}_default" -e CI=true \
+            -v "$PWD:/app" -w /app/tests/Browser "mcr.microsoft.com/playwright:v${version}-noble" \
+            sh -c 'npm ci --no-audit --no-fund && npx playwright test'
+
+      - name: Screenshots, traces and report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright
+          path: |
+            tests/Browser/results/
+            tests/Browser/report/
+          retention-days: 14
 
       - name: Stack logs
         if: failure()

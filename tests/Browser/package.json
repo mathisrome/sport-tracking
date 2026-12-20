@@ -1,0 +1,10 @@
+{
+    "name": "sport-tracking-browser-walk",
+    "private": true,
+    "description": "Page walk of the CI's browser job (pages.spec.mjs), run in the Playwright image.",
+    "type": "module",
+    "devDependencies": {
+        "@axe-core/playwright": "4.14.1",
+        "@playwright/test": "1.66.1"
+    }
+}
