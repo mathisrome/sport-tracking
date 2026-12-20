@@ -120,7 +120,7 @@
                         {% if editable %}
                             <button
                                 type="button"
-                                class="block max-w-full truncate text-start font-medium hover:underline focus-visible:underline focus-visible:outline-none"
+                                class="block max-w-full truncate text-start font-medium pointer-coarse:w-full pointer-coarse:py-2.5 hover:underline focus-visible:underline focus-visible:outline-none"
                                 data-action="live#action"
                                 data-live-action-param="edit"
                                 data-live-id-param="{{ row.id }}"
@@ -246,6 +246,7 @@
             <twig:Combobox:Input
                 placeholder="{{ 'program.exercise.add_placeholder'|trans }}"
                 aria-label="{{ 'program.exercise.add'|trans }}"
+                triggerLabel="{{ 'program.exercise.add_toggle'|trans }}"
                 data-add-exercise
             >
                 <twig:InputGroup:Addon>

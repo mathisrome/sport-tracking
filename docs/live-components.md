@@ -13,6 +13,15 @@ Read this before building or changing a form, a list, or a kit component.
   `dialog` target (Turbo or a Live re-render removes the dialog first).
   `Avatar/Fallback.html.twig` writes the initials in `text-foreground` (the kit's `text-muted-foreground`
   on `bg-muted` is under the 4.5:1 contrast of WCAG AA).
+  Touch targets of 44 px (`docs/ux-guidelines.md`): `pointer-coarse:h-11` / `pointer-coarse:size-11` on
+  each size of `Button` (`pointer-coarse:min-w-11` too on its text sizes) and of `InputGroup/Button`,
+  on `Input`, `NativeSelect` (also `text-base md:text-sm`), `Sidebar/Trigger`, `Sidebar/MenuButton`,
+  `Sidebar/MenuSubButton`; `pointer-coarse:…h-12` on `InputGroup` (its 44 px buttons inside a border),
+  except around a textarea or a block addon; `Tabs/List` grows with its triggers
+  (`pointer-coarse:…h-auto`); `pointer-coarse:min-h-11` on `Tabs/Trigger`, on the items of
+  `DropdownMenu` (`Item`, `CheckboxItem`, `RadioItem`, `SubTrigger`) and on `Combobox/Item`.
+  `Combobox/Input` takes a `triggerLabel` prop (the kit hardcodes "Toggle the list").
+  `Sidebar/Inset` is a `<div>`: `layout/app.html.twig` holds the page's one `<main>`.
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
   scope: read them into a variable before the component tag.
 - Pass translated `label` props to kit components whose defaults are English.

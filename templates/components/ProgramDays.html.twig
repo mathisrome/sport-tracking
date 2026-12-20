@@ -17,7 +17,7 @@
                     type="button"
                     role="tab"
                     aria-selected="{{ current ? 'true' : 'false' }}"
-                    class="-mb-px max-w-48 truncate border-b-2 px-3 py-2 text-sm font-medium transition-colors {{ current ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground' }}"
+                    class="-mb-px max-w-48 truncate border-b-2 px-3 py-2 pointer-coarse:min-h-11 text-sm font-medium transition-colors {{ current ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground' }}"
                     data-action="live#action"
                     data-live-action-param="select"
                     data-live-day-param="{{ day.id }}"
@@ -67,7 +67,7 @@
             {% if editable %}
                 <div class="flex flex-wrap items-start gap-3">
                     {{ form_start(form, {attr: {
-                        class: 'flex min-w-0 flex-1 flex-wrap items-start gap-3',
+                        class: 'flex w-full min-w-0 flex-wrap items-start gap-3 sm:w-auto sm:flex-1',
                         novalidate: 'novalidate',
                         'data-test': 'day-form',
                         'data-action': 'change->live#action submit->live#action:prevent',

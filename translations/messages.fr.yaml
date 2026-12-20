@@ -330,6 +330,7 @@ program:
         empty_editable: "Aucun exercice pour ce jour : ajoutez-en un depuis la bibliothèque ci-dessous."
         add: Ajouter un exercice
         add_placeholder: Ajouter un exercice de la bibliothèque…
+        add_toggle: Afficher la liste des exercices
         no_match: Aucun exercice trouvé.
         sets_reps: "%sets% × %reps%"
         sets_reps_range: "%sets% × %min%–%max%"
