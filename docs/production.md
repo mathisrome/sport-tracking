@@ -69,7 +69,8 @@ failed migration the old version keeps serving), writes `TAG` into `.env` and re
 fails if `<APP_URL>/login` still doesn't answer 200 after 24 tries (a few minutes). It keeps the 10 latest images on GHCR.
 
 To roll back (a migration isn't undone), on the server: set `TAG=<older tag>` in `.env`, then
-`docker compose pull && docker compose up -d --wait`. That takes one of the 10 kept images. Re-running
+`docker compose pull && docker compose up -d --remove-orphans && docker compose up -d --wait php`
+(`--wait` on `php` only: the worker has no healthcheck). That takes one of the 10 kept images. Re-running
 the workflow of an older tag also works, but only within 30 days of its run, and it rebuilds the image.
 
 The workflow reads the GitHub environment `production` (Settings, then Environments):
@@ -110,7 +111,7 @@ docker push ghcr.io/mathisrome/sport-tracking/php:v0.1.0
 On the server, with `TAG` set in `.env`:
 
 ```sh
-docker compose pull && docker compose up -d --wait
+docker compose pull && docker compose up -d --remove-orphans && docker compose up -d --wait php
 docker compose logs -f php worker
 ```
 
