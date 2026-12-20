@@ -65,8 +65,11 @@ git tag v0.1.0 origin/main && git push origin v0.1.0
 and `latest`. Over SSH, it copies `compose.prod.yaml` to `<PROJECT_DIR>/compose.yaml` with
 `.github/deploy/deploy.sh`, which pulls the image, migrates the database in a throwaway container (on a
 failed migration the old version keeps serving), writes `TAG` into `.env` and restarts the stack. The job
-fails if `<APP_URL>/login` still doesn't answer 200 after 24 tries (a few minutes). It keeps the 10 latest images on GHCR:
-to roll back, re-run the workflow of an older tag (a migration isn't undone).
+fails if `<APP_URL>/login` still doesn't answer 200 after 24 tries (a few minutes). It keeps the 10 latest images on GHCR.
+
+To roll back (a migration isn't undone), on the server: set `TAG=<older tag>` in `.env`, then
+`docker compose pull && docker compose up -d --wait`. That takes one of the 10 kept images. Re-running
+the workflow of an older tag also works, but only within 30 days of its run, and it rebuilds the image.
 
 The workflow reads the GitHub environment `production` (Settings, then Environments):
 
