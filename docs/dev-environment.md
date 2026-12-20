@@ -101,7 +101,7 @@ What changes compared to a local session:
 - `/ux-review` runs on the user's Mac when it answers, in a local session started on the pushed
   branch, else here (`CLAUDE.md`, "UX review on the Mac"). Its mark then stays on the Mac: here,
   `ux-review-gate.sh --check` and `--check-commit` warn without refusing, the Stop hook
-  (`ux-review-gate.sh --stop`) reminds the session at each turn's end until the report published on
+  (`ux-review-gate.sh --stop`) reminds the session at each turn's end until a report published on
   the PR covers the current UI, and `merge-gate.sh` still refuses the merge without it.
 
 ## Hooks

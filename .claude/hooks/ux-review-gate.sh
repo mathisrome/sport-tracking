@@ -17,9 +17,9 @@
 #                                           reads the index of the commit in progress);
 #   ux-review-gate.sh --stop                Claude Code Stop hook (JSON input on stdin): before the
 #                                           session ends its turn, exit code 2 and a reminder when UI
-#                                           files changed and no passed review covers their current
-#                                           state, neither recorded here (--mark) nor published on
-#                                           the branch's open PR (a `<!-- local-review:ux -->` report
+#                                           files changed and no review covers their current state,
+#                                           neither a passed one recorded here (--mark) nor a report on
+#                                           the branch's open PR (a `<!-- local-review:ux -->` comment
 #                                           whose "Commit <sha>" has the same UI files). Once per
 #                                           turn: a reminder, not a lock.
 #
@@ -39,8 +39,11 @@ mode=${1:-}
 dir=${2:-.}
 if [ "$mode" = --stop ]; then
     # The session's folder, else the repository's (a cloud session starts in the folder of the clones).
+    # Without jq, nothing can be read: no reminder (a Stop hook that can't tell would never let go).
+    command -v jq >/dev/null || exit 0
     input=$(cat)
     [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
+    # In a cloud session, .claude/cloud/user-hook.sh gives the repository as cwd and CLAUDE_PROJECT_DIR.
     dir=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
     git -C "${dir:-.}" rev-parse --show-toplevel >/dev/null 2>&1 || dir=${CLAUDE_PROJECT_DIR:-.}
 fi
@@ -218,12 +221,13 @@ case "$mode" in
         pr_report_covers && exit 0
         count=$(printf '%s\n' "$files" | wc -l | tr -d ' ')
         {
-            echo "Reminder: the UI changed since origin/main ($count files) and no passed UX review covers its"
-            echo "current state, neither recorded in this checkout nor published on the branch's open PR"
+            echo "Reminder: the UI changed since origin/main ($count files) and no UX review covers its current"
+            echo "state, neither a passed one recorded in this checkout nor a report on the branch's open PR"
             echo "(a <!-- local-review:ux --> report ending with \"Commit <sha>\" whose UI files match)."
             echo "Before saying the task is done: run /ux-review (on the Mac if it answers, else here; CLAUDE.md),"
             echo "fix its important findings, publish its report on the PR. If you aren't done yet (a review,"
-            echo "the CI or the user to wait for), say so and end the turn: this reminder comes once per turn."
+            echo "the CI or the user to wait for), or this session only runs the review and hands its report"
+            echo "back, say so and end the turn: this reminder comes once per turn."
         } >&2
         exit 2
         ;;

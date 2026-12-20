@@ -61,11 +61,13 @@ for `/ux-review`:
 - **Mac reachable** (the session can start a Remote Control session on it, in this repository's
   folder, and it starts): push the branch, then start that local session with this brief: fetch the
   branch, check it out in a new worktree (`git worktree add ../wt-ux-<slug> origin/<branch>`), start
-  its stack there, run `/ux-review` there, hand back the full report verbatim (it ends with the
-  reviewed commit's sha), then stop the stack (`docker compose down -v`) and remove the worktree. It
-  edits, commits and pushes nothing. The cloud session then fixes the findings itself, pushes, runs
-  the review again the same way if needed, and publishes the report on the PR as usual
-  (`<!-- local-review:ux -->`, `Commit <sha>` of the reviewed commit).
+  its stack there, run `/ux-review` there, hand back the full report verbatim with the reviewed
+  commit's sha (`git rev-parse HEAD` in that worktree), then stop the stack (`docker compose down -v`)
+  and remove the worktree. It edits, commits and pushes nothing. The cloud session then fixes the
+  findings itself, pushes, runs the review again the same way if needed, and publishes the report on
+  the PR as usual, with `<!-- local-review:ux -->` first and `Commit <sha>` of the commit the Mac
+  reviewed (never a later one). Here the commit, the push and the PR may come before `/ux-review`:
+  the task is done only once its report is published and covers the head commit's UI.
 - **Mac not reachable** (no tool to reach it, device offline, approval not given right away, or the
   local session fails or hands back no report): run `/ux-review` here in the cloud, as for any
   session. Don't wait for the Mac, don't block, don't leave the task half done.

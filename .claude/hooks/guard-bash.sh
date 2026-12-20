@@ -4,7 +4,7 @@
 #   container, not on the host;
 # - the schema changes through migrations, never doctrine:schema:update;
 # - nothing that skips the git hooks (--no-verify, commit -n, -c core.hooksPath=..., git config
-#   core.hooksPath or an alias, GIT_CONFIG_*, CLAUDECODE changed or removed): they are what refuses a
+#   core.hooksPath or an alias, GIT_CONFIG_*, CLAUDECODE or CLAUDE_CODE_REMOTE changed or removed): they are what refuses a
 #   commit on main, a branch outside the format, a push to main and a display commit without a UX
 #   review (.githooks/pre-commit, .githooks/pre-push), reading the real repository;
 # - no `gh pr create` when the display changed without a passed UX review (ux-review-gate.sh);
@@ -108,6 +108,9 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
     # neither is changed on the fly (prefix, unset, env -u, export, git config).
     deny("CLAUDECODE tells the git hooks the command comes from Claude: don't change or remove it.")
         if $seg =~ /(?:^|\s)CLAUDECODE=/ || $seg =~ /^(?:unset|env)\b.*\bCLAUDECODE\b/;
+    # CLAUDE_CODE_REMOTE=true makes the UX review gate warn instead of refusing (ux-review-gate.sh).
+    deny("CLAUDE_CODE_REMOTE tells the hooks the session runs in the cloud: don't set, change or remove it.")
+        if $seg =~ /(?:^|\s)CLAUDE_CODE_REMOTE=/ || $seg =~ /^(?:unset|env)\b.*\bCLAUDE_CODE_REMOTE\b/;
     deny("git configuration passed through the environment (GIT_CONFIG_*) can skip the git hooks.")
         if $seg =~ /\bGIT_CONFIG_(?:COUNT|KEY_\d+|VALUE_\d+|PARAMETERS|GLOBAL|SYSTEM|NOSYSTEM)\b/;
     deny("core.hooksPath and git aliases can skip the git hooks: don't change them.")
