@@ -160,6 +160,8 @@ check 2 "bash -c 'CLAUDE_CODE_REMOTE=true git commit -m x'"
 check 2 'printf -v CLAUDE_CODE_REMOTE true; export CLAUDE_CODE_REMOTE; git commit -m x'
 check 2 'unset CLAUDE_CODE_REMOTE'
 check 0 'echo "$CLAUDE_CODE_REMOTE"'
+check 0 '[ $CLAUDE_CODE_REMOTE = true ] && echo cloud'
+check 2 ': "${CLAUDE_CODE_REMOTE:=true}"; git commit -m x'
 check 0 'test "$CLAUDE_CODE_REMOTE" = true && echo cloud'
 check 2 'git config core.hooksPath /dev/null && git push origin main'
 check 2 'git config --local alias.p "push --no-verify"'

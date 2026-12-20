@@ -71,9 +71,10 @@ deny("gh's token doesn't leave gh: go through gh itself.")
     if $cmd =~ /\bgh['"\s]+auth['"\s]+token\b/;
 # CLAUDE_CODE_REMOTE=true makes the UX review gate only warn: searched in the whole command, quoted
 # strings included (bash -c '...'), for an assignment or a command that sets or removes it. A read
-# ("$CLAUDE_CODE_REMOTE") passes.
+# ("$CLAUDE_CODE_REMOTE", [ $CLAUDE_CODE_REMOTE = true ]) passes; a quoted text naming the variable
+# with = or after export/unset (a grep pattern, a commit message) is refused too: reword it.
 deny("CLAUDE_CODE_REMOTE tells the hooks the session runs in the cloud: don't set, change or remove it.")
-    if $cmd =~ /\bCLAUDE_CODE_REMOTE\s*\+?=/
+    if $cmd =~ /(?<![\$\w])CLAUDE_CODE_REMOTE\s*\+?=/ || $cmd =~ /\$\{CLAUDE_CODE_REMOTE:?=/
        || $cmd =~ /\b(?:unset|export|declare|typeset|readonly|local|read|printf\s+-v|env\b[^;&|]*-u)\b[^;&|]*?\bCLAUDE_CODE_REMOTE\b/;
 deny("only /ux-review records the UX review (ux-review-gate.sh --mark, from its ux-reviewer subagent), "
      . "and the ux-review-ok marker isn't touched by hand.")
