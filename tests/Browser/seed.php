@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 // Adds to the fixtures what the page walk (pages.spec.mjs) needs so that every page has a link to
 // follow: claude.coach coaches claude.sportif, who follows a published program (one week, one day,
-// one exercise) and has a session started on it, and claude.coach has a private exercise. Writes to the dev database only, never the test one,
-// and runs again without duplicates. Run by the CI's `browser` job:
+// one exercise) and has a session started on it, and claude.coach has a private exercise. Writes to
+// the dev database only, never the test one, and runs again without duplicates or clashes: an active
+// coach or program already there is kept. Run by the CI's `browser` job:
 //
 //   docker compose exec -T php php tests/Browser/seed.php
 
@@ -45,15 +46,22 @@ if (!$coach instanceof User || !$athlete instanceof User) {
     exit(1);
 }
 
-if (null === $entityManager->getRepository(CoachAthlete::class)->findOneBy(['coach' => $coach, 'athlete' => $athlete])) {
+// An athlete has one active coach at most (CoachAthlete::UNIQUE_ACTIVE_ATHLETE): a link ended earlier
+// doesn't count, and another coach's active link (a dev database used by hand) is left alone.
+$link = $entityManager->getRepository(CoachAthlete::class)->findActiveForAthlete($athlete);
+if (null === $link) {
     $entityManager->persist(new CoachAthlete($coach, ATHLETE)->accept($athlete));
+} elseif ($link->getCoach() !== $coach) {
+    fwrite(STDERR, ATHLETE.' already has another active coach: the coaching pages will show no athlete.'."\n");
 }
 
 if (null === $entityManager->getRepository(Exercise::class)->findOneBy(['owner' => $coach, 'nameEn' => EXERCISE])) {
     $entityManager->persist(new Exercise($coach, Muscle::Chest)->setNameEn(EXERCISE)->setNameFr(EXERCISE));
 }
 
-$program = $entityManager->getRepository(Program::class)->findOneBy(['athlete' => $athlete, 'name' => PROGRAM]);
+// An athlete follows one active program at most: the one already there (written by hand on a dev
+// database, or by an earlier run) serves the walk as well.
+$program = $entityManager->getRepository(Program::class)->findActiveFor($athlete);
 if (!$program instanceof Program) {
     $exercise = $entityManager->getRepository(Exercise::class)->findOneBy(['owner' => null]);
     if (!$exercise instanceof Exercise) {
@@ -76,4 +84,4 @@ if (!$program instanceof Program) {
 }
 
 $entityManager->flush();
-echo 'Browser walk data ready: '.COACH.' coaches '.ATHLETE.', program "'.PROGRAM."\".\n";
+echo 'Browser walk data ready: '.ATHLETE.' follows the program "'.$program->getName().'".'."\n";
