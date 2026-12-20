@@ -1,21 +1,20 @@
-{#- Language selector: a group of buttons, each one submits the form to its locale; the current one is
-    marked with aria-current (not tabs: there is no panel to show). Locales and the current one come
-    from App\Twig\Components\LocaleSwitcher. -#}
-{#- Read here: inside the <twig:ButtonGroup> content, `this` is the ButtonGroup component. -#}
-{%- set component = this -%}
+{#- Language selector: one submit button per locale, the current one marked with aria-current. It looks
+    like the kit's Tabs (the "Programmes / Séances" switch of the coach's athlete page) but keeps button
+    semantics: there is no panel to show, each button reloads the page in its language. Locales and the
+    current one come from App\Twig\Components\LocaleSwitcher. -#}
 <form method="get" {{ attributes.defaults({'aria-label': 'locale.switcher_label'|trans, 'data-test': 'locale-switcher', class: 'flex items-center gap-1.5'}) }}>
     <twig:ux:icon name="lucide:languages" class="size-4 text-muted-foreground" aria-hidden="true" />
-    <twig:ButtonGroup>
-        {%- for locale in component.locales %}
-            {%- set current = locale is same as(component.currentLocale) -%}
-            <twig:Button
-                variant="{{ current ? 'secondary' : 'outline' }}"
-                size="sm"
+    <div class="inline-flex h-8 pointer-coarse:h-auto w-fit items-center rounded-lg bg-muted p-[3px] text-muted-foreground">
+        {%- for locale in this.locales %}
+            {%- set current = locale is same as(this.currentLocale) -%}
+            <button
                 type="submit"
                 formaction="{{ path('app_locale_switch', {locale: locale.value}) }}"
                 lang="{{ locale.value }}"
                 aria-current="{{ current ? 'true' : 'false' }}"
-            >{{ locale.nativeName }}</twig:Button>
+                data-active="{{ current ? 'true' : 'false' }}"
+                class="inline-flex h-full pointer-coarse:min-h-11 items-center justify-center rounded-md border border-transparent px-2 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring dark:text-muted-foreground dark:hover:text-foreground data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:shadow-sm dark:data-[active=true]:border-input dark:data-[active=true]:bg-input/30"
+            >{{ locale.nativeName }}</button>
         {%- endfor %}
-    </twig:ButtonGroup>
+    </div>
 </form>
