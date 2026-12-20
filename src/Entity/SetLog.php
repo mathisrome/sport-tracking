@@ -43,7 +43,8 @@ class SetLog
     private ?int $reps = null;
 
     /** @var numeric-string|null as typed (Load::$value), at most 4 digits and 3 decimals */
-    #[ORM\Column(type: Types::DECIMAL, precision: 7, scale: 3, nullable: true)]
+    // LOAD is a reserved word in MariaDB: quoted.
+    #[ORM\Column(name: '`load`', type: Types::DECIMAL, precision: 7, scale: 3, nullable: true)]
     private ?string $load = null;
 
     #[ORM\Column(length: 2, nullable: true, enumType: WeightUnit::class)]

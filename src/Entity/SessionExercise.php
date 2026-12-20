@@ -20,7 +20,7 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * Keeps a link to the prescribed row it was copied from (MCD §4.4), for the "previous week" (§5.8);
  * the copy still tells what was prescribed once that row is gone (SET NULL). Like ProgramExercise,
- * the library exercise cannot be deleted while a session uses it (foreign key checked at commit).
+ * the library exercise cannot be deleted while a session uses it (foreign key, NO ACTION).
  */
 #[ORM\Entity(repositoryClass: SessionExerciseRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_SESSION_EXERCISE_POSITION', fields: ['session', 'position'])]
@@ -39,7 +39,7 @@ class SessionExercise
 
     /** Eager: every card shows its name. */
     #[ORM\ManyToOne(fetch: 'EAGER')]
-    #[ORM\JoinColumn(deferrable: true, nullable: false, onDelete: 'NO ACTION')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'NO ACTION')]
     private Exercise $exercise;
 
     #[ORM\ManyToOne]

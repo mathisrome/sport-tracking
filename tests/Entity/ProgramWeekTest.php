@@ -123,7 +123,8 @@ final class ProgramWeekTest extends KernelTestCase
     }
 
     /**
-     * Swapping two days changes both positions in one flush: the unique position is checked at commit.
+     * Swapping two days changes both positions in one flush: MariaDB checks a unique index row by row,
+     * so the position only has a plain index.
      */
     public function testReorderedAndDuplicatedDaysArePersisted(): void
     {
