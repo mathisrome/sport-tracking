@@ -159,10 +159,12 @@
 
 /*
  * A focus page (a session its athlete is playing, `data-focus-mode`) is played full screen: its own
- * heading and ✕ stand in for the app bar, so its title shows once. Outside any layer, to win over the
- * bar's `flex` utility.
+ * heading and ✕ stand in for the app bar, so its title shows once, and the sidebar a tablet or a
+ * computer would show beside it goes too (the app bar held its only touch toggle). Outside any layer,
+ * to win over the bar's `flex` and the sidebar's `md:block` utilities.
  */
-[data-slot='sidebar-inset']:has([data-focus-mode]) > header {
+[data-slot='sidebar-inset']:has([data-focus-mode]) > header,
+[data-slot='sidebar-provider']:has([data-focus-mode]) [data-slot='sidebar'] {
     display: none;
 }
 

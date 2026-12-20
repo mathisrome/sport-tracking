@@ -20,6 +20,8 @@ Read this before building or changing a form, a list, or a kit component.
   except around a textarea or a block addon; `Tabs/List` grows with its triggers
   (`pointer-coarse:…h-auto`); `pointer-coarse:min-h-11` on `Tabs/Trigger`, on the items of
   `DropdownMenu` (`Item`, `CheckboxItem`, `RadioItem`, `SubTrigger`) and on `Combobox/Item`.
+  `Sidebar/Rail` (the 16 px strip along the sidebar's edge) is hidden on a touch screen
+  (`pointer-coarse:hidden!`): `Sidebar/Trigger`, in the page header, does the same at 44 px.
   `Combobox/Input` takes a `triggerLabel` prop (the kit hardcodes "Toggle the list").
   `Sidebar/Inset` is a `<div>`: `layout/app.html.twig` holds the page's one `<main>`.
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of

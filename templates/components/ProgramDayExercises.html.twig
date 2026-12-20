@@ -1,5 +1,5 @@
 {#- Exercises of a program day (App\Twig\Components\ProgramDayExercises): compact rows, one exercise edited at a time in a side panel. -#}
-<div {{ attributes.defaults({class: 'flex flex-col gap-3', 'data-test': 'day-exercises'}) }}>
+<div {{ attributes.defaults({class: '@container flex flex-col gap-3', 'data-test': 'day-exercises'}) }}>
     {%- set editable = this.editable -%}
     {%- set rows = this.rows -%}
     {%- set day_id = this.day.id -%}
@@ -12,9 +12,10 @@
             {{ (editable ? 'program.exercise.empty_editable' : 'program.exercise.empty')|trans }}
         </p>
     {% else %}
-        {#- Columns: [grip] letter | name | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under the name on small screens. -#}
-        {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 md:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
-        <div class="{{ grid }} hidden px-2 text-xs font-medium text-muted-foreground md:grid" aria-hidden="true">
+        {#- Columns: [grip] letter | name | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under the name
+            while the list is narrower than 48rem (a container query: the sidebar and the touch buttons take room the viewport doesn't show). -#}
+        {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 @3xl:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
+        <div class="{{ grid }} hidden px-2 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true">
             <span class="{{ editable ? 'ps-7' : '' }}"></span>
             <span>{{ 'program.exercise.column.exercise'|trans }}</span>
             <span>{{ 'program.exercise.column.sets_reps'|trans }}</span>
@@ -49,7 +50,7 @@
                         </div>
                         {%- set block_technique = row.blockTechnique -%}
                         {%- set block_type = block_technique ? block_technique|trans : 'program.exercise.block.untyped'|trans -%}
-                        <div class="flex min-w-0 items-center gap-1 md:col-span-5">
+                        <div class="flex min-w-0 items-center gap-1 @3xl:col-span-5">
                             {% if editable %}
                                 {#- The block's type, given to all its exercises; "Block" while their techniques differ. -#}
                                 <twig:DropdownMenu id="block-type-{{ row.id }}">
@@ -134,7 +135,7 @@
                             {% if technique %}<twig:Badge variant="outline">{{ technique|trans }}</twig:Badge>{% endif %}
                             {% if p.warmup %}<span>{{ 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) }}</span>{% endif %}
                             {#- Small screens: the summary the columns show on larger ones. -#}
-                            <span class="md:hidden" data-test="exercise-summary">
+                            <span class="@3xl:hidden" data-test="exercise-summary">
                                 {{- [row.volume|trans, p.tempo ? p.tempo|trans : null, row.rest|trans, intensity is empty ? null : intensity|join(' · ')]|filter(v => v)|join(' · ') -}}
                             </span>
                         </div>
@@ -145,10 +146,10 @@
                         {% endif %}
                     </div>
 
-                    <span class="hidden font-medium tabular-nums md:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
-                    <span class="hidden text-sm md:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
-                    <span class="hidden text-sm md:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
-                    <span class="hidden text-sm md:block">{{ intensity is empty ? '—' : intensity|join(' · ') }}</span>
+                    <span class="hidden font-medium tabular-nums @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
+                    <span class="hidden text-sm @3xl:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
+                    <span class="hidden text-sm @3xl:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
+                    <span class="hidden text-sm @3xl:block">{{ intensity is empty ? '—' : intensity|join(' · ') }}</span>
 
                     {% if editable %}
                         <div class="flex items-center">

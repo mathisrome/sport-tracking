@@ -17,13 +17,17 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 - Every page works at 375 px wide, whoever uses it: no horizontal scroll of the page, no text or
   button cut off, the sidebar opens as a drawer, every action reachable. A wide table may scroll
   inside its own container (`Table` does it); a screen athletes use during a session shows a summary
-  instead (see `ProgramDayExercises`: hidden columns below `md`, a summary line).
+  instead (see `ProgramDayExercises`: hidden columns while the list is under 48rem wide, a summary
+  line).
+- From 768 px (a tablet in portrait), the sidebar takes its share of the width: a row of fixed columns
+  follows the room its container has (a container query, `@container` and `@3xl:`), not the
+  viewport's `md:`, so that no text is squeezed to nothing and the page never scrolls sideways.
 - On a touch screen, every control is at least 44 × 44 px (Apple HIG; WCAG 2.5.5), on every page and
   for every role: the kit's components grow to 44 px under `pointer-coarse:` and keep their compact
   size with a mouse. A custom control does the same (`pointer-coarse:min-h-11`, `pointer-coarse:size-11`);
   a checkbox's label is its touch target. Two targets side by side don't overlap. A link inside running
   text is the only exception. The page walk of the CI (`tests/Browser/pages.spec.mjs`) fails on a
-  smaller one at 375 px.
+  smaller one, or a page that scrolls sideways, at 375 px and at 768 px.
 - Form fields use 16 px text on a phone (`text-base md:text-sm`): under 16 px, Safari zooms the page in
   when the field is touched. The CI's page walk fails on a smaller one, and on a page wider than the
   screen, at 375 px.
