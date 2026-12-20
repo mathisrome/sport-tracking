@@ -37,18 +37,12 @@ On a large change (a new page, a new service), `/simplify` can run first: it loo
 rewrites an existing component or service and applies its own fixes. Read its diff like a human's and
 run the checks of the table again. It isn't a local review: nothing to publish on the PR.
 
-Then review, in two steps:
+Then review, one after the other, each on the code the previous one's fixes left:
 
-1. **In parallel**: have the diff reviewed with fresh context (`/code-review`, or a subagent given only
-   the diff and `REVIEW.md`) and run `/security-review` on the branch's changes. They are independent:
-   start both at the same time, each in its own subagent (two `Agent` calls in one message, each told
-   to run its skill on the branch against `origin/main` and hand back its full report verbatim), and
-   wait for both. A subagent can't start subagents: `/security-review` then does its false-positive
-   filtering itself, which is fine. In a cloud session, see `docs/dev-environment.md`, "Cloud session".
-   Then fix what they find, or answer a finding with a reason. `/security-review` didn't see those
-   fixes: when they change code (not only wording), run `/security-review` again on the fixes alone
-   (the commits since the reviewed one) before going on.
-2. **Then** run `/ux-review`, once those fixes are made, since a fix can change what users see:
+1. Have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
+   `REVIEW.md`), and fix what it finds or answer a finding with a reason.
+2. Then run `/security-review` on the branch's changes, fixes included, and fix or answer.
+3. **Then** run `/ux-review`, once those fixes are made, since a fix can change what users see:
    **always** (a real-browser check against `docs/ux-guidelines.md`, in the `ux-reviewer` subagent,
    which doesn't see the conversation), without deciding yourself that the UI didn't change: a
    behaviour change in a shared PHP class (a list, a form, a service) changes what users see; with no

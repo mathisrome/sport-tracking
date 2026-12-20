@@ -96,8 +96,7 @@ What changes compared to a local session:
   (merge, files written through the API, labels, workflows, releases).
 - The clone may have no `origin/HEAD`, which `/security-review` needs (`git log origin/HEAD...`):
   run `git remote set-head origin main` once. A project thread starts outside the repository, so
-  `/code-review` doesn't apply `REVIEW.md` there: tell its subagent to also check the diff against
-  `REVIEW.md`.
+  `/code-review` doesn't apply `REVIEW.md` there: also check the diff against `REVIEW.md`.
 - `/ux-review` runs on the user's Mac when it answers, in a local session started on the pushed
   branch, else here (`CLAUDE.md`, "UX review on the Mac"). Its mark then stays on the Mac: here,
   `ux-review-gate.sh --check` and `--check-commit` warn without refusing, the Stop hook
