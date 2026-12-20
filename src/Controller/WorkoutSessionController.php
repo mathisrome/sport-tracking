@@ -58,6 +58,8 @@ final class WorkoutSessionController extends AbstractController
     {
         return $this->render('workout_session/show.html.twig', [
             'session' => $session,
+            // Played by its athlete: full screen, the page's heading and ✕ stand in for the app bar.
+            'focus_mode' => $this->isGranted(WorkoutSessionVoter::LOG, $session),
         ]);
     }
 }

@@ -11,6 +11,8 @@
     <twig:Sidebar:Provider>
         <twig:AppSidebar />
         <twig:Sidebar:Inset>
+            {#- A focus page (a session its athlete is playing) gets focus_mode: its own heading and ✕ replace this bar, so its title shows once. -#}
+            {% if not (focus_mode ?? false) %}
             <header class="flex h-16 shrink-0 items-center gap-2 border-b px-4">
                 <twig:Sidebar:Trigger class="-ms-1" label="{{ 'sidebar.toggle'|trans }}">
                     <twig:ux:icon name="lucide:panel-left" />
@@ -27,6 +29,7 @@
                     </twig:Breadcrumb:List>
                 </twig:Breadcrumb>
             </header>
+            {% endif %}
             <main class="flex flex-1 flex-col gap-4 p-4">
                 <twig:FlashMessages />
                 {{ page_main }}
