@@ -355,7 +355,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->clear();
         $day = $this->reloadDay();
-        $days = $this->createLiveComponent('ProgramDays', ['week' => $day->getWeek()], $this->client);
+        $days = $this->createLiveComponent('ProgramDays', ['week' => $day->getWeek(), 'editMode' => true], $this->client);
         $this->client->catchExceptions(true);
         $days->call('remove', ['day' => $day->getId()]);
         self::assertResponseIsSuccessful();

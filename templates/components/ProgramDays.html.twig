@@ -134,13 +134,42 @@
                         </twig:AlertDialog>
                     </div>
                 </div>
-            {% elseif selected.suggestedWeekday %}
-                <p class="text-sm text-muted-foreground" data-test="day-weekday">{{ 'program.day.suggested_on'|trans({'%weekday%': ('weekday.' ~ selected.suggestedWeekday)|trans}) }}</p>
+            {% else %}
+                {%- set can_start = this.canStart -%}
+                {% if can_start or selected.suggestedWeekday %}
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        {% if selected.suggestedWeekday %}
+                            <p class="text-sm text-muted-foreground" data-test="day-weekday">{{ 'program.day.suggested_on'|trans({'%weekday%': ('weekday.' ~ selected.suggestedWeekday)|trans}) }}</p>
+                        {% endif %}
+                        {% if can_start %}
+                            {%- set resumable = this.resumable -%}
+                            {% if resumable %}
+                                {#- One session at a time: the paused one is resumed, whatever the day shown. -#}
+                                <div class="flex w-full flex-col items-stretch gap-1 sm:ms-auto sm:w-auto sm:items-end">
+                                    <twig:Button as="a" href="{{ path('app_workout_session_show', {id: resumable.id}) }}" size="lg" class="h-11 w-full sm:w-auto" data-test="day-resume">
+                                        <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                                        {{ 'home.workout.resume'|trans }}
+                                    </twig:Button>
+                                    <p class="text-xs text-muted-foreground" data-test="day-paused">{{ 'program.day.paused'|trans({'%day%': resumable.programDay.name}) }}</p>
+                                </div>
+                            {% else %}
+                                {#- Launches this day (WorkoutSessionController::start). -#}
+                                <form method="post" action="{{ path('app_workout_session_start', {id: selected_id}) }}" class="w-full sm:ms-auto sm:w-auto">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(this.startTokenId) }}">
+                                    <twig:Button type="submit" size="lg" class="h-11 w-full sm:w-auto" data-test="day-start">
+                                        <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                                        {{ 'program.day.action.start'|trans }}
+                                    </twig:Button>
+                                </form>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% endif %}
             {% endif %}
 
             {#- Inert while another day is loading: an exercise added meanwhile went to the day being left. -#}
             <div data-loading="action(select)|addAttribute(inert) action(select)|addClass(opacity-50)">
-                <twig:ProgramDayExercises :day="selected" key="day-exercises-{{ selected_id }}" />
+                <twig:ProgramDayExercises :day="selected" :editMode="this.editMode" key="day-exercises-{{ selected_id }}" />
             </div>
         </section>
     {% endif %}

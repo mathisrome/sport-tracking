@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Controller\WorkoutSessionController;
 use App\Entity\ProgramDay;
 use App\Entity\ProgramWeek;
 use App\Entity\User;
+use App\Entity\WorkoutSession;
 use App\Form\ProgramDayType;
 use App\Security\Voter\ProgramVoter;
+use App\Security\Voter\WorkoutSessionVoter;
 use App\Service\ProgramEditor;
+use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -23,11 +27,11 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 
 /**
- * C3 · The days of a program week (up to 7) as tabs, the selected one (?day=id, kept on reload) shown
- * below with its exercises (child ProgramDayExercises, keyed by day). Its name and suggested weekday
- * are a small form (App\Form\ProgramDayType) saved as soon as a field changes; add, duplicate, move
- * and remove are actions (template: components/ProgramDays.html.twig). Read-only for whoever may not
- * edit the program.
+ * The days of a program week (up to 7) as tabs, the selected one (?day=id, kept on reload) shown
+ * below with its exercises (child ProgramDayExercises, keyed by day). In the editor (C3, $editMode), its
+ * name and suggested weekday are a small form (App\Form\ProgramDayType) saved as soon as a field
+ * changes; add, duplicate, move and remove are actions (template: components/ProgramDays.html.twig).
+ * Read-only on A2 and for whoever may not edit the program; there, its athlete launches the day.
  *
  * Its requests go to /_components: every action checks ProgramVoter::EDIT on the week's program, and
  * looks the day up among the week's own days.
@@ -42,6 +46,13 @@ final class ProgramDays extends AbstractController
 
     #[LiveProp]
     public ProgramWeek $week;
+
+    /**
+     * The editor (C3) rather than the read view (A2), where even the author only reads, and the athlete
+     * launches the selected day. Signed: a request cannot turn it on (and every action checks the voter).
+     */
+    #[LiveProp]
+    public bool $editMode = false;
 
     /**
      * Id of the selected day; the first day when it is null or not a day of this week. Writable (any
@@ -64,6 +75,7 @@ final class ProgramDays extends AbstractController
 
     public function __construct(
         private readonly ProgramEditor $editor,
+        private readonly WorkoutSessionRecorder $recorder,
     ) {
     }
 
@@ -175,7 +187,32 @@ final class ProgramDays extends AbstractController
 
     public function isEditable(): bool
     {
-        return $this->isGranted(ProgramVoter::EDIT, $this->week->getProgram());
+        return $this->editMode && $this->isGranted(ProgramVoter::EDIT, $this->week->getProgram());
+    }
+
+    /**
+     * The selected day may be launched by the viewer (A2): its athlete, while the program is active.
+     */
+    public function canStart(): bool
+    {
+        $day = $this->getSelectedDay();
+
+        return !$this->editMode && $day instanceof ProgramDay && $this->isGranted(WorkoutSessionVoter::START, $day);
+    }
+
+    /**
+     * The athlete's session paused today, resumed instead of launching another day (A2).
+     */
+    public function getResumable(): ?WorkoutSession
+    {
+        $user = $this->getUser();
+
+        return $user instanceof User ? $this->recorder->resumable($user) : null;
+    }
+
+    public function getStartTokenId(): string
+    {
+        return WorkoutSessionController::START_TOKEN_ID;
     }
 
     /**
@@ -201,7 +238,9 @@ final class ProgramDays extends AbstractController
 
     private function denyUnlessEditable(): void
     {
-        $this->denyAccessUnlessGranted(ProgramVoter::EDIT, $this->week->getProgram());
+        if (!$this->isEditable()) {
+            throw $this->createAccessDeniedException();
+        }
     }
 
     private function day(int $id): ProgramDay

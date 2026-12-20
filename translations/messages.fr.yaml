@@ -219,8 +219,11 @@ program:
         title: Nouveau programme
         intro: "La semaine 1 est créée avec le programme : vous y ajouterez ensuite les jours."
     show:
+        athlete: "Athlète : %name%"
+        coach: "Coach : %name%"
+        self_written: Programme personnel
+        week_progress: "Semaine %number%/%total%"
         general: Informations générales
-        for_by: "Pour %athlete% · écrit par %author%"
         general_summary: "Début %date% · %weeks%"
     field:
         name: Nom
@@ -238,6 +241,7 @@ program:
         new: Nouveau programme
         edit: Modifier
         view: Voir
+        view_as_athlete: Voir le programme
         create: Créer le programme
         save: Enregistrer
         cancel: Annuler
@@ -277,6 +281,7 @@ program:
             duplicate: "Dupliquer S%number%"
             publish: "Publier S%number%"
     day:
+        paused: "Séance en pause : %day%"
         selector: Jours de la semaine
         count: "%count%/%max% jours"
         count_full: "%count%/%max% jours · maximum atteint"
@@ -291,6 +296,7 @@ program:
             name: Nom du jour
             suggested_weekday: Jour suggéré
         action:
+            start: Lancer la séance
             add: Ajouter un jour
             menu: Options du jour
             move_left: Déplacer à gauche

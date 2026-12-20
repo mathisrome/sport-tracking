@@ -80,19 +80,33 @@
                                         testId="program-archive"
                                     />
                                 {% endif %}
-                                {#- Says what a click on the row does; out of the tab order (the name's link is the row's link). -#}
-                                <twig:Button
-                                    as="a"
-                                    href="{{ path('app_program_show', {id: row.id}) }}"
-                                    variant="outline"
-                                    size="sm"
-                                    tabindex="-1"
-                                    aria-hidden="true"
-                                    data-test="program-open-button"
-                                >
-                                    {{ (row.editable ? 'program.action.edit' : 'program.action.view')|trans }}
-                                    <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
-                                </twig:Button>
+                                {% if row.editable %}
+                                    {#- The author's way to the editor (C3); the row itself opens the program (A2). -#}
+                                    <twig:Button
+                                        as="a"
+                                        href="{{ path('app_program_edit', {id: row.id}) }}"
+                                        variant="outline"
+                                        size="sm"
+                                        data-test="program-edit"
+                                    >
+                                        <twig:ux:icon name="lucide:pencil" data-icon="inline-start" />
+                                        {{ 'program.action.edit'|trans }}
+                                    </twig:Button>
+                                {% else %}
+                                    {#- Says what a click on the row does; out of the tab order (the name's link is the row's link). -#}
+                                    <twig:Button
+                                        as="a"
+                                        href="{{ path('app_program_show', {id: row.id}) }}"
+                                        variant="outline"
+                                        size="sm"
+                                        tabindex="-1"
+                                        aria-hidden="true"
+                                        data-test="program-open-button"
+                                    >
+                                        {{ 'program.action.view'|trans }}
+                                        <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
+                                    </twig:Button>
+                                {% endif %}
                             </div>
                         </twig:Table:Cell>
                     </twig:Table:Row>
