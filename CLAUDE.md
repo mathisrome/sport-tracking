@@ -221,8 +221,12 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
   Conventional Commit.
 - Issues are User Stories (`.github/ISSUE_TEMPLATE/user-story.md`), tracked on the GitHub project
   "sport tracking" (https://github.com/users/mathisrome/projects/7): Backlog, Ready, In progress,
-  In review, then Done. A need described by a coach or an athlete goes through `/besoin`
-  (`.claude/skills/besoin/`): an interview in French that ends with the stories created in Backlog.
+  In review, then Done. The board follows the work by itself (`.github/workflows/move-issues.yaml`):
+  pushing `<type>/<issue>-<slug>` moves the issue to In progress, opening its PR (not a draft) to
+  In review, merging it to Done. So name the branch after the issue you work on and write `Closes #n`
+  in the PR body: nothing to move by hand, and a cloud session can't reach the board anyway. A need
+  described by a coach or an athlete goes through `/besoin` (`.claude/skills/besoin/`): an interview
+  in French that ends with the stories created in Backlog.
 
 ## Code style
 
