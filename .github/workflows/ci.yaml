@@ -240,6 +240,9 @@ jobs:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The checkout is mounted in the Playwright container: no token left in .git/config.
+          persist-credentials: false
 
       - name: Start the stack
         uses: ./.github/actions/dev-stack
