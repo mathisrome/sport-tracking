@@ -117,6 +117,16 @@ final class ExerciseTest extends KernelTestCase
         self::createExercise(null, self::GLOBAL_PREFIX.'Pull Up');
     }
 
+    public function testTheDatabaseLetsAPrivateExerciseTakeAGlobalName(): void
+    {
+        $global = self::createExercise(null, self::GLOBAL_PREFIX.'Chin Up');
+
+        $private = self::createExercise($this->coach, self::GLOBAL_PREFIX.'Chin Up');
+
+        self::assertNotSame($global->getId(), $private->getId());
+        self::assertNotNull($private->getId());
+    }
+
     public function testTheYouTubeUrlMustBeAVideoLink(): void
     {
         $exercise = new Exercise($this->coach, Muscle::Back)->setNameEn('Pull Up');

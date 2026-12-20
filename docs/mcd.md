@@ -1,7 +1,7 @@
 # MCD — Sport Tracking
 
 > Version 0.1 (26/11/2026). Dérivé du [cahier des charges](cahier-des-charges.md) §5.
-> Cible : Doctrine ORM 3 sur **PostgreSQL 16**. Les points marqués **❓** sont à valider.
+> Cible : Doctrine ORM 3 sur **MariaDB 11.8** (PostgreSQL 16 jusqu'au 20/12/2026). Les points marqués **❓** sont à valider.
 
 ## 1. Diagramme
 
@@ -233,23 +233,26 @@ lancement de séance devient un simple `clone`.
 
 | Table | Contrainte | Règle métier (CDC) |
 |---|---|---|
-| `coach_athlete` | unique partiel `(athlete_id) WHERE status = 'active'` | 0 ou 1 coach à la fois (§3) |
+| `coach_athlete` | unique `(active_athlete_id)`, l'athlète tant que le lien est actif, sinon `NULL` | 0 ou 1 coach à la fois (§3) |
 | `coach_athlete` | `CHECK (coach_id <> athlete_id)` | pas son propre coach (§3) |
-| `exercise` | unique `(owner_id, name_fr)` et `(owner_id, name_en)` `NULLS NOT DISTINCT` | nom unique par propriétaire, global compris (§7) |
+| `exercise` | unique `(owner_id, name_fr)` et `(owner_id, name_en)`, plus `(global_name_fr)` et `(global_name_en)` pour les exercices globaux (le nom si `owner_id` est `NULL`, sinon `NULL`) | nom unique par propriétaire, global compris (§7) |
 | `exercise` | `CHECK (name_fr IS NOT NULL OR name_en IS NOT NULL)` | au moins un nom (§5.2) |
 | `exercise_video` | unique `(coach_id, exercise_id)` | une seule vidéo personnalisée par coach et par exercice (§5.2) |
-| `program` | unique partiel `(athlete_id) WHERE status = 'active'` | au plus 1 programme actif (§5.3) |
+| `program` | unique `(active_athlete_id)`, comme `coach_athlete` | au plus 1 programme actif (§5.3) |
 | `program_week` | unique `(program_id, number)` | |
-| `program_day` | unique `(week_id, position)`, `CHECK position BETWEEN 1 AND 7` | 1 à 7 jours (§7) |
-| `program_exercise` | unique `(day_id, position)` | ordre / lettre |
+| `program_day` | index `(week_id, position)`, unicité tenue par `ProgramWeek`, `CHECK position BETWEEN 1 AND 7` | 1 à 7 jours (§7) |
+| `program_exercise` | index `(day_id, position)`, unicité tenue par `ProgramDay` | ordre / lettre |
 | `wellness_check_in` | unique `(session_id)` | 1–1 optionnel |
 | `set_log` | unique `(session_exercise_id, type, set_number)` | numérotation séparée échauffement / travail |
 | `set_log` | `CHECK ((load IS NULL) = (load_unit IS NULL))` | une unité seulement s'il y a une charge chiffrée (« PDC » n'en a pas) |
-| `rest_timer` | unique partiel `(session_id) WHERE status = 'running'` | un seul minuteur actif (§5.5) |
+| `rest_timer` | unique `(running_session_id)`, comme `coach_athlete` | un seul minuteur actif (§5.5) |
 | `push_subscription` | unique `(endpoint)` | un abonnement par appareil |
 
-Les uniques partiels / `NULLS NOT DISTINCT` se déclarent via `#[ORM\UniqueConstraint(..., options: ['where' => ...])]`
-ou, à défaut, dans la migration. Les règles non exprimables en SQL (quota athlète = 1
+MariaDB n'a ni index unique partiel ni `NULLS NOT DISTINCT` : une colonne qui vaut la valeur à
+rendre unique quand la règle s'applique, et `NULL` sinon (deux `NULL` ne se gênent pas), porte
+l'index unique ; l'entité la tient à jour dans les méthodes qui changent le statut, l'athlète ou le
+nom. MariaDB vérifie aussi un index unique ligne par ligne, sans contrainte différée : deux
+positions qui s'échangent dans un même flush se gêneraient, d'où un simple index sur les positions. Les règles non exprimables en SQL (quota athlète = 1
 programme dont il est l'auteur, `reps_min ≤ reps_max`, AMRAP exclut les reps, athlète ∈
 athlètes du coach) restent dans le Validator / les Voters.
 
@@ -273,7 +276,7 @@ progression par exercice (A7).
    an), et elle est centralisée à un seul endroit : l'enum `WeightUnit` (`toKg()` /
    `fromKg()`) côté PHP, et une seule méthode de repository pour l'expression SQL des
    stats (records, progression, volume). Si les stats deviennent lentes, on pourra
-   ajouter une colonne générée PostgreSQL (`GENERATED ALWAYS AS … STORED`) sans changer
+   ajouter une colonne générée (`AS (…) PERSISTENT`) sans changer
    la saisie.
 4. **`session_exercise.source_program_exercise_id`** (ajouté) : lien nullable vers la ligne
    prescrite d'origine, pour la recherche « même jour, même lettre » de la semaine
@@ -286,9 +289,9 @@ progression par exercice (A7).
    d'événements, jamais requêtées en SQL.
 7. **Suppression** : `ProgramWeek`, `ProgramDay`, `ProgramExercise`, `SessionExercise`,
    `SetLog`, `WellnessCheckIn`, `RestTimer` en cascade (`orphanRemoval`) depuis leur parent ;
-   `Exercise` en `NO ACTION DEFERRABLE INITIALLY DEFERRED` (suppression interdite si utilisé,
-   §6.3 C5 ; vérifié au commit et non immédiatement comme `RESTRICT`, sinon supprimer un coach
-   échoue en cascade quand ses exercices privés servent dans ses propres programmes) ;
+   `Exercise` en `NO ACTION` (suppression interdite si utilisé, §6.3 C5 ; supprimer un coach
+   dont les exercices privés servent dans ses propres programmes passe quand même la cascade,
+   vérifié par `ProgramTest::testDeletingTheAthleteDeletesTheirPrograms`) ;
    `workout_session.program_day_id` en `CASCADE` (révision du 05/12/2026 : un `RESTRICT`
    bloquait aussi la suppression d'un compte, qui supprime ses programmes en cascade) ; un jour
    déjà joué ne peut plus être supprimé depuis l'éditeur (`ProgramEditor::removeDay()`) ;

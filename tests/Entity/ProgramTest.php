@@ -21,7 +21,6 @@ use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\OptimisticLockException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Validator\ConstraintViolationInterface;
@@ -387,14 +386,9 @@ final class ProgramTest extends KernelTestCase
         self::assertTrue($usage->isUsed($this->exercise));
         self::assertFalse($usage->isUsed($unused));
 
-        // The foreign key is checked at commit, so Doctrine reports it as a failed commit.
-        try {
-            $this->em()->remove($this->exercise);
-            $this->em()->flush();
-            self::fail('The database should refuse to delete a prescribed exercise.');
-        } catch (OptimisticLockException $e) {
-            self::assertInstanceOf(ForeignKeyConstraintViolationException::class, $e->getPrevious());
-        }
+        $this->expectException(ForeignKeyConstraintViolationException::class);
+        $this->em()->remove($this->exercise);
+        $this->em()->flush();
     }
 
     public function testDeletingTheAthleteDeletesTheirPrograms(): void

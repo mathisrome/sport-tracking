@@ -15,14 +15,15 @@ use Symfony\Component\Validator\Constraints as Assert;
  * position) and its prescription.
  *
  * A library exercise in use cannot be deleted (C5): reported to ExerciseUsage by
- * ProgramExerciseRepository and, as a last resort, refused by the database. The foreign key is
- * checked at commit (DEFERRABLE INITIALLY DEFERRED, the "initially deferred" part being declared in
- * the migration: the ORM mapping cannot express it): deleting a coach cascades both to their
- * programs and to their private exercises, in no guaranteed order, and an immediate check
- * (RESTRICT, or even NO ACTION) would fail half-way through.
+ * ProgramExerciseRepository and, as a last resort, refused by the database (NO ACTION). Deleting a
+ * coach cascades both to their programs and to their private exercises: MariaDB gets through it
+ * (ProgramTest::testDeletingTheAthleteDeletesTheirPrograms).
+ *
+ * The position is unique within the day, kept by ProgramDay, which renumbers its exercises:
+ * MariaDB checks a unique index row by row, so a reorder in one flush would collide.
  */
 #[ORM\Entity(repositoryClass: ProgramExerciseRepository::class)]
-#[ORM\UniqueConstraint(name: 'UNIQ_PROGRAM_EXERCISE_POSITION', fields: ['day', 'position'])]
+#[ORM\Index(name: 'IDX_PROGRAM_EXERCISE_POSITION', fields: ['day', 'position'])]
 class ProgramExercise
 {
     #[ORM\Id]
@@ -36,7 +37,7 @@ class ProgramExercise
 
     /** Eager: every row shows its name, loaded with the day's exercises instead of one query each. */
     #[ORM\ManyToOne(fetch: 'EAGER')]
-    #[ORM\JoinColumn(deferrable: true, nullable: false, onDelete: 'NO ACTION')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'NO ACTION')]
     private Exercise $exercise;
 
     /** 1 = A, 2 = B… */

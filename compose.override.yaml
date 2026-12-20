@@ -83,7 +83,7 @@ services:
       APP_ENV: "${APP_ENV:-dev}"
       # Mails are rendered here, outside any request: absolute URLs (invitation links) take this host.
       DEFAULT_URI: http://${COMPOSE_PROJECT_NAME}.localhost
-      DATABASE_URL: postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-!ChangeMe!}@database:5432/${POSTGRES_DB:-app}?serverVersion=${POSTGRES_VERSION:-15}&charset=${POSTGRES_CHARSET:-utf8}
+      DATABASE_URL: mysql://${MARIADB_USER:-app}:${MARIADB_PASSWORD:-!ChangeMe!}@database:3306/${MARIADB_DATABASE:-app}?serverVersion=11.8.10-MariaDB&charset=utf8mb4
     depends_on:
       php:
         condition: service_healthy
@@ -96,7 +96,7 @@ services:
 ###> doctrine/doctrine-bundle ###
   database:
     ports:
-      - "5432"
+      - "3306"
 ###< doctrine/doctrine-bundle ###
 
 ###> symfony/mailer ###

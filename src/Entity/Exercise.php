@@ -21,16 +21,16 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * Names and instructions exist in French and English; at least one name is required and each
  * language falls back on the other (§8). A name is unique per owner, in each language: enforced by
- * UniqueEntity and, as a last resort, by the database. PostgreSQL treats NULL owners as distinct,
- * so global exercises get their own partial indexes (predicate spelled the way pg_get_expr returns
- * it, see CoachAthlete). The "at least one name" rule is also a CHECK (CHK_EXERCISE_NAME), declared
+ * UniqueEntity and, as a last resort, by the database. The database treats NULL owners as distinct,
+ * so global exercises get their own unique indexes, on globalNameFr/En (the name while the
+ * exercise is global, else NULL), kept in step by the name setters. The "at least one name" rule is also a CHECK (CHK_EXERCISE_NAME), declared
  * in the migration: the ORM mapping cannot express it.
  */
 #[ORM\Entity(repositoryClass: ExerciseRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_EXERCISE_OWNER_NAME_FR', fields: ['owner', 'nameFr'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_EXERCISE_OWNER_NAME_EN', fields: ['owner', 'nameEn'])]
-#[ORM\UniqueConstraint(name: 'UNIQ_EXERCISE_GLOBAL_NAME_FR', fields: ['nameFr'], options: ['where' => '(owner_id IS NULL)'])]
-#[ORM\UniqueConstraint(name: 'UNIQ_EXERCISE_GLOBAL_NAME_EN', fields: ['nameEn'], options: ['where' => '(owner_id IS NULL)'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_EXERCISE_GLOBAL_NAME_FR', columns: ['global_name_fr'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_EXERCISE_GLOBAL_NAME_EN', columns: ['global_name_en'])]
 #[UniqueEntity(fields: ['owner', 'nameFr'], message: 'exercise.name_taken', errorPath: 'nameFr', ignoreNull: 'nameFr')]
 #[UniqueEntity(fields: ['owner', 'nameEn'], message: 'exercise.name_taken', errorPath: 'nameEn', ignoreNull: 'nameEn')]
 class Exercise
@@ -55,6 +55,14 @@ class Exercise
     #[ORM\Column(length: 100, nullable: true)]
     #[Assert\Length(max: 100)]
     private ?string $nameEn = null;
+
+    /** The French name while the exercise is global, else null: only carries UNIQ_EXERCISE_GLOBAL_NAME_FR. */
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $globalNameFr = null;
+
+    /** The English name while the exercise is global, else null: only carries UNIQ_EXERCISE_GLOBAL_NAME_EN. */
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $globalNameEn = null;
 
     #[ORM\Column(length: 20, enumType: Muscle::class)]
     private Muscle $primaryMuscle;
@@ -144,6 +152,7 @@ class Exercise
     public function setNameFr(?string $nameFr): static
     {
         $this->nameFr = BlankText::toNull($nameFr);
+        $this->globalNameFr = $this->owner instanceof User ? null : $this->nameFr;
 
         return $this;
     }
@@ -156,6 +165,7 @@ class Exercise
     public function setNameEn(?string $nameEn): static
     {
         $this->nameEn = BlankText::toNull($nameEn);
+        $this->globalNameEn = $this->owner instanceof User ? null : $this->nameEn;
 
         return $this;
     }

@@ -22,11 +22,11 @@ use Symfony\Component\Validator\Constraints as Assert;
  * - a coach can be coached by another coach, but not by themselves (CHECK CHK_COACH_ATHLETE_NOT_SELF,
  *   declared in the migration: the ORM mapping cannot express it).
  *
- * The partial index predicate is written the way PostgreSQL returns it (pg_get_expr): DBAL compares
- * it as a string, so any other spelling makes schema:validate report a perpetual difference.
+ * MariaDB has no partial index: the unique index is on activeAthlete, the athlete while the link is
+ * active, else NULL.
  */
 #[ORM\Entity(repositoryClass: CoachAthleteRepository::class)]
-#[ORM\UniqueConstraint(name: self::UNIQUE_ACTIVE_ATHLETE, fields: ['athlete'], options: ['where' => "((status)::text = 'active'::text)"])]
+#[ORM\UniqueConstraint(name: self::UNIQUE_ACTIVE_ATHLETE, fields: ['activeAthlete'])]
 #[ORM\UniqueConstraint(name: 'UNIQ_COACH_ATHLETE_TOKEN', fields: ['token'])]
 #[OneActiveCoachPerAthlete]
 #[Assert\Expression(
@@ -51,6 +51,14 @@ class CoachAthlete
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private ?User $athlete = null;
+
+    /**
+     * The athlete while the link is active, else null: only carries UNIQUE_ACTIVE_ATHLETE (NULLs never
+     * collide). Kept in step by the methods that change the status or the athlete.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    private ?User $activeAthlete = null;
 
     #[ORM\Column(length: 180)]
     #[Assert\NotBlank]
@@ -93,6 +101,7 @@ class CoachAthlete
 
         $this->athlete = $athlete;
         $this->status = CoachAthleteStatus::Active;
+        $this->activeAthlete = $athlete;
         $this->acceptedAt = $acceptedAt ?? new \DateTimeImmutable();
 
         return $this;
@@ -108,6 +117,7 @@ class CoachAthlete
         }
 
         $this->status = CoachAthleteStatus::Ended;
+        $this->activeAthlete = null;
         $this->endedAt = $endedAt ?? new \DateTimeImmutable();
 
         return $this;
