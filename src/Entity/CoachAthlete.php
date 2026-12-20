@@ -18,7 +18,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * addressed to an email and carries a token, and the athlete is only set on acceptance.
  *
  * Rules (§3), enforced by the Validator and, as a last resort, by the database:
- * - an athlete has 0 or 1 active coach (partial unique index UNIQ_COACH_ATHLETE_ACTIVE_ATHLETE);
+ * - an athlete has 0 or 1 active coach (unique index UNIQ_COACH_ATHLETE_ACTIVE_ATHLETE on active_athlete_id);
  * - a coach can be coached by another coach, but not by themselves (CHECK CHK_COACH_ATHLETE_NOT_SELF,
  *   declared in the migration: the ORM mapping cannot express it).
  *

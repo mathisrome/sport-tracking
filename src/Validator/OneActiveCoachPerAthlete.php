@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraint;
 /**
  * An athlete has at most one active coach at a time (§3). Class constraint on CoachAthlete.
  *
- * The partial unique index on coach_athlete backs it up against concurrent acceptances.
+ * The unique index on coach_athlete.active_athlete_id backs it up against concurrent acceptances.
  */
 #[\Attribute(\Attribute::TARGET_CLASS)]
 final class OneActiveCoachPerAthlete extends Constraint

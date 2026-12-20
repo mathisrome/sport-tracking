@@ -368,6 +368,22 @@ final class ProgramTest extends KernelTestCase
         $this->persist($this->program('Third program')->activate());
     }
 
+    public function testAnActiveProgramGivenToAnotherAthleteTakesTheirSlot(): void
+    {
+        $this->useDatabase();
+        $other = self::createUser('other-athlete@program-model.test', [User::ROLE_ATHLETE]);
+        $moved = $this->program()->activate();
+        $this->persist($moved);
+
+        $moved->setAthlete($other);
+        $this->em()->flush();
+        // The first athlete's slot is free again.
+        $this->persist($this->program('Second program')->activate());
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        $this->persist(new Program($other, $this->coach, 'Third program', new \DateTimeImmutable('2026-11-30'))->activate());
+    }
+
     public function testAnArchivedProgramCannotBeActivatedAgain(): void
     {
         $this->expectException(\LogicException::class);
