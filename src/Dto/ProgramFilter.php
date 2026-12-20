@@ -8,6 +8,7 @@ use App\Enum\ProgramSort;
 use App\Enum\ProgramStatus;
 use App\Enum\SortDirection;
 use App\Util\BlankText;
+use App\Util\ListQuery;
 
 /**
  * Filters and order of the program list, from the props of App\Twig\Components\ProgramList. A null
@@ -16,10 +17,10 @@ use App\Util\BlankText;
 final readonly class ProgramFilter
 {
     public function __construct(
-        public ?string $q,
-        public ?ProgramStatus $status,
-        public ProgramSort $sort,
-        public SortDirection $direction,
+        public ?string $q = null,
+        public ?ProgramStatus $status = null,
+        public ProgramSort $sort = ProgramSort::StartDate,
+        public SortDirection $direction = SortDirection::Desc,
     ) {
     }
 
@@ -35,5 +36,18 @@ final readonly class ProgramFilter
     public function search(): ?string
     {
         return BlankText::toNull($this->q);
+    }
+
+    /**
+     * The filters and order as the list's URL query (App\Util\ListQuery), for the forms and actions opened
+     * from the list. Read back by #[MapQueryString].
+     *
+     * @return array<string, string>
+     */
+    public function toQuery(): array
+    {
+        $default = new self();
+
+        return ListQuery::of(['q' => $this->search(), 'status' => $this->status?->value], $this->sort, $this->direction, $default->sort, $default->direction);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\ExerciseFilter;
 use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\FlashType;
@@ -12,6 +13,7 @@ use App\Service\ExerciseLibrary;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -26,6 +28,10 @@ use Symfony\Component\Translation\TranslatableMessage;
  * exercises (§6.3), the admin and the global library (§6.4, same screen with full rights). Athletes
  * have no library page in V1, they read the exercises of their program and sessions
  * (ExerciseVoter::VIEW).
+ *
+ * The form and the delete come back to the table with its filters and order, passed in the query
+ * (?q=&muscle=…, ExerciseList::getListQuery()) and read back through ExerciseFilter: only the known
+ * filters, never a URL taken from the request.
  */
 #[Route('/exercises', name: 'app_exercise_')]
 #[IsGranted(ExerciseVoter::CREATE)]
@@ -50,26 +56,26 @@ final class ExerciseController extends AbstractController
 
     /** The form is the ExerciseForm Live Component, which saves through its own requests. */
     #[Route('/new', name: 'new', methods: ['GET'])]
-    public function new(): Response
+    public function new(#[MapQueryString(mapWhenEmpty: true)] ExerciseFilter $filter): Response
     {
-        return $this->render('exercise/new.html.twig');
+        return $this->render('exercise/new.html.twig', ['list_query' => $filter->toQuery()]);
     }
 
     #[Route('/{id<\d+>}/edit', name: 'edit', methods: ['GET'])]
     #[IsGranted(ExerciseVoter::EDIT, 'exercise')]
-    public function edit(Exercise $exercise): Response
+    public function edit(Exercise $exercise, #[MapQueryString(mapWhenEmpty: true)] ExerciseFilter $filter): Response
     {
-        return $this->render('exercise/edit.html.twig', ['exercise' => $exercise]);
+        return $this->render('exercise/edit.html.twig', ['exercise' => $exercise, 'list_query' => $filter->toQuery()]);
     }
 
     #[Route('/{id<\d+>}/delete', name: 'delete', methods: ['POST'])]
     #[IsCsrfTokenValid(self::DELETE_TOKEN_ID)]
     #[IsGranted(ExerciseVoter::DELETE, 'exercise', message: 'The exercise is used or not yours.')]
-    public function delete(Exercise $exercise): RedirectResponse
+    public function delete(Exercise $exercise, #[MapQueryString(mapWhenEmpty: true)] ExerciseFilter $filter): RedirectResponse
     {
         $this->library->delete($exercise);
         $this->addFlash(FlashType::Destructive->value, 'exercise.flash.deleted');
 
-        return $this->redirectToRoute('app_exercise_index', status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_exercise_index', $filter->toQuery(), Response::HTTP_SEE_OTHER);
     }
 }

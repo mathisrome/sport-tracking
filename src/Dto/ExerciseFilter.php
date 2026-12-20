@@ -9,6 +9,7 @@ use App\Enum\ExerciseSort;
 use App\Enum\Muscle;
 use App\Enum\SortDirection;
 use App\Util\BlankText;
+use App\Util\ListQuery;
 
 /**
  * Filters and order of the exercise library table (C5), from the props of App\Twig\Components\ExerciseList.
@@ -31,5 +32,18 @@ final readonly class ExerciseFilter
     public function search(): ?string
     {
         return BlankText::toNull($this->q);
+    }
+
+    /**
+     * The filters and order as the list's URL query (App\Util\ListQuery), for the forms and actions opened
+     * from the list. Read back by #[MapQueryString].
+     *
+     * @return array<string, string>
+     */
+    public function toQuery(): array
+    {
+        $default = new self();
+
+        return ListQuery::of(['q' => $this->search(), 'muscle' => $this->muscle?->value, 'scope' => $this->scope?->value], $this->sort, $this->direction, $default->sort, $default->direction);
     }
 }

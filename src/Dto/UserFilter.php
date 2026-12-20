@@ -9,6 +9,7 @@ use App\Enum\SortDirection;
 use App\Enum\UserSort;
 use App\Enum\UserStatus;
 use App\Util\BlankText;
+use App\Util\ListQuery;
 
 /**
  * Filters and order of the admin's user list (§6.4), from the props of App\Twig\Components\UserList.
@@ -17,11 +18,11 @@ use App\Util\BlankText;
 final readonly class UserFilter
 {
     public function __construct(
-        public ?string $q,
-        public ?Role $role,
-        public ?UserStatus $status,
-        public UserSort $sort,
-        public SortDirection $direction,
+        public ?string $q = null,
+        public ?Role $role = null,
+        public ?UserStatus $status = null,
+        public UserSort $sort = UserSort::Email,
+        public SortDirection $direction = SortDirection::Asc,
     ) {
     }
 
@@ -31,5 +32,18 @@ final readonly class UserFilter
     public function search(): ?string
     {
         return BlankText::toNull($this->q);
+    }
+
+    /**
+     * The filters and order as the list's URL query (App\Util\ListQuery), for the forms and actions opened
+     * from the list. Read back by #[MapQueryString].
+     *
+     * @return array<string, string>
+     */
+    public function toQuery(): array
+    {
+        $default = new self();
+
+        return ListQuery::of(['q' => $this->search(), 'role' => $this->role?->value, 'status' => $this->status?->value], $this->sort, $this->direction, $default->sort, $default->direction);
     }
 }

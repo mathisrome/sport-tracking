@@ -6,7 +6,7 @@
 {% block main %}
     <div class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-2xl font-bold">{{ 'admin.users.title'|trans }}</h1>
-        <twig:Button as="a" href="{{ path('app_admin_user_new') }}" data-test="user-new">
+        <twig:Button as="a" href="{{ path('app_admin_user_new') }}" data-test="user-new" data-controller="list-query" data-action="list-query#carry auxclick->list-query#carry contextmenu->list-query#carry">
             <twig:ux:icon name="lucide:user-plus" data-icon="inline-start" />
             {{ 'admin.users.action.new'|trans }}
         </twig:Button>

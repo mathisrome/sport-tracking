@@ -4,5 +4,5 @@
 
 {% block main %}
     <h1 class="text-2xl font-bold">{{ 'admin.users.new.title'|trans }}</h1>
-    <twig:UserForm />
+    <twig:UserForm :listQuery="list_query" />
 {% endblock %}

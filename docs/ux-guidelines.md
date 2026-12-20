@@ -117,8 +117,9 @@ happens to touch the page.
   exercise matches these filters"); no `<twig:Empty>` has an action; pending invitations, program days
   and day exercises use a plain `<p>` instead.
 - The four lists show no loading state while filtering or sorting.
-- Saving, deleting or cancelling from a filtered exercise list comes back to a bare `/exercises`: the
-  filters are lost.
+- Some ways back still lose a list's state: "New program" and the program form's Cancel come back to
+  a bare `/programs`, archiving from an athlete's page goes to `/programs` rather than back to that
+  athlete, and the athlete page's Back link and sending an invitation drop the athlete search.
 - 403 and 404 are Symfony's default error pages: English only, "An Error Occurred" (no
   `templates/bundles/TwigBundle/Exception/`).
 - The breadcrumb has a single level, even on detail and creation pages.

@@ -213,6 +213,34 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="invitations-empty"]');
     }
 
+    /**
+     * docs/ux-guidelines.md, §3: removing an athlete or cancelling an invitation comes back to the list
+     * with its search and order.
+     */
+    public function testEndingComesBackToTheSearchedList(): void
+    {
+        $link = self::links()->findActiveForAthlete($this->athlete);
+        self::assertNotNull($link);
+        $pending = self::createInvitation($this->coach, self::INVITED_EMAIL);
+        $query = 'q=sacha&sort=email&direction=asc';
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', '/coaching/athletes?'.$query);
+        self::assertSame($query, $crawler->filter('[data-list-query]')->attr('data-list-query'));
+        // The invitations are outside the Live Component: list_query_controller.js adds the query on submit.
+        $invitationForm = $crawler->filter(\sprintf('[data-test="invitation-row-%d"] form', $pending->getId()));
+        self::assertSame('list-query', $invitationForm->attr('data-controller'));
+        $this->client->request('POST', \sprintf('/coaching/athletes/%d/end?%s', $pending->getId(), $query), ['_token' => $invitationForm->filter('input[name="_token"]')->attr('value')]);
+        self::assertResponseRedirects('/coaching/athletes?'.$query);
+        self::assertSame(CoachAthleteStatus::Ended, self::links()->find($pending->getId())?->getStatus());
+
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-info"]', 'L\'invitation a été annulée.');
+        $this->client->submit($crawler->filter(\sprintf('[data-test="athlete-row-%d"] form', $link->getId()))->form());
+        self::assertResponseRedirects('/coaching/athletes?'.$query);
+        self::assertSame(CoachAthleteStatus::Ended, self::links()->find($link->getId())?->getStatus());
+    }
+
     public function testCoachCannotEndAnotherCoachsLink(): void
     {
         $link = self::links()->findActiveForAthlete($this->athlete);

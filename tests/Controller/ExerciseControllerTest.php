@@ -97,6 +97,61 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertNull($this->findExercise($this->coach, 'Lat Pull Down'));
     }
 
+    /**
+     * docs/ux-guidelines.md, §3: edit, cancel and delete come back to the list with its filters and order.
+     */
+    public function testTheFormAndTheDeleteComeBackToTheFilteredList(): void
+    {
+        $exercise = self::createExercise($this->coach, 'Front Squat', Muscle::Quadriceps);
+        $row = \sprintf('[data-test="exercise-row-%d"]', $exercise->getId());
+        $query = 'q=front%20squat&muscle=quadriceps&sort=muscle&direction=desc';
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', '/exercises?'.$query);
+        self::assertSame(\sprintf('/exercises/%d/edit?%s', $exercise->getId(), $query), $crawler->filter($row.' [data-test="exercise-edit"]')->attr('href'));
+        self::assertSame($query, $crawler->filter('[data-list-query]')->attr('data-list-query'), 'Read by the "New" link (list_query_controller.js).');
+
+        // Edit then cancel: back to the filtered list.
+        $crawler = $this->client->click($crawler->filter($row.' [data-test="exercise-edit"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSame('/exercises?'.$query, $crawler->filter('[data-test="exercise-cancel"]')->attr('href'));
+
+        // Edit then save: the form keeps the list's query and goes back to it.
+        $this->exerciseForm($exercise, ['q' => 'front squat', 'muscle' => 'quadriceps', 'sort' => 'muscle', 'direction' => 'desc'])
+            ->submitForm(['exercise' => ['nameFr' => 'Squat avant']], 'save');
+        self::assertResponseRedirects('/exercises?'.$query);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-info"]', 'Exercice modifié.');
+        self::assertSelectorTextContains($row, 'Squat avant');
+
+        // Delete: back to the filtered list, with the flash.
+        $crawler = $this->client->request('GET', '/exercises?'.$query);
+        $this->client->submit($crawler->filter($row.' form')->form());
+        self::assertResponseRedirects('/exercises?'.$query);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Exercice supprimé.');
+        self::assertNull($this->findExercise($this->coach, 'Front Squat'));
+    }
+
+    /**
+     * Reached without the list (a direct link), or with other parameters: back to the bare list. Only the
+     * known filters travel, defaults left out, never a URL from the request.
+     */
+    public function testTheFormKeepsOnlyTheKnownFiltersOfTheList(): void
+    {
+        $exercise = self::createExercise($this->coach, 'Front Squat', Muscle::Quadriceps);
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', \sprintf('/exercises/%d/edit', $exercise->getId()));
+        self::assertSame('/exercises', $crawler->filter('[data-test="exercise-cancel"]')->attr('href'));
+        $this->exerciseForm($exercise)->submitForm(['exercise' => ['nameFr' => 'Squat avant']], 'save');
+        self::assertResponseRedirects('/exercises');
+
+        $crawler = $this->client->request('GET', '/exercises/new?q=+squat+&sort=name&direction=asc&returnTo=https://evil.example&_fragment=x');
+        self::assertResponseIsSuccessful();
+        self::assertSame('/exercises?q=squat', $crawler->filter('[data-test="exercise-cancel"]')->attr('href'));
+    }
+
     public function testInvalidSubmissionShowsTheErrors(): void
     {
         $this->client->loginUser($this->coach);
@@ -373,9 +428,12 @@ final class ExerciseControllerTest extends WebTestCase
      * The ExerciseForm Live Component, requested through $this->client (its locale and user). Errors
      * are rendered as for a browser (422, 403) instead of being thrown.
      */
-    private function exerciseForm(?Exercise $exercise = null): TestLiveComponent
+    /**
+     * @param array<string, string> $listQuery
+     */
+    private function exerciseForm(?Exercise $exercise = null, array $listQuery = []): TestLiveComponent
     {
-        $component = $this->createLiveComponent('ExerciseForm', ['initialFormData' => $exercise], $this->client);
+        $component = $this->createLiveComponent('ExerciseForm', ['initialFormData' => $exercise, 'listQuery' => $listQuery], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;

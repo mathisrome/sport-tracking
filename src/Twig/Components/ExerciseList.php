@@ -70,7 +70,18 @@ final class ExerciseList extends AbstractController
      */
     public function getRows(): array
     {
-        return $this->library->rows($this->owner(), new ExerciseFilter($this->q, $this->muscle, $this->scope, $this->sort, $this->direction));
+        return $this->library->rows($this->owner(), $this->filter());
+    }
+
+    /**
+     * The filters and order as a URL query, for the row actions and the forms opened from the list: they
+     * come back to it as it was (the page's other links read it from data-list-query, list_query_controller.js).
+     *
+     * @return array<string, string>
+     */
+    public function getListQuery(): array
+    {
+        return $this->filter()->toQuery();
     }
 
     /** The global library alone (admin): no global / private filter or column. */
@@ -98,6 +109,11 @@ final class ExerciseList extends AbstractController
     public function getDeleteTokenId(): string
     {
         return ExerciseController::DELETE_TOKEN_ID;
+    }
+
+    private function filter(): ExerciseFilter
+    {
+        return new ExerciseFilter($this->q, $this->muscle, $this->scope, $this->sort, $this->direction);
     }
 
     private function owner(): ?User
