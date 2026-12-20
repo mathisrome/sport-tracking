@@ -1,0 +1,8 @@
+{#- 404: unknown URL, or a deleted record. Layout chosen in PHP (App\Service\ErrorPageLayout). -#}
+{% extends error_layout(status_code) %}
+
+{% block title %}{{ 'error.404.title'|trans }}{% endblock %}
+
+{% block main %}
+    {{ include('@Twig/Exception/_page.html.twig', {key: 'error.404', icon: 'lucide:search'}) }}
+{% endblock %}

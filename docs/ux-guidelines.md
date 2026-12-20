@@ -119,8 +119,6 @@ happens to touch the page.
 - The four lists show no loading state while filtering or sorting.
 - Saving, deleting or cancelling from a filtered exercise list comes back to a bare `/exercises`: the
   filters are lost.
-- 403 and 404 are Symfony's default error pages: English only, "An Error Occurred" (no
-  `templates/bundles/TwigBundle/Exception/`).
 - The breadcrumb has a single level, even on detail and creation pages.
 - No marker for required fields.
 - The drag handle in `ProgramDayExercises` has a `title` but no `aria-label`.
