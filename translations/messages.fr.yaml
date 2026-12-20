@@ -414,6 +414,8 @@ workout:
         warmup: Échauffement
         coach_notes: Notes du coach
     exercise:
+        menu: "Actions pour %name%"
+        video_and_instructions: Vidéo et consignes
         video: Vidéo
         instructions: Consignes
         video_description: "Vidéo de l'exercice et ses consignes d'exécution."
@@ -421,6 +423,11 @@ workout:
         skipped: Ignoré
         note: Ma note
         note_placeholder: Sensations, réglage de la machine…
+    previous:
+        open: Dernière séance
+        title: Dernière séance
+        date: "%name%, %date%"
+        empty: "Aucune séance terminée avec cet exercice : c'est la première fois."
     set:
         table: Séries de %name%
         warmup_label: Échauffement %number%
@@ -436,7 +443,6 @@ workout:
         saved_warmup: Échauffement %number% enregistré
         saved_work: Série %number% enregistrée
         load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
-        previous: "La dernière fois : %reps% × %load%, RPE %rpe%"
         column:
             number: N°
             load: Charge (%unit%)

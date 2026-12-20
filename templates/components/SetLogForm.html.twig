@@ -14,15 +14,6 @@
 
     {% if this.open %}
         {%- set label_keyboard = this.hasLoadLabel -%}
-        {#- Last time's set (§5.8): greyed in the empty fields, in words for screen readers. -#}
-        {%- set previous_summary = this.previousSummary -%}
-        {%- set previous_id = form.vars.id ~ '_previous' -%}
-        {#- Hints are values (last time's, or the prescription's), never translated. -#}
-        {%- set reps_hint = this.repsHint -%}
-        {%- set load_hint = this.loadHint -%}
-        {%- set rpe_hint = this.rpeHint -%}
-        {#- On each field, not the form: a screen reader reads a field's description, not its form's. -#}
-        {%- set described = previous_summary ? {'aria-describedby': previous_id} : {} -%}
         {#- Each field is sent on change (validated as it is left); "Validate" stores the set. -#}
         {{ form_start(form, {attr: {
             class: grid,
@@ -35,17 +26,17 @@
             {{ number_cell }}
             <div class="grid gap-1">
                 {{ form_label(form.reps, null, {label_attr: {class: 'sr-only'}}) }}
-                {{ form_widget(form.reps, {translation_domain: false, attr: {class: 'h-10 text-base tabular-nums', 'data-test': 'set-reps'}|merge(described)|merge(reps_hint is null ? {} : {placeholder: reps_hint})}) }}
+                {{ form_widget(form.reps, {attr: {class: 'h-10 text-base tabular-nums', placeholder: this.repsHint, 'data-test': 'set-reps'}}) }}
             </div>
             <div class="grid gap-1" data-controller="keyboard-toggle">
                 {{ form_label(form.load, null, {label_attr: {class: 'sr-only'}}) }}
                 <div class="relative">
-                    {{ form_widget(form.load, {translation_domain: false, attr: {
+                    {{ form_widget(form.load, {attr: {
                         class: 'h-10 pe-7 text-base tabular-nums',
                         inputmode: label_keyboard ? 'text' : 'decimal',
                         'data-keyboard-toggle-target': 'input',
                         'data-test': 'set-load',
-                    }|merge(described)|merge(load_hint is null ? {} : {placeholder: load_hint})}) }}
+                    }}) }}
                     {#- The numeric keyboard has no letters: this one switches to the full keyboard for a label ("PDC"). -#}
                     <button type="button" class="absolute inset-y-0 end-0 flex w-7 items-center justify-center text-muted-foreground hover:text-foreground" data-action="keyboard-toggle#toggle" aria-label="{{ 'workout.set.load_keyboard'|trans }}" title="{{ 'workout.set.load_keyboard'|trans }}" tabindex="-1">
                         <twig:ux:icon name="lucide:type" class="size-3.5" />
@@ -54,7 +45,7 @@
             </div>
             <div class="grid gap-1">
                 {{ form_label(form.rpe, null, {label_attr: {class: 'sr-only'}}) }}
-                {{ form_widget(form.rpe, {translation_domain: false, attr: {class: 'h-10 text-base tabular-nums', 'data-test': 'set-rpe'}|merge(described)|merge(rpe_hint is null ? {} : {placeholder: rpe_hint})}) }}
+                {{ form_widget(form.rpe, {attr: {class: 'h-10 text-base tabular-nums', placeholder: this.rpeHint, 'data-test': 'set-rpe'}}) }}
             </div>
             <div>
                 {#- No :disabled with data-loading: addAttribute(disabled) removes the attribute once the request ends. -#}
@@ -87,9 +78,6 @@
                         {{ 'workout.set.remove_short'|trans }}
                     </twig:Button>
                 </div>
-            {% endif %}
-            {% if previous_summary %}
-                <p id="{{ previous_id }}" class="sr-only" data-test="set-previous">{{ previous_summary|trans }}</p>
             {% endif %}
             {{ form_rest(form) }}
         {{ form_end(form) }}

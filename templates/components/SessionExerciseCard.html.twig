@@ -14,6 +14,10 @@
     {%- set saved_note = exercise.athleteNote -%}
     {%- set video = this.video -%}
     {%- set instructions = this.instructions -%}
+    {%- set has_video = video or instructions -%}
+    {%- set previous = this.previous -%}
+    {#- Its items open the drawers, then hide: a closed drawer gives the focus back to the menu's button. -#}
+    {%- set menu_trigger_id = 'dropdown-menu-exercise-menu-' ~ exercise_id ~ '-trigger' -%}
 
     <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
         <twig:Card:Header>
@@ -27,21 +31,32 @@
                         {% if skipped %}<twig:Badge variant="destructive" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
                     </div>
                 </div>
-                {% if video or instructions %}
-                    {#- The player is not in the page until the drawer opens (exercise-video): YouTube is reached only then (§8, RGPD). -#}
-                    <twig:Drawer id="exercise-video-{{ exercise_id }}" class="shrink-0">
-                        <twig:Drawer:Trigger>
-                            <twig:Button type="button" variant="outline" class="h-11" {{ ...drawer_trigger_attrs }} data-test="exercise-video-open">
-                                {% if video %}
-                                    <twig:ux:icon name="lucide:circle-play" data-icon="inline-start" />
-                                    {{ 'workout.exercise.video'|trans }}
-                                {% else %}
-                                    <twig:ux:icon name="lucide:book-open" data-icon="inline-start" />
-                                    {{ 'workout.exercise.instructions'|trans }}
-                                {% endif %}
+                {% if has_video or can_log %}
+                    {#- One menu per card (§6.2 A4): what depends on the exercise, kept off the set rows. Its items open the drawers below (command / commandfor). -#}
+                    <twig:DropdownMenu id="exercise-menu-{{ exercise_id }}" align="end" class="shrink-0">
+                        <twig:DropdownMenu:Trigger>
+                            <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" title="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...dropdown_menu_trigger_attrs }}>
+                                <twig:ux:icon name="lucide:ellipsis" class="size-5" />
                             </twig:Button>
-                        </twig:Drawer:Trigger>
-                        <twig:Drawer:Content data-test="exercise-video-drawer">
+                        </twig:DropdownMenu:Trigger>
+                        <twig:DropdownMenu:Content class="w-56">
+                            {% if has_video %}
+                                <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="drawer-exercise-video-{{ exercise_id }}" aria-haspopup="dialog" data-test="exercise-video-open">
+                                    <twig:ux:icon name="{{ video ? 'lucide:circle-play' : 'lucide:book-open' }}" />{{ (video ? 'workout.exercise.video_and_instructions' : 'workout.exercise.instructions')|trans }}
+                                </twig:DropdownMenu:Item>
+                            {% endif %}
+                            {% if can_log %}
+                                <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="drawer-exercise-previous-{{ exercise_id }}" aria-haspopup="dialog" data-test="exercise-previous-open">
+                                    <twig:ux:icon name="lucide:history" />{{ 'workout.previous.open'|trans }}
+                                </twig:DropdownMenu:Item>
+                            {% endif %}
+                        </twig:DropdownMenu:Content>
+                    </twig:DropdownMenu>
+                {% endif %}
+                {% if has_video %}
+                    {#- The player is not in the page until the drawer opens (exercise-video): YouTube is reached only then (§8, RGPD). -#}
+                    <twig:Drawer id="exercise-video-{{ exercise_id }}" class="contents" data-controller="return-focus" data-return-focus-selector-value="#{{ menu_trigger_id }}">
+                        <twig:Drawer:Content data-test="exercise-video-drawer" data-action="close->return-focus#focus">
                             <div class="mx-auto flex w-full max-w-2xl min-h-0 flex-col">
                                 <twig:Drawer:Header>
                                     <twig:Drawer:Title class="break-words">{{ row.name }}</twig:Drawer:Title>
@@ -69,6 +84,62 @@
                                 <twig:Drawer:Footer>
                                     <twig:Drawer:Close>
                                         <twig:Button type="button" variant="outline" class="h-11" {{ ...drawer_close_attrs }} data-test="exercise-video-close">{{ 'workout.action.close'|trans }}</twig:Button>
+                                    </twig:Drawer:Close>
+                                </twig:Drawer:Footer>
+                            </div>
+                        </twig:Drawer:Content>
+                    </twig:Drawer>
+                {% endif %}
+                {% if can_log %}
+                    {#- Last time on this exercise (§5.8): asked for, never mixed with what is being typed. -#}
+                    <twig:Drawer id="exercise-previous-{{ exercise_id }}" class="contents" data-controller="return-focus" data-return-focus-selector-value="#{{ menu_trigger_id }}">
+                        <twig:Drawer:Content data-test="exercise-previous-drawer" data-action="close->return-focus#focus">
+                            <div class="mx-auto flex w-full max-w-2xl min-h-0 flex-col">
+                                <twig:Drawer:Header>
+                                    <twig:Drawer:Title class="break-words">{{ 'workout.previous.title'|trans }}</twig:Drawer:Title>
+                                    <twig:Drawer:Description data-test="exercise-previous-date">
+                                        {%- if previous -%}
+                                            {{ 'workout.previous.date'|trans({'%name%': row.name, '%date%': previous.date|format_date('full')}) }}
+                                        {%- else -%}
+                                            {{ row.name }}
+                                        {%- endif -%}
+                                    </twig:Drawer:Description>
+                                </twig:Drawer:Header>
+                                <div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-4">
+                                    {% if previous %}
+                                        <table class="w-full text-sm" data-test="exercise-previous-sets">
+                                            <thead class="text-xs text-muted-foreground">
+                                                <tr>
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.column.number'|trans }}</th>
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.reps'|trans }}</th>
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.load'|trans }}</th>
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.rpe'|trans }}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody class="tabular-nums">
+                                                {% for set in previous.sets %}
+                                                    <tr class="border-t" data-test="exercise-previous-set-{{ set.setNumber }}">
+                                                        <th scope="row" class="py-2 text-start font-medium">{{ set.setNumber }}</th>
+                                                        <td class="py-2">{{ set.reps ?? '—' }}</td>
+                                                        <td class="py-2">{{ set.load ? set.load|load : (set.loadLabel ?? '—') }}</td>
+                                                        <td class="py-2">{{ set.rpe ? set.rpe|format_number : '—' }}</td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                        {% if previous.note %}
+                                            <div class="text-sm" data-test="exercise-previous-note">
+                                                <h3 class="mb-1 font-medium">{{ 'workout.exercise.note'|trans }}</h3>
+                                                <p class="whitespace-pre-line text-muted-foreground">{{- previous.note -}}</p>
+                                            </div>
+                                        {% endif %}
+                                    {% else %}
+                                        <p class="text-sm text-muted-foreground" data-test="exercise-previous-empty">{{ 'workout.previous.empty'|trans }}</p>
+                                    {% endif %}
+                                </div>
+                                <twig:Drawer:Footer>
+                                    <twig:Drawer:Close>
+                                        <twig:Button type="button" variant="outline" class="h-11" {{ ...drawer_close_attrs }} data-test="exercise-previous-close">{{ 'workout.action.close'|trans }}</twig:Button>
                                     </twig:Drawer:Close>
                                 </twig:Drawer:Footer>
                             </div>
@@ -130,7 +201,7 @@
                     <span class="sr-only">{{ 'workout.set.column.action'|trans }}</span>
                 </div>
                 {% for set_row in set_rows %}
-                    <twig:SetLogForm :exercise="session_exercise" :type="set_row.type" :number="set_row.number" :previous="set_row.previous" key="set-{{ exercise_id }}-{{ set_row.type.value }}-{{ set_row.number }}" />
+                    <twig:SetLogForm :exercise="session_exercise" :type="set_row.type" :number="set_row.number" key="set-{{ exercise_id }}-{{ set_row.type.value }}-{{ set_row.number }}" />
                     {% if set_row.removable %}
                         {#- The card's own action: the row before it, then the last one, shows "Delete" without a request of its own. -#}
                         {%- set set_label = set_row.type.rowObject(set_row.number)|trans -%}

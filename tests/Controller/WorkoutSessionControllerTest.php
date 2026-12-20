@@ -225,7 +225,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $session = $this->start();
         $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
         $card = \sprintf('[data-test="session-exercise-%d"]', $session->getExercises()[0]->getId());
-        self::assertSelectorTextSame($card.' [data-test="exercise-video-open"]', 'Vidéo');
+        self::assertSelectorTextSame($card.' [data-test="exercise-video-open"]', 'Vidéo et consignes');
         self::assertSelectorExists($card.' [data-test="exercise-video-open"][commandfor][aria-haspopup="dialog"]');
         self::assertSelectorExists($card.' dialog[data-test="exercise-video-drawer"]:not([open])');
         // The privacy-friendly player, added by exercise-video once the drawer opens: no <iframe>, nothing from YouTube before.
@@ -241,9 +241,9 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSame('Elbows still.', $curlCard->filter('[data-test="exercise-instructions"] p')->text());
         self::assertCount(0, $curlCard->filter('[data-test="exercise-video-player"]'));
 
-        // Neither: no button, no drawer.
+        // Neither: no menu item, no drawer.
         $squatCard = $this->card($session->getExercises()[1])->render()->crawler();
-        self::assertCount(0, $squatCard->filter('[data-test="exercise-video-open"], dialog'));
+        self::assertCount(0, $squatCard->filter('[data-test="exercise-video-open"], dialog[data-test="exercise-video-drawer"]'));
     }
 
     public function testASetAddedOrLoggedByMistakeIsRemoved(): void
@@ -342,7 +342,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorExists('input[data-test="set-load"][value="181,9"]');
     }
 
-    public function testLastTimesSetsAreShownGreyedInTheEmptyFieldsInTheProfileUnit(): void
+    public function testLastSessionIsShownFromTheCardsMenuInTheProfileUnit(): void
     {
         $this->client->loginUser($this->athlete);
         $last = $this->start();
@@ -350,44 +350,34 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->setRow($press, SetType::Warmup, 1)->submitForm([$this->formName($press, SetType::Warmup, 1) => ['reps' => '10', 'load' => '40']], 'save');
         $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '82,5', 'rpe' => '8,5']], 'save');
         $this->setRow($press, SetType::Work, 2)->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '7', 'load' => 'PDC', 'rpe' => '9']], 'save');
+        $this->card($press)->set('note', 'Siège trop haut')->call('saveNote');
         // Ended with "Fin de séance" (not built yet: written straight to the database).
         self::getContainer()->get(EntityManagerInterface::class)
             ->createQuery(\sprintf('UPDATE %s s SET s.status = :status, s.finishedAt = :at WHERE s.id = :id', WorkoutSession::class))
             ->setParameter('status', WorkoutSessionStatus::Completed)
-            ->setParameter('at', new \DateTimeImmutable())
+            ->setParameter('at', new \DateTimeImmutable('2026-12-13 10:00'))
             ->setParameter('id', $last->getId())
             ->execute();
 
         $press = $this->start()->getExercises()[0];
         self::assertNotSame($last->getId(), $press->getSession()->getId());
-        $card = $this->card($press);
-        $card->call('addWarmup');
-        $card->render();
-        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-reps"][placeholder="8"]');
-        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-load"][placeholder="82,5"]');
-        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-rpe"][placeholder="8,5"]');
-        self::assertSelectorTextSame('[data-test="set-work-1"] [data-test="set-previous"]', 'La dernière fois : 8 × 82,5 kg, RPE 8,5');
-        self::assertSelectorExists('[data-test="set-work-2"] input[data-test="set-load"][placeholder="PDC"]');
-        self::assertSelectorTextSame('[data-test="set-work-2"] [data-test="set-previous"]', 'La dernière fois : 7 × PDC, RPE 9');
-        // Read with each field, by a screen reader.
-        $previousId = (string) $card->render()->crawler()->filter('[data-test="set-work-1"] [data-test="set-previous"]')->attr('id');
-        self::assertCount(3, $card->render()->crawler()->filter(\sprintf('[data-test="set-work-1"] input[aria-describedby="%s"]', $previousId)));
-        // Past last time's sets: the prescription, as before.
-        self::assertSelectorExists('[data-test="set-work-3"] input[data-test="set-reps"][placeholder="6–8"]');
-        self::assertSelectorNotExists('[data-test="set-work-3"] input[data-test="set-load"][placeholder]');
-        self::assertSelectorNotExists('[data-test="set-work-3"] [data-test="set-previous"]');
-        // Never a warm-up.
-        self::assertSelectorNotExists('[data-test="set-warmup-1"] input[data-test="set-load"][placeholder]');
-        self::assertSelectorNotExists('[data-test="set-warmup-1"] [data-test="set-previous"]');
-        // Kept by the row through its own requests.
-        $lastSet = $this->reloadExercise($last->getExercises()[0])->getSetLog(SetType::Work, 1);
-        $row = $this->createLiveComponent('SetLogForm', ['exercise' => $this->reloadExercise($press), 'type' => SetType::Work, 'number' => 1, 'previous' => $lastSet], $this->client);
-        $row->refresh();
-        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-load"][placeholder="82,5"]');
-        self::assertSelectorTextSame('[data-test="set-work-1"] [data-test="set-previous"]', 'La dernière fois : 8 × 82,5 kg, RPE 8,5');
-        // Another exercise, never done: nothing.
-        $this->card($press->getSession()->getExercises()[1])->render();
-        self::assertSelectorNotExists('[data-test="set-previous"]');
+        $crawler = $this->card($press)->render()->crawler();
+        // In the card's menu, opening its own drawer; nothing in the fields being typed.
+        self::assertSame('Dernière séance', trim($crawler->filter('[data-test="exercise-previous-open"]')->text()));
+        self::assertCount(1, $crawler->filter(\sprintf('[data-test="exercise-previous-open"][commandfor="drawer-exercise-previous-%d"]', $press->getId())));
+        self::assertCount(1, $crawler->filter('dialog[data-test="exercise-previous-drawer"]:not([open])'));
+        self::assertCount(0, $crawler->filter('[data-test="set-work-1"] input[data-test="set-load"][placeholder]'));
+        self::assertSame('Développé machine, dimanche 13 décembre 2026', $crawler->filter('[data-test="exercise-previous-date"]')->text());
+        // The work sets only, the load in the profile unit or as typed for a label, and the note left.
+        self::assertSame(['1', '8', '82,5 kg', '8,5'], $crawler->filter('[data-test="exercise-previous-set-1"] th, [data-test="exercise-previous-set-1"] td')->each(static fn ($cell): string => trim($cell->text())));
+        self::assertSame(['2', '7', 'PDC', '9'], $crawler->filter('[data-test="exercise-previous-set-2"] th, [data-test="exercise-previous-set-2"] td')->each(static fn ($cell): string => trim($cell->text())));
+        self::assertCount(2, $crawler->filter('[data-test="exercise-previous-sets"] tbody tr'), 'Never the warm-up.');
+        self::assertSame('Siège trop haut', $crawler->filter('[data-test="exercise-previous-note"] p')->text());
+
+        // Another exercise, never done: the drawer says so.
+        $squat = $this->card($press->getSession()->getExercises()[1])->render()->crawler();
+        self::assertSame("Aucune séance terminée avec cet exercice : c'est la première fois.", $squat->filter('[data-test="exercise-previous-empty"]')->text());
+        self::assertCount(0, $squat->filter('[data-test="exercise-previous-sets"]'));
 
         // In the athlete's current unit.
         $em = self::getContainer()->get(EntityManagerInterface::class);
@@ -395,9 +385,13 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $athlete->setWeightUnit(WeightUnit::Lb);
         $em->flush();
         $this->client->loginUser($athlete);
-        $this->card($press)->render();
-        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-load"][placeholder="181,9"]');
-        self::assertSelectorTextSame('[data-test="set-work-1"] [data-test="set-previous"]', 'La dernière fois : 8 × 181,9 lb, RPE 8,5');
+        $crawler = $this->card($press)->render()->crawler();
+        self::assertSame('181,9 lb', trim($crawler->filter('[data-test="exercise-previous-set-1"] td')->eq(1)->text()));
+
+        // The coach reviewing the session: no such menu item, nothing read.
+        $this->client->loginUser($this->coach);
+        $coachView = $this->card($press)->render()->crawler();
+        self::assertCount(0, $coachView->filter('[data-test="exercise-previous-open"], [data-test="exercise-previous-drawer"]'));
     }
 
     public function testASessionLeftInProgressOnAnEarlierDayIsAbandonedAtTheNextLaunch(): void

@@ -8,7 +8,6 @@ use App\Entity\Exercise;
 use App\Entity\Program;
 use App\Entity\ProgramDay;
 use App\Entity\SessionExercise;
-use App\Entity\SetLog;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\Muscle;
@@ -191,9 +190,11 @@ final class PreviousSetsProviderTest extends KernelTestCase
      */
     private function values(SessionExercise $exercise): array
     {
-        return array_map(
-            static fn (SetLog $set): array => [$set->getReps(), $set->getLoad()?->value],
-            self::getContainer()->get(PreviousSetsProvider::class)->getWorkSets($exercise),
-        );
+        $values = [];
+        foreach (self::getContainer()->get(PreviousSetsProvider::class)->getPreviousPerformance($exercise)->sets ?? [] as $set) {
+            $values[$set->getSetNumber()] = [$set->getReps(), $set->getLoad()?->value];
+        }
+
+        return $values;
     }
 }

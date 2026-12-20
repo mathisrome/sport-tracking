@@ -1,4 +1,4 @@
-// A4 · The exercise drawer of a session (#24), what PHP tests can't see: the YouTube player is added
+// A4 · The exercise drawer of a session (#24), opened from the card's menu (#23), what PHP tests can't see: the YouTube player is added
 // only once the drawer opens, survives a re-render of the card, and goes away when it closes.
 // Runs with the page walk (see playwright.config.mjs), on the data of src/DataFixtures/BrowserWalkFixtures.php:
 // browser.sportif's session, whose exercise has a video and French instructions.
@@ -15,10 +15,13 @@ test('athlete: the exercise video loads only in the open drawer', async ({ page 
     await page.goto('/');
     await page.locator('[data-test="workout-resume"]').click();
     await page.waitForURL(/\/sessions\/\d+$/);
+    // In the card's menu (⋯), with "Last session".
+    const menu = page.locator('[data-test="exercise-menu"]');
     const open = page.locator('[data-test="exercise-video-open"]');
-    await expect(open).toHaveText('Vidéo');
     await expect(page.locator('iframe')).toHaveCount(0);
 
+    await menu.click();
+    await expect(open).toHaveText('Vidéo et consignes');
     await open.click();
     const drawer = page.locator('dialog[open][data-test="exercise-video-drawer"]');
     await expect(drawer.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/[\w-]{11}$/);
@@ -34,5 +37,6 @@ test('athlete: the exercise video loads only in the open drawer', async ({ page 
 
     await drawer.locator('[data-test="exercise-video-close"]').click();
     await expect(page.locator('iframe')).toHaveCount(0);
-    await expect(open).toBeFocused();
+    // The menu's item is hidden again: the focus goes back to the menu's button.
+    await expect(menu).toBeFocused();
 });
