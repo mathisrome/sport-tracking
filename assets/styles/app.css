@@ -32,6 +32,10 @@
     --color-border: var(--border);
     --color-destructive: var(--destructive);
     --color-destructive-foreground: var(--destructive-foreground);
+    --color-success: var(--success);
+    --color-info: var(--info);
+    --color-warning: var(--warning);
+    --color-grouped: var(--grouped);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -53,6 +57,25 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+
+    /*
+     * iOS's text styles at the default size (Apple HIG, Typography: size / line height in points, 1 pt = 1 px),
+     * under Tailwind's names, which the kit uses. In rem, so they follow the browser's text size.
+     */
+    --text-xs: 0.75rem; /* Caption 1: 12 / 16 */
+    --text-xs--line-height: calc(16 / 12);
+    --text-sm: 0.9375rem; /* Subheadline: 15 / 20 */
+    --text-sm--line-height: calc(20 / 15);
+    --text-base: 1.0625rem; /* Body and Headline: 17 / 22 */
+    --text-base--line-height: calc(22 / 17);
+    --text-lg: 1.25rem; /* Title 3: 20 / 25 */
+    --text-lg--line-height: calc(25 / 20);
+    --text-xl: 1.375rem; /* Title 2: 22 / 28 */
+    --text-xl--line-height: calc(28 / 22);
+    --text-2xl: 1.75rem; /* Title 1: 28 / 34 */
+    --text-2xl--line-height: calc(34 / 28);
+    --text-3xl: 2.125rem; /* Large Title: 34 / 41 */
+    --text-3xl--line-height: calc(41 / 34);
 }
 
 :root {
@@ -68,12 +91,19 @@
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    /* 4.5:1 on --muted and on --grouped too, not only on white. */
+    --muted-foreground: oklch(0.52 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
     /* Text on a solid destructive button (a confirmation's): 4.5:1 on --destructive. */
     --destructive-foreground: oklch(1 0 0);
+    /* What went well, what is worth knowing, what needs care: 4.5:1 on the page and on their own 10 % tint. */
+    --success: oklch(0.5 0.13 150);
+    --info: oklch(0.52 0.17 255);
+    --warning: oklch(0.53 0.12 65);
+    /* The page behind grouped lists (iOS's systemGroupedBackground); the groups are --card. */
+    --grouped: oklch(0.965 0 0);
     --border: oklch(0.922 0 0);
     /* A field's outline: 3:1 against the page (WCAG 1.4.11), so an empty field still reads as one. */
     --input: oklch(0.65 0 0);
@@ -112,8 +142,13 @@
         --accent-foreground: oklch(0.985 0 0);
         --destructive: oklch(0.704 0.191 22.216);
         --destructive-foreground: oklch(0.145 0 0);
+        --success: oklch(0.78 0.17 150);
+        --info: oklch(0.74 0.13 245);
+        --warning: oklch(0.82 0.15 80);
+        --grouped: oklch(0.145 0 0);
         --border: oklch(1 0 0 / 10%);
-        --input: oklch(0.5 0 0);
+        /* 3:1 on a card or a group too, not only on the page. */
+        --input: oklch(0.52 0 0);
         --ring: oklch(0.556 0 0);
         --chart-1: oklch(0.87 0 0);
         --chart-2: oklch(0.556 0 0);
@@ -181,6 +216,15 @@
 [data-slot='sidebar-provider']:has([data-focus-mode]) [data-slot='sidebar'],
 body:has([data-focus-mode]) [data-slot='tab-bar'] {
     display: none;
+}
+
+/*
+ * A page of grouped lists (Item:Group) takes the grouped background, its pinned header included, so the
+ * groups stand out without an outline, as in iOS's Settings. Outside any layer, to win over `bg-background`.
+ */
+[data-slot='sidebar-inset']:has([data-slot='item-group']),
+[data-slot='sidebar-inset']:has([data-slot='item-group']) > header {
+    background-color: var(--grouped);
 }
 
 /*

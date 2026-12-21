@@ -5,74 +5,86 @@
 {% block main %}
     {#- The title is the page's name, as in the header and the tab bar; the greeting is its subtitle. -#}
     <div class="flex flex-col gap-0">
-        <h1 class="text-2xl font-bold">{{ 'home.title'|trans }}</h1>
+        <twig:PageTitle>{{ 'home.title'|trans }}</twig:PageTitle>
         <p class="text-muted-foreground" data-test="home-greeting">{{ 'home.greeting'|trans({'%name%': app.user.displayName}) }}</p>
     </div>
 
     {% if show_coaching %}
-        <twig:Card class="max-w-xl" data-test="home-coaching">
-            <twig:Card:Header>
-                <twig:Card:Title>{{ 'home.coaching.title'|trans }}</twig:Card:Title>
-                <twig:Card:Description>{{ 'home.coaching.description'|trans }}</twig:Card:Description>
-            </twig:Card:Header>
-            <twig:Card:Content class="flex flex-wrap gap-2">
-                <twig:Button as="a" href="{{ path('app_coaching_athlete_index') }}" data-test="home-coaching-athletes">
-                    <twig:ux:icon name="lucide:users" data-icon="inline-start" />
-                    {{ 'home.coaching.athletes'|trans }}
-                </twig:Button>
-                <twig:Button as="a" href="{{ path('app_program_index') }}" variant="outline" data-test="home-coaching-programs">
-                    <twig:ux:icon name="lucide:calendar-range" data-icon="inline-start" />
-                    {{ 'home.coaching.programs'|trans }}
-                </twig:Button>
-            </twig:Card:Content>
-        </twig:Card>
+        <section class="flex w-full max-w-xl flex-col gap-2" data-test="home-coaching">
+            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.coaching.title'|trans }}</h2>
+            <twig:Item:Group>
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_coaching_athlete_index') }}" data-test="home-coaching-athletes">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:users" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.coaching.athletes'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+                <twig:Item:Separator />
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_program_index') }}" data-test="home-coaching-programs">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:calendar-range" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.coaching.programs'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+            </twig:Item:Group>
+            <p class="px-4 text-sm text-muted-foreground">{{ 'home.coaching.description'|trans }}</p>
+        </section>
     {% endif %}
 
     {% if show_admin %}
-        <twig:Card class="max-w-xl" data-test="home-admin">
-            <twig:Card:Header>
-                <twig:Card:Title>{{ 'home.admin.title'|trans }}</twig:Card:Title>
-                <twig:Card:Description>{{ 'home.admin.description'|trans }}</twig:Card:Description>
-            </twig:Card:Header>
-            <twig:Card:Content class="flex flex-wrap gap-2">
-                <twig:Button as="a" href="{{ path('app_admin_user_index') }}" data-test="home-admin-users">
-                    <twig:ux:icon name="lucide:shield" data-icon="inline-start" />
-                    {{ 'home.admin.users'|trans }}
-                </twig:Button>
-                <twig:Button as="a" href="{{ path('app_exercise_index') }}" variant="outline" data-test="home-admin-exercises">
-                    <twig:ux:icon name="lucide:dumbbell" data-icon="inline-start" />
-                    {{ 'home.admin.exercises'|trans }}
-                </twig:Button>
-            </twig:Card:Content>
-        </twig:Card>
+        <section class="flex w-full max-w-xl flex-col gap-2" data-test="home-admin">
+            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.admin.title'|trans }}</h2>
+            <twig:Item:Group>
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_admin_user_index') }}" data-test="home-admin-users">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:shield" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.admin.users'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+                <twig:Item:Separator />
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_exercise_index') }}" data-test="home-admin-exercises">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:dumbbell" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.admin.exercises'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+            </twig:Item:Group>
+            <p class="px-4 text-sm text-muted-foreground">{{ 'home.admin.description'|trans }}</p>
+        </section>
     {% endif %}
 
     {% if today %}
         {%- set session = today.inProgress -%}
         {%- set days = today.days -%}
-        <twig:Card class="max-w-xl" data-test="today-workout">
-            <twig:Card:Header>
-                <twig:Card:Title>{{ 'home.workout.title'|trans }}</twig:Card:Title>
-                {% if session %}
-                    <twig:Card:Description>{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</twig:Card:Description>
-                {% elseif today.week %}
-                    <twig:Card:Description class="flex flex-wrap gap-x-4"><span>{{ today.week.program.name }}</span> <span>{{ 'workout.week'|trans({'%number%': today.week.number}) }}</span></twig:Card:Description>
-                {% endif %}
-            </twig:Card:Header>
-            <twig:Card:Content>
-                {% if session %}
-                    <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" size="lg" class="h-11 w-full" data-test="workout-resume">
-                        <twig:ux:icon name="lucide:play" data-icon="inline-start" />
-                        {{ 'home.workout.resume'|trans }}
-                    </twig:Button>
-                {% elseif days is not empty %}
-                    <ul class="flex flex-col divide-y rounded-lg border" data-test="workout-days">
-                        {% for day in days %}
-                            <li class="flex items-center gap-2 p-3" data-test="workout-day-{{ day.id }}">
-                                <div class="min-w-0 flex-1">
-                                    <p class="truncate font-medium">{{ day.name }}</p>
-                                    <p class="text-xs text-muted-foreground">{{ 'home.workout.exercises'|trans({'%count%': day.exercises|length}) }}</p>
-                                </div>
+        {%- set week_line = today.week ? 'home.workout.week'|trans({'%program%': today.week.program.name, '%number%': today.week.number}) : null -%}
+        <section class="flex w-full max-w-xl flex-col gap-2" data-test="today-workout">
+            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.title'|trans }}</h2>
+            {% if session %}
+                <twig:Item:Group>
+                    <twig:Item role="listitem">
+                        <twig:Item:Content class="gap-4">
+                            <p>{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</p>
+                            <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" size="lg" class="h-11 w-full" data-test="workout-resume">
+                                <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                                {{ 'home.workout.resume'|trans }}
+                            </twig:Button>
+                        </twig:Item:Content>
+                    </twig:Item>
+                </twig:Item:Group>
+            {% elseif days is not empty %}
+                <twig:Item:Group data-test="workout-days">
+                    {% for day in days %}
+                        {% if not loop.first %}<twig:Item:Separator />{% endif %}
+                        <twig:Item role="listitem" data-test="workout-day-{{ day.id }}">
+                            <twig:Item:Content class="gap-0">
+                                <p class="font-medium break-words">{{ day.name }}</p>
+                                <p class="text-xs text-muted-foreground">{{ 'home.workout.exercises'|trans({'%count%': day.exercises|length}) }}</p>
+                            </twig:Item:Content>
+                            <twig:Item:Actions>
                                 <form method="post" action="{{ path('app_workout_session_start', {id: day.id}) }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token(start_token_id) }}">
                                     <twig:Button type="submit" data-test="workout-start">
@@ -80,13 +92,20 @@
                                         {{ 'home.workout.start'|trans }}
                                     </twig:Button>
                                 </form>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="text-sm text-muted-foreground" data-test="workout-none">{{ 'home.workout.none'|trans }}</p>
-                {% endif %}
-            </twig:Card:Content>
-        </twig:Card>
+                            </twig:Item:Actions>
+                        </twig:Item>
+                    {% endfor %}
+                </twig:Item:Group>
+            {% else %}
+                <twig:Item:Group>
+                    <twig:Item role="listitem">
+                        <twig:Item:Content class="text-muted-foreground" data-test="workout-none">{{ 'home.workout.none'|trans }}</twig:Item:Content>
+                    </twig:Item>
+                </twig:Item:Group>
+            {% endif %}
+            {% if week_line and not session %}
+                <p class="px-4 text-sm text-muted-foreground">{{ week_line }}</p>
+            {% endif %}
+        </section>
     {% endif %}
 {% endblock %}

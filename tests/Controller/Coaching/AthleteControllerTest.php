@@ -133,12 +133,45 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="invitation-form"]', 'Une invitation est déjà en attente pour cette adresse e-mail.');
     }
 
-    public function testThePageEmbedsTheLiveInvitationForm(): void
+    /**
+     * docs/ux-guidelines.md, "Navigation by device": the short form opens in a sheet over the lists, at its own address.
+     */
+    public function testTheInvitationFormOpensInASheetOverTheLists(): void
     {
         $this->client->loginUser($this->coach);
-        $this->client->request('GET', '/coaching/athletes');
+        $crawler = $this->client->request('GET', '/coaching/athletes');
+        self::assertSelectorNotExists('[data-test="invitation-form"]');
 
-        self::assertSelectorExists('[data-controller~="live"] [data-test="invitation-form"][data-live-action-param="invite"] [name="invitation[email]"]');
+        $this->client->click($crawler->filter('[data-test="athlete-invite"]')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('main h1', 'Mes athlètes');
+        self::assertSelectorExists('[data-form-sheet-url-value="/coaching/athletes"] [data-dialog-open-value="true"] dialog');
+        self::assertSelectorExists('dialog [data-controller~="live"] [data-test="invitation-form"][data-live-action-param="invite"] [name="invitation[email]"]');
+    }
+
+    /**
+     * docs/ux-guidelines.md, §3: invite, cancel and close come back to the list with its search and order.
+     */
+    public function testTheInvitationFormComesBackToTheSearchedList(): void
+    {
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', '/coaching/athletes/invite?q=zoe&direction=desc&sort=bogus');
+        self::assertResponseIsSuccessful();
+        self::assertSame('/coaching/athletes?q=zoe&sort=name&direction=desc', $crawler->filter('[data-test="invitation-cancel"]')->attr('href'));
+        self::assertSame('/coaching/athletes?q=zoe&sort=name&direction=desc', $crawler->filter('[data-form-sheet-url-value]')->attr('data-form-sheet-url-value'));
+
+        $this->invitationForm(['q' => 'zoe', 'sort' => 'name', 'direction' => 'desc'])->submitForm(['invitation' => ['email' => self::INVITED_EMAIL]], 'invite');
+        self::assertResponseRedirects('/coaching/athletes?q=zoe&sort=name&direction=desc');
+    }
+
+    public function testOnlyACoachOpensTheInvitationSheet(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $this->client->request('GET', '/coaching/athletes/invite');
+
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testTheEmailIsCheckedAsSoonAsItChanges(): void
@@ -441,10 +474,12 @@ final class AthleteControllerTest extends WebTestCase
 
     /**
      * The InvitationForm Live Component of the logged-in coach, submitted the way the browser does.
+     *
+     * @param array<string, string> $listQuery
      */
-    private function invitationForm(): TestLiveComponent
+    private function invitationForm(array $listQuery = []): TestLiveComponent
     {
-        $component = $this->createLiveComponent('InvitationForm', client: $this->client);
+        $component = $this->createLiveComponent('InvitationForm', ['listQuery' => $listQuery], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;

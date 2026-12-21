@@ -5,7 +5,7 @@
 
 {% block main %}
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl font-bold">{{ 'admin.users.title'|trans }}</h1>
+        <twig:PageTitle>{{ 'admin.users.title'|trans }}</twig:PageTitle>
         <twig:Button as="a" href="{{ path('app_admin_user_new') }}" data-test="user-new" data-controller="list-query" data-action="list-query#carry auxclick->list-query#carry contextmenu->list-query#carry">
             <twig:ux:icon name="lucide:user-plus" data-icon="inline-start" />
             {{ 'admin.users.action.new'|trans }}
@@ -13,4 +13,11 @@
     </div>
 
     <twig:UserList />
+
+    {#- /admin/users/new: the list, with the form in a sheet over it. -#}
+    {% if form_open %}
+        <twig:FormSheet id="new-user" title="{{ 'admin.users.new.title'|trans }}" closeUrl="{{ path('app_admin_user_index', list_query) }}" opener="[data-test='user-new']">
+            <twig:UserForm :listQuery="list_query" />
+        </twig:FormSheet>
+    {% endif %}
 {% endblock %}

@@ -167,6 +167,8 @@ export default class extends Controller {
         }
 
         event.preventDefault();
+        // Project fix: a press outside a `closedby="any"` dialog fires `cancel`, then `click`: one gesture, one closing.
+        this.#pressedOutside = false;
         this.#close(this.#requestedReturnValue);
     }
 
@@ -214,6 +216,11 @@ export default class extends Controller {
     #close(returnValue) {
         const dialog = this.dialogTarget;
         if (!dialog.open || dialog.hasAttribute('data-closing')) {
+            return;
+        }
+
+        // Project fix: whoever holds unsaved input (form_sheet_controller.js) can keep the dialog open.
+        if (this.dispatch('before-close', { cancelable: true }).defaultPrevented) {
             return;
         }
 

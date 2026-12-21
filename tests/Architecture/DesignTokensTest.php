@@ -16,8 +16,9 @@ use Symfony\Component\Finder\Finder;
  *   `bg-white`), no colour literal (`#fff`, `rgb()`, `oklch(0.5 0 0)`) outside a token's declaration in a
  *   stylesheet. A colour derived from a token (`oklch(from var(--primary) …)`, `color-mix(… var(--x) …)`)
  *   and the CSS system colours (`Canvas`, `CanvasText`) follow the appearance and are allowed;
- * - text sizes: the type scale's steps only (TEXT_SIZES), no arbitrary size (`text-[13px]`) and no
- *   `font-size` in a stylesheet outside a token;
+ * - text sizes: the type scale's steps only (TEXT_SIZES), iOS's text styles, no arbitrary size
+ *   (`text-[13px]`) and no `font-size` in a stylesheet outside a token; a signed-in page's <h1> is the
+ *   large title (`PageTitle`);
  * - fonts: the system font (San Francisco on Apple devices) of the theme, `font-mono` for code; no
  *   other family (`font-serif`, `font-[…]`, a `font-family` outside a token).
  *
@@ -27,11 +28,33 @@ use Symfony\Component\Finder\Finder;
 final class DesignTokensTest extends TestCase
 {
     /**
-     * The type scale (text-* steps) a template may use. Changing it is a change to docs/ux-guidelines.md.
+     * The type scale: the text-* steps a template may use, each the size and line height (in px) of one of
+     * iOS's text styles at the default size (Apple HIG, Typography), set in assets/styles/app.css. Changing
+     * it is a change to docs/ux-guidelines.md.
      *
-     * @var list<string>
+     * @var array<string, array{int, int}>
      */
-    public const array TEXT_SIZES = ['xs', 'sm', 'base', 'lg', 'xl', '2xl'];
+    private const array TEXT_SIZES = [
+        'xs' => [12, 16], // Caption 1
+        'sm' => [15, 20], // Subheadline
+        'base' => [17, 22], // Body, Headline
+        'lg' => [20, 25], // Title 3
+        'xl' => [22, 28], // Title 2
+        '2xl' => [28, 34], // Title 1
+        '3xl' => [34, 41], // Large Title: PageTitle only
+    ];
+
+    /** The one template that may use the large title's size. */
+    private const string LARGE_TITLE = 'components/PageTitle.html.twig';
+
+    /**
+     * Pages of the signed-in layout whose <h1> isn't the large title (path relative to templates/ => reason).
+     *
+     * @var array<string, string>
+     */
+    private const array OWN_TITLE = [
+        'workout_session/show.html.twig' => 'A session is played full screen, between two sets: a compact title (Title 2) leaves the room to the exercises.',
+    ];
 
     /**
      * Allowed occurrences ("path:class" => reason), the path relative to templates/ (or from
@@ -47,23 +70,6 @@ final class DesignTokensTest extends TestCase
         'components/Sheet/Content.html.twig:backdrop:bg-black/10' => 'The scrim behind a modal, black in both appearances.',
         // A slider's thumb is white in both appearances (UISlider).
         'components/Slider.html.twig:bg-white' => 'A slider\'s thumb, white in both appearances.',
-        // The kit's compact controls (size sm) and the calendar's week numbers: 12.8 px, to move to the scale
-        // with the iOS foundations.
-        'components/Button.html.twig:text-[0.8rem]' => 'Kit size sm: to move to the type scale.',
-        'components/Toggle.html.twig:text-[0.8rem]' => 'Kit size sm: to move to the type scale.',
-        'components/ToggleGroup/Item.html.twig:text-[0.8rem]' => 'Kit size sm: to move to the type scale.',
-        'components/Calendar.html.twig:text-[0.8rem]' => 'Kit week numbers: to move to the type scale.',
-    ];
-
-    /**
-     * Files left out as a whole, with their reason (path relative to templates/, or from
-     * assets/controllers/ for a Stimulus controller => reason).
-     *
-     * @var array<string, string>
-     */
-    private const array EXCLUDED_FILES = [
-        'components/FlashMessages.html.twig' => 'Success and info flashes in palette colours (emerald, sky): to move to semantic tokens (success, info) with the iOS foundations.',
-        'assets/controllers/sonner_controller.js' => 'The kit\'s toasts (unused by the app: flashes are FlashMessages): palette colours to move to semantic tokens with the iOS foundations.',
     ];
 
     private const string TEMPLATES = __DIR__.'/../../templates';
@@ -100,17 +106,55 @@ final class DesignTokensTest extends TestCase
         }
 
         self::assertSame([], array_keys(array_diff_key(self::EXCEPTIONS, $found)), 'An exception no longer matches anything: remove it from EXCEPTIONS.');
-        $templates = $this->templates(withExcluded: true);
-        foreach (array_keys(self::EXCLUDED_FILES) as $file) {
-            self::assertNotSame([], isset($templates[$file]) ? $this->breaches($templates[$file]) : [], \sprintf('%s no longer exists or keeps to the tokens: remove it from EXCLUDED_FILES.', $file));
+    }
+
+    public function testTheTypeScaleIsIosTextStyles(): void
+    {
+        $css = (string) file_get_contents(self::STYLES.'/app.css');
+        foreach (self::TEXT_SIZES as $step => [$size, $lineHeight]) {
+            self::assertStringContainsString(\sprintf('--text-%s: %srem;', $step, $size / 16), $css, \sprintf('text-%s is %d px, in rem so that it follows the browser\'s text size.', $step, $size));
+            self::assertStringContainsString(\sprintf('--text-%s--line-height: calc(%d / %d);', $step, $lineHeight, $size), $css);
+        }
+    }
+
+    public function testEveryColourTokenHasADarkValue(): void
+    {
+        $css = (string) file_get_contents(self::STYLES.'/app.css');
+        [$light, $dark] = explode('@media (prefers-color-scheme: dark)', explode(':root {', $css, 2)[1], 2);
+        $colours = static function (string $block): array {
+            preg_match_all('/^\s*(--[a-z0-9-]+): oklch\(/m', $block, $matches);
+
+            return array_values(array_unique($matches[1]));
+        };
+
+        self::assertContains('--success', $colours($light));
+        self::assertSame([], array_values(array_diff($colours($light), $colours(explode('@layer base', $dark, 2)[0]))), 'A colour token without a value for the dark appearance.');
+    }
+
+    public function testTheSignedInPagesHaveALargeTitle(): void
+    {
+        $templates = $this->templates();
+        $breaches = [];
+        foreach ($templates as $path => $contents) {
+            if (self::LARGE_TITLE !== $path && 1 === preg_match('/\btext-3xl\b/', $contents)) {
+                $breaches[] = $path.' uses the large title\'s size: <twig:PageTitle>.';
+            }
+            if (str_contains($contents, "{% extends 'layout/app.html.twig' %}") && !isset(self::OWN_TITLE[$path]) && (str_contains($contents, '<h1') || !str_contains($contents, '<twig:PageTitle'))) {
+                $breaches[] = $path.' has no <twig:PageTitle>, or an <h1> of its own.';
+            }
+        }
+
+        self::assertSame([], $breaches, 'The large title of docs/ux-guidelines.md, "Page structure".');
+        foreach (array_keys(self::OWN_TITLE) as $path) {
+            self::assertStringContainsString('<h1', $templates[$path] ?? '', \sprintf('%s no longer has its own title: remove it from OWN_TITLE.', $path));
         }
     }
 
     public function testTheRuleCatchesWhatItShould(): void
     {
         self::assertSame(
-            ['text-red-600', 'dark:bg-zinc-900', 'bg-white', 'hover:text-black/80', 'bg-[#ff0000]', 'text-[rgb(0,0,0)]', 'border-[oklch(0.9_0_0)]', 'dark:bg-[color-mix(in_oklab,var(--color-red-900)_20%,var(--background))]', 'text-[13px]', 'md:text-3xl', 'font-serif', 'font-[Inter]', 'bg-(--color-red-500)'],
-            $this->breaches('<p class="text-red-600 dark:bg-zinc-900 bg-white hover:text-black/80 bg-[#ff0000] text-[rgb(0,0,0)] border-[oklch(0.9_0_0)] dark:bg-[color-mix(in_oklab,var(--color-red-900)_20%,var(--background))] text-[13px] md:text-3xl font-serif font-[Inter] bg-(--color-red-500)">'),
+            ['text-red-600', 'dark:bg-zinc-900', 'bg-white', 'hover:text-black/80', 'bg-[#ff0000]', 'text-[rgb(0,0,0)]', 'border-[oklch(0.9_0_0)]', 'dark:bg-[color-mix(in_oklab,var(--color-red-900)_20%,var(--background))]', 'text-[13px]', 'md:text-4xl', 'font-serif', 'font-[Inter]', 'bg-(--color-red-500)'],
+            $this->breaches('<p class="text-red-600 dark:bg-zinc-900 bg-white hover:text-black/80 bg-[#ff0000] text-[rgb(0,0,0)] border-[oklch(0.9_0_0)] dark:bg-[color-mix(in_oklab,var(--color-red-900)_20%,var(--background))] text-[13px] md:text-4xl font-serif font-[Inter] bg-(--color-red-500)">'),
         );
         self::assertSame(['style="color: #333"'], $this->breaches('<span style="color: #333">'));
         self::assertSame(
@@ -204,7 +248,7 @@ final class DesignTokensTest extends TestCase
         preg_match_all('/'.$prefix.'(text-(\d?xl|xs|sm|base|lg|\[[^\]\s]+\]))(?![\w\-])/', $line, $matches, \PREG_SET_ORDER);
         foreach ($matches as [$class, , , $value]) {
             $size = str_starts_with($value, '[') && 1 !== preg_match('/^\[[\d.]+(?:px|rem|em)\]$|^\[length:(?!var\()/', $value) ? null : $value;
-            if (null !== $size && !\in_array($size, self::TEXT_SIZES, true)) {
+            if (null !== $size && !isset(self::TEXT_SIZES[$size])) {
                 $breaches[] = $class;
             }
         }
@@ -225,11 +269,11 @@ final class DesignTokensTest extends TestCase
 
     /**
      * Every template (path relative to templates/ => contents), but the bundles' overrides and the
-     * emails, and every Stimulus controller, whose class strings build HTML too, but EXCLUDED_FILES.
+     * emails, and every Stimulus controller, whose class strings build HTML too.
      *
      * @return array<string, string>
      */
-    private function templates(bool $withExcluded = false): array
+    private function templates(): array
     {
         $templates = [];
         foreach (new Finder()->files()->in(self::TEMPLATES)->name('*.twig')->exclude(['bundles', 'email']) as $file) {
@@ -239,6 +283,6 @@ final class DesignTokensTest extends TestCase
             $templates['assets/controllers/'.str_replace('\\', '/', $file->getRelativePathname())] = $file->getContents();
         }
 
-        return $withExcluded ? $templates : array_diff_key($templates, self::EXCLUDED_FILES);
+        return $templates;
     }
 }

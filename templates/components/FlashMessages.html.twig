@@ -1,11 +1,12 @@
 {#- Flash messages (App\Twig\Components\FlashMessages) as shadcn Alerts, one color and icon per
-    App\Enum\FlashType. -#}
+    App\Enum\FlashType: a tint and an icon in the kind's token, the text in the page's colour, so it
+    keeps its contrast (docs/ux-guidelines.md). -#}
 {%- set style = html_cva(
     variants: {
         type: {
-            success: 'border-emerald-600/30 bg-emerald-50 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-950/40 dark:text-emerald-200',
-            info: 'border-sky-600/30 bg-sky-50 text-sky-900 dark:border-sky-400/30 dark:bg-sky-950/40 dark:text-sky-200',
-            destructive: 'border-destructive/30 bg-destructive/10 text-destructive dark:bg-destructive/20',
+            success: 'border-success/30 bg-success/10 *:[svg]:text-success',
+            info: 'border-info/30 bg-info/10 *:[svg]:text-info',
+            destructive: 'border-destructive/30 bg-destructive/10 *:[svg]:text-destructive',
         },
     },
 ) -%}

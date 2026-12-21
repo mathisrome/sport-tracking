@@ -30,7 +30,7 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   a checkbox's label is its touch target. Two targets side by side don't overlap. A link inside running
   text is the only exception. The page walk of the CI (`tests/Browser/pages.spec.mjs`) fails on a
   smaller one, or a page that scrolls sideways, at 375 px and at 768 px.
-- Form fields use 16 px text on a phone (`text-base md:text-sm`): under 16 px, Safari zooms the page in
+- Form fields use 17 px text on a phone (`text-base md:text-sm`): under 16 px, Safari zooms the page in
   when the field is touched. The CI's page walk fails on a smaller one, and on a page wider than the
   screen, at 375 px.
 - Athlete session screens: a numeric keyboard for loads and reps (`inputmode="decimal"` / `"numeric"`),
@@ -59,16 +59,28 @@ points; on the web, 1 pt is 1 CSS px.
 
 - **Font**: the system font, San Francisco on Apple devices (the theme's `font-sans`, `ui-sans-serif,
   system-ui`), never a web font; `font-mono` (the system's monospace) for code and keyboard keys only.
-- **Text sizes**: the type scale only (`text-xs`, `text-sm`, `text-base`, `text-lg`, `text-xl`,
-  `text-2xl`: `DesignTokensTest::TEXT_SIZES`), never an arbitrary size (`text-[13px]`); nothing under
-  11 px, iOS's smallest size (Caption 2). Hierarchy comes from size and weight (`font-medium`,
-  `font-semibold`), not from colour alone.
+- **Text sizes**: iOS's text styles at their default size, under Tailwind's names, set in
+  `assets/styles/app.css` in rem (they follow the browser's text size): the type scale below only
+  (`DesignTokensTest::TEXT_SIZES`), never an arbitrary size (`text-[13px]`); nothing under 11 px, iOS's
+  smallest size (Caption 2). Hierarchy comes from size and weight (`font-medium`, `font-semibold`),
+  not from colour alone.
+
+  | Class | iOS text style | Size / line height | For |
+  |---|---|---|---|
+  | `text-3xl` | Large Title | 34 / 41 | a page's title, through `<twig:PageTitle>` only |
+  | `text-2xl` | Title 1 | 28 / 34 | the same title from 1024 px, the login page's |
+  | `text-xl` | Title 2 | 22 / 28 | a title inside a card, a played session's compact title |
+  | `text-lg` | Title 3 | 20 / 25 | a section's title, a figure |
+  | `text-base` | Body, Headline | 17 / 22 | a card's or a sheet's title, a field on a phone |
+  | `text-sm` | Subheadline | 15 / 20 | the text of the app: rows, labels, buttons, help |
+  | `text-xs` | Caption 1 | 12 / 16 | a badge, a row's summary line, a tab's label |
 - **Colours**: semantic tokens only (`bg-background`, `text-foreground`, `text-muted-foreground`,
   `bg-destructive/10`, `border-input`…), defined once in `assets/styles/app.css` for the light and the
   dark appearance, so that a page switches with the system. Never a palette colour (`text-red-600`,
   `bg-white`) nor a literal (`#fff`, `rgb()`, `oklch(0.5 0 0)`) in a template, a Stimulus controller or
-  outside a token's declaration in a stylesheet. A new meaning (success, warning) is a new token in
-  `app.css`, light and dark, not a colour in a template.
+  outside a token's declaration in a stylesheet. `success`, `info`, `warning` and `destructive` say what
+  a message is about: a 10 % tint, a border and an icon in the token, the text in `text-foreground`
+  (`FlashMessages`). A new meaning is a new token in `app.css`, light and dark, not a colour in a template.
 - **Dark Mode**: every page works in both appearances, with the contrast of WCAG 2.1 AA in each (4.5:1
   for text, 3:1 for a control's outline and large text). A colour derived from a token
   (`oklch(from var(--primary) …)`, `color-mix(… var(--muted) …)`) and the CSS system colours
@@ -83,7 +95,12 @@ points; on the web, 1 pt is 1 CSS px.
   the page scrolls.
 - **iPad and Mac** (768 px and wider): the sidebar, beside the page, and no tab bar.
 - A short form or a choice that belongs to the page (a set, a note, a filter) opens in a sheet
-  (`Sheet`, `Drawer` on a phone), not on a page of its own; a long form keeps its page.
+  (`Sheet`, `Drawer` on a phone), not on a page of its own; a long form keeps its page. A short form
+  opened from a list and that comes back to it (a new user, an invitation) goes in a `<twig:FormSheet>`:
+  from the bottom of a phone, from the side of a wider screen. It keeps an address of its own
+  (`/admin/users/new`), which renders the list with the sheet open; closed, it leaves the list as it
+  was, and it asks before losing something typed. The program and the exercise forms keep their page: the first leads on to the editor, the second
+  is long.
 - A focus page (a session being played) hides the bars and keeps one clear way out.
 
 ### How it is checked
@@ -91,6 +108,7 @@ points; on the web, 1 pt is 1 CSS px.
 | Rule | Where | When |
 |---|---|---|
 | semantic colours, type scale, system font in classes and stylesheets | `tests/Architecture/DesignTokensTest.php` | after Claude writes a template, a controller or a stylesheet (`.claude/hooks/design-tokens.sh`), at each commit that stages one (`.githooks/pre-commit`), in the CI |
+| type scale at iOS's sizes, a dark value for each colour token, a large title on each signed-in page | the same test | the same |
 | 8 px grid | `tests/Architecture/SpacingScaleTest.php` | the same |
 | system font and no text under 11 px as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
 | 44 × 44 px targets, 16 px fields, no table scrolling sideways | the same, on the 375 px and 768 px touch walks | in the CI |
@@ -102,7 +120,8 @@ An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with
 
 - Signed-in pages extend `layout/app.html.twig`; pages reached without an account
   `layout/centered.html.twig`.
-- `{% block title %}` and the page's `<h1 class="text-2xl font-bold">` say the same thing; the header
+- `{% block title %}` and the page's title, `<twig:PageTitle>` (its `<h1>`: iOS's Large Title on a phone
+  and a tablet, Title 1 from 1024 px), say the same thing; the header
   shows that title only once the `<h1>` has scrolled away (`page_title_controller.js`), like a large
   title collapsing into the navigation bar. A greeting is a subtitle under the `<h1>`, not the title.
 - A page reached from another (a session's recap, a session read by its coach) leads back with a
@@ -111,6 +130,11 @@ An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with
 - The page's primary action is a `<twig:Button>` with an icon at the top right of the header
   (`flex flex-wrap items-center justify-between gap-2`, so it wraps under the title on a phone); one
   primary action per page.
+- Settings, a menu of links and a read-only summary are grouped lists, as in iOS's Settings
+  (the kit's `<twig:Item:Group>`, an `Item` per row and an `Item:Separator` between two): a title
+  (`<h2>`) above the group, its explanation below, rows of 44 px at least split by an inset separator, on the grouped background
+  (`--grouped`), which the page takes by itself. No outline, no card around a group. A list the user
+  filters or sorts stays a table ("3. Lists").
 - Text is aligned to the start (left in French and English), at every width: a title, a paragraph,
   a list, a dialog, an empty state. Only a button's label is centred. A kit component that centres its
   text is fixed locally (`docs/live-components.md`). A list keeps its bullets inside the text's margin.
@@ -136,7 +160,7 @@ siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
   between two fields side by side (`gap-2` in the editor's one-line day form, a dense editor part).
 - `gap-6` between the rows of a form and between stacked cards; `gap-4` between a field and an option
   that belongs to it (the avatar and "remove the photo").
-- Table-like rows (list tables): `px-2 py-2`, one 14 px line, about 44 px high with a mouse,
+- Table-like rows (list tables): `px-2 py-2`, one 15 px line, about 44 px high with a mouse,
   columns `gap-x-2`.
 - An inner level is never more spaced than its container. The 44 px touch targets (Apple's 44 pt)
   go under `pointer-coarse:` only, and the page keeps a 16 px margin on a phone.
@@ -238,11 +262,7 @@ happens to touch the page.
 - The four lists show no loading state while filtering or sorting.
 - Some ways back still lose a list's state: "New program" and the program form's Cancel come back to
   a bare `/programs`, archiving from an athlete's page goes to `/programs` rather than back to that
-  athlete, and the athlete page's Back link and sending an invitation drop the athlete search.
+  athlete, and the athlete page's Back link drops the athlete search.
 - The breadcrumb has a single level, even on detail and creation pages.
 - No marker for required fields.
 - The drag handle in `ProgramDayExercises` has a `title` but no `aria-label`.
-- Apple's HIG ("Apple's Human Interface Guidelines"): the success and info flashes (`FlashMessages`)
-  and the kit's toasts (`sonner_controller.js`) use palette colours, and the kit's compact controls
-  (size `sm`) and the calendar's week numbers a 12.8 px text (`DesignTokensTest` lists them); short
-  forms still open on their own page.

@@ -1,20 +1,16 @@
-{#- C6 · My athletes: active links, pending invitations and the invite form (App\Twig\Components\InvitationForm). -#}
+{#- C6 · My athletes: active links, pending invitations and, at /coaching/athletes/invite, the invite form in a sheet over them (App\Twig\Components\InvitationForm). -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'coaching.athletes.title'|trans }}{% endblock %}
 
 {% block main %}
-    <h1 class="text-2xl font-bold">{{ 'coaching.athletes.title'|trans }}</h1>
-
-    <twig:Card class="max-w-3xl">
-        <twig:Card:Header>
-            <twig:Card:Title>{{ 'coaching.athletes.invite.title'|trans }}</twig:Card:Title>
-            <twig:Card:Description>{{ 'coaching.athletes.invite.description'|trans }}</twig:Card:Description>
-        </twig:Card:Header>
-        <twig:Card:Content>
-            <twig:InvitationForm />
-        </twig:Card:Content>
-    </twig:Card>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <twig:PageTitle>{{ 'coaching.athletes.title'|trans }}</twig:PageTitle>
+        <twig:Button as="a" href="{{ path('app_coaching_athlete_invite') }}" data-test="athlete-invite" data-controller="list-query" data-action="list-query#carry auxclick->list-query#carry contextmenu->list-query#carry">
+            <twig:ux:icon name="lucide:user-plus" data-icon="inline-start" />
+            {{ 'coaching.athletes.invite.title'|trans }}
+        </twig:Button>
+    </div>
 
     <section class="flex flex-col gap-2">
         <h2 class="text-lg font-semibold">{{ 'coaching.athletes.section.athletes'|trans }}</h2>
@@ -63,4 +59,16 @@
             </twig:Table>
         {% endif %}
     </section>
+
+    {% if form_open %}
+        <twig:FormSheet
+            id="invite-athlete"
+            title="{{ 'coaching.athletes.invite.title'|trans }}"
+            description="{{ 'coaching.athletes.invite.description'|trans }}"
+            closeUrl="{{ path('app_coaching_athlete_index', list_query) }}"
+            opener="[data-test='athlete-invite']"
+        >
+            <twig:InvitationForm :listQuery="list_query" />
+        </twig:FormSheet>
+    {% endif %}
 {% endblock %}
