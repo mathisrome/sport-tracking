@@ -10,7 +10,7 @@ use App\Enum\SortDirection;
 /**
  * The URL query of a filtered list (?q=&…&sort=&direction=), as its filter DTO's toQuery() gives it to
  * the forms and actions opened from the list, so they come back to it as it was (docs/ux-guidelines.md,
- * §3). Read back by #[MapQueryString] into the same DTO.
+ * §3). Read back by App\ValueResolver\ListQueryValueResolver into the same DTO.
  */
 final class ListQuery
 {

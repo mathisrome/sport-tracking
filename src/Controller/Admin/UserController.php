@@ -9,10 +9,11 @@ use App\Entity\User;
 use App\Enum\FlashType;
 use App\Security\Voter\UserVoter;
 use App\Service\UserAdministration;
+use App\ValueResolver\ListQueryValueResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -45,7 +46,7 @@ final class UserController extends AbstractController
     }
 
     #[Route('/new', name: 'new', methods: ['GET'])]
-    public function new(#[MapQueryString(mapWhenEmpty: true)] UserFilter $filter): Response
+    public function new(#[ValueResolver(ListQueryValueResolver::class)] UserFilter $filter): Response
     {
         return $this->render('admin/user/new.html.twig', ['list_query' => $filter->toQuery()]);
     }
@@ -53,7 +54,7 @@ final class UserController extends AbstractController
     #[Route('/{id<\d+>}/deactivate', name: 'deactivate', methods: ['POST'])]
     #[IsCsrfTokenValid(self::STATUS_TOKEN_ID)]
     #[IsGranted(UserVoter::SET_STATUS, 'user')]
-    public function deactivate(User $user, #[MapQueryString(mapWhenEmpty: true)] UserFilter $filter): RedirectResponse
+    public function deactivate(User $user, #[ValueResolver(ListQueryValueResolver::class)] UserFilter $filter): RedirectResponse
     {
         $this->administration->setActive($user, false);
         $this->addFlash(FlashType::Destructive->value, 'admin.users.flash.deactivated');
@@ -64,7 +65,7 @@ final class UserController extends AbstractController
     #[Route('/{id<\d+>}/activate', name: 'activate', methods: ['POST'])]
     #[IsCsrfTokenValid(self::STATUS_TOKEN_ID)]
     #[IsGranted(UserVoter::SET_STATUS, 'user')]
-    public function activate(User $user, #[MapQueryString(mapWhenEmpty: true)] UserFilter $filter): RedirectResponse
+    public function activate(User $user, #[ValueResolver(ListQueryValueResolver::class)] UserFilter $filter): RedirectResponse
     {
         $this->administration->setActive($user, true);
         $this->addFlash(FlashType::Success->value, 'admin.users.flash.activated');

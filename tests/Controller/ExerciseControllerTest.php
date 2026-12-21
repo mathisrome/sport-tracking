@@ -152,6 +152,29 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertSame('/exercises?q=squat', $crawler->filter('[data-test="exercise-cancel"]')->attr('href'));
     }
 
+    /**
+     * A filter typed by hand that the list doesn't know is ignored, as the list itself does: never a 404.
+     */
+    public function testAnInvalidFilterInTheUrlIsIgnored(): void
+    {
+        $exercise = self::createExercise($this->coach, 'Front Squat', Muscle::Quadriceps);
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', '/exercises/new?muscle=bogus&sort=bogus&q[]=x');
+        self::assertResponseIsSuccessful();
+        self::assertSame('/exercises', $crawler->filter('[data-test="exercise-cancel"]')->attr('href'));
+
+        $crawler = $this->client->request('GET', \sprintf('/exercises/%d/edit?q=squat&muscle=bogus', $exercise->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSame('/exercises?q=squat', $crawler->filter('[data-test="exercise-cancel"]')->attr('href'));
+
+        $crawler = $this->client->request('GET', '/exercises');
+        $form = $crawler->filter(\sprintf('[data-test="exercise-row-%d"] form', $exercise->getId()))->form();
+        $this->client->request('POST', $form->getUri().'?muscle=quadriceps&direction=sideways', $form->getPhpValues());
+        self::assertResponseRedirects('/exercises?muscle=quadriceps');
+        self::assertNull($this->findExercise($this->coach, 'Front Squat'));
+    }
+
     public function testInvalidSubmissionShowsTheErrors(): void
     {
         $this->client->loginUser($this->coach);

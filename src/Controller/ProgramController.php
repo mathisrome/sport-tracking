@@ -13,11 +13,12 @@ use App\Repository\UserRepository;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ProgramEditor;
 use App\Service\ProgramSchedule;
+use App\ValueResolver\ListQueryValueResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -190,7 +191,7 @@ final class ProgramController extends AbstractController
     #[Route('/{id<\d+>}/archive', name: 'archive', methods: ['POST'])]
     #[IsCsrfTokenValid(self::ARCHIVE_TOKEN_ID)]
     #[IsGranted(ProgramVoter::ARCHIVE, 'program', message: 'The program is not yours or already archived.')]
-    public function archive(Program $program, #[MapQueryString(mapWhenEmpty: true)] ProgramFilter $filter): RedirectResponse
+    public function archive(Program $program, #[ValueResolver(ListQueryValueResolver::class)] ProgramFilter $filter): RedirectResponse
     {
         $this->editor->archive($program);
         $this->addFlash(FlashType::Info->value, 'program.flash.archived');

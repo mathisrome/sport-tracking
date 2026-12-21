@@ -160,6 +160,7 @@ the class name (`ExerciseLibrary`, `ProfileEditor`).
 | `Twig/Components/` | `#[AsTwigComponent]` / `#[AsLiveComponent]` classes |
 | `Twig/Extension/` | `#[AsTwigFilter]` / `#[AsTwigFunction]` classes, delegating to services |
 | `Util/` | stateless static helpers |
+| `ValueResolver/` | controller argument resolvers (`ListQueryValueResolver`) |
 | `DataFixtures/`, `Command/`, `MessageHandler/`… | the maker defaults |
 
 - Anything else: the folder `bin/console make:*` would use, never a new domain folder.

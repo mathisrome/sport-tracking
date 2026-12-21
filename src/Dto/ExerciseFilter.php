@@ -36,7 +36,7 @@ final readonly class ExerciseFilter
 
     /**
      * The filters and order as the list's URL query (App\Util\ListQuery), for the forms and actions opened
-     * from the list. Read back by #[MapQueryString].
+     * from the list. Read back by App\ValueResolver\ListQueryValueResolver.
      *
      * @return array<string, string>
      */
