@@ -12,14 +12,14 @@
             <twig:Card:Title>{{ 'profile.section.data'|trans }}</twig:Card:Title>
         </twig:Card:Header>
         <twig:Card:Content class="flex flex-col gap-6">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <p class="text-sm text-muted-foreground">{{ 'profile.export.help'|trans }}</p>
                 <twig:Button as="a" variant="outline" href="{{ path('app_profile_export') }}" download data-turbo="false" data-test="profile-export">
                     <twig:ux:icon name="lucide:download" aria-hidden="true" />
                     {{ 'profile.export.action'|trans }}
                 </twig:Button>
             </div>
-            <div class="flex flex-col gap-3 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between">
                 {% if can_delete %}
                     <p class="text-sm text-muted-foreground">{{ 'profile.delete.help'|trans }}</p>
                     <twig:AlertDialog id="delete-account">

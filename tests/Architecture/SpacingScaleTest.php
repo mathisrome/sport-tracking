@@ -8,10 +8,11 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * The spacing scale of docs/ux-guidelines.md ("Spacing"), an 8 px grid, checked on every
- * template and Stimulus controller, the kit's included: a gap from the scale, no space-x/y, no arbitrary spacing
- * value (a CSS variable of the kit, `p-(--card-spacing)`, is a token, not an arbitrary value). The
- * kit's components are part of it: their gaps were moved to the scale, to redo after a kit update.
+ * The spacing scale of docs/ux-guidelines.md ("Spacing"), an 8 px grid, checked on every template,
+ * Stimulus controller and stylesheet, the kit's included. In a class: a gap from the scale, no
+ * space-x/y, no arbitrary spacing value (a CSS variable of the kit, `p-(--card-spacing)`, is a token,
+ * not an arbitrary value). In a stylesheet: padding, margin and gap lengths on the grid. The kit's
+ * components are part of it: their gaps were moved to the scale, to redo after a kit update.
  *
  * An exception goes in EXCEPTIONS, with its reason.
  */
@@ -33,6 +34,7 @@ final class SpacingScaleTest extends TestCase
 
     private const string TEMPLATES = __DIR__.'/../../templates';
     private const string CONTROLLERS = __DIR__.'/../../assets/controllers';
+    private const string STYLES = __DIR__.'/../../assets/styles';
 
     public function testTheTemplatesKeepToTheSpacingScale(): void
     {
@@ -53,6 +55,55 @@ final class SpacingScaleTest extends TestCase
     public function testTheRuleCatchesWhatItShould(): void
     {
         self::assertSame(['gap-1', 'sm:gap-x-3', 'space-y-4', 'sm:mt-[22px]', 'p-[3px]'], $this->breaches('<div class="flex gap-1 sm:gap-x-3 p-(--card-spacing) space-y-4 sm:mt-[22px] p-[3px] gap-2 gap-y-6 md:gap-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] -mb-px">'));
+    }
+
+    public function testTheStylesheetsKeepToTheGrid(): void
+    {
+        $breaches = [];
+        foreach (new Finder()->files()->in(self::STYLES)->name('*.css') as $file) {
+            foreach (explode("\n", $file->getContents()) as $index => $line) {
+                foreach ($this->cssBreaches($line) as $declaration) {
+                    $breaches[] = \sprintf('assets/styles/%s:%d %s', str_replace('\\', '/', $file->getRelativePathname()), $index + 1, $declaration);
+                }
+            }
+        }
+
+        self::assertSame([], $breaches, 'Spacing off the 8 px grid of docs/ux-guidelines.md ("Spacing") in a stylesheet.');
+    }
+
+    public function testTheStylesheetRuleCatchesWhatItShould(): void
+    {
+        self::assertSame(['margin: 4px 0 0;'], $this->cssBreaches('    margin: 4px 0 0;'));
+        self::assertSame(['padding-inline: 0.75rem;'], $this->cssBreaches('padding-inline: 0.75rem;'));
+        self::assertSame(['gap: --spacing(3);'], $this->cssBreaches('gap: --spacing(3);'));
+        self::assertSame([], $this->cssBreaches('margin: 8px 0 0; padding: 1rem; gap: --spacing(2); row-gap: 0;'));
+        self::assertSame([], $this->cssBreaches('padding-bottom: env(safe-area-inset-bottom); border-width: 1px; inset: auto;'));
+    }
+
+    /**
+     * The padding, margin and gap declarations of a stylesheet line whose length is off the 8 px grid
+     * (px, rem, or the spacing step through `--spacing()`; `env()` values are the device's).
+     *
+     * @return list<string>
+     */
+    private function cssBreaches(string $line): array
+    {
+        preg_match_all('/(?<![\w-])((?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)*)\s*:\s*([^;}]+);?/', $line, $declarations, \PREG_SET_ORDER);
+
+        $breaches = [];
+        foreach ($declarations as [$declaration, , $value]) {
+            $value = (string) preg_replace('/env\([^)]*\)/', '', $value);
+            preg_match_all('/--spacing\(\s*(-?[\d.]+)\s*\)|(-?\d*\.?\d+)(px|rem)\b/', $value, $lengths, \PREG_SET_ORDER);
+            foreach ($lengths as $length) {
+                $px = '' !== $length[1] ? (float) $length[1] * 4 : (float) $length[2] * ('rem' === $length[3] ? 16 : 1);
+                if (0.0 !== fmod(abs($px), 8.0)) {
+                    $breaches[] = trim($declaration);
+                    break;
+                }
+            }
+        }
+
+        return $breaches;
     }
 
     /**

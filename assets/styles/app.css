@@ -177,12 +177,12 @@
     inset: auto;
     top: anchor(bottom);
     inset-inline-end: anchor(end);
-    margin: 4px 0 0;
+    margin: 8px 0 0;
 }
 
 @position-try --sub-menu-above {
     inset: auto;
     bottom: anchor(top);
     inset-inline-end: anchor(end);
-    margin: 0 0 4px;
+    margin: 0 0 8px;
 }
