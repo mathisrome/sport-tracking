@@ -363,6 +363,7 @@ program:
         removed: "“%name%” removed."
         column:
             exercise: Exercise
+            muscle: Muscle
             sets_reps: Sets × reps
             rest: Rest
             intensity: RPE · %RM
