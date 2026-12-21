@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Enum\WorkoutSessionStatus;
 use App\Repository\WorkoutSessionRepository;
+use App\Util\BlankText;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -49,10 +50,17 @@ class WorkoutSession
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $finishedAt = null;
 
+    public const int RPE_MIN = 1;
+    public const int RPE_MAX = 10;
+    public const int DURATION_MIN = 1;
+    public const int DURATION_MAX = 300;
+    public const int NOTE_MAX_LENGTH = 2000;
+
     /** 1–10, given on the session summary (A5). */
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $sessionRpe = null;
 
+    /** Corrected by the athlete on the summary (A5); null: the elapsed time is shown. */
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $durationMinutes = null;
 
@@ -152,6 +160,57 @@ class WorkoutSession
         }
 
         return $this;
+    }
+
+    public function isCompleted(): bool
+    {
+        return WorkoutSessionStatus::Completed === $this->status;
+    }
+
+    /**
+     * "Fin de séance" (§4 journey 2), on the last block: the session is over, its summary (A5) follows.
+     * Only a session in progress ends: ending it twice keeps the first end.
+     */
+    public function finish(\DateTimeImmutable $at): static
+    {
+        if ($this->isInProgress()) {
+            $this->status = WorkoutSessionStatus::Completed;
+            $this->finishedAt = $at;
+        }
+
+        return $this;
+    }
+
+    /**
+     * What the athlete felt (A5, §7 "Fin de séance"): session RPE, corrected duration, note; each optional.
+     */
+    public function recordFeedback(?int $sessionRpe, ?int $durationMinutes, ?string $athleteNote): static
+    {
+        $this->sessionRpe = $sessionRpe;
+        $this->durationMinutes = $durationMinutes;
+        $this->athleteNote = BlankText::toNull($athleteNote);
+
+        return $this;
+    }
+
+    /**
+     * Minutes between launch and end, rounded, at least 1; null while the session is not over.
+     */
+    public function getElapsedMinutes(): ?int
+    {
+        if (!$this->finishedAt instanceof \DateTimeImmutable) {
+            return null;
+        }
+
+        return max(self::DURATION_MIN, (int) round(($this->finishedAt->getTimestamp() - $this->startedAt->getTimestamp()) / 60));
+    }
+
+    /**
+     * The duration shown on the summary: the athlete's correction, else the elapsed time.
+     */
+    public function getDuration(): ?int
+    {
+        return $this->durationMinutes ?? $this->getElapsedMinutes();
     }
 
     public function getStartedAt(): \DateTimeImmutable
