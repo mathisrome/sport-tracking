@@ -18,13 +18,14 @@
                 <twig:Button
                     type="button"
                     variant="ghost"
-                    class="h-auto min-h-11 w-full justify-start gap-2 rounded-[inherit] px-3 py-2 text-start aria-expanded:rounded-b-none hover:bg-muted/50"
+                    class="h-auto min-h-11 w-full flex-wrap justify-start gap-x-2 gap-y-0.5 rounded-[inherit] px-3 py-2 text-start aria-expanded:rounded-b-none hover:bg-muted/50 @3xl/day:flex-nowrap"
                     data-test="day-volume-toggle"
                     {{ ...collapsible_trigger_attrs|merge({'data-action': 'click->collapsible#toggle live#action', 'data-live-action-param': 'toggleVolume'}) }}
                 >
                     <twig:ux:icon name="lucide:chevron-right" class="shrink-0 transition-transform group-data-[state=open]/volume:rotate-90" aria-hidden="true" />
                     <span class="shrink-0 font-medium">{{ 'program.volume.title'|trans }}</span>
-                    <span class="min-w-0 truncate font-normal text-muted-foreground" data-test="day-volume-summary">
+                    {#- Under 48rem of room the summary wraps under the title instead of being cut (a muscle cut from its sets would mislead). -#}
+                    <span class="basis-full ps-6 font-normal whitespace-normal text-muted-foreground @3xl/day:min-w-0 @3xl/day:basis-auto @3xl/day:truncate @3xl/day:ps-0" data-test="day-volume-summary">
                         <span data-test="day-volume-total">{{ 'program.volume.total'|trans({'%count%': volume.totalSets}) }}</span>
                         {%- for muscle_volume in volume.muscles|slice(0, 3) %} · {{ muscle_volume.muscle|trans }} {{ muscle_volume.sets|format_number }}{% endfor -%}
                     </span>
@@ -34,7 +35,7 @@
                 <ul class="flex flex-col gap-2" aria-label="{{ 'program.volume.title'|trans }}">
                     {% for muscle_volume in volume.muscles %}
                         {#- A line per muscle: name, a bar scaled on the most worked muscle (the text says it all), sets, share. -#}
-                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto_2.75rem] items-center gap-x-3 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
+                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_5rem_2.75rem] items-center gap-x-3 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
                             <span class="truncate">{{ muscle_volume.muscle|trans }}</span>
                             <twig:Progress :value="muscle_volume.scale" class="h-2" aria-hidden="true" />
                             <span class="font-medium whitespace-nowrap tabular-nums" data-test="day-volume-sets">{{ 'program.volume.sets'|trans({'%count%': muscle_volume.sets}) }}</span>
