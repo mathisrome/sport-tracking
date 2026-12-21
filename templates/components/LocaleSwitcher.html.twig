@@ -2,7 +2,7 @@
     like the kit's Tabs (the "Programmes / Séances" switch of the coach's athlete page) but keeps button
     semantics: there is no panel to show, each button reloads the page in its language. Locales and the
     current one come from App\Twig\Components\LocaleSwitcher. -#}
-<form method="get" {{ attributes.defaults({'aria-label': 'locale.switcher_label'|trans, 'data-test': 'locale-switcher', class: 'flex items-center gap-1.5'}) }}>
+<form method="get" {{ attributes.defaults({'aria-label': 'locale.switcher_label'|trans, 'data-test': 'locale-switcher', class: 'flex items-center gap-1'}) }}>
     <twig:ux:icon name="lucide:languages" class="size-4 text-muted-foreground" aria-hidden="true" />
     <div class="inline-flex h-8 pointer-coarse:h-auto w-fit items-center rounded-lg bg-muted p-[3px] text-muted-foreground">
         {%- for locale in this.locales %}

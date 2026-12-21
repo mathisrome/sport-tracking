@@ -27,7 +27,7 @@
 
     <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
         <twig:Card:Header>
-            <div class="flex items-start gap-3">
+            <div class="flex items-start gap-2">
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
                 <div class="min-w-0 flex-1">
                     <twig:Card:Title class="text-base break-words" data-test="exercise-name">{{ row.name }}</twig:Card:Title>
@@ -199,7 +199,7 @@
 
             <div class="flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
                 {#- Visual headers: each field has its own (hidden) label. -#}
-                <div class="grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] gap-1.5 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
+                <div class="grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] gap-2 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
                     <span>{{ 'workout.set.column.number'|trans }}</span>
                     <span>{{ 'workout.set.field.reps'|trans }}</span>
                     <span>{{ 'workout.set.column.load'|trans({'%unit%': app.user.weightUnit.value}) }}</span>

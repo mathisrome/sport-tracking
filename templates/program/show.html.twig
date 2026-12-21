@@ -54,7 +54,7 @@
     {% endif %}
 
     {% if week %}
-        <section class="flex flex-col gap-3">
+        <section class="flex flex-col gap-4">
             <twig:ProgramWeekBar :program="program" :weeks="weeks" :week="week" :playedWeek="played_week" />
             <twig:ProgramDays :week="week" />
         </section>

@@ -26,7 +26,7 @@
                 {% elseif days is not empty %}
                     <ul class="flex flex-col divide-y rounded-lg border" data-test="workout-days">
                         {% for day in days %}
-                            <li class="flex items-center gap-3 p-3" data-test="workout-day-{{ day.id }}">
+                            <li class="flex items-center gap-2 p-3" data-test="workout-day-{{ day.id }}">
                                 <div class="min-w-0 flex-1">
                                     <p class="truncate font-medium">{{ day.name }}</p>
                                     <p class="text-xs text-muted-foreground">{{ 'home.workout.exercises'|trans({'%count%': day.exercises|length}) }}</p>

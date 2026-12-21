@@ -4,7 +4,7 @@
     {%- set warmup = type.value == 'warmup' -%}
     {%- set row_label = type.rowLabel(number)|trans -%}
     {%- set row_object = type.rowObject(number)|trans -%}
-    {%- set grid = 'grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] items-start gap-1.5' -%}
+    {%- set grid = 'grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] items-start gap-2' -%}
     {%- set number_cell -%}
         <span class="flex h-11 items-center justify-center rounded-md text-sm font-semibold tabular-nums {{ warmup ? 'text-muted-foreground' : '' }} {{ set_log ? 'bg-primary/10 text-primary' : 'bg-muted' }}" title="{{ row_label }}">
             <span aria-hidden="true">{{ warmup ? 'workout.set.warmup_short'|trans({'%number%': number}) : number }}</span>
