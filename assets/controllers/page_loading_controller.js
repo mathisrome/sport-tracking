@@ -16,8 +16,13 @@ export default class extends Controller {
         this.stop();
     }
 
-    start() {
+    start({ detail }) {
         clearTimeout(this.#timer);
+        // A link within the page (`#…`) is a visit for Turbo, but the reader stays on the page. A form has no url.
+        const [page, anchor] = (detail.url ?? '').split('#');
+        if (anchor !== undefined && page === window.location.href.split('#')[0]) {
+            return;
+        }
         // A fast page replaces the other directly: a skeleton seen for an instant would only flicker.
         this.#timer = setTimeout(() => document.documentElement.toggleAttribute('data-page-loading', true), 300);
     }

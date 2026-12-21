@@ -106,6 +106,17 @@ test('signing out slowly shows the skeleton, and a lost network takes it away', 
     await expect(page.locator('main h1')).toBeVisible();
 });
 
+test('a link within the same page starts no wait', async ({ page }) => {
+    await page.context().clearCookies();
+    await page.goto('/login');
+    await page.waitForLoadState('networkidle');
+    await hold(page, '/login');
+    await page.locator('main a[href="#"]').first().tap();
+    await page.waitForTimeout(700);
+
+    await expect(page.locator('main')).toHaveCSS('opacity', '1');
+});
+
 test('changing language slowly dims the login page', async ({ page }) => {
     await page.context().clearCookies();
     await page.goto('/login');
