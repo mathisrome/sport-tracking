@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\FlashType;
 use App\Security\Voter\WorkoutSessionVoter;
+use App\Service\SessionRecapProvider;
 use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -19,17 +20,20 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * A4 · Playing a program day (§4 journey 2, §5.5). The session page renders the WorkoutPlayer Live
- * Component, which stores each set, skip, note and move through its own requests. Rights are decided by
- * WorkoutSessionVoter.
+ * Component, which stores each set, skip, note and move through its own requests. "Fin de séance", on the
+ * last block, ends it and leads to its summary (A5), where the SessionFeedbackForm Live Component stores
+ * what the athlete felt. Rights are decided by WorkoutSessionVoter.
  */
 #[Route('/sessions', name: 'app_workout_session_')]
 #[IsGranted(User::ROLE_ATHLETE)]
 final class WorkoutSessionController extends AbstractController
 {
     public const string START_TOKEN_ID = 'start-workout-session';
+    public const string FINISH_TOKEN_ID = 'finish-workout-session';
 
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
+        private readonly SessionRecapProvider $recapProvider,
     ) {
     }
 
@@ -60,6 +64,43 @@ final class WorkoutSessionController extends AbstractController
             'session' => $session,
             // Played by its athlete: full screen (data-focus-mode hides the app bar, app.css).
             'focus_mode' => $this->isGranted(WorkoutSessionVoter::LOG, $session),
+        ]);
+    }
+
+    /**
+     * "Fin de séance" (§4 journey 2): the session is completed, its summary follows.
+     */
+    #[Route('/{id<\d+>}/finish', name: 'finish', methods: ['POST'])]
+    #[IsCsrfTokenValid(self::FINISH_TOKEN_ID)]
+    #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
+    public function finish(WorkoutSession $session): RedirectResponse
+    {
+        // A second tap once it is completed: its athlete lands on the summary, not on a 403.
+        if (!$session->isCompleted() || !$this->isGranted(WorkoutSessionVoter::FEEDBACK, $session)) {
+            $this->denyAccessUnlessGranted(WorkoutSessionVoter::LOG, $session, 'Only its athlete ends a session in progress.');
+            $this->recorder->finish($session);
+            $this->addFlash(FlashType::Success->value, 'workout.flash.finished');
+        }
+
+        return $this->redirectToRoute('app_workout_session_recap', ['id' => $session->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * A5 · The summary of a completed session: sets, duration, records, and what the athlete felt (a form
+     * for the athlete, read-only for their coach). A session not completed has none: back to the session.
+     */
+    #[Route('/{id<\d+>}/recap', name: 'recap', methods: ['GET'])]
+    #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
+    public function recap(WorkoutSession $session): Response
+    {
+        if (!$session->isCompleted()) {
+            return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()]);
+        }
+
+        return $this->render('workout_session/recap.html.twig', [
+            'session' => $session,
+            'recap' => $this->recapProvider->build($session),
+            'can_give_feedback' => $this->isGranted(WorkoutSessionVoter::FEEDBACK, $session),
         ]);
     }
 }

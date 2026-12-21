@@ -444,6 +444,8 @@ workout:
         work: Série de travail
     flash:
         other_in_progress: "Une autre séance est déjà en cours : la voici."
+        finished: "Séance terminée : voici votre récap."
+        feedback_saved: Ressenti enregistré.
     block:
         progress: Bloc %current%/%total%
         navigation: Blocs de la séance
@@ -499,6 +501,47 @@ workout:
             reps: Reps
             load: Charge
             rpe: RPE
+    finish:
+        action: Fin de séance
+        title: Terminer la séance ?
+        description: "Vous ne pourrez plus saisir de série. Le récap suit : séries, durée et records."
+        cancel: Continuer la séance
+    recap:
+        open: Voir le récap
+        title: Récap de séance
+        minutes: "%minutes% min"
+        no_duration: Inconnue
+        session: "%day%, %program%, %week%"
+        finished_on: "Terminée le %date%"
+        set: "%reps% × %load%"
+        no_set: Aucune série enregistrée.
+        exercises: Exercices
+        detail: Voir le détail par bloc
+        stat:
+            duration: Durée
+            duration_corrected: corrigée
+            sets: Séries
+            records: Records
+        records:
+            title: Records
+            description: "Charge la plus lourde jamais soulevée sur l'exercice, toutes séances terminées confondues."
+            detail: " : %load% (précédent : %previous%)"
+            badge: Record
+        feedback:
+            title: Mon ressenti
+            athlete_title: "Ressenti de l'athlète"
+            description: Tout est facultatif.
+            none: "L'athlète n'a pas encore donné son ressenti."
+            save: Enregistrer le ressenti
+        field:
+            rpe: RPE de la séance
+            rpe_none: Non renseigné
+            duration: Durée (min)
+            note: Note
+            note_placeholder: Énergie, douleurs, sensations
+        help:
+            rpe: De 1 (très facile) à 10 (effort maximal).
+            duration: "Calculée : %minutes% min. Corrigez-la si besoin, de 1 à 300 min."
 
 weekday:
     1: Lundi

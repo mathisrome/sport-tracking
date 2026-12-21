@@ -444,6 +444,8 @@ workout:
         work: Work set
     flash:
         other_in_progress: "Another session is already in progress: here it is."
+        finished: "Session finished: here is your recap."
+        feedback_saved: Feedback saved.
     block:
         progress: Block %current%/%total%
         navigation: Session blocks
@@ -499,6 +501,47 @@ workout:
             reps: Reps
             load: Load
             rpe: RPE
+    finish:
+        action: Finish session
+        title: Finish the session?
+        description: "You will not be able to log sets any more. The recap follows: sets, duration and records."
+        cancel: Keep training
+    recap:
+        open: See the recap
+        title: Session recap
+        minutes: "%minutes% min"
+        no_duration: Unknown
+        session: "%day%, %program%, %week%"
+        finished_on: "Finished on %date%"
+        set: "%reps% × %load%"
+        no_set: No set logged.
+        exercises: Exercises
+        detail: See the blocks
+        stat:
+            duration: Duration
+            duration_corrected: corrected
+            sets: Sets
+            records: Records
+        records:
+            title: Records
+            description: "Heaviest load ever lifted on the exercise, across all finished sessions."
+            detail: ": %load% (previous: %previous%)"
+            badge: Record
+        feedback:
+            title: How it felt
+            athlete_title: "Athlete's feedback"
+            description: Everything is optional.
+            none: "The athlete has not given feedback yet."
+            save: Save feedback
+        field:
+            rpe: Session RPE
+            rpe_none: Not set
+            duration: Duration (min)
+            note: Note
+            note_placeholder: Energy, pain, how it felt
+        help:
+            rpe: From 1 (very easy) to 10 (maximal effort).
+            duration: "Calculated: %minutes% min. Correct it if needed, from 1 to 300 min."
 
 weekday:
     1: Monday
