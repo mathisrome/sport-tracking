@@ -261,7 +261,7 @@ program:
         athlete: "Athlète : %name%"
         coach: "Coach : %name%"
         self_written: Programme personnel
-        coach_deleted: "Coach : Compte supprimé"
+        coach_deleted: "Coach : compte supprimé"
         week_progress: "Semaine %number%/%total%"
         general: Informations générales
         general_summary: "Début %date% · %weeks%"

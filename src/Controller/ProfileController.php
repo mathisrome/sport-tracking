@@ -39,8 +39,10 @@ final class ProfileController extends AbstractController
         return $this->render('profile/edit.html.twig', [
             // The last active admin keeps their account (UserVoter::DELETE_ACCOUNT).
             'can_delete' => $this->isGranted(UserVoter::DELETE_ACCOUNT, $user),
-            // A coach also leaves their private exercises and the programs they wrote for athletes.
-            'is_coach' => $this->isGranted(User::ROLE_COACH),
+            // What the deletion erases (profile.delete.erased_items.*): a coach also loses their private
+            // exercises, and is told that the programs they wrote stay with their athletes.
+            'is_coach' => $isCoach = $this->isGranted(User::ROLE_COACH),
+            'erased_items' => ['profile', 'coaching', 'training', ...$isCoach ? ['exercises'] : []],
             'delete_token_id' => self::DELETE_TOKEN_ID,
         ]);
     }
