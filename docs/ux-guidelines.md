@@ -197,8 +197,9 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
 
 - Forms are Live Components: a field is validated as soon as it is left, the error under the field
   in the user's language (`form_errors` → `Field:Error`), the label turning red.
-- The submit button is disabled while saving (`data-loading="addAttribute(disabled)"`) so a double tap
-  doesn't save twice; an autosaved form shows its state (saving / saved at / not saved), like
+- The submit button is disabled while saving (`data-loading="action(save)|addAttribute(disabled)"`) so a double
+  tap doesn't save twice, but not while a field is being validated: a click right after an edit would be
+  lost (`docs/live-components.md`, "Forms"); an autosaved form shows its state (saving / saved at / not saved), like
   `ProgramExerciseForm`.
 - Buttons: the primary submit first, then a `variant="outline"` Cancel link back to where the user
   came from. Their text says what happens ("Create", "Save", "Send the invitation"), not "OK".

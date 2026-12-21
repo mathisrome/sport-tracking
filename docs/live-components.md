@@ -79,6 +79,12 @@ controller only renders the component. The action stores through a service (`Exe
 never the EntityManager (`tests/Architecture/ArchitectureRules.php`). Exceptions stay classic forms/links: one-button actions
 (delete, logout) and the login form.
 
+- The submit button is disabled by its own action only: `data-loading="action(save)|addAttribute(disabled)"`.
+  Without `action(…)`, the validation sent when the field is left, by the very press on the button,
+  disables it before the click is over: nothing is saved, without a word
+  (`LiveFormArchitectureTest`). A click made during a validation waits for it. On every page,
+  `submit_press_controller.js` keeps the focus in the field until the click, so that no re-render moves
+  the button under the pointer (`tests/Browser/save-after-edit.spec.mjs`).
 - File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them
   from `$request->files` in the action. The form theme renders them with `<twig:FileInput>` (local, not
   the kit's): a button, then the chosen file's name and a button to give it up; its text is the view's `button_label`, set in the

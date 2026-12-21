@@ -59,7 +59,7 @@
                     class="size-11"
                     aria-label="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_object}) }}"
                     title="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_object}) }}"
-                    data-loading="addAttribute(disabled)"
+                    data-loading="action(save)|addAttribute(disabled) action(remove)|addAttribute(disabled)"
                     data-test="set-validate"
                 >
                     <twig:ux:icon name="lucide:check" class="size-5" />
