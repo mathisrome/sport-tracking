@@ -55,25 +55,28 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 
 ### Spacing
 
-One scale, the one most pages already use. Space between elements is a `gap` on their flex or grid
-parent, not a margin between siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
+An 8 px grid, after Apple's Human Interface Guidelines: every space between elements is a multiple of
+8 px (`gap-2`, `gap-4`, `gap-6`, `gap-8`), on mobile, tablet and desktop alike, the kit's components
+included. Space between elements is a `gap` on their flex or grid parent, not a margin between
+siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
 `env(safe-area-inset-*)` is the one exception).
 
-- `gap-0.5` between a title and its subtitle line.
-- `gap-1` inside a small group: an icon and its text, badges, a title and its meta line.
-- `gap-2` inside a group: buttons, filters, a label and its field, a page header, the parts of a
-  dense editor (a day's tabs, form and exercises).
+- `gap-0` between a title and its subtitle line: their line height separates them.
+- `gap-2` inside a group: a page title and its meta line (an email, a date), an icon and its text, badges, buttons, filters, a label and its field, a
+  page header, the parts of a dense editor (a day's tabs, form and exercises).
 - `gap-4` between the sections of a page, and between a section's toolbar and its content; also
   between two fields side by side (`gap-2` in the editor's one-line day form, a dense editor part).
 - `gap-6` between the rows of a form and between stacked cards; `gap-4` between a field and an option
   that belongs to it (the avatar and "remove the photo").
 - Table-like rows (list tables): `px-2 py-2`, one 14 px line, about 44 px high with a mouse,
   columns `gap-x-2`.
-- An inner level is never more spaced than its container. `gap-3`, `gap-5` and the other half steps
-  (`gap-1.5`, `gap-2.5`) belong to the kit's internals only. The 44 px touch targets go under `pointer-coarse:` only.
+- An inner level is never more spaced than its container. The 44 px touch targets (Apple's 44 pt)
+  go under `pointer-coarse:` only, and the page keeps a 16 px margin on a phone.
 
-`tests/Architecture/SpacingScaleTest.php` fails on a gap outside the scale, a `space-*` class or an
-arbitrary spacing value in the app's templates (the kit's components excepted).
+`tests/Architecture/SpacingScaleTest.php` fails on a gap off the grid, a `space-*` class or an
+arbitrary spacing value in any template or Stimulus controller, the kit's included. A kit update brings
+back the kit's 4 px gaps: move them to the grid again (the test lists the classes; it does not read
+the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`).
 
 ## 3. Lists
 
