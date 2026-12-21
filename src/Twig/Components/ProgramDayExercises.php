@@ -37,13 +37,14 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * exercise). Adding (Combobox of the library, under the last row) opens the new exercise's panel;
  * reordering (drag and drop, or the row menu), grouping consecutive exercises into a block (§5.6, from the
  * row menu: "Group with C", "Remove from the block") and removing (undoable) are actions, in the editor
- * ($editMode). Read-only rows on A2 and for whoever may not edit the program. Beside the rows (under them on a
- * narrow screen), the day's sets per muscle (MuscleVolumeCalculator), recomputed on every re-render: each
- * action, and each prescription saved in the panel (`exercise:saved`), updates it.
+ * ($editMode). Read-only rows on A2 and for whoever may not edit the program. On top of the day, the day's
+ * sets per muscle (MuscleVolumeCalculator), folded to one line, recomputed on every re-render: each action,
+ * and each prescription saved in the panel (`exercise:saved`), updates it.
  *
- * Rendered by ProgramDays for its selected day. Its requests go to /_components: every action checks
- * ProgramVoter::EDIT on the day's program, looks the row up among the day's own exercises, and only
- * prescribes a library exercise the user may see.
+ * Rendered by ProgramDays for its selected day. Its requests go to /_components: every action that changes
+ * the day checks ProgramVoter::EDIT on the day's program, looks the row up among the day's own exercises,
+ * and only prescribes a library exercise the user may see (toggleVolume only folds the recap, for the
+ * author and the athlete alike).
  */
 #[AsLiveComponent]
 #[IsGranted(User::ROLE_ATHLETE)]

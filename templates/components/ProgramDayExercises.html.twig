@@ -18,7 +18,7 @@
                 <twig:Button
                     type="button"
                     variant="ghost"
-                    class="h-auto min-h-11 w-full flex-wrap justify-start gap-x-2 gap-y-0.5 rounded-[inherit] px-3 py-2 text-start aria-expanded:rounded-b-none hover:bg-muted/50 @3xl/day:flex-nowrap"
+                    class="h-auto min-h-11 w-full flex-wrap justify-start gap-x-2 gap-y-0.5 rounded-[inherit] px-3 py-2 text-start aria-expanded:rounded-b-none aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50 @3xl/day:flex-nowrap"
                     data-test="day-volume-toggle"
                     {{ ...collapsible_trigger_attrs|merge({'data-action': 'click->collapsible#toggle live#action', 'data-live-action-param': 'toggleVolume'}) }}
                 >

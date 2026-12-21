@@ -615,6 +615,15 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '57 %');
         self::assertSelectorTextContains('[data-test="day-volume-biceps"] [data-test="day-volume-sets"]', '3 séries');
         self::assertSelectorTextContains('[data-test="day-volume-biceps"] [data-test="day-volume-percent"]', '43 %');
+
+        // Read-only, the athlete unfolds and folds it too.
+        $view = $this->createLiveComponent('ProgramDayExercises', ['day' => $this->reload($day)], $this->client);
+        $this->client->catchExceptions(true);
+        $view->call('toggleVolume');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="true"][data-live-action-param="toggleVolume"]');
+        $view->call('toggleVolume');
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="false"]');
     }
 
     private function createDay(User $athlete, User $author): ProgramDay
