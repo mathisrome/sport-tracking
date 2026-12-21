@@ -77,7 +77,8 @@ siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
   go under `pointer-coarse:` only, and the page keeps a 16 px margin on a phone.
 
 `tests/Architecture/SpacingScaleTest.php` fails on a gap off the grid, a `space-*` class or an
-arbitrary spacing value in any template or Stimulus controller, the kit's included. A kit update brings
+arbitrary spacing value in any template or Stimulus controller, the kit's included, and on a padding,
+margin or gap length off the grid in `assets/styles/` (px, rem or `--spacing()`). A kit update brings
 back the kit's 4 px gaps: move them to the grid again (the test lists the classes; it does not read
 the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`).
 
