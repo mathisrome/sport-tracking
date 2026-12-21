@@ -630,7 +630,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
 
         $this->client->request('GET', \sprintf('/sessions/%d/recap', $second->getId()));
         self::assertSelectorTextSame('[data-test="workout-recap-record-count"]', '1');
-        self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-record-%d"]', $press->getId()), 'Développé machine : 82,5 kg (précédent : 80 kg)');
+        self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-record-%d"]', $press->getId()), "Développé machine\u{a0}: 82,5 kg (précédent\u{a0}: 80 kg)");
         self::assertSelectorExists(\sprintf('[data-test="workout-recap-exercise-%d"] [data-test="workout-recap-record-badge"]', $press->getId()));
         self::assertSelectorNotExists(\sprintf('[data-test="workout-recap-record-%d"]', $squat->getId()));
         self::assertSelectorNotExists(\sprintf('[data-test="workout-recap-exercise-%d"] [data-test="workout-recap-record-badge"]', $squat->getId()));
@@ -650,7 +650,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '5', 'load' => '182', 'rpe' => '9']], 'save');
         $this->finish($third);
         $this->client->request('GET', \sprintf('/sessions/%d/recap', $third->getId()));
-        self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-record-%d"]', $press->getId()), '182 lb (précédent : 181,9 lb)');
+        self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-record-%d"]', $press->getId()), "182 lb (précédent\u{a0}: 181,9 lb)");
     }
 
     public function testTheCoachReadsTheSummaryButNeitherEndsNorFillsIt(): void

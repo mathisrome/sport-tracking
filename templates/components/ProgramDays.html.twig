@@ -67,15 +67,14 @@
             {% if editable %}
                 <div class="flex flex-wrap items-start gap-2">
                     {{ form_start(form, {attr: {
-                        class: 'flex w-full min-w-0 flex-wrap items-start gap-2 sm:w-auto sm:flex-1',
+                        class: 'flex w-full min-w-0 flex-wrap items-start gap-2 sm:w-auto sm:min-w-52 sm:flex-1',
                         novalidate: 'novalidate',
                         'data-test': 'day-form',
                         'data-action': 'change->live#action submit->live#action:prevent',
                         'data-live-action-param': 'save',
                     }}) }}
                         {{ form_row(form.name, {row_attr: {class: 'min-w-48 flex-1'}}) }}
-                        {#- The theme gives selects sm:w-64: keep it narrower here. -#}
-                        {{ form_row(form.suggestedWeekday, {row_attr: {class: 'w-full sm:w-52'}, attr: {class: 'sm:w-full'}}) }}
+                        {{ form_row(form.suggestedWeekday, {row_attr: {class: 'w-full sm:w-52'}}) }}
                         {{ form_rest(form) }}
                     {{ form_end(form) }}
                     {#- Centred on the inputs (22 px under the row top, 32 px high) with a grid step: 16 px down, 44 px high (56 px on a touch screen, whose inputs are 44 px), so an error under a field moves nothing. -#}

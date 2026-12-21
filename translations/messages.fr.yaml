@@ -525,7 +525,7 @@ workout:
         records:
             title: Records
             description: "Charge la plus lourde jamais soulevée sur l'exercice, toutes séances terminées confondues."
-            detail: " : %load% (précédent : %previous%)"
+            detail: "\u00A0: %load% (précédent\u00A0: %previous%)"
             badge: Record
         feedback:
             title: Mon ressenti

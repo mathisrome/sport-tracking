@@ -162,9 +162,8 @@
                     <twig:Separator />
                     <p class="text-sm font-medium text-muted-foreground">{{ 'program.exercise.panel.details'|trans }}</p>
                     <div class="grid grid-cols-2 items-start gap-4">
-                        {#- The theme gives selects sm:w-64: fill the column instead. -#}
-                        {{ form_row(form.technique, {attr: {class: 'w-full sm:w-full', autofocus: focus == 'technique'}}) }}
-                        {{ form_row(form.targetMuscle, {attr: {class: 'w-full sm:w-full', autofocus: focus == 'targetMuscle'}}) }}
+                        {{ form_row(form.technique, {attr: {autofocus: focus == 'technique'}}) }}
+                        {{ form_row(form.targetMuscle, {attr: {autofocus: focus == 'targetMuscle'}}) }}
                     </div>
                     {{ form_row(form.warmup, {attr: {autofocus: focus == 'warmup'}}) }}
                     {{ form_row(form.coachNotes, {attr: {autofocus: focus == 'coachNotes'}}) }}
