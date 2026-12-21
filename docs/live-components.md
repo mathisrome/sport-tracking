@@ -82,7 +82,8 @@ never the EntityManager (`tests/Architecture/ArchitectureRules.php`). Exceptions
 - A button is disabled during its own actions only: `data-loading="action(save)|addAttribute(disabled)"`
   (one `action()` per action of its component that must not overlap). Without an action, the request sent when
   a field is left, by the very press on the button, disables it before the click is over: nothing is
-  saved, without a word (`LiveLoadingTest`). A click made during another request waits for it. On a submit
+  saved, without a word (`LiveLoadingTest`). A click made during another request waits for it, and a
+  second one on the same button is dropped meanwhile (`single_action_controller.js`, on `<body>`). On a submit
   button, `submit_press_controller.js` (on `<body>`) also keeps the focus in the field until the click, so
   that no re-render moves the button under the pointer (`tests/Browser/save-after-edit.spec.mjs`).
 - File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them

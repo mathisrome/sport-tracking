@@ -149,17 +149,21 @@ test('a click on "Delete" right after an edit deletes the set', async ({ page })
     await expect(row.locator('input[data-test="set-reps"]')).toHaveValue('');
 });
 
-test('a click on "Add a set" right after the note was typed adds it', async ({ page }) => {
+test('a click on "Add a set" right after the note was typed adds one, even clicked twice', async ({ page }) => {
     await open(page, FORMS.find(({ component }) => component === 'SetLogForm'));
     await slowValidations(page, 'SessionExerciseCard', 'saveNote');
     const added = await stopSaves(page, 'SessionExerciseCard', 'addSet');
+    const doubled = await stopSaves(page, 'SessionExerciseCard', '_batch');
     await page.locator('[data-test="exercise-note"]').first().fill(`Note ${Date.now()}`);
-    await press(page, page.locator('[data-test="exercise-add-set"]').first(), () => page.waitForTimeout(150));
+    const button = page.locator('[data-test="exercise-add-set"]').first();
+    await press(page, button, () => page.waitForTimeout(150));
+    await button.click(); // Again, before the first click has left.
 
     await expect.poll(() => added.length).toBe(1);
+    expect(doubled).toEqual([]);
 });
 
-test('a click on "Add a day" right after the current one was renamed adds it', async ({ page }) => {
+test('a click on "Add a day" right after the current one was renamed adds one, even clicked twice', async ({ page }) => {
     await open(page, { account: 'coach', path: '/programs', link: 'main a[href^="/programs/"]:not([href*="/new"])' });
     if (!page.url().includes('/edit')) {
         await page.locator('main a[href*="/edit"]').first().click();
@@ -169,9 +173,13 @@ test('a click on "Add a day" right after the current one was renamed adds it', a
     }
     await slowValidations(page, 'ProgramDays', 'save');
     const added = await stopSaves(page, 'ProgramDays', 'add');
+    const doubled = await stopSaves(page, 'ProgramDays', '_batch');
     // Trimmed by the server: the day keeps its name.
     await page.locator('[data-test="day-form"] input[type="text"]').pressSequentially(' ');
-    await press(page, page.locator('[data-test="day-add"]'), () => page.waitForTimeout(150));
+    const button = page.locator('[data-test="day-add"]');
+    await press(page, button, () => page.waitForTimeout(150));
+    await button.click(); // Again, before the first click has left.
 
     await expect.poll(() => added.length).toBe(1);
+    expect(doubled).toEqual([]);
 });
