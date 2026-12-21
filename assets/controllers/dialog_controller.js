@@ -106,6 +106,16 @@ export default class extends Controller {
         field?.focus();
     }
 
+    // Escape closes one layer at a time: a menu, a select or a combobox inside the dialog that already
+    // handled the key (and prevented it) closes alone, and the dialog stays open.
+    closeOnEscape(event) {
+        if (event.defaultPrevented) {
+            return;
+        }
+        event.preventDefault();
+        this.close();
+    }
+
     close(event) {
         if (this.#leavesItToTheCommand(event)) {
             return;

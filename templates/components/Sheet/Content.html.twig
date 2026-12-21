@@ -27,7 +27,7 @@
     {{ attributes.defaults({
         closedby: 'any',
         class: style.apply({side: _sheet_side})|tailwind_classes,
-        'data-action': 'keydown.esc->dialog#close:prevent click->dialog#closeOnClickOutside',
+        'data-action': 'keydown.esc->dialog#closeOnEscape click->dialog#closeOnClickOutside',
     }) }}
 >
     {##- The sheet content, typically includes `Sheet:Header` and optionally `Sheet:Footer`. -#}
