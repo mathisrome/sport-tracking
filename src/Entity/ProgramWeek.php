@@ -45,7 +45,7 @@ class ProgramWeek
 
     /** @var Collection<int, ProgramDay> */
     #[ORM\OneToMany(targetEntity: ProgramDay::class, mappedBy: 'week', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     #[Assert\Count(max: self::MAX_DAYS, maxMessage: 'program_week.too_many_days')]
     #[Assert\Unique(
         message: 'program_week.day_position_taken',

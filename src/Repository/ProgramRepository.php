@@ -78,8 +78,8 @@ class ProgramRepository extends ServiceEntityRepository
 
         /* @var list<Program> */
         return $qb
-            ->addOrderBy('p.createdAt', 'DESC')
-            ->addOrderBy('p.id', 'DESC')
+            ->addOrderBy('p.createdAt', \SortDirection::Descending)
+            ->addOrderBy('p.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

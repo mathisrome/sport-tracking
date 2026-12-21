@@ -56,9 +56,9 @@ class SessionExerciseRepository extends ServiceEntityRepository implements Exerc
             ->setParameter('completed', WorkoutSessionStatus::Completed)
             ->setParameter('session', $session)
             ->setParameter('work', SetType::Work)
-            ->orderBy('s.finishedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC')
-            ->addOrderBy('se.position', 'ASC')
+            ->orderBy('s.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('s.id', \SortDirection::Descending)
+            ->addOrderBy('se.position', \SortDirection::Ascending)
             ->setMaxResults(1);
         if ($sameSlot) {
             $qb->andWhere('p = :program')

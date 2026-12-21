@@ -76,7 +76,7 @@ class WorkoutSession
 
     /** @var Collection<int, SessionExercise> */
     #[ORM\OneToMany(targetEntity: SessionExercise::class, mappedBy: 'session', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     private Collection $exercises;
 
     private function __construct(ProgramDay $programDay, int $programWeekNumber, \DateTimeImmutable $startedAt)
