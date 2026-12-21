@@ -77,8 +77,8 @@
                         {{ form_row(form.suggestedWeekday, {row_attr: {class: 'w-full sm:w-52'}}) }}
                         {{ form_rest(form) }}
                     {{ form_end(form) }}
-                    {#- Centred on the inputs (22 px under the row top, 32 px high) with a grid step: 16 px down, 44 px high, so an error under a field moves nothing. -#}
-                    <div class="flex items-center gap-2 sm:mt-4 sm:h-11">
+                    {#- Centred on the inputs (22 px under the row top, 32 px high) with a grid step: 16 px down, 44 px high (56 px on a touch screen, whose inputs are 44 px), so an error under a field moves nothing. -#}
+                    <div class="flex items-center gap-2 sm:mt-4 sm:h-11 pointer-coarse:sm:h-14">
                         <span class="flex items-center gap-2 text-xs text-muted-foreground empty:-me-2" aria-live="polite" data-test="day-saved">
                             {%- if saved %}
                                 <twig:ux:icon name="lucide:check" class="size-3" />
