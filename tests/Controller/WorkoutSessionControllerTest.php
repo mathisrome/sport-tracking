@@ -87,6 +87,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains($card.' [data-test="exercise-name"]', 'Développé machine');
         self::assertSelectorTextContains($card.' [data-test="exercise-muscle"]', 'Pectoraux');
         self::assertSelectorTextContains($card.' [data-test="exercise-technique"]', 'Top set');
+        self::assertSelectorTextContains($card.' [data-test="exercise-muscle"]', 'Pectoraux, Top set', 'Grey text under the name, joined by a comma.');
+        self::assertSelectorNotExists($card.' [data-test="exercise-muscle"] [data-slot="badge"]');
         self::assertSelectorTextContains($card.' [data-test="exercise-warmup"]', '2-3');
         self::assertSelectorTextContains($card.' [data-test="exercise-sets-reps"]', '3 × 6–8');
         self::assertSelectorTextContains($card.' [data-test="exercise-tempo"]', '3-1-1');
