@@ -58,6 +58,13 @@ final class ProgramDayExercisesTest extends WebTestCase
         $this->curl = self::createExercise($this->coach, 'Coach Curl', Muscle::Biceps);
     }
 
+    protected function tearDown(): void
+    {
+        // Their programs reference the global test exercises, which other test classes purge.
+        self::deleteUser('athlete@program-day-exercises.test');
+        parent::tearDown();
+    }
+
     public function testAnAddedExerciseOpensItsPanelWithSensibleDefaults(): void
     {
         $this->client->loginUser($this->coach);
@@ -541,6 +548,82 @@ final class ProgramDayExercisesTest extends WebTestCase
         $this->list($day)->call('add', ['exercise' => $hisCurl->getId()]);
         self::assertResponseStatusCodeSame(403);
         self::assertSame([], $this->ids($day));
+    }
+
+    public function testTheVolumePerMuscleFollowsTheDayAsItIsEdited(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $list = $this->list($day);
+        self::assertStringNotContainsString('data-test="day-volume"', (string) $list->render(), 'No recap for a day without exercises.');
+
+        // 3 sets each by default: half and half.
+        $list->call('add', ['exercise' => $this->press->getId()]);
+        $list->call('add', ['exercise' => $this->squat->getId()]);
+        // Folded to one line on top of the day: the total and the most worked muscles.
+        self::assertSelectorTextContains('[data-test="day-volume-toggle"]', 'Volume par muscle');
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="false"]');
+        // Tied: the muscles' order (Muscle::cases()).
+        self::assertSelectorTextContains('[data-test="day-volume-summary"]', '6 séries au total : Quadriceps 3, Pectoraux 3');
+        self::assertSelectorExists('[data-test="day-volume"] [data-slot="collapsible-content"][hidden]');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"]', 'Pectoraux');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '50 %');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-sets"]', '3 séries');
+        self::assertSelectorTextContains('[data-test="day-volume-quadriceps"] [data-test="day-volume-percent"]', '50 %');
+
+        // A block counts each of its exercises normally (§5.6).
+        [$press, $squat] = $this->exercises($day);
+        $list->call('group', ['id' => $press->getId(), 'with' => $squat->getId(), 'technique' => SetTechnique::Superset->value]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="day-volume-total"]', '6 séries au total');
+
+        // A prescription saved in the panel: the list re-renders (exercise:saved), the recap with it, the most worked first.
+        $this->panel($press)->submitForm(['prescription' => ['sets' => '5']], 'save');
+        self::assertResponseIsSuccessful();
+        $list = $this->list($day);
+        $list->emit('exercise:saved');
+        self::assertSelectorTextContains('[data-test="day-volume-total"]', '8 séries au total');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '63 %');
+        self::assertSelectorTextContains('[data-test="day-volume-quadriceps"] [data-test="day-volume-percent"]', '38 %');
+        self::assertSelectorExists('[data-test="day-volume-chest"] + [data-test="day-volume-quadriceps"]');
+
+        // Unfolded, it stays so while the day changes.
+        $list->call('toggleVolume');
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="true"]');
+        self::assertSelectorNotExists('[data-test="day-volume"] [data-slot="collapsible-content"][hidden]');
+
+        // Removed: gone from the recap.
+        $list->call('remove', ['id' => $squat->getId()]);
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="true"]');
+        self::assertSelectorNotExists('[data-test="day-volume-quadriceps"]');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '100 %');
+    }
+
+    public function testTheAthleteSeesTheVolumePerMuscleOfTheirProgram(): void
+    {
+        $day = $this->createDay($this->athlete, $this->coach);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $day->addExercise($em->find(Exercise::class, $this->press->getId()) ?? self::fail('No press.'))->getPrescription()->setSets(4);
+        $day->addExercise($em->find(Exercise::class, $this->curl->getId()) ?? self::fail('No curl.'))->getPrescription()->setSets(3);
+        $em->flush();
+
+        // A2 · "My program", read-only.
+        $this->client->loginUser($this->athlete);
+        $this->client->request('GET', '/programs/'.$day->getWeek()->getProgram()->getId());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="day-volume-total"]', '7 séries au total');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '57 %');
+        self::assertSelectorTextContains('[data-test="day-volume-biceps"] [data-test="day-volume-sets"]', '3 séries');
+        self::assertSelectorTextContains('[data-test="day-volume-biceps"] [data-test="day-volume-percent"]', '43 %');
+
+        // Read-only, the athlete unfolds and folds it too.
+        $view = $this->createLiveComponent('ProgramDayExercises', ['day' => $this->reload($day)], $this->client);
+        $this->client->catchExceptions(true);
+        $view->call('toggleVolume');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="true"][data-live-action-param="toggleVolume"]');
+        $view->call('toggleVolume');
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="false"]');
     }
 
     private function createDay(User $athlete, User $author): ProgramDay

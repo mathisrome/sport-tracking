@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Dto\DayVolume;
 use App\Dto\ExerciseOption;
 use App\Dto\PrescribedExerciseRow;
 use App\Dto\RemovedExercise;
@@ -17,6 +18,7 @@ use App\Repository\ExerciseRepository;
 use App\Security\Voter\ExerciseVoter;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ExerciseLibrary;
+use App\Service\MuscleVolumeCalculator;
 use App\Service\ProgramEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -35,11 +37,14 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * exercise). Adding (Combobox of the library, under the last row) opens the new exercise's panel;
  * reordering (drag and drop, or the row menu), grouping consecutive exercises into a block (§5.6, from the
  * row menu: "Group with C", "Remove from the block") and removing (undoable) are actions, in the editor
- * ($editMode). Read-only rows on A2 and for whoever may not edit the program.
+ * ($editMode). Read-only rows on A2 and for whoever may not edit the program. On top of the day, the day's
+ * sets per muscle (MuscleVolumeCalculator), folded to one line, recomputed on every re-render: each action,
+ * and each prescription saved in the panel (`exercise:saved`), updates it.
  *
- * Rendered by ProgramDays for its selected day. Its requests go to /_components: every action checks
- * ProgramVoter::EDIT on the day's program, looks the row up among the day's own exercises, and only
- * prescribes a library exercise the user may see.
+ * Rendered by ProgramDays for its selected day. Its requests go to /_components: every action that changes
+ * the day checks ProgramVoter::EDIT on the day's program, looks the row up among the day's own exercises,
+ * and only prescribes a library exercise the user may see (toggleVolume only folds the recap, for the
+ * author and the athlete alike).
  */
 #[AsLiveComponent]
 #[IsGranted(User::ROLE_ATHLETE)]
@@ -62,6 +67,10 @@ final class ProgramDayExercises extends AbstractController
     #[LiveProp(useSerializerForHydration: true)]
     public ?RemovedExercise $removed = null;
 
+    /** The volume per muscle unfolded, kept across re-renders. */
+    #[LiveProp]
+    public bool $volumeOpen = false;
+
     private ?bool $editable = null;
 
     public function __construct(
@@ -69,6 +78,7 @@ final class ProgramDayExercises extends AbstractController
         private readonly ExerciseLibrary $exerciseLibrary,
         private readonly ExerciseRepository $exerciseRepository,
         private readonly LocaleSwitcher $localeSwitcher,
+        private readonly MuscleVolumeCalculator $muscleVolumeCalculator,
     ) {
     }
 
@@ -243,6 +253,23 @@ final class ProgramDayExercises extends AbstractController
         }
 
         return $rows;
+    }
+
+    /**
+     * Folds or unfolds the volume per muscle: no data changes, the author and the athlete alike.
+     */
+    #[LiveAction]
+    public function toggleVolume(): void
+    {
+        $this->volumeOpen = !$this->volumeOpen;
+    }
+
+    /**
+     * The day's sets per muscle and their share of the total (C3, A2), on top of the day.
+     */
+    public function getVolume(): DayVolume
+    {
+        return $this->muscleVolumeCalculator->forDay($this->day);
     }
 
     /**
