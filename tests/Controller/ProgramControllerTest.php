@@ -13,6 +13,7 @@ use App\Enum\Muscle;
 use App\Enum\ProgramStatus;
 use App\Enum\SetTechnique;
 use App\Repository\ProgramRepository;
+use App\Service\AccountEraser;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
@@ -228,6 +229,23 @@ final class ProgramControllerTest extends WebTestCase
         // The whole row opens the program; its button says what the athlete may do there.
         self::assertSelectorTextContains('[data-test="program-open-button"]', 'Voir');
         self::assertCount(0, $crawler->filter('[data-test="program-archive"]'), 'The athlete does not archive their coach’s program.');
+    }
+
+    public function testTheAthleteArchivesTheProgramOfACoachWhoDeletedTheirAccount(): void
+    {
+        $program = $this->reload($this->createProgram($this->athlete, $this->coach), clear: false)->activate();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::getContainer()->get(AccountEraser::class)->erase($this->coach);
+        // As a new request would: nothing loaded before the deletion.
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->client->loginUser($this->athlete);
+
+        // Otherwise this active program, which nobody can edit any more, blocks their next one.
+        $crawler = $this->client->request('GET', '/programs');
+        $this->client->submit($crawler->filter(\sprintf('form[action="/programs/%d/archive"]', $program->getId()))->form());
+
+        self::assertResponseRedirects('/programs');
+        self::assertSame(ProgramStatus::Archived, $this->reload($program)->getStatus());
     }
 
     public function testTheAthleteFollowsThePlayedWeekDayByDayAndLaunchesADay(): void
