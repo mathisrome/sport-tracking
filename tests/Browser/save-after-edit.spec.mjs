@@ -50,12 +50,21 @@ async function stopSaves(page, component, action = 'save') {
     return saves;
 }
 
-/** The request of a field being left (its validation, or the `action` that saves it) still under way when the press ends, however fast the server. */
-async function slowValidations(page, component, action = null) {
-    await page.route(`**/_components/${component}${action ? `/${action}` : ''}`, async (route) => {
+/** A field's validation still under way when the press ends, however fast the server. */
+async function slowValidations(page, component) {
+    await page.route(`**/_components/${component}`, async (route) => {
         await new Promise((resolve) => { setTimeout(resolve, 500); });
         await route.continue();
     });
+}
+
+/** Holds the component's `action` until the returned function is called. */
+async function holdAction(page, component, action) {
+    let release;
+    const held = new Promise((resolve) => { release = resolve; });
+    await page.route(`**/_components/${component}/${action}`, async (route) => { await held; await route.continue(); });
+
+    return release;
 }
 
 /** A click as a hand does it: `during` happens between the press and the release. */
@@ -151,13 +160,14 @@ test('a click on "Delete" right after an edit deletes the set', async ({ page })
 
 test('a click on "Add a set" right after the note was typed adds one, even clicked twice', async ({ page }) => {
     await open(page, FORMS.find(({ component }) => component === 'SetLogForm'));
-    await slowValidations(page, 'SessionExerciseCard', 'saveNote');
+    const release = await holdAction(page, 'SessionExerciseCard', 'saveNote');
     const added = await stopSaves(page, 'SessionExerciseCard', 'addSet');
     const doubled = await stopSaves(page, 'SessionExerciseCard', '_batch');
     await page.locator('[data-test="exercise-note"]').first().fill(`Note ${Date.now()}`);
     const button = page.locator('[data-test="exercise-add-set"]').first();
     await press(page, button, () => page.waitForTimeout(150));
     await button.click(); // Again, before the first click has left.
+    release();
 
     await expect.poll(() => added.length).toBe(1);
     expect(doubled).toEqual([]);
@@ -171,7 +181,7 @@ test('a click on "Add a day" right after the current one was renamed adds one, e
         await page.waitForLoadState('networkidle');
         await page.addStyleTag({ content: '.sf-toolbar { display: none !important; }' });
     }
-    await slowValidations(page, 'ProgramDays', 'save');
+    const release = await holdAction(page, 'ProgramDays', 'save');
     const added = await stopSaves(page, 'ProgramDays', 'add');
     const doubled = await stopSaves(page, 'ProgramDays', '_batch');
     // Trimmed by the server: the day keeps its name.
@@ -179,7 +189,25 @@ test('a click on "Add a day" right after the current one was renamed adds one, e
     const button = page.locator('[data-test="day-add"]');
     await press(page, button, () => page.waitForTimeout(150));
     await button.click(); // Again, before the first click has left.
+    release();
 
     await expect.poll(() => added.length).toBe(1);
     expect(doubled).toEqual([]);
+});
+
+test('a second click is dropped on the buttons that data-loading disables, not on the others', async ({ page }) => {
+    await open(page, FORMS.find(({ component }) => component === 'ProfileForm'));
+    // On two buttons added here: the fixtures' day has one exercise, without "Move down" arrows.
+    const dropped = await page.evaluate(() => {
+        const root = document.querySelector('[data-controller~="live"]');
+        root.insertAdjacentHTML('beforeend', '<button type="button" data-live-action-param="move">x</button><button type="button" data-live-action-param="add" data-loading="action(add)|addAttribute(disabled)">x</button>');
+        root.__component.pendingActions.push({ name: 'move', args: {} }, { name: 'add', args: {} });
+
+        return ['move', 'add'].map((name) => {
+            const button = root.querySelector(`[data-live-action-param="${name}"]`);
+
+            return [button.click(), button.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))][1] === false;
+        });
+    });
+    expect(dropped).toEqual([false, true]);
 });
