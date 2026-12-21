@@ -76,10 +76,14 @@ siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
 - An inner level is never more spaced than its container. The 44 px touch targets (Apple's 44 pt)
   go under `pointer-coarse:` only, and the page keeps a 16 px margin on a phone.
 
-`tests/Architecture/SpacingScaleTest.php` fails on a gap off the grid, a `space-*` class or an
-arbitrary spacing value in any template or Stimulus controller, the kit's included, and on a padding,
+The grid is about the space between elements: gaps, and the margins that remain (a popover's offset,
+a separator's). A padding is a control's inside (a button's or a badge's height and label room) and
+stays free, as does a negative margin that cancels one.
+
+`tests/Architecture/SpacingScaleTest.php` fails on a gap or a margin off the grid, a `space-*` class
+or an arbitrary spacing value in any template or Stimulus controller, the kit's included, and on a
 margin or gap length off the grid in `assets/styles/` (px, rem or `--spacing()`). A kit update brings
-back the kit's 4 px gaps: move them to the grid again (the test lists the classes; it does not read
+back the kit's 4 px steps: move them to the grid again (the test lists the classes; it does not read
 the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`).
 
 ## 3. Lists

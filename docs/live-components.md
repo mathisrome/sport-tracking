@@ -29,8 +29,8 @@ Read this before building or changing a form, a list, or a kit component.
   every width (the kit centres them); the items of `DropdownMenu`, `ContextMenu` and `Menubar` carry
   `text-start`, since a `<button>` centres a label that wraps, without the kit's `text-balance`, which breaks start-aligned
   lines early.
-  The 8 px grid (`docs/ux-guidelines.md`, "Spacing"): every kit gap off the grid moves to the nearest
-  multiple of 8 px (`gap-0.5` to `gap-0`; `gap-1`, `gap-1.5` and `gap-2.5` to `gap-2`; `gap-3` and `gap-5` to
+  The 8 px grid (`docs/ux-guidelines.md`, "Spacing"): every kit gap and positive margin off the grid moves
+  to the nearest multiple of 8 px (`gap-0.5` to `gap-0`; `gap-1`, `gap-1.5` and `gap-2.5` to `gap-2`; `gap-3` and `gap-5` to
   `gap-4`), `Form` and `Sonner/Toast` use a flex `gap` instead of `space-y-*`, `Tabs/List`,
   `Menubar` and `LocaleSwitcher` take `p-1` instead of `p-[3px]`, `InputGroup/Addon` `-ms-1`/`-ms-0.5`
   instead of rem values, and a small `Card` spaces at `--spacing(2)`. `Sonner`'s controller builds its toasts the same

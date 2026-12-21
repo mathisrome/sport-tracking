@@ -262,8 +262,8 @@ extensions).
     declares its methods (login and logout excepted) and a POST route is POST-only with `#[IsCsrfTokenValid]`, `#[IsGranted]` on
     every Live Component, `src/` organised by type.
   - `SpacingScaleTest.php` (PHPUnit): every template, the kit's included, and every stylesheet keep to
-    the 8 px grid of `docs/ux-guidelines.md` (gaps on the grid, no `space-*`, no arbitrary spacing value,
-    CSS paddings, margins and gaps on the grid).
+    the 8 px grid of `docs/ux-guidelines.md` (gaps and margins on the grid, no `space-*`, no arbitrary
+    spacing value; paddings are free).
 
   An exception is declared there with its reason. A rule of this file that code can check goes
   there rather than staying text.
