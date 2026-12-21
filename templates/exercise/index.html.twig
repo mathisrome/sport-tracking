@@ -5,7 +5,7 @@
 
 {% block main %}
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl font-bold">{{ title|trans }}</h1>
+        <twig:PageTitle>{{ title|trans }}</twig:PageTitle>
         <twig:Button as="a" href="{{ path('app_exercise_new') }}" data-test="exercise-new" data-controller="list-query" data-action="list-query#carry auxclick->list-query#carry contextmenu->list-query#carry">
             <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
             {{ 'exercise.action.new'|trans }}

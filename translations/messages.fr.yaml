@@ -133,6 +133,10 @@ coaching:
             action:
                 view: Voir
 
+form_sheet:
+    close: Fermer
+    unsaved: "Ce que vous avez saisi sera perdu. Fermer quand même ?"
+
 confirm_dialog:
     cancel: Annuler
 

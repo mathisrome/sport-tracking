@@ -34,7 +34,12 @@ Read this before building or changing a form, a list, or a kit component.
   sidebar."). Escape closes one layer at a time: `Dialog/Content`, `Sheet/Content` and `Drawer/Content`
   call `dialog#closeOnEscape` (added to `dialog_controller.js`), which leaves an Escape that a menu,
   select or combobox inside already handled (`preventDefault()`), where the kit's
-  `dialog#close:prevent` closed the dialog with it.
+  `dialog#close:prevent` closed the dialog with it. `dialog_controller.js` dispatches a cancelable
+  `dialog:before-close`, with which `form_sheet_controller.js` asks before losing something typed.
+  `Sheet` has a `form` side (`FormSheet`): the bottom of a phone, the right of a wider screen.
+  Type scale and colours (`docs/ux-guidelines.md`, "Foundations"): size `sm` of `Button`, `Toggle` and
+  `ToggleGroup/Item` in `text-sm`, `Calendar`'s week numbers in `text-xs` (the kit's `text-[0.8rem]`);
+  `Sonner`'s controller colours its toasts with the `success`, `info`, `warning` and `destructive` tokens.
   `Sidebar/Inset` is a `<div>`: `layout/app.html.twig` holds the page's one `<main>`.
   No centred text but a button's label (`docs/ux-guidelines.md`): `AlertDialog/Header`,
   `Drawer/Header`, `Empty`, `Empty/Header`, `Empty/Content`, `Combobox/Empty` and `Command/Empty` align their content to the start at

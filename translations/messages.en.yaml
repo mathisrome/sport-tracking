@@ -133,6 +133,10 @@ coaching:
             action:
                 view: View
 
+form_sheet:
+    close: Close
+    unsaved: "What you typed will be lost. Close anyway?"
+
 confirm_dialog:
     cancel: Cancel
 

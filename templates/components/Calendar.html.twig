@@ -193,7 +193,7 @@
                             {%- endif -%}
                             {%- for weekdayOffset in 0..6 -%}
                                 {%- set _weekday = _weekdayReference|date_modify('+' ~ ((weekStartsOn + weekdayOffset) % 7) ~ ' days')|date('Y-m-d') -%}
-                                <th scope="col" aria-label="{{ _weekday|format_date(pattern: 'EEEE', locale: _locale) }}" data-slot="calendar-weekday" class="flex-1 rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none">
+                                <th scope="col" aria-label="{{ _weekday|format_date(pattern: 'EEEE', locale: _locale) }}" data-slot="calendar-weekday" class="flex-1 rounded-(--cell-radius) text-xs font-normal text-muted-foreground select-none">
                                     {{- _weekday|format_date(pattern: 'EEEEEE', locale: _locale) -}}
                                 </th>
                             {%- endfor -%}
@@ -206,7 +206,7 @@
                             {%- set _weekOutside = _weekStart|date('Y-m') != _current|date('Y-m') and _weekEnd|date('Y-m') != _current|date('Y-m') -%}
                             <tr data-slot="calendar-week" data-hidden="{{ not fixedWeeks and _weekOutside ? 'true' : 'false' }}" class="mt-2 flex w-full data-[hidden=true]:hidden">
                                 {%- if showWeekNumber -%}
-                                    <td data-slot="calendar-week-number" class="text-[0.8rem] text-muted-foreground select-none">
+                                    <td data-slot="calendar-week-number" class="text-xs text-muted-foreground select-none">
                                         <div class="flex size-(--cell-size) items-center justify-center text-center">{{ _weekStart|date_modify('+' ~ ((1 - weekStartsOn + 7) % 7) ~ ' days')|date('W') }}</div>
                                     </td>
                                 {%- endif -%}

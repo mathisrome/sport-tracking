@@ -5,16 +5,16 @@ const SONNER_BASE =
     'group flex w-full items-start gap-4 rounded-lg border p-4 shadow-lg transition-[transform,opacity] duration-300 pointer-events-auto absolute left-0 right-0';
 
 // Never emitted alongside a SONNER_RICH_COLORS entry: two utilities for the same property leave
-// the winner to the stylesheet order, where `bg-background` outranks `bg-amber-50`.
+// the winner to the stylesheet order. Project fix: the kind's token (app.css), not the kit's palette colours.
 const SONNER_DEFAULT_COLORS = ['bg-background', 'text-foreground'];
 
 const SONNER_RICH_COLORS = {
     success:
-        'bg-green-50 text-green-900 border-green-200 dark:bg-[color-mix(in_oklab,var(--color-green-900)_20%,var(--background))] dark:text-green-300 dark:border-green-800',
-    error: 'bg-red-50 text-red-900 border-red-200 dark:bg-[color-mix(in_oklab,var(--color-red-900)_20%,var(--background))] dark:text-red-300 dark:border-red-800',
+        'bg-[color-mix(in_oklab,var(--success)_10%,var(--background))] text-foreground border-success/30 *:data-[slot=toast-icon]:text-success',
+    error: 'bg-[color-mix(in_oklab,var(--destructive)_10%,var(--background))] text-foreground border-destructive/30 *:data-[slot=toast-icon]:text-destructive',
     warning:
-        'bg-amber-50 text-amber-900 border-amber-200 dark:bg-[color-mix(in_oklab,var(--color-amber-900)_20%,var(--background))] dark:text-amber-300 dark:border-amber-800',
-    info: 'bg-blue-50 text-blue-900 border-blue-200 dark:bg-[color-mix(in_oklab,var(--color-blue-900)_20%,var(--background))] dark:text-blue-300 dark:border-blue-800',
+        'bg-[color-mix(in_oklab,var(--warning)_10%,var(--background))] text-foreground border-warning/30 *:data-[slot=toast-icon]:text-warning',
+    info: 'bg-[color-mix(in_oklab,var(--info)_10%,var(--background))] text-foreground border-info/30 *:data-[slot=toast-icon]:text-info',
 };
 
 const TYPE_ICONS = {

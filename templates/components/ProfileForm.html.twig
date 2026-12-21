@@ -8,71 +8,63 @@
         'data-action': 'live#action:prevent',
         'data-live-action-param': 'files|save',
     }}) }}
-        <twig:Card>
-            <twig:Card:Header>
-                <twig:Card:Title>{{ 'profile.section.identity'|trans }}</twig:Card:Title>
-            </twig:Card:Header>
-            <twig:Card:Content class="flex flex-col gap-6">
-                <div class="flex items-center gap-4">
-                    <twig:Avatar class="size-16">
-                        {% if avatar_url %}
-                            <twig:Avatar:Image src="{{ avatar_url }}" alt="{{ 'profile.field.avatar'|trans }}" data-test="profile-avatar" />
-                        {% endif %}
-                        <twig:Avatar:Fallback>{{ app.user.initials }}</twig:Avatar:Fallback>
-                    </twig:Avatar>
-                    <div class="grid flex-1 gap-4">
-                        {{ form_row(form.avatar) }}
-                        {% if form.removeAvatar is defined %}
-                            {{ form_row(form.removeAvatar) }}
-                        {% endif %}
-                    </div>
+        <twig:GroupedList title="{{ 'profile.section.identity'|trans }}" data-test="profile-identity">
+            <twig:GroupedList:Row class="flex-row items-center justify-start gap-4">
+                <twig:Avatar class="size-16">
+                    {% if avatar_url %}
+                        <twig:Avatar:Image src="{{ avatar_url }}" alt="{{ 'profile.field.avatar'|trans }}" data-test="profile-avatar" />
+                    {% endif %}
+                    <twig:Avatar:Fallback>{{ app.user.initials }}</twig:Avatar:Fallback>
+                </twig:Avatar>
+                <div class="grid min-w-0 flex-1 gap-4">
+                    {{ form_row(form.avatar) }}
+                    {% if form.removeAvatar is defined %}
+                        {{ form_row(form.removeAvatar) }}
+                    {% endif %}
                 </div>
+            </twig:GroupedList:Row>
+            <twig:GroupedList:Row>
                 <div class="grid items-start gap-6 sm:grid-cols-2">
                     {{ form_row(form.firstName) }}
                     {{ form_row(form.lastName) }}
                 </div>
+            </twig:GroupedList:Row>
+            <twig:GroupedList:Row>
                 {{ form_row(form.email) }}
-            </twig:Card:Content>
-        </twig:Card>
+            </twig:GroupedList:Row>
+        </twig:GroupedList>
 
-        <twig:Card>
-            <twig:Card:Header>
-                <twig:Card:Title>{{ 'profile.section.password'|trans }}</twig:Card:Title>
-                <twig:Card:Description>{{ 'profile.help.password'|trans }}</twig:Card:Description>
-            </twig:Card:Header>
-            <twig:Card:Content class="flex flex-col gap-6">
+        <twig:GroupedList title="{{ 'profile.section.password'|trans }}" footer="{{ 'profile.help.password'|trans }}" data-test="profile-password">
+            <twig:GroupedList:Row>
                 {{ form_row(form.currentPassword) }}
+            </twig:GroupedList:Row>
+            <twig:GroupedList:Row>
                 <div class="grid items-start gap-6 sm:grid-cols-2">
                     {{ form_row(form.newPassword.first) }}
                     {{ form_row(form.newPassword.second) }}
                 </div>
-            </twig:Card:Content>
-        </twig:Card>
+            </twig:GroupedList:Row>
+        </twig:GroupedList>
 
-        <twig:Card>
-            <twig:Card:Header>
-                <twig:Card:Title>{{ 'profile.section.preferences'|trans }}</twig:Card:Title>
-            </twig:Card:Header>
-            <twig:Card:Content class="flex flex-col gap-6">
+        <twig:GroupedList title="{{ 'profile.section.preferences'|trans }}" data-test="profile-preferences">
+            <twig:GroupedList:Row>
                 <div class="grid items-start gap-6 sm:grid-cols-2">
                     {{ form_row(form.locale) }}
                     {{ form_row(form.weightUnit) }}
                 </div>
+            </twig:GroupedList:Row>
+            <twig:GroupedList:Row>
                 {{ form_row(form.autoStartRest) }}
-            </twig:Card:Content>
-        </twig:Card>
+            </twig:GroupedList:Row>
+        </twig:GroupedList>
 
-        <twig:Card>
-            <twig:Card:Header>
-                <twig:Card:Title>{{ 'profile.section.notifications'|trans }}</twig:Card:Title>
-                <twig:Card:Description>{{ 'profile.help.notifications'|trans }}</twig:Card:Description>
-            </twig:Card:Header>
-            <twig:Card:Content class="flex flex-col gap-6">
-                {% for event in form.notifications %}
+        <twig:GroupedList title="{{ 'profile.section.notifications'|trans }}" footer="{{ 'profile.help.notifications'|trans }}" data-test="profile-notifications">
+            {% for event in form.notifications %}
+                <twig:GroupedList:Row>
                     {{ form_row(event) }}
-                {% endfor %}
-            </twig:Card:Content>
-        </twig:Card>
+                </twig:GroupedList:Row>
+            {% endfor %}
+        </twig:GroupedList>
 
         {{ form_rest(form) }}
         <div>
