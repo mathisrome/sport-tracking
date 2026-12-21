@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * Asks before leaving the sets on screen with values typed but not validated (§8: nothing lost): a set
  * row form changed since its last "Validate" is dirty. Elements that leave the block carry
- * `data-workout-leave` (previous / next block, ✕); their click is held in the capture phase, before the
+ * `data-workout-leave` (previous / next block, "Pause"); their click is held in the capture phase, before the
  * Live action or the link runs.
  */
 export default class extends Controller {

@@ -13,8 +13,8 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Builds the application sidebar for the current user and page: one section per role
- * (role_hierarchy gives a coach the athlete section too), with the active item marked and
- * the first section plus the one holding the current page expanded.
+ * (role_hierarchy gives a coach the athlete section too), with the active item marked. Every
+ * section starts expanded: a coach's work is in the second one, and three short sections fit.
  */
 final readonly class SidebarProvider
 {
@@ -43,8 +43,7 @@ final readonly class SidebarProvider
                 $items[] = new SidebarItem($title, $route, \is_string($currentRoute) && ($route === $prefix ? $route === $currentRoute : str_starts_with($currentRoute, $prefix)));
             }
 
-            $open = [] === $sections || array_any($items, static fn (SidebarItem $item): bool => $item->active);
-            $sections[] = new SidebarSection($key, $section['title'], $items, $open);
+            $sections[] = new SidebarSection($key, $section['title'], $items, true);
         }
 
         return $sections;

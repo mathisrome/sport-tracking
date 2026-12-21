@@ -26,6 +26,10 @@ Read this before building or changing a form, a list, or a kit component.
   kit's `absolute`): their position fallbacks then measure the screen, not the page, so a menu opened low
   on a phone flips above its trigger instead of opening below the screen.
   `Combobox/Input` takes a `triggerLabel` prop (the kit hardcodes "Toggle the list").
+  Contrast (Apple HIG): `Button` has a `destructive-solid` variant, which `AlertDialog/Action` uses for
+  `variant="destructive"` (a solid red confirm button; the kit's tinted one is about 3.7:1);
+  `Sidebar/MenuSubButton` marks the current page with `bg-sidebar-primary` and `font-medium` (the
+  kit's `bg-sidebar-accent` hardly shows).
   `Sidebar/Inset` is a `<div>`: `layout/app.html.twig` holds the page's one `<main>`.
   No centred text but a button's label (`docs/ux-guidelines.md`): `AlertDialog/Header`,
   `Drawer/Header`, `Empty`, `Empty/Header`, `Empty/Content`, `Combobox/Empty` and `Command/Empty` align their content to the start at

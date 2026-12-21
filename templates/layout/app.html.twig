@@ -8,10 +8,15 @@
     {% set page_title %}{{ block('title') }}{% endset %}
     {% set page_main %}{% block main %}{% endblock %}{% endset %}
 
+    {#- First stop of the keyboard: straight to the page, past the sidebar's entries. -#}
+    {#- Above the screen until focused (not sr-only: it keeps its 44 px height, a touch target like any other). -#}
+    <a href="#main" class="fixed top-2 left-2 z-50 inline-flex min-h-11 -translate-y-24 items-center rounded-md bg-background px-4 font-medium shadow outline-none focus:translate-y-0 focus:ring-2 focus:ring-ring" data-test="skip-link">{{ 'layout.skip_to_content'|trans }}</a>
     <twig:Sidebar:Provider>
         <twig:AppSidebar />
         <twig:Sidebar:Inset>
-            <header class="flex h-16 shrink-0 items-center gap-2 border-b px-4">
+            {#- Pinned while the page scrolls, so the menu stays in reach (Apple HIG, Navigation bars). Its title shows
+                once the page's own <h1> has scrolled away (page_title_controller.js), not twice above the fold. -#}
+            <header class="sticky top-0 z-10 flex h-16 shrink-0 items-center gap-2 border-b bg-background px-4" data-controller="page-title">
                 <twig:Sidebar:Trigger class="-ms-1" label="{{ 'sidebar.toggle'|trans }}">
                     <twig:ux:icon name="lucide:panel-left" />
                 </twig:Sidebar:Trigger>
@@ -22,16 +27,18 @@
                 <twig:Breadcrumb>
                     <twig:Breadcrumb:List>
                         <twig:Breadcrumb:Item>
-                            <twig:Breadcrumb:Page>{{ page_title }}</twig:Breadcrumb:Page>
+                            <twig:Breadcrumb:Page class="opacity-0 transition-opacity" aria-hidden="true" data-page-title-target="title">{{ page_title }}</twig:Breadcrumb:Page>
                         </twig:Breadcrumb:Item>
                     </twig:Breadcrumb:List>
                 </twig:Breadcrumb>
             </header>
-            <main class="flex flex-1 flex-col gap-4 p-4">
+            {#- On a phone the tab bar covers the bottom of the page: room for it and the home indicator. -#}
+            <main id="main" tabindex="-1" class="scroll-mt-16 flex flex-1 flex-col gap-4 p-4 pb-[calc(--spacing(20)+env(safe-area-inset-bottom))] outline-none has-[[data-focus-mode]]:pb-4 md:pb-4">
                 <twig:FlashMessages />
                 {{ page_main }}
             </main>
         </twig:Sidebar:Inset>
     </twig:Sidebar:Provider>
+    <twig:AppTabBar />
 {% endblock %}
 

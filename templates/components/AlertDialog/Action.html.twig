@@ -4,7 +4,9 @@
     ## 'default'|'sm'|'lg'|'xs'|'icon' The button size.
     size = 'default'
 -%}
-<twig:Button variant="{{ variant }}" size="{{ size }}" data-slot="alert-dialog-action" {{ ...attributes }}>
+{#- Local fix: a destructive confirmation is a solid red button, like iOS alerts' destructive style, and its
+    label keeps a 4.5:1 contrast (the kit's tinted variant gives about 3.7:1 on the dialog's footer). -#}
+<twig:Button variant="{{ variant == 'destructive' ? 'destructive-solid' : variant }}" size="{{ size }}" data-slot="alert-dialog-action" {{ ...attributes }}>
     {##- The action button label. -#}
     {{- block(outerBlocks.content) -}}
 </twig:Button>

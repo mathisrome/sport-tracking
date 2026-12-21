@@ -142,9 +142,9 @@ final class ProfileControllerTest extends WebTestCase
         $form->submitForm(['profile' => ['email' => 'not-an-email', 'firstName' => ''], 'validatedFields' => ['profile.email', 'profile.firstName']]);
 
         self::assertResponseStatusCodeSame(422);
-        $this->assertFieldError('profile_email', 'This value is not a valid email address.');
+        $this->assertFieldError('profile_email', "This email address isn't valid");
         // Only the changed fields are reported, not the still-empty last name.
-        $this->assertFieldError('profile_firstName', 'This value should not be blank.');
+        $this->assertFieldError('profile_firstName', 'Enter the first name.');
         self::assertSelectorNotExists('[data-slot="field"][data-invalid="true"]:has(#profile_lastName)');
         self::assertSame(self::EMAIL, $this->reloadUser()->getEmail(), 'A re-render does not save.');
 
@@ -157,7 +157,7 @@ final class ProfileControllerTest extends WebTestCase
         $this->saveProfile(['email' => 'not-an-email']);
 
         self::assertResponseStatusCodeSame(422);
-        $this->assertFieldError('profile_email', 'This value is not a valid email address.');
+        $this->assertFieldError('profile_email', "This email address isn't valid");
         self::assertSame(self::EMAIL, $this->reloadUser()->getEmail());
 
         // The logged-in user was left untouched: the next request is still theirs.
@@ -173,7 +173,7 @@ final class ProfileControllerTest extends WebTestCase
         $this->saveProfile(['firstName' => '', 'email' => self::OTHER_EMAIL]);
 
         self::assertResponseStatusCodeSame(422);
-        $this->assertFieldError('profile_firstName', 'This value should not be blank.');
+        $this->assertFieldError('profile_firstName', 'Enter the first name.');
         $this->assertFieldError('profile_email', 'This email is already used by another account.');
     }
 
@@ -202,7 +202,7 @@ final class ProfileControllerTest extends WebTestCase
             'newPassword' => ['first' => 'short', 'second' => 'short'],
         ]);
         self::assertResponseStatusCodeSame(422);
-        $this->assertFieldError('profile_newPassword_first', 'This value is too short.');
+        $this->assertFieldError('profile_newPassword_first', 'The password has at least 8 characters.');
 
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         self::assertTrue($hasher->isPasswordValid($this->reloadUser(), UserFixtures::PASSWORD));

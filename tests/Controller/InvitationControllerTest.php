@@ -99,7 +99,7 @@ final class InvitationControllerTest extends WebTestCase
         ]);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('[data-test="registration-form"]', 'Un compte existe déjà avec cet email');
+        self::assertSelectorTextContains('[data-test="registration-form"]', 'Un compte existe déjà avec cette adresse e-mail');
         self::assertSame(CoachAthleteStatus::Pending, self::links()->find($link->getId())?->getStatus());
     }
 

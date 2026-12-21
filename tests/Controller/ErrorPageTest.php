@@ -106,7 +106,7 @@ final class ErrorPageTest extends WebTestCase
         $client->request('POST', '/does-not-exist');
 
         self::assertResponseStatusCodeSame(405);
-        $this->assertErrorPage('fr', 'Une erreur est survenue');
+        $this->assertErrorPage('fr', "La page n'a pas pu s'afficher");
     }
 
     /**
@@ -117,7 +117,7 @@ final class ErrorPageTest extends WebTestCase
         $exception = $this->renderError('fr', new \RuntimeException('SQLSTATE[HY000] secret detail'));
 
         self::assertSame(500, $exception->getStatusCode());
-        self::assertStringContainsString('Une erreur est survenue', $exception->getAsString());
+        self::assertStringContainsString('Le problème vient de notre côté', $exception->getAsString());
         self::assertStringNotContainsString('SQLSTATE', $exception->getAsString());
         self::assertStringNotContainsString('secret detail', $exception->getAsString());
     }
@@ -127,7 +127,7 @@ final class ErrorPageTest extends WebTestCase
         $exception = $this->renderError('en', new HttpException(503, 'internal host db-1 unreachable'));
 
         self::assertSame(503, $exception->getStatusCode());
-        self::assertStringContainsString('Something went wrong', $exception->getAsString());
+        self::assertStringContainsString('The problem is on our side', $exception->getAsString());
         self::assertStringNotContainsString('db-1', $exception->getAsString());
     }
 

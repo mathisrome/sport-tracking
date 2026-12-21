@@ -3,7 +3,49 @@
 {% block title %}{{ 'home.title'|trans }}{% endblock %}
 
 {% block main %}
-    <h1 class="text-2xl font-bold">{{ 'home.greeting'|trans({'%name%': app.user.displayName}) }}</h1>
+    {#- The title is the page's name, as in the header and the tab bar; the greeting is its subtitle. -#}
+    <div class="flex flex-col gap-0">
+        <h1 class="text-2xl font-bold">{{ 'home.title'|trans }}</h1>
+        <p class="text-muted-foreground" data-test="home-greeting">{{ 'home.greeting'|trans({'%name%': app.user.displayName}) }}</p>
+    </div>
+
+    {% if show_coaching %}
+        <twig:Card class="max-w-xl" data-test="home-coaching">
+            <twig:Card:Header>
+                <twig:Card:Title>{{ 'home.coaching.title'|trans }}</twig:Card:Title>
+                <twig:Card:Description>{{ 'home.coaching.description'|trans }}</twig:Card:Description>
+            </twig:Card:Header>
+            <twig:Card:Content class="flex flex-wrap gap-2">
+                <twig:Button as="a" href="{{ path('app_coaching_athlete_index') }}" data-test="home-coaching-athletes">
+                    <twig:ux:icon name="lucide:users" data-icon="inline-start" />
+                    {{ 'home.coaching.athletes'|trans }}
+                </twig:Button>
+                <twig:Button as="a" href="{{ path('app_program_index') }}" variant="outline" data-test="home-coaching-programs">
+                    <twig:ux:icon name="lucide:calendar-range" data-icon="inline-start" />
+                    {{ 'home.coaching.programs'|trans }}
+                </twig:Button>
+            </twig:Card:Content>
+        </twig:Card>
+    {% endif %}
+
+    {% if show_admin %}
+        <twig:Card class="max-w-xl" data-test="home-admin">
+            <twig:Card:Header>
+                <twig:Card:Title>{{ 'home.admin.title'|trans }}</twig:Card:Title>
+                <twig:Card:Description>{{ 'home.admin.description'|trans }}</twig:Card:Description>
+            </twig:Card:Header>
+            <twig:Card:Content class="flex flex-wrap gap-2">
+                <twig:Button as="a" href="{{ path('app_admin_user_index') }}" data-test="home-admin-users">
+                    <twig:ux:icon name="lucide:shield" data-icon="inline-start" />
+                    {{ 'home.admin.users'|trans }}
+                </twig:Button>
+                <twig:Button as="a" href="{{ path('app_exercise_index') }}" variant="outline" data-test="home-admin-exercises">
+                    <twig:ux:icon name="lucide:dumbbell" data-icon="inline-start" />
+                    {{ 'home.admin.exercises'|trans }}
+                </twig:Button>
+            </twig:Card:Content>
+        </twig:Card>
+    {% endif %}
 
     {% if today %}
         {%- set session = today.inProgress -%}

@@ -15,7 +15,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class HomeController extends AbstractController
 {
     /**
-     * For an athlete (a coach included), the session to resume or the days to launch.
+     * For an athlete (a coach included), the session to resume or the days to launch; for a coach and the
+     * admin, the way to their own work.
      */
     #[Route('/', name: 'app_home', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
@@ -23,6 +24,9 @@ final class HomeController extends AbstractController
     {
         return $this->render('home/index.html.twig', [
             'today' => $this->isGranted(User::ROLE_ATHLETE) ? $todayWorkoutProvider->for($user) : null,
+            // A coach's and the admin's own work, reached from the first screen.
+            'show_coaching' => $this->isGranted(User::ROLE_COACH),
+            'show_admin' => $this->isGranted(User::ROLE_ADMIN),
             'start_token_id' => WorkoutSessionController::START_TOKEN_ID,
         ]);
     }

@@ -44,7 +44,7 @@
     {% else %}
         {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
         <div class="flex flex-wrap items-center gap-2 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="exercise-sort-bar">
-            <span class="me-2 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
+            <span class="text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_short'|trans }}</span>
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').Name" :sort="sort" :direction="direction" label="{{ 'exercise.field.name'|trans }}" />
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').PrimaryMuscle" :sort="sort" :direction="direction" label="{{ 'exercise.field.primary_muscle'|trans }}" />
             {% if show_scope %}

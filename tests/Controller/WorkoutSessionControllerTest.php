@@ -437,7 +437,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $player->call('next');
         $player->call('previous');
 
-        // ✕ leads home: the session is still in progress, offered to resume.
+        // "Pause" leads home: the session is still in progress, offered to resume.
         $this->client->request('GET', '/sessions/'.$session->getId());
         self::assertSelectorExists('a[data-test="workout-pause"][href="/"]');
         $crawler = $this->client->request('GET', '/');
@@ -445,6 +445,9 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->click($crawler->filter('[data-test="workout-resume"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 2/3');
+        // Played full screen: "Pause" stands for the way back, no back link besides.
+        self::assertSelectorTextContains('a[data-test="workout-pause"]', 'Pause');
+        self::assertSelectorNotExists('[data-test="workout-back"]');
 
         // Launching any day meanwhile resumes it rather than starting another one.
         $other = $this->reloadDay()->getWeek()->addDay('Bas du corps');
@@ -479,8 +482,10 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->loginUser($this->coach);
         $this->client->request('GET', '/sessions/'.$session->getId());
         self::assertResponseIsSuccessful();
-        // Not theirs to play: the app bar stays.
+        // Not theirs to play: the app bar stays, and the way back leads to the athlete's sessions.
         self::assertSelectorNotExists('[data-focus-mode]');
+        self::assertSelectorNotExists('[data-test="workout-pause"]');
+        self::assertSelectorExists(\sprintf('a[data-test="workout-back"][href="/coaching/athletes/%d?tab=sessions"]', $this->athlete->getId()));
         self::assertSelectorNotExists('[data-test="workout-player"] form');
         self::assertSelectorNotExists('[data-test="exercise-add-set"]');
         self::assertSelectorTextContains('[data-test="set-work-1"] [data-test="set-load"]', '82,5 kg');
@@ -517,6 +522,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 3/3');
         self::assertSelectorNotExists('[data-test="workout-next"]');
         self::assertSelectorTextContains('[data-test="workout-finish"]', 'Fin de séance');
+        self::assertSelectorTextSame('[data-test="workout-finish-confirm"]', 'Terminer la séance');
         // Confirmed first: what follows is said, the session can go on.
         self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Vous ne pourrez plus saisir de série');
         self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Continuer la séance');
@@ -535,6 +541,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', 'Récap de séance');
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Séance terminée');
+        // Its athlete goes back home from it (a page, not a modal view: no close button).
+        self::assertSelectorTextContains('a[data-test="workout-recap-back"][href="/"]', 'Accueil');
         self::assertSelectorTextContains('[data-test="workout-recap-session"]', 'Haut du corps, ');
         self::assertSelectorTextContains('[data-test="workout-recap-finished"]', 'Terminée le ');
         self::assertSelectorTextSame('[data-test="workout-recap-sets"]', '2');
@@ -683,6 +691,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-test="session-feedback-form"]');
+        self::assertSelectorExists(\sprintf('a[data-test="workout-recap-back"][href="/coaching/athletes/%d?tab=sessions"]', $this->athlete->getId()));
         self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', 'Dure');
         self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', '9');
         // The coach can't even render the form: rendered for the athlete, then sent by the coach.

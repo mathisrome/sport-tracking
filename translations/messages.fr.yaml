@@ -9,14 +9,26 @@ security:
     login:
         title: Connexion
         heading: Connexion à votre compte
-        intro: Saisissez votre email pour vous connecter à votre compte
-        email: Email
+        intro: Saisissez votre e-mail pour vous connecter à votre compte
+        email: E-mail
         password: Mot de passe
         forgot_password: Mot de passe oublié ?
         submit: Se connecter
         no_account: Pas encore de compte ?
         sign_up: Créer un compte
     logout: Se déconnecter
+
+layout:
+    skip_to_content: Aller au contenu
+
+tab_bar:
+    label: Sections
+    home: Accueil
+    programs: Programmes
+    athletes: Athlètes
+    users: Utilisateurs
+    exercises: Exercices
+    profile: Profil
 
 sidebar:
     label: Navigation
@@ -26,7 +38,7 @@ sidebar:
         coaching: Coaching
         admin: Administration
     item:
-        home: Tableau de bord
+        home: Accueil
         programs: Programmes
         coaching_dashboard: Tableau de bord coach
         athletes: Mes athlètes
@@ -42,8 +54,18 @@ user:
         athlete: Sportif
 
 home:
-    title: Tableau de bord
+    title: Accueil
     greeting: Bonjour %name%
+    coaching:
+        title: Coaching
+        description: Suivez vos athlètes et préparez leurs programmes.
+        athletes: Mes athlètes
+        programs: Programmes
+    admin:
+        title: Administration
+        description: Gérez les comptes et la bibliothèque d'exercices globale.
+        users: Utilisateurs
+        exercises: Exercices
     workout:
         title: Mon entraînement
         paused: "Séance en pause : %day% (%program%)"
@@ -59,8 +81,8 @@ coaching:
         title: Mes athlètes
         invite:
             title: Inviter un athlète
-            description: Il recevra un email avec un lien pour rejoindre votre suivi.
-            email: Email de l'athlète
+            description: Il recevra un e-mail avec un lien pour rejoindre votre suivi.
+            email: E-mail de l'athlète
             submit: Envoyer l'invitation
         section:
             athletes: Athlètes suivis
@@ -73,7 +95,7 @@ coaching:
         invitations_empty: Aucune invitation en attente.
         field:
             name: Nom
-            email: Email
+            email: E-mail
             since: Suivi depuis le
             invited_at: Invité le
             actions: Actions
@@ -86,7 +108,7 @@ coaching:
             description: Vous ne pourrez plus lui construire de programmes ni suivre ses séances. Il gardera son compte et son historique.
         cancel_invitation:
             title: Annuler l'invitation envoyée à %email% ?
-            description: Le lien reçu par email ne fonctionnera plus.
+            description: Le lien reçu par e-mail ne fonctionnera plus.
         flash:
             invited: Invitation envoyée.
             removed: L'athlète a été retiré de votre liste.
@@ -153,7 +175,7 @@ admin:
         self: Votre compte
         empty: Aucun utilisateur ne correspond à ces filtres.
         filter:
-            search: Rechercher un nom ou un email…
+            search: Rechercher un nom ou un e-mail…
             all_roles: Tous les rôles
             all_statuses: Tous les statuts
         new:
@@ -195,10 +217,11 @@ error:
         title: Page introuvable
         description: Cette page n'existe pas ou a été supprimée.
     generic:
-        title: Une erreur est survenue
-        description: La page n'a pas pu s'afficher. Réessayez dans un instant.
+        title: La page n'a pas pu s'afficher
+        description: Le problème vient de notre côté. Réessayez dans un instant.
 
 list:
+    sort_short: Tri
     sort_by: Trier par
     sort:
         ascending: ordre croissant
@@ -452,7 +475,8 @@ workout:
         previous: Bloc précédent
         next: Bloc suivant
     action:
-        pause: Mettre en pause
+        pause: Mettre la séance en pause
+        pause_short: Pause
         close: Fermer
         add_warmup: Échauffement
         add_set: Série
@@ -493,6 +517,8 @@ workout:
         saved_warmup: Échauffement %number% enregistré
         saved_work: Série %number% enregistrée
         load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
+        load_keyboard_letters: ABC
+        load_keyboard_numbers: "123"
         column:
             number: N°
             load: Charge (%unit%)
@@ -501,8 +527,11 @@ workout:
             reps: Reps
             load: Charge
             rpe: RPE
+    back:
+        athlete: Séances de %name%
     finish:
         action: Fin de séance
+        confirm: Terminer la séance
         title: Terminer la séance ?
         description: "Vous ne pourrez plus saisir de série. Le récap suit : séries, durée et records."
         cancel: Continuer la séance
@@ -613,7 +642,7 @@ notification_event:
 
 notification_channel:
     push: Notification push
-    email: Email
+    email: E-mail
 
 profile:
     title: Mon profil
@@ -626,7 +655,7 @@ profile:
     field:
         first_name: Prénom
         last_name: Nom
-        email: Email
+        email: E-mail
         avatar: Photo
         remove_avatar: Supprimer la photo
         current_password: Mot de passe actuel

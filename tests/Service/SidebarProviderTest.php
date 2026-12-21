@@ -74,13 +74,13 @@ final class SidebarProviderTest extends KernelTestCase
         }
     }
 
-    public function testOtherSectionsStayClosed(): void
+    public function testACoachSeesTheCoachingSectionOpenFromHome(): void
     {
         [$training, $coaching] = $this->sectionsFor([User::ROLE_COACH], 'app_home');
 
         self::assertTrue($training->open);
         self::assertTrue($training->items[0]->active);
-        self::assertFalse($coaching->open);
+        self::assertTrue($coaching->open, 'A coach\'s own work is one tap away, not in a closed section.');
     }
 
     public function testEveryItemPointsToAnExistingRoute(): void

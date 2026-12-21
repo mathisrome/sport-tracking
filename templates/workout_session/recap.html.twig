@@ -5,6 +5,12 @@
 
 {% block main %}
     <div class="mx-auto flex w-full max-w-xl flex-col gap-4" data-test="workout-recap">
+        <div>
+            <twig:Button as="a" href="{{ back.url }}" variant="ghost" size="sm" class="-ms-2" data-test="workout-recap-back">
+                <twig:ux:icon name="lucide:arrow-left" data-icon="inline-start" />
+                {{ back.label|trans }}
+            </twig:Button>
+        </div>
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
                 <h1 class="text-2xl font-bold">{{ 'workout.recap.title'|trans }}</h1>
@@ -15,9 +21,6 @@
                     <p class="text-sm text-muted-foreground" data-test="workout-recap-finished">{{ 'workout.recap.finished_on'|trans({'%date%': session.finishedAt|format_date('long')}) }}</p>
                 {% endif %}
             </div>
-            <twig:Button as="a" href="{{ path('app_home') }}" variant="ghost" size="icon-lg" class="size-11 shrink-0" aria-label="{{ 'workout.action.close'|trans }}" title="{{ 'workout.action.close'|trans }}" data-test="workout-recap-close">
-                <twig:ux:icon name="lucide:x" class="size-5" />
-            </twig:Button>
         </div>
 
         <dl class="grid grid-cols-3 gap-2" data-test="workout-recap-stats">
