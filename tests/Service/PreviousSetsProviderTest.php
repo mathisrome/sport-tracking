@@ -124,6 +124,23 @@ final class PreviousSetsProviderTest extends KernelTestCase
         self::assertSame([], $this->values($current->getExercises()[2]), 'Never played: nothing.');
     }
 
+    public function testOnlySessionsLaunchedBeforeItCountForAPastSession(): void
+    {
+        $day1 = $this->program->getWeek(1)?->getOrderedDays()[0] ?? self::fail('No day 1.');
+        // The last two launched in the same second: the id settles their order.
+        $sessions = [];
+        foreach ([['2026-06-01 10:00', '90'], ['2026-06-08 10:00', '100'], ['2026-06-08 10:00', '110']] as [$at, $load]) {
+            $session = $this->session($day1, $at);
+            $this->log($session->getExercises()[0], [[5, $load]]);
+            $this->complete($session, $at);
+            $sessions[] = $session;
+        }
+
+        self::assertSame([], $this->values($sessions[0]->getExercises()[0]));
+        self::assertSame([1 => [5, '90']], $this->values($sessions[1]->getExercises()[0]));
+        self::assertSame([1 => [5, '100']], $this->values($sessions[2]->getExercises()[0]));
+    }
+
     /**
      * A program for $athlete by the coach, active unless $archived, weeks 1 and 2 alike: day 1 = A
      * Bench Press (Top Set), B Bench Press (Back Off Set), C Curl; day 2 = A Bench Press, B Curl.

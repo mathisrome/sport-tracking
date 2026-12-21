@@ -34,7 +34,7 @@
             </twig:Table:Header>
             <twig:Table:Body>
                 {% for session in sessions %}
-                    {#- A completed session opens on its summary (A5), which links to its blocks. -#}
+                    {#- A completed session opens on its review (C4), which links to its blocks. -#}
                     {%- set session_url = path(session.completed ? 'app_workout_session_recap' : 'app_workout_session_show', {id: session.id}) -%}
                     {#- The whole row opens the session: the date's link stretches over it, one link per row. -#}
                     <twig:Table:Row class="relative cursor-pointer" data-test="session-row-{{ session.id }}">

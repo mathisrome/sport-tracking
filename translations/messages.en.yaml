@@ -576,6 +576,21 @@ workout:
         help:
             rpe: From 1 (very easy) to 10 (maximal effort).
             duration: "Calculated: %minutes% min. Correct it if needed, from 1 to 300 min."
+    review:
+        open: See the review
+        title: Session review
+        adjust: Adjust the program
+        stat:
+            reps: Reps
+            rpe: Average RPE
+        change:
+            title: Change
+            up: Up
+            down: Down
+            equal: Same
+        compared_with: "Change since the session of %date%."
+        first_time: No earlier session with this exercise.
+        note: "Athlete's note"
 
 weekday:
     1: Monday

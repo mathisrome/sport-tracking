@@ -1,0 +1,150 @@
+{#- C4 · A completed session as its athlete's coach reviews it (WorkoutSessionController::recap(), App\Dto\SessionReview): stats, what the athlete felt, then each exercise with its prescription, its work sets against last time's and the athlete's note. -#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'workout.review.title'|trans }}{% endblock %}
+
+{% block main %}
+    {%- set change_icons = {
+        up: {name: 'lucide:arrow-up', class: 'text-success'},
+        down: {name: 'lucide:arrow-down', class: 'text-warning'},
+        equal: {name: 'lucide:equal', class: 'text-muted-foreground'},
+    } -%}
+    <div class="mx-auto flex w-full max-w-2xl flex-col gap-4" data-test="workout-review">
+        {% embed 'workout_session/_heading.html.twig' %}
+            {% block heading_title %}<twig:PageTitle>{{ 'workout.review.title'|trans }}</twig:PageTitle>{% endblock %}
+        {% endembed %}
+
+        <dl class="grid grid-cols-2 gap-2 sm:grid-cols-4" data-test="workout-review-stats">
+            <div class="rounded-xl bg-card p-3">
+                <dt class="text-xs text-muted-foreground">{{ 'workout.recap.stat.sets'|trans }}</dt>
+                <dd class="text-lg font-semibold" data-test="workout-review-sets">{{ review.setCount|format_number }}</dd>
+            </div>
+            <div class="rounded-xl bg-card p-3">
+                <dt class="text-xs text-muted-foreground">{{ 'workout.review.stat.reps'|trans }}</dt>
+                <dd class="text-lg font-semibold" data-test="workout-review-reps">{{ review.repCount|format_number }}</dd>
+            </div>
+            <div class="rounded-xl bg-card p-3">
+                <dt class="text-xs text-muted-foreground">{{ 'workout.review.stat.rpe'|trans }}</dt>
+                <dd class="text-lg font-semibold" data-test="workout-review-rpe">{{ review.averageRpe is null ? 'workout.recap.field.rpe_none'|trans : review.averageRpe|format_number }}</dd>
+            </div>
+            <div class="rounded-xl bg-card p-3">
+                <dt class="text-xs text-muted-foreground">{{ 'workout.recap.stat.duration'|trans }}</dt>
+                <dd class="text-lg font-semibold" data-test="workout-review-duration">
+                    {{- review.durationMinutes is null ? 'workout.recap.no_duration'|trans : 'workout.recap.minutes'|trans({'%minutes%': review.durationMinutes|format_number}) -}}
+                </dd>
+            </div>
+        </dl>
+
+        <section class="flex flex-col gap-2">
+            <h2 id="workout-review-feedback-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.feedback.athlete_title'|trans }}</h2>
+            <twig:Item:Group role="group" aria-labelledby="workout-review-feedback-title">
+                <twig:Item>
+                    <twig:Item:Content>
+                        {% if session.sessionRpe is null and session.athleteNote is null %}
+                            <p class="text-muted-foreground" data-test="workout-recap-feedback-empty">{{ 'workout.recap.feedback.none'|trans }}</p>
+                        {% else %}
+                            <dl class="grid gap-4" data-test="workout-recap-feedback">
+                                {% if session.sessionRpe is not null %}
+                                    <div>
+                                        <dt class="text-muted-foreground">{{ 'workout.recap.field.rpe'|trans }}</dt>
+                                        <dd class="font-medium">{{ session.sessionRpe|format_number }}</dd>
+                                    </div>
+                                {% endif %}
+                                {% if session.athleteNote is not null %}
+                                    <div>
+                                        <dt class="text-muted-foreground">{{ 'workout.recap.field.note'|trans }}</dt>
+                                        <dd class="break-words whitespace-pre-line">{{- session.athleteNote -}}</dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+                        {% endif %}
+                    </twig:Item:Content>
+                </twig:Item>
+            </twig:Item:Group>
+        </section>
+
+        <section class="flex flex-col gap-2">
+            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.exercises'|trans }}</h2>
+            <div class="flex flex-col gap-6">
+                {% for row in review.rows %}
+                    {%- set exercise = row.exercise -%}
+                    {%- set technique = exercise.technique -%}
+                    <twig:Card data-test="workout-review-exercise-{{ exercise.id }}">
+                        <twig:Card:Header>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h3 class="min-w-0 text-base font-medium break-words" data-test="workout-review-name"><span class="text-muted-foreground">{{ exercise.letter }}</span> {{ exercise.name }}</h3>
+                                {% if row.skipped %}
+                                    <twig:Badge variant="secondary" data-test="workout-review-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
+                                {% endif %}
+                            </div>
+                            <p class="text-sm text-muted-foreground">{{- exercise.prescription.targetMuscle|trans -}}{%- if technique %}, {{ technique|trans }}{% endif -%}</p>
+                        </twig:Card:Header>
+                        <twig:Card:Content class="flex flex-col gap-4">
+                            {{ include('workout_session/_prescription.html.twig', {row: exercise}, with_context: false) }}
+
+                            {% if row.sets is empty %}
+                                <p class="text-muted-foreground" data-test="workout-review-no-set">{{ 'workout.recap.no_set'|trans }}</p>
+                            {% else %}
+                                <div class="flex flex-col gap-2">
+                                    <table class="w-full text-sm" aria-label="{{ 'workout.set.table'|trans({'%name%': exercise.name}) }}">
+                                        <thead class="text-xs text-muted-foreground">
+                                            <tr>
+                                                <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.column.number'|trans }}</th>
+                                                <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.reps'|trans }}</th>
+                                                <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.load'|trans }}</th>
+                                                <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.rpe'|trans }}</th>
+                                                {% if row.previousDate %}
+                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.review.change.title'|trans }}</th>
+                                                {% endif %}
+                                            </tr>
+                                        </thead>
+                                        <tbody class="tabular-nums">
+                                            {% for set in row.sets %}
+                                                <tr class="border-t" data-test="workout-review-set-{{ set.log.setNumber }}">
+                                                    <th scope="row" class="py-2 pe-2 text-start font-medium">{{ set.log.setNumber }}</th>
+                                                    <td class="py-2 pe-2">{{ set.log.reps ?? '—' }}</td>
+                                                    <td class="py-2 pe-2 wrap-anywhere">{{ set.log.load ? set.log.load|load : (set.log.loadLabel ?? '—') }}</td>
+                                                    <td class="py-2 pe-2">{{ set.log.rpe is null ? '—' : set.log.rpe|format_number }}</td>
+                                                    {% if row.previousDate %}
+                                                        <td class="py-2">
+                                                            {% if set.change %}
+                                                                {%- set icon = change_icons[set.change.value] -%}
+                                                                {#- On a phone the icon alone, its text for screen readers. -#}
+                                                                <span class="relative inline-flex items-center gap-2" data-test="workout-review-change-{{ set.change.value }}">
+                                                                    <twig:ux:icon name="{{ icon.name }}" class="size-4 shrink-0 {{ icon.class }}" aria-hidden="true" />
+                                                                    <span class="sr-only sm:not-sr-only">{{ set.change|trans }}</span>
+                                                                </span>
+                                                            {% endif %}
+                                                        </td>
+                                                    {% endif %}
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                    <p class="text-xs text-muted-foreground" data-test="workout-review-previous">
+                                        {{- row.previousDate ? 'workout.review.compared_with'|trans({'%date%': row.previousDate|format_date('long')}) : 'workout.review.first_time'|trans -}}
+                                    </p>
+                                </div>
+                            {% endif %}
+
+                            {% if row.note %}
+                                <div class="text-sm" data-test="workout-review-note">
+                                    <p class="text-xs text-muted-foreground">{{ 'workout.review.note'|trans }}</p>
+                                    <p class="break-words whitespace-pre-line">{{- row.note -}}</p>
+                                </div>
+                            {% endif %}
+                        </twig:Card:Content>
+                    </twig:Card>
+                {% else %}
+                    <p class="px-4 text-sm text-muted-foreground">{{ 'workout.empty'|trans }}</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        {#- The session block by block, its warm-ups included. -#}
+        <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" variant="outline" class="self-start" data-test="workout-recap-detail">
+            {{ 'workout.recap.detail'|trans }}
+            <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
+        </twig:Button>
+    </div>
+{% endblock %}

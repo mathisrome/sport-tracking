@@ -21,9 +21,11 @@ use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
+use App\ValueObject\Load;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
@@ -708,6 +710,108 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTheCoachReviewsACompletedSessionAgainstThePreviousOne(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->coach->setWeightUnit(WeightUnit::Lb);
+        // A later week: "Adjust the program" still opens the week of the session.
+        $program = $this->day->getWeek()->getProgram();
+        $program->duplicateWeek($this->day->getWeek());
+        $this->completedSession('2026-06-01 10:00', [[8, '80', '8'], [8, '80', '8'], [8, '80', '8']]);
+        $session = $this->completedSession('2026-06-08 10:00', [[8, '82.5', '8'], [7, '80', '8.5'], [8, '80', '8.5'], [10, 'PDC', null]]);
+        [$press, $squat, $curl] = $session->getExercises();
+        $press->logSet(SetType::Warmup, 1, 12, Load::fromInput('40', WeightUnit::Kg), null, null, new \DateTimeImmutable());
+        $press->setAthleteNote('Siège trop bas');
+        $squat->setSkipped(true);
+        $curl->logSet(SetType::Work, 1, 12, Load::fromInput('10', WeightUnit::Kg), null, null, new \DateTimeImmutable());
+        $session->recordFeedback(9, null, 'Dure');
+        $em->flush();
+        $url = \sprintf('/sessions/%d/recap', $session->getId());
+
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Revue de séance');
+        self::assertSelectorNotExists('[data-test="workout-recap"]');
+        self::assertSelectorExists(\sprintf('a[data-test="workout-recap-back"][href="/coaching/athletes/%d?tab=sessions"]', $this->athlete->getId()));
+        // The stats, without the warm-up, and what the athlete felt.
+        self::assertSelectorTextSame('[data-test="workout-review-sets"]', '5');
+        self::assertSelectorTextSame('[data-test="workout-review-reps"]', '45');
+        self::assertSelectorTextSame('[data-test="workout-review-rpe"]', '8,3');
+        self::assertSelectorTextSame('[data-test="workout-review-duration"]', '60 min');
+        self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', '9');
+        self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', 'Dure');
+
+        // The press: its prescription, its sets in the coach's unit with their change, the note.
+        $card = \sprintf('[data-test="workout-review-exercise-%d"]', $press->getId());
+        self::assertSelectorTextSame($card.' [data-test="workout-review-name"]', 'A Développé machine');
+        self::assertSelectorTextSame($card.' [data-test="exercise-sets-reps"]', '3 × 6–8');
+        self::assertSelectorTextSame($card.' [data-test="exercise-target-rpe"]', '8,5');
+        self::assertSelectorTextSame($card.' [data-test="exercise-coach-notes"]', 'Siège = 3');
+        self::assertSame([
+            ['1', '8', '181,9 lb', '8', 'En hausse'],
+            ['2', '7', '176,4 lb', '8,5', 'En baisse'],
+            ['3', '8', '176,4 lb', '8,5', 'Identique'],
+            ['4', '10', 'PDC', '—', ''],
+        ], $crawler->filter($card.' tbody tr')->each(static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => trim($cell->text()))));
+        // Never colour alone: an icon hidden from screen readers, and its text.
+        self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-1"] [data-test="workout-review-change-up"] svg[aria-hidden="true"]'));
+        self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-2"] [data-test="workout-review-change-down"] svg[aria-hidden="true"]'));
+        self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-3"] [data-test="workout-review-change-equal"] svg[aria-hidden="true"]'));
+        self::assertSelectorTextSame($card.' [data-test="workout-review-previous"]', 'Évolution par rapport à la séance du 1 juin 2026.');
+        self::assertSelectorTextContains($card.' [data-test="workout-review-note"]', 'Siège trop bas');
+        self::assertSelectorNotExists($card.' [data-test="workout-review-skipped"]');
+
+        // The squat, skipped; the curl, done for the first time: no change column.
+        $card = \sprintf('[data-test="workout-review-exercise-%d"]', $squat->getId());
+        self::assertSelectorTextSame($card.' [data-test="workout-review-skipped"]', 'Ignoré');
+        self::assertSelectorTextSame($card.' [data-test="workout-review-no-set"]', 'Aucune série enregistrée.');
+        self::assertSelectorNotExists($card.' table');
+        self::assertSelectorNotExists($card.' [data-test="workout-review-note"]');
+        $card = \sprintf('[data-test="workout-review-exercise-%d"]', $curl->getId());
+        self::assertSelectorTextSame($card.' [data-test="workout-review-previous"]', 'Aucune séance précédente avec cet exercice.');
+        self::assertCount(4, $crawler->filter($card.' thead th'));
+
+        // "Adjust the program": the editor, on the week and day played.
+        $adjust = $crawler->filter('a[data-test="workout-review-adjust"]');
+        self::assertSame('Ajuster le programme', trim($adjust->text()));
+        self::assertSame(\sprintf('/programs/%d/edit?week=1&day=%d', $program->getId(), $this->day->getId()), $adjust->attr('href'));
+        $this->client->click($adjust->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists(\sprintf('[data-test="day-tab-%d"][aria-selected="true"]', $this->day->getId()));
+
+        // From the blocks, the same page under the same name.
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorTextSame(\sprintf('a[data-test="workout-recap-link"][href="%s"]', $url), 'Voir la revue');
+
+        // The athlete keeps their summary, in their own unit.
+        $this->client->loginUser($this->athlete);
+        $this->client->request('GET', $url);
+        self::assertSelectorTextSame('h1', 'Récap de séance');
+        self::assertSelectorNotExists('[data-test="workout-review"], [data-test="workout-review-adjust"]');
+        self::assertSelectorTextContains('[data-test="workout-recap-set"]', '82,5 kg');
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorTextSame('a[data-test="workout-recap-link"]', 'Voir le récap');
+
+        $this->client->loginUser($this->otherCoach);
+        $this->client->request('GET', $url);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheReviewOffersNoAdjustmentOfAnArchivedProgramNorAnAverageWithoutRpe(): void
+    {
+        $session = $this->completedSession('2026-06-01 10:00', [[8, '80', null]]);
+        $this->day->getWeek()->getProgram()->archive();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-test="workout-review-adjust"]');
+        self::assertSelectorTextSame('[data-test="workout-review-rpe"]', 'Non renseigné');
+        self::assertSelectorTextSame('[data-test="workout-recap-feedback-empty"]', "L'athlète n'a pas encore donné son ressenti.");
+    }
+
     public function testAPlayedDayCannotBeRemovedFromTheEditor(): void
     {
         $this->client->loginUser($this->athlete);
@@ -751,6 +855,28 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $em->flush();
 
         return $day;
+    }
+
+    /**
+     * A session of the day completed an hour after $startedAt, written straight to the database, with these
+     * work sets on its first exercise.
+     *
+     * @param list<array{int, string, numeric-string|null}> $sets reps, load (kg, or a label) and RPE
+     */
+    private function completedSession(string $startedAt, array $sets): WorkoutSession
+    {
+        $start = new \DateTimeImmutable($startedAt);
+        $session = WorkoutSession::start($this->day, 1, $start);
+        foreach ($sets as $index => [$reps, $load, $rpe]) {
+            $value = Load::tryFromInput($load, WeightUnit::Kg);
+            $session->getExercises()[0]->logSet(SetType::Work, $index + 1, $reps, $value, $value instanceof Load ? null : $load, $rpe, $start);
+        }
+        $session->finish($start->modify('+1 hour'));
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($session);
+        $em->flush();
+
+        return $session;
     }
 
     private function start(): WorkoutSession

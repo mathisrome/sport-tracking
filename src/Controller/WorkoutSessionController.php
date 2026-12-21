@@ -9,8 +9,10 @@ use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\FlashType;
 use App\Security\Voter\AthleteVoter;
+use App\Security\Voter\ProgramVoter;
 use App\Security\Voter\WorkoutSessionVoter;
 use App\Service\SessionRecapProvider;
+use App\Service\SessionReviewProvider;
 use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -25,7 +27,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * A4 · Playing a program day (§4 journey 2, §5.5). The session page renders the WorkoutPlayer Live
  * Component, which stores each set, skip, note and move through its own requests. "Fin de séance", on the
  * last block, ends it and leads to its summary (A5), where the SessionFeedbackForm Live Component stores
- * what the athlete felt. Rights are decided by WorkoutSessionVoter.
+ * what the athlete felt; their coach finds the session's review there instead (C4).
+ * Rights are decided by WorkoutSessionVoter.
  */
 #[Route('/sessions', name: 'app_workout_session_')]
 #[IsGranted(User::ROLE_ATHLETE)]
@@ -37,6 +40,7 @@ final class WorkoutSessionController extends AbstractController
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
         private readonly SessionRecapProvider $recapProvider,
+        private readonly SessionReviewProvider $reviewProvider,
     ) {
     }
 
@@ -67,6 +71,7 @@ final class WorkoutSessionController extends AbstractController
             'session' => $session,
             // Played by its athlete: full screen (data-focus-mode hides the app bar, app.css).
             'focus_mode' => $this->isGranted(WorkoutSessionVoter::LOG, $session),
+            'reviewed' => $this->isReviewedByCoach($session),
             'back' => $this->backLink($session),
         ]);
     }
@@ -90,8 +95,9 @@ final class WorkoutSessionController extends AbstractController
     }
 
     /**
-     * A5 · The summary of a completed session: sets, duration, records, and what the athlete felt (a form
-     * for the athlete, read-only for their coach). A session not completed has none: back to the session.
+     * A5 · The summary of a completed session, for its athlete: sets, duration, records, and what they felt.
+     * C4 · For their coach, at the same address, its review: each exercise against its prescription and the
+     * previous session. A session not completed has neither: back to the session.
      */
     #[Route('/{id<\d+>}/recap', name: 'recap', methods: ['GET'])]
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
@@ -101,12 +107,44 @@ final class WorkoutSessionController extends AbstractController
             return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()]);
         }
 
+        if ($this->isReviewedByCoach($session)) {
+            return $this->render('workout_session/review.html.twig', [
+                'session' => $session,
+                'review' => $this->reviewProvider->build($session),
+                'adjust_url' => $this->adjustUrl($session),
+                'back' => $this->backLink($session),
+            ]);
+        }
+
         return $this->render('workout_session/recap.html.twig', [
             'session' => $session,
             'recap' => $this->recapProvider->build($session),
-            'can_give_feedback' => $this->isGranted(WorkoutSessionVoter::FEEDBACK, $session),
             'back' => $this->backLink($session),
         ]);
+    }
+
+    /**
+     * Whoever may see a session (WorkoutSessionVoter::VIEW) without being its athlete is their coach.
+     */
+    private function isReviewedByCoach(WorkoutSession $session): bool
+    {
+        return $session->getAthlete() !== $this->getUser();
+    }
+
+    /**
+     * The program's editor, open on the day that was played; null when the coach may not edit it (archived,
+     * or written by someone else).
+     */
+    private function adjustUrl(WorkoutSession $session): ?string
+    {
+        $program = $session->getProgram();
+        if (!$this->isGranted(ProgramVoter::EDIT, $program)) {
+            return null;
+        }
+        $day = $session->getProgramDay();
+
+        // The played week, not getProgramWeekNumber(): the calendar week goes past it when a week is replayed.
+        return $this->generateUrl('app_program_edit', ['id' => $program->getId(), 'week' => $day->getWeek()->getNumber(), 'day' => $day->getId()]);
     }
 
     /**

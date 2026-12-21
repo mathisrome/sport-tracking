@@ -11,8 +11,8 @@ use App\Repository\SessionExerciseRepository;
 
 /**
  * "Semaine précédente" (§5.8): what the athlete did last time on an exercise of a session, shown on
- * demand in its "Last session" drawer. Taken from the latest completed session holding the same
- * library exercise: on the same day at the same letter first (Top Set / Back Off Set), else
+ * demand in its "Last session" drawer and compared with on the coach's review (SessionReviewProvider).
+ * Taken from the latest completed session launched before that one and holding the same library exercise: on the same day at the same letter first (Top Set / Back Off Set), else
  * anywhere, whatever the program. Work sets only: warm-ups are never shown.
  */
 final readonly class PreviousSetsProvider

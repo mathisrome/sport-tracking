@@ -38,7 +38,7 @@
         {% if session.completed %}
             <twig:Button as="a" href="{{ path('app_workout_session_recap', {id: session.id}) }}" variant="outline" class="self-start" data-test="workout-recap-link">
                 <twig:ux:icon name="lucide:circle-check" data-icon="inline-start" />
-                {{ 'workout.recap.open'|trans }}
+                {{ (reviewed ? 'workout.review.open' : 'workout.recap.open')|trans }}
             </twig:Button>
         {% endif %}
 
