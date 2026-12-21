@@ -36,14 +36,12 @@
                                     <twig:Item:Content class="gap-0">
                                         <p class="font-medium break-words" data-test="athlete-name">{{ row.name }}</p>
                                         <p class="break-words text-muted-foreground" data-test="athlete-program">{{ row.programName ?? 'coaching.dashboard.no_program'|trans }}</p>
-                                        <p class="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
-                                            {% if row.hasPlannedDays %}
-                                                <span data-test="athlete-week">{{ 'coaching.dashboard.week'|trans({'%done%': row.week.done, '%planned%': row.week.planned}) }}</span>
-                                            {% elseif row.programName is not null %}
-                                                <span data-test="athlete-week">{{ 'coaching.dashboard.no_planned_day'|trans }}</span>
-                                            {% endif %}
-                                            <span data-test="athlete-last-session">{{ row.lastSessionAt ? 'coaching.dashboard.last_session'|trans({'%date%': row.lastSessionAt|format_date('medium')}) : 'coaching.dashboard.no_session'|trans }}</span>
-                                        </p>
+                                        {% if row.hasPlannedDays %}
+                                            <p class="text-xs text-muted-foreground" data-test="athlete-week">{{ 'coaching.dashboard.week'|trans({'%done%': row.week.done, '%planned%': row.week.planned}) }}</p>
+                                        {% elseif row.programName is not null %}
+                                            <p class="text-xs text-muted-foreground" data-test="athlete-week">{{ 'coaching.dashboard.no_planned_day'|trans }}</p>
+                                        {% endif %}
+                                        <p class="text-xs text-muted-foreground" data-test="athlete-last-session">{{ row.lastSessionAt ? 'coaching.dashboard.last_session'|trans({'%date%': row.lastSessionAt|format_date('medium')}) : 'coaching.dashboard.no_session'|trans }}</p>
                                     </twig:Item:Content>
                                     <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
                                 </twig:Item>
@@ -72,10 +70,8 @@
                                         <twig:Item:Content class="gap-0">
                                             <p class="font-medium break-words">{{ session.athlete.displayName }}</p>
                                             <p class="break-words text-muted-foreground">{{ session.programDay.name }}</p>
-                                            <p class="flex flex-wrap gap-x-4 text-xs text-muted-foreground">
-                                                <span>{{ session.finishedAt|format_date('medium') }}</span>
-                                                <span class="min-w-0 break-words">{{ session.program.name }}</span>
-                                                <span>{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
+                                            <p class="text-xs break-words text-muted-foreground">
+                                                {{- session.finishedAt|format_date('medium') }}, {{ session.program.name }}, {{ 'workout.week'|trans({'%number%': session.programWeekNumber}) -}}
                                             </p>
                                         </twig:Item:Content>
                                         <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
