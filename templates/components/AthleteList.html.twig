@@ -2,7 +2,9 @@
 {%- set links = this.links -%}
 {%- set filtered = this.filtered -%}
 {%- set end_token_id = this.endTokenId -%}
-<div {{ attributes.defaults({class: '@container flex flex-col gap-2'}) }}>
+{%- set list_query = this.listQuery -%}
+{#- data-list-query: the search for the page's forms outside the component (list_query_controller.js). -#}
+<div {{ attributes.defaults({class: '@container flex flex-col gap-2'}) }} data-list-query="{{ list_query|url_encode }}">
     <form method="get" class="flex flex-wrap items-center gap-2" data-model="debounce(300)|*" data-test="athlete-filters">
         <twig:Input
             type="search"
@@ -63,7 +65,7 @@
                             <div class="relative z-10 inline-flex">
                                 <twig:ConfirmDialog
                                     id="end-link-{{ link.id }}"
-                                    action="{{ path('app_coaching_athlete_end', {id: link.id}) }}"
+                                    action="{{ path('app_coaching_athlete_end', list_query|merge({id: link.id})) }}"
                                     tokenId="{{ end_token_id }}"
                                     label="{{ 'coaching.athletes.action.remove'|trans }}"
                                     title="{{ 'coaching.athletes.remove.title'|trans({'%name%': link.athlete.displayName}) }}"

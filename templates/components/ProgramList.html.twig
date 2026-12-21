@@ -2,6 +2,7 @@
 {%- set rows = this.rows -%}
 {%- set filtered = this.filtered -%}
 {%- set archive_token_id = this.archiveTokenId -%}
+{%- set list_query = this.listQuery -%}
 {%- set duplicate_token_id = this.duplicateTokenId -%}
 {%- set statuses = this.statuses -%}
 {%- set for_athlete = this.forAthlete -%}
@@ -96,7 +97,7 @@
                                 {% if row.archivable %}
                                     <twig:ConfirmDialog
                                         id="archive-program-{{ row.id }}"
-                                        action="{{ path('app_program_archive', {id: row.id}) }}"
+                                        action="{{ path('app_program_archive', list_query|merge({id: row.id})) }}"
                                         tokenId="{{ archive_token_id }}"
                                         label="{{ 'program.action.archive'|trans }}"
                                         title="{{ 'program.archive.title'|trans({'%name%': row.name}) }}"

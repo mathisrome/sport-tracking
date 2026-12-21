@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\ProgramFilter;
 use App\Entity\Program;
 use App\Entity\ProgramWeek;
 use App\Entity\User;
@@ -16,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -181,15 +183,19 @@ final class ProgramController extends AbstractController
         return $this->redirectToRoute('app_program_edit', ['id' => $program->getId(), 'week' => $number], Response::HTTP_SEE_OTHER);
     }
 
+    /**
+     * Back to the program list, with the filters and order it was archived from (ProgramList::getListQuery()),
+     * read back through ProgramFilter.
+     */
     #[Route('/{id<\d+>}/archive', name: 'archive', methods: ['POST'])]
     #[IsCsrfTokenValid(self::ARCHIVE_TOKEN_ID)]
     #[IsGranted(ProgramVoter::ARCHIVE, 'program', message: 'The program is not yours or already archived.')]
-    public function archive(Program $program): RedirectResponse
+    public function archive(Program $program, #[MapQueryString(mapWhenEmpty: true)] ProgramFilter $filter): RedirectResponse
     {
         $this->editor->archive($program);
         $this->addFlash(FlashType::Info->value, 'program.flash.archived');
 
-        return $this->redirectToRoute('app_program_index', status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_program_index', $filter->toQuery(), Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id<\d+>}/duplicate', name: 'duplicate', methods: ['POST'])]

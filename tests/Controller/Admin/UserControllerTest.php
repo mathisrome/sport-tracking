@@ -192,6 +192,46 @@ final class UserControllerTest extends WebTestCase
         self::assertResponseRedirects('/');
     }
 
+    /**
+     * docs/ux-guidelines.md, §3: create, cancel, deactivate and activate come back to the list with its
+     * filters and order.
+     */
+    public function testTheFormAndTheStatusActionsComeBackToTheFilteredList(): void
+    {
+        $coach = self::createUser('coach@admin-users.test', [User::ROLE_COACH]);
+        $query = 'q=admin-users.test&role=ROLE_COACH&sort=name&direction=desc';
+        $this->client->loginUser($this->admin);
+
+        $crawler = $this->client->request('GET', '/admin/users?'.$query);
+        self::assertSame($query, $crawler->filter('[data-list-query]')->attr('data-list-query'), 'Read by the "New user" link (list_query_controller.js).');
+        $this->client->submit($crawler->filter($this->row($coach).' form')->form());
+        self::assertResponseRedirects('/admin/users?'.$query);
+        self::assertFalse($this->findUser('coach@admin-users.test')?->isActive());
+
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Utilisateur désactivé.');
+        $this->client->submit($crawler->filter($this->row($coach).' form')->form());
+        self::assertResponseRedirects('/admin/users?'.$query);
+        self::assertTrue($this->findUser('coach@admin-users.test')?->isActive());
+
+        $crawler = $this->client->request('GET', '/admin/users/new?'.$query);
+        self::assertSame('/admin/users?'.$query, $crawler->filter('[data-test="user-cancel"]')->attr('href'));
+        $this->userForm(['q' => 'admin-users.test', 'role' => User::ROLE_COACH, 'sort' => 'name', 'direction' => 'desc'])
+            ->submitForm(['user' => [
+                'firstName' => 'Nina',
+                'lastName' => 'Nouvelle',
+                'email' => self::NEW_EMAIL,
+                'role' => Role::Coach->value,
+                'plainPassword' => 'un-mot-de-passe',
+            ]], 'save');
+        self::assertResponseRedirects('/admin/users?'.$query);
+        self::assertNotNull($this->findUser(self::NEW_EMAIL));
+
+        // Without the list's filters: back to the bare list.
+        $crawler = $this->client->request('GET', '/admin/users/new');
+        self::assertSame('/admin/users', $crawler->filter('[data-test="user-cancel"]')->attr('href'));
+    }
+
     public function testAUserDeactivatedWhileLoggedInIsLoggedOut(): void
     {
         $athlete = self::createUser('athlete@admin-users.test', [User::ROLE_ATHLETE]);
@@ -248,9 +288,12 @@ final class UserControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403, 'The form component itself requires the admin role.');
     }
 
-    private function userForm(): TestLiveComponent
+    /**
+     * @param array<string, string> $listQuery
+     */
+    private function userForm(array $listQuery = []): TestLiveComponent
     {
-        $component = $this->createLiveComponent('UserForm', client: $this->client);
+        $component = $this->createLiveComponent('UserForm', ['listQuery' => $listQuery], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;

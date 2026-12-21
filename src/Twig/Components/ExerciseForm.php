@@ -29,7 +29,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * Its requests go to /_components, not through ExerciseController: the rights are checked here
  * again (ExerciseVoter::CREATE, i.e. a coach or the admin, on every request; ExerciseVoter on save).
  * $initialFormData is not writable, so its checksum stops a client from swapping it for another
- * exercise.
+ * exercise; nor is $listQuery, so the way back to the list can't be changed either.
  */
 #[AsLiveComponent]
 #[IsGranted(ExerciseVoter::CREATE)]
@@ -41,6 +41,15 @@ final class ExerciseForm extends AbstractController
     /** The edited exercise; null = a new one in the current user's library (ExerciseLibrary::newExercise()). */
     #[LiveProp]
     public ?Exercise $initialFormData = null;
+
+    /**
+     * The filters and order of the list the form was opened from (ExerciseFilter::toQuery(), from the
+     * page's query): save and cancel go back to it as it was.
+     *
+     * @var array<string, string>
+     */
+    #[LiveProp]
+    public array $listQuery = [];
 
     public function __construct(
         private readonly ExerciseLibrary $library,
@@ -69,7 +78,7 @@ final class ExerciseForm extends AbstractController
             $this->addFlash(FlashType::Info->value, 'exercise.flash.updated');
         }
 
-        return $this->redirectToRoute('app_exercise_index', status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_exercise_index', $this->listQuery, Response::HTTP_SEE_OTHER);
     }
 
     /**

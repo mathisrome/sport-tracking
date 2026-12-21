@@ -70,6 +70,17 @@ final class AthleteList extends AbstractController
         return $this->filter()->isFiltered();
     }
 
+    /**
+     * The filters and order as a URL query, for the row actions and the forms opened from the list: they
+     * come back to it as it was (the page's other links read it from data-list-query, list_query_controller.js).
+     *
+     * @return array<string, string>
+     */
+    public function getListQuery(): array
+    {
+        return $this->filter()->toQuery();
+    }
+
     private function filter(): AthleteFilter
     {
         return new AthleteFilter($this->q, $this->sort, $this->direction);

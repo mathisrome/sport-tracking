@@ -38,7 +38,7 @@
         {{ form_rest(form) }}
         <div class="flex gap-2">
             <twig:Button type="submit" data-loading="addAttribute(disabled)">{{ 'exercise.action.save'|trans }}</twig:Button>
-            <twig:Button as="a" href="{{ path('app_exercise_index') }}" variant="outline">{{ 'exercise.action.cancel'|trans }}</twig:Button>
+            <twig:Button as="a" href="{{ path('app_exercise_index', listQuery) }}" variant="outline" data-test="exercise-cancel">{{ 'exercise.action.cancel'|trans }}</twig:Button>
         </div>
     {{ form_end(form) }}
 </div>

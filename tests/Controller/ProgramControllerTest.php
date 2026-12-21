@@ -393,6 +393,24 @@ final class ProgramControllerTest extends WebTestCase
         self::assertNull($this->findProgram($this->coach, 'Intrusion'));
     }
 
+    /**
+     * docs/ux-guidelines.md, §3: archiving from a filtered list comes back to it as it was.
+     */
+    public function testArchivingComesBackToTheFilteredList(): void
+    {
+        $program = $this->createProgram($this->athlete, $this->coach);
+        $query = 'q=program&status=draft&sort=name&direction=asc';
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', '/programs?'.$query);
+        $this->client->submit($crawler->filter(\sprintf('form[action="/programs/%d/archive?%s"]', $program->getId(), $query))->form());
+
+        self::assertResponseRedirects('/programs?'.$query);
+        self::assertSame(ProgramStatus::Archived, $this->reload($program)->getStatus());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-info"]', 'Programme archivé.');
+    }
+
     public function testTheAuthorDuplicatesAProgramEvenArchived(): void
     {
         $program = $this->createProgram($this->athlete, $this->coach);
