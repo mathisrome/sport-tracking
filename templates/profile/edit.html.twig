@@ -37,7 +37,7 @@
                                 </twig:AlertDialog:Header>
                                 <div class="grid gap-2 text-sm" data-test="profile-delete-consequences">
                                     <p class="font-medium">{{ 'profile.delete.erased'|trans }}</p>
-                                    <ul class="ms-5 list-disc text-muted-foreground">
+                                    <ul class="ms-4 list-disc text-muted-foreground">
                                         {% for item in ['profile', 'coaching', 'training'] %}
                                             <li>{{ ('profile.delete.erased_items.' ~ item)|trans }}</li>
                                         {% endfor %}

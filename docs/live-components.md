@@ -24,6 +24,8 @@ Read this before building or changing a form, a list, or a kit component.
   (`pointer-coarse:hidden!`): `Sidebar/Trigger`, in the page header, does the same at 44 px.
   `Combobox/Input` takes a `triggerLabel` prop (the kit hardcodes "Toggle the list").
   `Sidebar/Inset` is a `<div>`: `layout/app.html.twig` holds the page's one `<main>`.
+  `AlertDialog/Header` aligns its title and description to the start at every width (the kit centres
+  them under `sm`; `docs/ux-guidelines.md`: no centred text but a button's label).
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
   scope: read them into a variable before the component tag.
 - Pass translated `label` props to kit components whose defaults are English.
