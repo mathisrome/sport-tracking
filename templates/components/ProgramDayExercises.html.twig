@@ -40,7 +40,7 @@
                 <ul class="flex flex-col gap-2" aria-label="{{ 'program.volume.title'|trans }}">
                     {% for muscle_volume in volume.muscles %}
                         {#- A line per muscle: name, a bar scaled on the most worked muscle (the text says it all), sets, share. -#}
-                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,10rem)_5rem_2.75rem] items-center gap-x-4 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
+                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,10rem)_5rem_2.75rem] items-center gap-x-2 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
                             <span class="truncate">{{ muscle_volume.muscle|trans }}</span>
                             <twig:Progress :value="muscle_volume.scale" class="*:bg-muted-foreground/50!" aria-hidden="true" />
                             <span class="whitespace-nowrap tabular-nums" data-test="day-volume-sets">{{ 'program.volume.sets'|trans({'%count%': muscle_volume.sets}) }}</span>
@@ -62,7 +62,7 @@
             {#- Columns: [grip] letter | name | muscle | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under
                 the name while the list is narrower than 48rem (a container query: the sidebar and the touch buttons take room the
                 viewport doesn't show). One line per exercise from 48rem, as the other lists. -#}
-            {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 @3xl:grid-cols-[auto_minmax(0,1fr)_6rem_6rem_5rem_4rem_5rem_auto]' -%}
+            {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 @3xl:grid-cols-[auto_minmax(0,1fr)_6rem_6rem_5rem_5rem_6rem_auto]' -%}
             <div class="{{ grid }} hidden px-2 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true">
                 {#- As wide as a row's first cell: the grip (24px, mouse only), its gap and the letter (28px). -#}
                 <span class="{{ editable ? 'w-14 pointer-coarse:w-7' : 'w-7' }}"></span>
@@ -198,10 +198,10 @@
                         </div>
 
                         <span class="hidden truncate text-sm text-muted-foreground @3xl:block">{{ p.targetMuscle|trans }}</span>
-                        <span class="hidden text-sm tabular-nums @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
-                        <span class="hidden text-sm @3xl:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
-                        <span class="hidden text-sm @3xl:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
-                        <span class="hidden text-sm @3xl:block">{{ intensity is empty ? '—' : intensity|join(' · ') }}</span>
+                        <span class="hidden text-sm tabular-nums truncate whitespace-nowrap @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
+                        <span class="hidden text-sm truncate whitespace-nowrap @3xl:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
+                        <span class="hidden text-sm truncate whitespace-nowrap @3xl:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
+                        <span class="hidden text-sm truncate whitespace-nowrap @3xl:block">{{ intensity is empty ? '—' : intensity|join(' · ') }}</span>
 
                         {% if editable %}
                             <div class="flex items-center">
@@ -266,7 +266,8 @@
                                 </twig:DropdownMenu>
                             </div>
                         {% else %}
-                            <span></span>
+                            {#- As wide as the header's last cell. -#}
+                            <span class="w-8"></span>
                         {% endif %}
                     </li>
                 {% endfor %}

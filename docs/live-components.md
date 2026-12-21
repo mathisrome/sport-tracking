@@ -26,7 +26,8 @@ Read this before building or changing a form, a list, or a kit component.
   `Sidebar/Inset` is a `<div>`: `layout/app.html.twig` holds the page's one `<main>`.
   No centred text but a button's label (`docs/ux-guidelines.md`): `AlertDialog/Header`,
   `Drawer/Header`, `Empty`, `Empty/Header`, `Empty/Content`, `Combobox/Empty` and `Command/Empty` align their content to the start at
-  every width (the kit centres them).
+  every width (the kit centres them), without the kit's `text-balance`, which breaks start-aligned
+  lines early.
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
   scope: read them into a variable before the component tag.
 - Pass translated `label` props to kit components whose defaults are English.
