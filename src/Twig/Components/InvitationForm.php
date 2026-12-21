@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -35,6 +36,16 @@ final class InvitationForm extends AbstractController
     use ComponentWithFormTrait;
     use DefaultActionTrait;
 
+    /**
+     * The search and order of the list the form was opened from (AthleteFilter::toQuery(), from the page's
+     * query): invite and cancel go back to it as it was. Not writable: its checksum stops a client from
+     * changing the way back.
+     *
+     * @var array<string, string>
+     */
+    #[LiveProp]
+    public array $listQuery = [];
+
     public function __construct(
         private readonly CoachingInvitations $invitations,
     ) {
@@ -52,7 +63,7 @@ final class InvitationForm extends AbstractController
         $this->addFlash(FlashType::Success->value, 'coaching.athletes.flash.invited');
 
         // The page lists the new pending invitation.
-        return $this->redirectToRoute('app_coaching_athlete_index', status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_coaching_athlete_index', $this->listQuery, Response::HTTP_SEE_OTHER);
     }
 
     /**

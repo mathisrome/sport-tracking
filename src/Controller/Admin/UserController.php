@@ -42,13 +42,14 @@ final class UserController extends AbstractController
     #[Route('', name: 'index', methods: ['GET'])]
     public function index(): Response
     {
-        return $this->render('admin/user/index.html.twig');
+        return $this->render('admin/user/index.html.twig', ['form_open' => false]);
     }
 
+    /** The same list, with the form in a sheet over it (docs/ux-guidelines.md, "Navigation by device"). */
     #[Route('/new', name: 'new', methods: ['GET'])]
     public function new(#[ValueResolver(ListQueryValueResolver::class)] UserFilter $filter): Response
     {
-        return $this->render('admin/user/new.html.twig', ['list_query' => $filter->toQuery()]);
+        return $this->render('admin/user/index.html.twig', ['form_open' => true, 'list_query' => $filter->toQuery()]);
     }
 
     #[Route('/{id<\d+>}/deactivate', name: 'deactivate', methods: ['POST'])]

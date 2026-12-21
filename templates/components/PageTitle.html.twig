@@ -1,0 +1,11 @@
+{#- The <h1> of a signed-in page: iOS's Large Title (34 pt) on a phone and a tablet, Title 1 (28 pt) from 1024 px,
+    where the sidebar and the window leave the page less to announce. It collapses into the header's title once
+    scrolled away (page_title_controller.js). -#}
+<h1
+    data-slot="page-title"
+    {{ attributes.defaults({
+        class: 'min-w-0 text-3xl font-bold break-words lg:text-2xl'|tailwind_classes,
+    }) }}
+>
+    {%- block content %}{% endblock -%}
+</h1>

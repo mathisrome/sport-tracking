@@ -4,7 +4,7 @@
 {% block title %}{{ 'program.new.title'|trans }}{% endblock %}
 
 {% block main %}
-    <h1 class="text-2xl font-bold">{{ 'program.new.title'|trans }}</h1>
+    <twig:PageTitle>{{ 'program.new.title'|trans }}</twig:PageTitle>
     <twig:Alert class="max-w-2xl" data-test="program-quota">
         <twig:ux:icon name="lucide:info" />
         <twig:Alert:Title>{{ 'program.quota.title'|trans }}</twig:Alert:Title>

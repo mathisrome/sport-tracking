@@ -68,6 +68,7 @@ home:
         exercises: Exercices
     workout:
         title: Mon entraînement
+        week: "%program%, semaine %number%"
         paused: "Séance en pause : %day% (%program%)"
         resume: Reprendre la séance
         start: Lancer
@@ -131,6 +132,10 @@ coaching:
                 actions: Actions
             action:
                 view: Voir
+
+form_sheet:
+    close: Fermer
+    unsaved: "Ce que vous avez saisi sera perdu. Fermer quand même ?"
 
 confirm_dialog:
     cancel: Annuler
@@ -540,7 +545,7 @@ workout:
         title: Récap de séance
         minutes: "%minutes% min"
         no_duration: Inconnue
-        session: "%day%, %program%, %week%"
+        session: "%day%, %program%, semaine %number%"
         finished_on: "Terminée le %date%"
         set: "%reps% × %load%"
         no_set: Aucune série enregistrée.

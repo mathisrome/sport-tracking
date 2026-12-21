@@ -1,8 +1,0 @@
-{% extends 'layout/app.html.twig' %}
-
-{% block title %}{{ 'admin.users.new.title'|trans }}{% endblock %}
-
-{% block main %}
-    <h1 class="text-2xl font-bold">{{ 'admin.users.new.title'|trans }}</h1>
-    <twig:UserForm :listQuery="list_query" />
-{% endblock %}

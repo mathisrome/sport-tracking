@@ -40,7 +40,7 @@
 {%- block form_label -%}
     {#- The label of a choice (checkbox) stays neutral: only the field's own label turns red. -#}
     {%- set is_choice = form.parent is not null and form.parent.vars.expanded|default(false) -%}
-    {%- set label_attr = label_attr|merge({class: ('flex items-center gap-2 text-sm leading-none font-medium select-none ' ~ (is_choice ? '' : 'group-data-[invalid=true]/field:text-destructive ') ~ (label_attr.class ?? ''))|trim}) -%}
+    {%- set label_attr = label_attr|merge({class: ('flex items-center gap-2 text-sm leading-snug font-medium select-none ' ~ (is_choice ? '' : 'group-data-[invalid=true]/field:text-destructive ') ~ (label_attr.class ?? ''))|trim}) -%}
     {{- parent() -}}
 {%- endblock form_label -%}
 

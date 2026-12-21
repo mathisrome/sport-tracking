@@ -3,6 +3,6 @@
 {% block title %}{{ 'exercise.edit.title'|trans }}{% endblock %}
 
 {% block main %}
-    <h1 class="text-2xl font-bold">{{ 'exercise.edit.title'|trans }}</h1>
+    <twig:PageTitle>{{ 'exercise.edit.title'|trans }}</twig:PageTitle>
     <twig:ExerciseForm :initialFormData="exercise" :listQuery="list_query" />
 {% endblock %}

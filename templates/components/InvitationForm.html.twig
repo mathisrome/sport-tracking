@@ -1,17 +1,20 @@
-{#- C6 · "Invite an athlete" form (App\Twig\Components\InvitationForm). -#}
+{#- C6 · "Invite an athlete" form (App\Twig\Components\InvitationForm), in a sheet over the coach's athletes (FormSheet). -#}
 <div {{ attributes }}>
     {{ form_start(form, {attr: {
-        class: 'flex flex-col gap-4 sm:flex-row sm:items-start',
+        class: 'flex flex-col gap-6',
         novalidate: 'novalidate',
         'data-test': 'invitation-form',
         'data-action': 'live#action:prevent',
         'data-live-action-param': 'invite',
     }}) }}
-        {{ form_row(form.email, {row_attr: {class: 'flex-1'}}) }}
+        {{ form_row(form.email) }}
         {{ form_rest(form) }}
-        <twig:Button type="submit" class="sm:mt-6" data-loading="addAttribute(disabled)">
-            <twig:ux:icon name="lucide:send" data-icon="inline-start" />
-            {{ 'coaching.athletes.invite.submit'|trans }}
-        </twig:Button>
+        <div class="flex flex-wrap gap-2">
+            <twig:Button type="submit" data-loading="addAttribute(disabled)">
+                <twig:ux:icon name="lucide:send" data-icon="inline-start" />
+                {{ 'coaching.athletes.invite.submit'|trans }}
+            </twig:Button>
+            <twig:Button as="a" href="{{ path('app_coaching_athlete_index', listQuery) }}" variant="outline" data-test="invitation-cancel">{{ 'confirm_dialog.cancel'|trans }}</twig:Button>
+        </div>
     {{ form_end(form) }}
 </div>

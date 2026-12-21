@@ -124,7 +124,9 @@ final class UserControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/users');
         $this->client->click($crawler->filter('[data-test="user-new"]')->link());
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-controller~="live"] form [name="user[role]"]');
+        self::assertSelectorExists('dialog [data-controller~="live"] form [name="user[role]"]', 'In a sheet over the list.');
+        self::assertSelectorExists('[data-dialog-open-value="true"] dialog');
+        self::assertSelectorExists($this->row($this->admin));
 
         $this->submitNewUser(Role::Coach);
 
@@ -216,6 +218,7 @@ final class UserControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/users/new?'.$query);
         self::assertSame('/admin/users?'.$query, $crawler->filter('[data-test="user-cancel"]')->attr('href'));
+        self::assertSame('/admin/users?'.$query, $crawler->filter('[data-form-sheet-url-value]')->attr('data-form-sheet-url-value'), 'Closed: the same list.');
         $this->userForm(['q' => 'admin-users.test', 'role' => User::ROLE_COACH, 'sort' => 'name', 'direction' => 'desc'])
             ->submitForm(['user' => [
                 'firstName' => 'Nina',

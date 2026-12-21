@@ -1,8 +1,8 @@
 <div
-    role="list"
+    role="{{ attributes.render('role')|default('list') }}"
     data-slot="item-group"
     {{ attributes.defaults({
-        class: 'group/item-group flex w-full flex-col gap-4 has-data-[size=sm]:gap-2 has-data-[size=xs]:gap-2'|tailwind_classes,
+        class: 'group/item-group flex w-full flex-col gap-0 rounded-xl bg-card text-card-foreground'|tailwind_classes,
     }) }}
 >
     {##- The grouped items, typically multiple `Item` components. -#}

@@ -5,7 +5,7 @@
 
 {% block main %}
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-2xl font-bold">{{ 'program.index.title'|trans }}</h1>
+        <twig:PageTitle>{{ 'program.index.title'|trans }}</twig:PageTitle>
         {% if can_create %}
             <twig:Button as="a" href="{{ path('app_program_new') }}" data-test="program-new">
                 <twig:ux:icon name="lucide:plus" data-icon="inline-start" />

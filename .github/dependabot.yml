@@ -1,0 +1,56 @@
+# Weekly pull requests that update the dependencies (Dependabot). They go through the same CI as any
+# other, except Claude's review (claude-review.yaml skips Dependabot, which has no access to its
+# secret): without a risk label, a human merges them.
+#
+# Not covered: the page walk's npm packages (tests/Browser/), the Docker images, and importmap.php,
+# which Dependabot doesn't read. importmap.php's known vulnerabilities fail the "Known
+# vulnerabilities (importmap)" step of ci.yaml; its new versions are listed by `bin/console
+# importmap:outdated` and applied by `bin/console importmap:update`.
+version: 2
+
+updates:
+  - package-ecosystem: composer
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    # Only versions composer.json already allows: a new Symfony minor or a major version stays a human's
+    # decision. Dependabot runs Composer without Flex, so without extra.symfony.require: the `conflict`
+    # section of composer.json keeps the Symfony packages required only by others on the same minor.
+    # Moving to a new minor changes the constraints, extra.symfony.require and `conflict` together.
+    # tests/Architecture/SymfonyVersionTest.php fails when they disagree or a package is missing there.
+    versioning-strategy: lockfile-only
+    groups:
+      # Released together, and one Symfony package often requires the others' new version.
+      symfony:
+        patterns:
+          - symfony/*
+          - twig/*
+      other:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - symfony/*
+          - twig/*
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Paris
+    groups:
+      actions:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: ci
+      include: scope

@@ -3,11 +3,11 @@
     variant = 'default',
     ## 'default'|'sm'|'xs' The item size.
     size = 'default',
-    ## 'div'|'a' The HTML tag to render; use `a` when the whole item is a link.
+    ## 'div'|'a'|'button' The HTML tag to render; use `a` or `button` when the whole item is a link or an action.
     as = 'div'
 -%}
 {%- set style = html_cva(
-    base: 'group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted',
+    base: 'group/item flex w-full flex-wrap items-center rounded-lg border text-sm transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 [a]:transition-colors [a]:hover:bg-muted/50 [a]:active:bg-muted in-data-[slot=item-group]:min-h-11 in-data-[slot=item-group]:rounded-xl in-data-[slot=item-group]:border-0 in-data-[slot=item-group]:px-4 in-data-[slot=item-group]:py-3 in-data-[slot=item-group]:focus-visible:ring-2 in-data-[slot=item-group]:focus-visible:ring-ring in-data-[slot=item-group]:focus-visible:ring-inset',
     variants: {
         variant: {
             default: 'border-transparent',

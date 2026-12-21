@@ -44,17 +44,21 @@ final class AthleteController extends AbstractController
     ) {
     }
 
-    /**
-     * The invite form is the InvitationForm Live Component, which sends through its own requests; the
-     * athletes are the AthleteList Live Component, which searches and sorts through its own.
-     */
+    /** The athletes are the AthleteList Live Component, which searches and sorts through its own requests. */
     #[Route('', name: 'index', methods: ['GET'])]
     public function index(#[CurrentUser] User $coach): Response
     {
-        return $this->render('coaching/athlete/index.html.twig', [
-            'invitations' => $this->coachAthleteRepository->findPendingForCoach($coach),
-            'end_token_id' => self::END_TOKEN_ID,
-        ]);
+        return $this->renderList($coach);
+    }
+
+    /**
+     * The same lists, with the invite form in a sheet over them (docs/ux-guidelines.md, "Navigation by
+     * device"): the InvitationForm Live Component, which sends through its own requests.
+     */
+    #[Route('/invite', name: 'invite', methods: ['GET'])]
+    public function invite(#[CurrentUser] User $coach, #[ValueResolver(ListQueryValueResolver::class)] AthleteFilter $filter): Response
+    {
+        return $this->renderList($coach, ['form_open' => true, 'list_query' => $filter->toQuery()]);
     }
 
     /**
@@ -94,5 +98,17 @@ final class AthleteController extends AbstractController
         $this->addFlash(FlashType::Info->value, $wasActive ? 'coaching.athletes.flash.removed' : 'coaching.athletes.flash.invitation_cancelled');
 
         return $this->redirectToRoute('app_coaching_athlete_index', $filter->toQuery(), Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * @param array{form_open?: bool, list_query?: array<string, string>} $sheet
+     */
+    private function renderList(User $coach, array $sheet = []): Response
+    {
+        return $this->render('coaching/athlete/index.html.twig', $sheet + [
+            'invitations' => $this->coachAthleteRepository->findPendingForCoach($coach),
+            'end_token_id' => self::END_TOKEN_ID,
+            'form_open' => false,
+        ]);
     }
 }

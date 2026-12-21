@@ -1,7 +1,7 @@
-{#- "New user" form of the admin (App\Twig\Components\UserForm). -#}
+{#- "New user" form of the admin (App\Twig\Components\UserForm), in a sheet over the list (FormSheet). -#}
 <div {{ attributes }}>
     {{ form_start(form, {attr: {
-        class: 'flex max-w-3xl flex-col gap-6',
+        class: 'flex flex-col gap-6',
         novalidate: 'novalidate',
         'data-action': 'live#action:prevent',
         'data-live-action-param': 'save',

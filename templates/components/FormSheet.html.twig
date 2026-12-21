@@ -1,0 +1,46 @@
+{#- A short form over the page it belongs to (Apple HIG, Sheets; docs/ux-guidelines.md, "Navigation by device"), at an
+    address of its own: the page renders with the sheet open. It slides from the bottom of a phone, from the side of a
+    wider screen. Closing it with something typed asks first. Closed (X, Escape, outside), the address goes back to the page's (`closeUrl`) without reloading it, and
+    the focus to the button that opens the sheet (`opener`), see form_sheet_controller.js. -#}
+{%- props
+    ## string Unique identifier used to generate the sheet's IDs.
+    id,
+    ## string The sheet's title.
+    title,
+    ## string|null What the form does, under its title.
+    description = null,
+    ## string The page's own address, once the sheet is closed.
+    closeUrl,
+    ## string CSS selector of the button that opens the sheet.
+    opener
+-%}
+{#- Captured here: inside the <twig:Sheet> tags, block() would look in the sheet's template. -#}
+{%- set form -%}{% block content %}{% endblock %}{%- endset -%}
+<div {{ attributes.defaults({
+    'data-controller': 'form-sheet',
+    'data-form-sheet-url-value': closeUrl,
+    'data-form-sheet-opener-value': opener,
+    'data-form-sheet-message-value': 'form_sheet.unsaved'|trans,
+    'data-action': 'input->form-sheet#typed dialog:before-close->form-sheet#confirm',
+}) }}>
+    <twig:Sheet id="{{ id }}" side="form" :open="true">
+        <twig:Sheet:Content class="gap-0" :showCloseButton="false" data-action="close->form-sheet#closed">
+            <twig:Sheet:Header class="flex-row items-center justify-between gap-2 border-b">
+                <div class="flex min-w-0 flex-col gap-0">
+                    <twig:Sheet:Title class="break-words">{{ title }}</twig:Sheet:Title>
+                    {% if description %}
+                        <twig:Sheet:Description>{{ description }}</twig:Sheet:Description>
+                    {% endif %}
+                </div>
+                <twig:Sheet:Close>
+                    <twig:Button type="button" variant="ghost" size="icon-sm" aria-label="{{ 'form_sheet.close'|trans }}" data-test="form-sheet-close" {{ ...sheet_close_attrs }}>
+                        <twig:ux:icon name="lucide:x" />
+                    </twig:Button>
+                </twig:Sheet:Close>
+            </twig:Sheet:Header>
+            <div class="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(--spacing(4)+env(safe-area-inset-bottom))]">
+                {{ form }}
+            </div>
+        </twig:Sheet:Content>
+    </twig:Sheet>
+</div>

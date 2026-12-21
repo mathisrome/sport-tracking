@@ -268,6 +268,9 @@ extensions).
     `docs/ux-guidelines.md`: semantic colour tokens only (no palette colour, no colour literal outside
     a token), the type scale, the system font. A Claude hook and the pre-commit hook run it with
     `SpacingScaleTest` as soon as a template, a controller or a stylesheet changes.
+  - `SymfonyVersionTest.php` (PHPUnit): every Symfony component stays on the minor of
+    `extra.symfony.require`, the indirect ones held by a line in `conflict` (`composer.json`), since
+    Dependabot runs Composer without Flex.
 
   An exception is declared there with its reason. A rule of this file that code can check goes
   there rather than staying text.
