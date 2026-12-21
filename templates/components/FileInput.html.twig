@@ -1,0 +1,36 @@
+{#- A file field as a button and, once a file is chosen, its name beside it (or below, on a phone), with a button to
+    give it up: Safari's
+    own "Choose file, no file selected" cuts its text and doesn't centre it in the field. The native
+    input stays on top of the button, transparent: it takes the taps, the drops, the focus and the label.
+    The name is written by file_input_controller.js, which also keeps the file across Live re-renders. -#}
+{%- props
+    ## The input's id, for its button to label it; the field's own id, from it, keeps it whole in a Live re-render.
+    id,
+    ## The button's text.
+    label
+-%}
+<div id="{{ id }}_file" data-slot="file-input" data-controller="file-input" class="flex flex-wrap items-center gap-2">
+    <div class="relative">
+        <twig:Input
+            type="file"
+            id="{{ id }}"
+            {{ ...attributes.defaults({
+                class: 'peer absolute inset-0 z-10 h-full cursor-pointer p-0 opacity-0 pointer-coarse:h-full disabled:opacity-0',
+                'data-file-input-target': 'input',
+                'data-action': 'file-input#choose',
+            }) }}
+        />
+        <twig:Button
+            as="label"
+            variant="outline"
+            for="{{ id }}"
+            class="peer-hover:bg-muted peer-focus-visible:border-ring peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50 peer-disabled:opacity-50 peer-aria-invalid:border-destructive dark:peer-hover:bg-input/50"
+        >{{ label }}</twig:Button>
+    </div>
+    <div data-file-input-target="selection" class="flex min-w-0 items-center gap-2" hidden>
+        <span data-slot="file-input-name" data-file-input-target="name" class="min-w-0 text-sm wrap-anywhere"></span>
+        <twig:Button variant="ghost" size="icon" data-action="file-input#clear" aria-label="{{ 'file_input.clear'|trans }}">
+            <twig:ux:icon name="lucide:x" aria-hidden="true" />
+        </twig:Button>
+    </div>
+</div>

@@ -19,6 +19,8 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
@@ -111,6 +113,12 @@ final class ProfileType extends AbstractType
             ]);
         }
         $builder->add($notifications);
+    }
+
+    public function finishView(FormView $view, FormInterface $form, array $options): void
+    {
+        // Read by the form theme's file_widget (templates/form/shadcn_layout.html.twig).
+        $view['avatar']->vars['button_label'] = 'profile.action.choose_avatar';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

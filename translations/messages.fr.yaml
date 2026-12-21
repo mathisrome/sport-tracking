@@ -645,6 +645,10 @@ notification_channel:
     push: Notification push
     email: E-mail
 
+file_input:
+    choose: Choisir un fichier
+    clear: Retirer le fichier choisi
+
 profile:
     title: Mon profil
     section:
@@ -672,6 +676,7 @@ profile:
         auto_start_rest: Le minuteur de repos démarre dès qu'une série est validée.
         notifications: Comment être prévenu de chaque événement. Ne cochez rien pour ne pas être notifié.
     action:
+        choose_avatar: Choisir une photo
         save: Enregistrer
     flash:
         updated: Votre profil a été mis à jour.
