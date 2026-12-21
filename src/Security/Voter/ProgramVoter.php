@@ -20,7 +20,9 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *   do not);
  * - VIEW: its athlete and their active coach (a former coach loses access to what they wrote);
  * - EDIT / ARCHIVE: its author only, while it is not archived; a coach writing for an athlete also
- *   has to still be their coach (EDIT covers its weeks: duplicate, publish);
+ *   has to still be their coach (EDIT covers its weeks: duplicate, publish). A program whose author
+ *   deleted their account (no author) may be archived by its athlete, else an active one would block
+ *   their next program for good (ProgramEditor::publish());
  * - PUBLISH (Draft → Active): as EDIT, while it is a draft;
  * - DUPLICATE: its author, if they may still create a program for its athlete (an archived program
  *   may be duplicated).
@@ -68,6 +70,10 @@ final class ProgramVoter extends Voter
             // Its author is one of them, unless they no longer coach the athlete.
             return $subject->getAthlete() === $user
                 || $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $subject->getAthlete());
+        }
+
+        if (self::ARCHIVE === $attribute && !$subject->getAuthor() instanceof User && $subject->getAthlete() === $user) {
+            return !$subject->isArchived();
         }
 
         if (!$subject->isAuthoredBy($user)) {

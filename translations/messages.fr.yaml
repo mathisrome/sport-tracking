@@ -244,6 +244,7 @@ program:
         archived: Archivé
     me: Moi
     by: Par %name%
+    deleted_author: Compte supprimé
     for: Pour %name%
     weeks_count: '{1}%count% semaine|]1,Inf[%count% semaines'
     index:
@@ -260,9 +261,10 @@ program:
         athlete: "Athlète : %name%"
         coach: "Coach : %name%"
         self_written: Programme personnel
+        coach_deleted: "Coach : compte supprimé"
         week_progress: "Semaine %number%/%total%"
         general: Informations générales
-        general_summary: "Début %date% · %weeks%"
+        general_summary: "Début %date%, %weeks%"
     field:
         name: Nom
         athlete: Athlète
@@ -322,7 +324,7 @@ program:
         paused: "Séance en pause : %day%"
         selector: Jours de la semaine
         count: "%count%/%max% jours"
-        count_full: "%count%/%max% jours · maximum atteint"
+        count_full: "%count%/%max% jours (maximum atteint)"
         empty: Aucun jour pour l'instant.
         empty_editable: "Aucun jour pour l'instant : ajoutez le premier jour d'entraînement de la semaine."
         default_name: "Jour %number%"
@@ -365,7 +367,7 @@ program:
             exercise: Exercice
             sets_reps: Séries × reps
             rest: Repos
-            intensity: RPE · %RM
+            intensity: RPE / %RM
         action:
             drag: Glisser pour réordonner
             menu: "Actions pour %name%"
@@ -384,7 +386,7 @@ program:
             type: "Type de bloc"
             alternating: "séries en alternance"
             hint: "Enchaînés en alternance : série 1 de chaque exercice, puis série 2…"
-            help: "Superset, bi-set, giant set, APS : menu ⋮ d'un exercice, puis « Enchaîner avec… »."
+            help: "Superset, bi-set, giant set, APS : menu d'actions d'un exercice, puis « Enchaîner avec… »."
         panel:
             reps:
                 label: Répétitions
@@ -430,7 +432,7 @@ prescription:
         coach_notes: Notes pour l'athlète
 
 workout:
-    unsaved_sets: "Des séries saisies n'ont pas été validées (✓) : elles seront perdues. Continuer ?"
+    unsaved_sets: "Des séries saisies n'ont pas été validées : elles seront perdues. Continuer ?"
     week: Semaine %number%
     empty: Ce jour ne contient aucun exercice.
     status:
@@ -577,6 +579,7 @@ profile:
         password: Mot de passe
         preferences: Préférences
         notifications: Notifications
+        data: Mes données
     field:
         first_name: Prénom
         last_name: Nom
@@ -599,3 +602,26 @@ profile:
         save: Enregistrer
     flash:
         updated: Votre profil a été mis à jour.
+    export:
+        help: Téléchargez tout ce que l'application garde sur vous (profil, coaching, programmes, séances et séries, exercices privés) dans un fichier JSON.
+        action: Télécharger mes données
+    delete:
+        help: Votre compte et vos données d'entraînement seront effacés. C'est définitif.
+        action: Supprimer mon compte
+        title: Supprimer votre compte ?
+        description: "C'est définitif : votre compte ne pourra pas être récupéré."
+        erased: "Seront effacés :"
+        erased_items:
+            profile: votre profil et votre photo
+            coaching: vos liens avec vos coachs et vos athlètes
+            coach: votre lien avec votre coach
+            training: les programmes que vous suivez et toutes vos séances
+            exercises: vos exercices privés
+        kept: "Vos athlètes gardent les programmes que vous leur avez écrits, avec « Compte supprimé » comme coach, et une copie des exercices privés qu'ils contiennent. Ils peuvent les archiver."
+        export_first: Pour en garder une copie, téléchargez d'abord vos données.
+        password: Votre mot de passe, pour confirmer
+        last_admin: Vous êtes le seul administrateur. Nommez un autre compte administrateur avant de supprimer le vôtre.
+        flash:
+            deleted: Votre compte a été supprimé.
+            wrong_password: Mot de passe incorrect. Votre compte n'a pas été supprimé.
+            last_admin: Vous êtes le seul administrateur. Votre compte n'a pas été supprimé.

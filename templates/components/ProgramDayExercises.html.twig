@@ -127,7 +127,7 @@
                                 {% else %}
                                     <span class="font-medium text-foreground" data-test="exercise-block-type">{{ block_type }}</span>
                                 {% endif %}
-                                <span class="truncate" data-test="exercise-block-summary">· {{ block }} · {{ 'program.exercise.block.alternating'|trans }}</span>
+                                <span class="truncate" data-test="exercise-block-summary">{{ block }} ({{ 'program.exercise.block.alternating'|trans }})</span>
                             </div>
                             {% if editable %}
                                 <twig:Button type="button" variant="ghost" size="xs" class="text-muted-foreground" data-action="live#action" data-live-action-param="ungroupBlock" data-live-id-param="{{ row.id }}" data-test="exercise-ungroup-block">
@@ -182,7 +182,7 @@
                                 <span>{{- [p.targetMuscle|trans, technique ? technique|trans : null, p.warmup ? 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) : null]|filter(v => v)|join(', ') -}}</span>
                                 {#- Small screens: the summary the columns show on larger ones. -#}
                                 <span class="basis-full @3xl:hidden" data-test="exercise-summary">
-                                    {{- [row.volume|trans, p.tempo ? p.tempo|trans : null, row.rest|trans, intensity is empty ? null : intensity|join(' · ')]|filter(v => v)|join(' · ') -}}
+                                    {{- [row.volume|trans, p.tempo ? p.tempo|trans : null, row.rest|trans, intensity is empty ? null : intensity|join(' / ')]|filter(v => v)|join(', ') -}}
                                 </span>
                             </div>
                             {% if p.coachNotes %}
@@ -195,7 +195,7 @@
                         <span class="hidden font-medium tabular-nums @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
                         <span class="hidden text-sm @3xl:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
                         <span class="hidden text-sm @3xl:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
-                        <span class="hidden text-sm @3xl:block">{{ intensity is empty ? '—' : intensity|join(' · ') }}</span>
+                        <span class="hidden text-sm @3xl:block">{{ intensity is empty ? '—' : intensity|join(' / ') }}</span>
 
                         {% if editable %}
                             <div class="flex items-center">

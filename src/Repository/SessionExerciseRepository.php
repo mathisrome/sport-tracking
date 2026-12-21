@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\SessionExercise;
 use App\Entity\SetLog;
+use App\Entity\User;
 use App\Enum\SetType;
 use App\Enum\WorkoutSessionStatus;
 use App\Service\ExerciseUsageChecker;
@@ -70,5 +71,27 @@ class SessionExerciseRepository extends ServiceEntityRepository implements Exerc
 
         /* @var ?SessionExercise */
         return $qb->getQuery()->getOneOrNullResult();
+    }
+
+    /**
+     * Where $owner's private exercises were played in another athlete's session: the rows
+     * AccountEraser hands over to that athlete before deleting the account.
+     *
+     * @return list<array<string, mixed>> the row "id", its "exercise" id and the program's "athlete" id
+     */
+    public function findUsesOfPrivateExercisesByOthers(User $owner): array
+    {
+        return $this->createQueryBuilder('se')
+            ->select('se.id AS id', 'IDENTITY(se.exercise) AS exercise', 'IDENTITY(p.athlete) AS athlete')
+            ->join('se.exercise', 'e')
+            ->join('se.session', 's')
+            ->join('s.programDay', 'd')
+            ->join('d.week', 'w')
+            ->join('w.program', 'p')
+            ->where('e.owner = :owner')
+            ->andWhere('p.athlete <> :owner')
+            ->setParameter('owner', $owner)
+            ->getQuery()
+            ->getArrayResult();
     }
 }

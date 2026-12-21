@@ -28,6 +28,13 @@ citation (un message d'outil) se reproduit telle quelle.
 - **Un intervalle** s'écrit « de 8 à 12 répétitions », pas `8–12` dans une phrase (une prescription
   saisie par le coach, comme `8-12`, s'affiche telle quelle).
 - **Pas d'emoji**, ni dans l'interface ni dans les docs et les issues.
+- **Pas de point médian `·`** pour séparer deux informations, ni de symbole décoratif dans un texte
+  (`✓`, `⋮`, `•`) : ces signes font texte généré. Écrire une virgule ou des parenthèses, ou afficher les
+  informations dans des éléments séparés par un espacement (`flex gap-x-4`). Vaut aussi pour l'anglais
+  et pour le texte affiché par les templates ; les commentaires du code (`C6 · …`) ne sont pas concernés.
+  `tests/Architecture/UiTextArchitectureTest.php` le vérifie sur les templates et les traductions.
+  - Non : `Programme A · Semaine 2`, `7/7 jours · maximum atteint`
+  - Oui : `<span>Programme A</span> <span>Semaine 2</span>`, `7/7 jours (maximum atteint)`
 
 Seule exception : une cellule de tableau sans valeur affiche `—`. C'est un signe de « valeur
 absente », pas de la ponctuation.
@@ -84,5 +91,5 @@ la commande remonte aussi du code et les guillemets droits autour d'un mot fran�
 l'œil.
 
 ```bash
-git diff -U0 origin/main -- translations/messages.fr.yaml '*.md' | grep -nE '^\+.*(—|–|→|⇒|\.\.\.[^a-z_$])'
+git diff -U0 origin/main -- 'translations/*.yaml' 'templates/*.twig' '*.md' | grep -nE '^\+.*(—|–|→|⇒|·|✓|⋮|\.\.\.[^a-z_$])'
 ```

@@ -51,7 +51,7 @@ class ProgramRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('p')
             ->addSelect('athlete', 'author')
             ->join('p.athlete', 'athlete')
-            ->join('p.author', 'author');
+            ->leftJoin('p.author', 'author');
 
         if ($athlete instanceof User) {
             $qb->where('p.athlete = :athlete')->setParameter('athlete', $athlete);

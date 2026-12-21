@@ -94,6 +94,23 @@ class Exercise
         $this->createdAt = $createdAt ?? new \DateTimeImmutable();
     }
 
+    /**
+     * A private copy of this exercise for $owner (names, muscles, video, instructions): what an athlete
+     * keeps of their former coach's exercise when the coach deletes their account (AccountEraser).
+     */
+    public function copyFor(User $owner): self
+    {
+        $copy = new self($owner, $this->primaryMuscle);
+        $copy->nameFr = $this->nameFr;
+        $copy->nameEn = $this->nameEn;
+        $copy->secondaryMuscles = $this->secondaryMuscles;
+        $copy->youtubeUrl = $this->youtubeUrl;
+        $copy->instructionsFr = $this->instructionsFr;
+        $copy->instructionsEn = $this->instructionsEn;
+
+        return $copy;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

@@ -9,10 +9,11 @@
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
                 <h1 class="truncate text-xl font-bold" data-test="workout-day">{{ session.programDay.name }}</h1>
-                <p class="text-sm text-muted-foreground">
-                    {{ session.program.name }} · {{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}
+                <p class="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                    <span>{{ session.program.name }}</span>
+                    <span>{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
                     {% if not session.inProgress %}
-                        · <span data-test="workout-status">{{ session.status|trans }}</span>
+                        <span data-test="workout-status">{{ session.status|trans }}</span>
                     {% endif %}
                 </p>
             </div>

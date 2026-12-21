@@ -1,4 +1,4 @@
-{#- The program's weeks, above the day tabs: a plain "Week 1 · Draft" line while there is one week, links to
+{#- The program's weeks, above the day tabs: a plain "Week 1" title with a "Draft" badge while there is one week, links to
     each week (S1, S2… with their status) when there are several. For the author, the shown week's actions:
     duplicate it (a new draft week, shown next) and publish it. -#}
 {%- props
@@ -35,7 +35,7 @@
                     {{ 'program.week.label'|trans({'%number%': w.number}) }}
                     <span class="text-xs text-muted-foreground">
                         {{- (w.published ? 'program.week.published' : 'program.week.draft')|trans -}}
-                        {%- if w is same as(playedWeek) %} · {{ 'program.week.played'|trans }}{% endif -%}
+                        {%- if w is same as(playedWeek) %}, {{ 'program.week.played'|trans }}{% endif -%}
                     </span>
                 </twig:Button>
             {% endfor %}

@@ -87,7 +87,7 @@ erDiagram
     PROGRAM {
         int id PK
         int athlete_id FK "propriétaire"
-        int author_id FK "athlète lui-même ou son coach"
+        int author_id FK "athlète lui-même ou son coach, null si son compte est supprimé"
         string name
         text goal "nullable"
         string status "draft | active | archived"
@@ -299,6 +299,14 @@ progression par exercice (A7).
    déjà joué ne peut plus être supprimé depuis l'éditeur (`ProgramEditor::removeDay()`) ;
    `Program` jamais supprimé physiquement : « supprimer » = `status = archived`,
    compté dans le quota.
+   **Suppression d'un compte** (RGPD, révision du 21/12/2026, `AccountEraser`) : suppression réelle
+   de la ligne `user`, pas d'anonymisation. Partent avec lui, en cascade : ses liens de coaching
+   (coach ou athlète, invitations comprises), les programmes qu'il suit avec leurs séances et leurs
+   séries, sa photo. Les programmes qu'il a écrits pour d'autres athlètes restent à ces athlètes :
+   `program.author_id` passe en `SET NULL` (l'auteur s'affiche « compte supprimé »). Ses exercices
+   privés partent aussi, sauf ceux prescrits ou joués chez un autre athlète : cet athlète en reçoit
+   une copie privée (`Exercise::copyFor()`), vers laquelle pointent ses lignes, pour que ses programmes
+   et son historique restent entiers. Le dernier administrateur actif ne peut pas supprimer son compte.
 8. **Hors MCD** : table `messenger_messages` (transport Doctrine), gérée par Messenger.
 9. **Pas de données recalculables stockées** (révision du 27/11/2026) :
    - `youtube_id` est extrait de `youtube_url` en PHP (méthode de l'entité / un service),

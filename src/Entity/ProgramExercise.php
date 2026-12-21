@@ -16,8 +16,9 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * A library exercise in use cannot be deleted (C5): reported to ExerciseUsage by
  * ProgramExerciseRepository and, as a last resort, refused by the database (NO ACTION). Deleting a
- * coach cascades both to their programs and to their private exercises: MariaDB gets through it
- * (ProgramTest::testDeletingTheAthleteDeletesTheirPrograms).
+ * coach cascades both to their own programs and to their private exercises: MariaDB gets through it
+ * (ProgramTest::testDeletingTheAthleteDeletesTheirPrograms). The programs they wrote for others are
+ * kept, and AccountEraser first gives those athletes a copy of the private exercises they use.
  *
  * The position is unique within the day, kept by ProgramDay, which renumbers its exercises:
  * MariaDB checks a unique index row by row, so a reorder in one flush would collide.
