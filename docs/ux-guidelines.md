@@ -46,6 +46,9 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 - The page's primary action is a `<twig:Button>` with an icon at the top right of the header
   (`flex flex-wrap items-center justify-between gap-2`, so it wraps under the title on a phone); one
   primary action per page.
+- Text is aligned to the start (left in French and English), at every width: a title, a paragraph,
+  a list, a dialog, an empty state. Only a button's label is centred. A kit component that centres its
+  text is fixed locally (`docs/live-components.md`). A list keeps its bullets inside the text's margin.
 - A link or a menu entry a user may not use isn't shown (the sidebar is filtered by role); an URL
   they reach anyway answers 403 with a page in their language that says what happened and leads back
   home, never a broken page.
