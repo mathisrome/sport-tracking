@@ -30,6 +30,11 @@ Read this before building or changing a form, a list, or a kit component.
   `variant="destructive"` (a solid red confirm button; the kit's tinted one is about 3.7:1);
   `Sidebar/MenuSubButton` marks the current page with `bg-sidebar-primary` and `font-medium` (the
   kit's `bg-sidebar-accent` hardly shows).
+  `Sidebar` takes a `description` prop for its mobile sheet (the kit hardcodes "Displays the mobile
+  sidebar."). Escape closes one layer at a time: `Dialog/Content`, `Sheet/Content` and `Drawer/Content`
+  call `dialog#closeOnEscape` (added to `dialog_controller.js`), which leaves an Escape that a menu,
+  select or combobox inside already handled (`preventDefault()`), where the kit's
+  `dialog#close:prevent` closed the dialog with it.
   `Sidebar/Inset` is a `<div>`: `layout/app.html.twig` holds the page's one `<main>`.
   No centred text but a button's label (`docs/ux-guidelines.md`): `AlertDialog/Header`,
   `Drawer/Header`, `Empty`, `Empty/Header`, `Empty/Content`, `Combobox/Empty` and `Command/Empty` align their content to the start at

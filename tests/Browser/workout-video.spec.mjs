@@ -42,6 +42,14 @@ test('athlete: the exercise video loads only in the open drawer', async ({ page 
     await expect(page.locator('iframe')).toHaveCount(0);
     // The menu's item is hidden again: the focus goes back to the menu's button.
     await expect(menu).toBeFocused();
+
+    // Escape closes the drawer too (Drawer/Content, dialog#closeOnEscape), and gives the focus back the same way.
+    await menu.click();
+    await open.click();
+    await expect(drawer.locator('iframe')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(drawer).toHaveCount(0);
+    await expect(menu).toBeFocused();
 });
 
 test('athlete: the last session opens from the card menu, even without Invoker Commands', async ({ page }) => {

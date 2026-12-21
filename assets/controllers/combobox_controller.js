@@ -243,9 +243,12 @@ export default class extends Controller {
                 }
                 break;
             case 'Escape':
-                event.preventDefault();
-                this.close();
-                this.#restoreFocus();
+                // List closed: the key is left to the dialog around, which closes (one layer at a time).
+                if (this.openValue) {
+                    event.preventDefault();
+                    this.close();
+                    this.#restoreFocus();
+                }
                 break;
             case 'Tab':
                 this.close();

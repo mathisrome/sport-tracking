@@ -2,7 +2,7 @@
     Sections come from App\Twig\Components\AppSidebar (SidebarProvider): filtered by role, with open/active state. -#}
 {#- Read here: inside nested component tags, `this` is the inner component. -#}
 {%- set sections = this.sections -%}
-<twig:Sidebar label="{{ 'sidebar.label'|trans }}" {{ ...attributes.defaults({collapsible: 'offcanvas'}) }}>
+<twig:Sidebar label="{{ 'sidebar.label'|trans }}" description="{{ 'sidebar.description'|trans }}" {{ ...attributes.defaults({collapsible: 'offcanvas'}) }}>
     <twig:Sidebar:Header>
         <twig:Sidebar:Menu>
             <twig:Sidebar:MenuItem>
