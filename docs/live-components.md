@@ -30,8 +30,8 @@ Read this before building or changing a form, a list, or a kit component.
   `variant="destructive"` (a solid red confirm button; the kit's tinted one is about 3.7:1);
   `Sidebar/MenuSubButton` marks the current page with `bg-sidebar-primary` and `font-medium` (the
   kit's `bg-sidebar-accent` hardly shows).
-  `Sidebar` takes a `description` prop for its mobile sheet (the kit hardcodes "Displays the mobile
-  sidebar."). Escape closes one layer at a time: `Dialog/Content`, `Sheet/Content` and `Drawer/Content`
+  `Sidebar` takes a `mobileSheet` prop (true in the kit): `AppSidebar` passes false, since the tab bar is
+  the navigation under 768 px. Escape closes one layer at a time: `Dialog/Content`, `Sheet/Content` and `Drawer/Content`
   call `dialog#closeOnEscape` (added to `dialog_controller.js`), which leaves an Escape that a menu,
   select or combobox inside already handled (`preventDefault()`), where the kit's
   `dialog#close:prevent` closed the dialog with it.
