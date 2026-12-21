@@ -69,6 +69,7 @@ home:
         exercises: Exercices
     workout:
         title: Mon entraînement
+        week: "%program%, semaine %number%"
         paused: "Séance en pause : %day% (%program%)"
         resume: Reprendre la séance
         start: Lancer
@@ -545,7 +546,7 @@ workout:
         title: Récap de séance
         minutes: "%minutes% min"
         no_duration: Inconnue
-        session: "%day%, %program%, %week%"
+        session: "%day%, %program%, semaine %number%"
         finished_on: "Terminée le %date%"
         set: "%reps% × %load%"
         no_set: Aucune série enregistrée.

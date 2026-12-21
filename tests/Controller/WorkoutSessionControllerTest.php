@@ -418,6 +418,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('[data-test="workout-resume"]');
         self::assertSelectorExists('[data-test="workout-days"]');
+        self::assertAnySelectorTextContains('[data-test="today-workout"] p', 'Force, semaine 1');
 
         $new = $this->start();
         self::assertNotSame($old->getId(), $new->getId());
@@ -543,7 +544,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Séance terminée');
         // Its athlete goes back home from it (a page, not a modal view: no close button).
         self::assertSelectorTextContains('a[data-test="workout-recap-back"][href="/"]', 'Accueil');
-        self::assertSelectorTextContains('[data-test="workout-recap-session"]', 'Haut du corps, ');
+        self::assertSelectorTextContains('[data-test="workout-recap-session"]', 'Haut du corps, Force, semaine 1');
         self::assertSelectorTextContains('[data-test="workout-recap-finished"]', 'Terminée le ');
         self::assertSelectorTextSame('[data-test="workout-recap-sets"]', '2');
         self::assertSelectorTextSame('[data-test="workout-recap-duration"]', '1 min');

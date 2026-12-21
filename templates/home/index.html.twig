@@ -26,7 +26,7 @@
     {% if today %}
         {%- set session = today.inProgress -%}
         {%- set days = today.days -%}
-        {%- set week_line = today.week ? today.week.program.name ~ ', ' ~ ('workout.week'|trans({'%number%': today.week.number}))|lower : null -%}
+        {%- set week_line = today.week ? 'home.workout.week'|trans({'%program%': today.week.program.name, '%number%': today.week.number}) : null -%}
         {%- set title = 'home.workout.title'|trans -%}
         <div data-test="today-workout">
             {% if session %}

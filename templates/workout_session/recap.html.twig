@@ -15,7 +15,7 @@
             <div class="min-w-0">
                 <twig:PageTitle>{{ 'workout.recap.title'|trans }}</twig:PageTitle>
                 <p class="text-sm break-words text-muted-foreground" data-test="workout-recap-session">
-                    {{ 'workout.recap.session'|trans({'%day%': session.programDay.name, '%program%': session.program.name, '%week%': 'workout.week'|trans({'%number%': session.programWeekNumber})|lower}) }}
+                    {{ 'workout.recap.session'|trans({'%day%': session.programDay.name, '%program%': session.program.name, '%number%': session.programWeekNumber}) }}
                 </p>
                 {% if session.finishedAt %}
                     <p class="text-sm text-muted-foreground" data-test="workout-recap-finished">{{ 'workout.recap.finished_on'|trans({'%date%': session.finishedAt|format_date('long')}) }}</p>
