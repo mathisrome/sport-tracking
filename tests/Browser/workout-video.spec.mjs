@@ -47,6 +47,13 @@ test('athlete: the exercise video loads only in the open drawer', async ({ page 
     await menu.click();
     await open.click();
     await expect(drawer.locator('iframe')).toHaveCount(1);
+    // One layer at a time: an Escape already handled inside (a menu, a select, a combobox) leaves the drawer open.
+    await drawer.locator('[data-test="exercise-video-close"]').evaluate((button) => {
+        button.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+        button.focus();
+    });
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(drawer).toHaveCount(0);
     await expect(menu).toBeFocused();
@@ -76,3 +83,24 @@ test('athlete: the last session opens from the card menu, even without Invoker C
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     await expect(menu).toBeFocused();
 });
+
+for (const [device, width, height] of [['iPhone', 375, 667], ['iPad mini in portrait', 744, 1133]]) {
+    test.describe(device, () => {
+        test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
+
+        test('athlete: a tap beside the drawer closes it', async ({ page }) => {
+            await logIn(page, ACCOUNTS.athlete);
+            await page.goto('/');
+            await page.locator('[data-test="workout-resume"]').click();
+            await page.waitForURL(/\/sessions\/\d+$/);
+
+            await page.locator('[data-test="exercise-menu"]').tap();
+            await page.locator('[data-test="exercise-previous-open"]').tap();
+            const drawer = page.locator('dialog[open][data-test="exercise-previous-drawer"]');
+            await expect(drawer).toBeInViewport({ ratio: 1 });
+
+            await page.touchscreen.tap(width / 2, 40);
+            await expect(page.locator('dialog[open]')).toHaveCount(0);
+        });
+    });
+}

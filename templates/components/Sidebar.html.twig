@@ -7,8 +7,8 @@
     collapsible = 'icon',
     ## string Accessible name for the sidebar landmark.
     label = 'Sidebar',
-    ## string Accessible description of the mobile sheet, read by screen readers.
-    description = 'Displays the mobile sidebar.'
+    ## boolean Whether a sheet shows the sidebar under the breakpoint; false when the page has another navigation there.
+    mobileSheet = true
 -%}
 {%- set _sidebar_initial_open = inject('sidebar.defaultOpen', true) -%}
 {%- set _sidebar_nested = inject('sidebar.nested', false) -%}
@@ -33,15 +33,17 @@
     </{{ _sidebar_nested ? 'div' : 'aside' }}>
 {%- else -%}
     {%- set _sidebar_id = inject('sidebar.id', 'sidebar') -%}
+    {%- if mobileSheet %}
     <twig:Sheet id="{{ _sidebar_id }}-mobile" :side="side" class="md:hidden">
         <twig:Sheet:Content :showCloseButton="false" class="w-(--sidebar-width-mobile) overflow-x-hidden overflow-y-auto bg-sidebar p-0 text-sidebar-foreground">
             <twig:Sheet:Header class="sr-only">
                 <twig:Sheet:Title>{{ label }}</twig:Sheet:Title>
-                <twig:Sheet:Description>{{ description }}</twig:Sheet:Description>
+                <twig:Sheet:Description>Displays the mobile sidebar.</twig:Sheet:Description>
             </twig:Sheet:Header>
             <div data-slot="sidebar-mobile-inner" class="flex h-full w-full flex-col"></div>
         </twig:Sheet:Content>
     </twig:Sheet>
+    {%- endif %}
     <div
         class="group peer hidden text-sidebar-foreground md:block"
         data-slot="sidebar"

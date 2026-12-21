@@ -15,7 +15,7 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 ## 1. Mobile first
 
 - Every page works at 375 px wide, whoever uses it: no horizontal scroll of the page, no text or
-  button cut off, the sidebar opens as a drawer, every action reachable. A list never scrolls
+  button cut off, the tab bar stands in for the sidebar, every action reachable. A list never scrolls
   sideways, not even inside its own container: while it is under 48rem wide (a container query,
   `@container` and `@3xl:`), its secondary columns are hidden and fold into a summary line under the
   row's name, and only the name and the actions stay as columns, with at most a narrow icon-only column
@@ -36,9 +36,12 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 - Athlete session screens: a numeric keyboard for loads and reps (`inputmode="decimal"` / `"numeric"`),
   and every set saved as soon as it is entered, so nothing is lost when the phone sleeps.
 - Under 768 px, a tab bar pinned at the bottom (`AppTabBar`, its tabs from `TabBarProvider`) holds the
-  user's top-level sections, at most five, home first and their profile last (Apple HIG, Tab bars); the
-  sidebar, opened from the header, keeps every entry. A focus page (a session played) hides it for its
-  own bar. The page header stays pinned at the top while the page scrolls.
+  user's top-level sections, at most five, home first and their profile last (Apple HIG, Tab bars); it
+  is the only navigation there, an iPad mini in portrait (744 px) included: no sidebar nor toggle, so an
+  entry without a tab is reached from a page (the home cards, "Se déconnecter" at the end of the
+  profile), but the coach and admin dashboards, left out while they are "coming soon" pages. A focus page
+  (a session played) hides it for its own bar. The page header stays pinned at the top while the page
+  scrolls.
 - On a phone, a list row whose item has its own page with the same actions keeps only its main one
   (edit, or open): the others (duplicate, archive) come back in the row from 48rem (`ProgramList`). A
   row whose actions exist nowhere else keeps them (`ExerciseList`'s delete).
@@ -76,9 +79,9 @@ points; on the web, 1 pt is 1 CSS px.
 ### Navigation by device
 
 - **iPhone** (under 768 px): the main sections in a tab bar at the bottom of the screen, within reach
-  of the thumb, for every role; the rest of the sidebar's entries stay in its drawer. The app bar at
-  the top stays pinned while the page scrolls.
-- **iPad and Mac** (768 px and wider): the sidebar, beside the page.
+  of the thumb, for every role, and never the sidebar with it. The app bar at the top stays pinned while
+  the page scrolls.
+- **iPad and Mac** (768 px and wider): the sidebar, beside the page, and no tab bar.
 - A short form or a choice that belongs to the page (a set, a note, a filter) opens in a sheet
   (`Sheet`, `Drawer` on a phone), not on a page of its own; a long form keeps its page.
 - A focus page (a session being played) hides the bars and keeps one clear way out.
