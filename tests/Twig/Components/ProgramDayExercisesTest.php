@@ -306,7 +306,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSelectorCount(1, '[data-test="exercise-block"]');
         self::assertSelectorTextContains(\sprintf('#program-block-%d [data-test="exercise-block-type"]', $squat->getId()), 'Choisir le type');
         self::assertSelectorNotExists('[data-test="block-help"]', 'Shown only until the day has a block.');
-        self::assertSelectorTextContains(\sprintf('#program-block-%d [data-test="exercise-block-summary"]', $squat->getId()), 'B + C · séries en alternance');
+        self::assertSelectorTextContains(\sprintf('#program-block-%d [data-test="exercise-block-summary"]', $squat->getId()), 'B + C (séries en alternance)');
         self::assertSelectorExists(\sprintf('#program-exercise-%d + #program-block-%d + #program-exercise-%d', $press->getId(), $squat->getId(), $squat->getId()));
         self::assertSelectorNotExists('[data-test="exercise-block"][data-sortable-target]');
         foreach ([$squat, $curl] as $exercise) {
@@ -365,7 +365,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         $list->call('group', ['id' => $press->getId(), 'with' => $squat->getId()]);
         self::assertSelectorTextContains('[data-test="exercise-block-type"]', 'Choisir le type');
         self::assertSelectorExists('[data-test="exercise-block-type"][data-variant="outline"]');
-        self::assertSelectorTextContains('[data-test="exercise-block-summary"]', 'A + B · séries en alternance');
+        self::assertSelectorTextContains('[data-test="exercise-block-summary"]', 'A + B (séries en alternance)');
         self::assertSame([SetTechnique::StraightSet, SetTechnique::StraightSet, SetTechnique::StraightSet], $this->techniques($day));
 
         $list->call('blockTechnique', ['id' => $squat->getId(), 'technique' => SetTechnique::Superset->value]);
@@ -399,7 +399,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         $list->call('blockTechnique', ['id' => $press->getId(), 'technique' => SetTechnique::GiantSet->value]);
         $this->client->loginUser($this->athlete);
         $this->client->request('GET', '/programs/'.$day->getWeek()->getProgram()->getId());
-        self::assertSelectorTextContains('[data-test="exercise-block"]', 'Giant set · A + B');
+        self::assertSelectorTextContains('[data-test="exercise-block"]', 'Giant set A + B');
         self::assertSelectorNotExists('[data-test="block-technique-giant_set"]');
         self::assertSelectorNotExists('[data-test="exercise-ungroup-block"]');
         $this->list($day)->call('blockTechnique', ['id' => $press->getId(), 'technique' => SetTechnique::Aps->value]);
