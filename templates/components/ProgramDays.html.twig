@@ -67,7 +67,7 @@
             {% if editable %}
                 <div class="flex flex-wrap items-start gap-2">
                     {{ form_start(form, {attr: {
-                        class: 'flex w-full min-w-0 flex-wrap items-start gap-2 sm:w-auto sm:flex-1',
+                        class: 'flex w-full min-w-0 flex-wrap items-start gap-2 sm:w-auto sm:min-w-52 sm:flex-1',
                         novalidate: 'novalidate',
                         'data-test': 'day-form',
                         'data-action': 'change->live#action submit->live#action:prevent',

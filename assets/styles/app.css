@@ -186,3 +186,15 @@
     inset-inline-end: anchor(end);
     margin: 0 0 8px;
 }
+
+/*
+ * A menu opened beside its trigger with no room on either side (the sidebar's user menu on a phone,
+ * where the sidebar fills the screen): above its trigger, aligned to its end, instead of off the screen.
+ * Used as `[position-try-fallbacks:flip-inline,--menu-above]`.
+ */
+@position-try --menu-above {
+    inset: auto;
+    bottom: anchor(top);
+    inset-inline-end: anchor(end);
+    margin: 0 0 8px;
+}
