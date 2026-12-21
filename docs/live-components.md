@@ -64,7 +64,8 @@ Lists (tables) are Live Components too (`ExerciseList`, `UserList`, `ProgramList
 - A form or an action opened from the list comes back to it as the user left it
   (`docs/ux-guidelines.md`, §3): the filter DTO's `toQuery()` (the list's `getListQuery()`) goes in the
   query of the row links and actions; the target route reads it back with
-  `#[MapQueryString(mapWhenEmpty: true)]` into the same DTO and redirects to
+  `#[ValueResolver(ListQueryValueResolver::class)]` into the same DTO (a value typed by hand that the
+  DTO can't take is dropped, not a 404, unlike `#[MapQueryString]`) and redirects to
   `app_*_index` with `toQuery()` again; a form component keeps it in a non-writable `listQuery`
   LiveProp for its save and its Cancel link. Never a `Referer` or a URL taken from the request. A link
   or a form of the page outside the component ("New", the pending invitations) takes it from the

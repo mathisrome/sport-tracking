@@ -50,7 +50,7 @@ final class AccessControlArchitectureTest extends KernelTestCase
     private const array SRC_FOLDERS = [
         'Command', 'Controller', 'DataFixtures', 'Dto', 'Entity', 'Enum', 'EventListener', 'EventSubscriber',
         'Form', 'Message', 'MessageHandler', 'Repository', 'Security', 'Service', 'Twig', 'Util', 'Validator',
-        'ValueObject',
+        'ValueObject', 'ValueResolver',
     ];
 
     /**

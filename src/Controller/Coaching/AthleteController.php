@@ -13,11 +13,12 @@ use App\Security\Voter\AthleteVoter;
 use App\Security\Voter\CoachAthleteVoter;
 use App\Security\Voter\ProgramVoter;
 use App\Service\CoachingInvitations;
+use App\ValueResolver\ListQueryValueResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -86,7 +87,7 @@ final class AthleteController extends AbstractController
     #[Route('/{id<\d+>}/end', name: 'end', methods: ['POST'])]
     #[IsCsrfTokenValid(self::END_TOKEN_ID)]
     #[IsGranted(CoachAthleteVoter::END, 'link', message: 'The link is not yours or has already ended.')]
-    public function end(CoachAthlete $link, #[MapQueryString(mapWhenEmpty: true)] AthleteFilter $filter): RedirectResponse
+    public function end(CoachAthlete $link, #[ValueResolver(ListQueryValueResolver::class)] AthleteFilter $filter): RedirectResponse
     {
         $wasActive = $link->isActive();
         $this->invitations->end($link);

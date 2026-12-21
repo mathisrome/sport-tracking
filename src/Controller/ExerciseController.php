@@ -10,10 +10,11 @@ use App\Entity\User;
 use App\Enum\FlashType;
 use App\Security\Voter\ExerciseVoter;
 use App\Service\ExerciseLibrary;
+use App\ValueResolver\ListQueryValueResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Attribute\MapQueryString;
+use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -56,14 +57,14 @@ final class ExerciseController extends AbstractController
 
     /** The form is the ExerciseForm Live Component, which saves through its own requests. */
     #[Route('/new', name: 'new', methods: ['GET'])]
-    public function new(#[MapQueryString(mapWhenEmpty: true)] ExerciseFilter $filter): Response
+    public function new(#[ValueResolver(ListQueryValueResolver::class)] ExerciseFilter $filter): Response
     {
         return $this->render('exercise/new.html.twig', ['list_query' => $filter->toQuery()]);
     }
 
     #[Route('/{id<\d+>}/edit', name: 'edit', methods: ['GET'])]
     #[IsGranted(ExerciseVoter::EDIT, 'exercise')]
-    public function edit(Exercise $exercise, #[MapQueryString(mapWhenEmpty: true)] ExerciseFilter $filter): Response
+    public function edit(Exercise $exercise, #[ValueResolver(ListQueryValueResolver::class)] ExerciseFilter $filter): Response
     {
         return $this->render('exercise/edit.html.twig', ['exercise' => $exercise, 'list_query' => $filter->toQuery()]);
     }
@@ -71,7 +72,7 @@ final class ExerciseController extends AbstractController
     #[Route('/{id<\d+>}/delete', name: 'delete', methods: ['POST'])]
     #[IsCsrfTokenValid(self::DELETE_TOKEN_ID)]
     #[IsGranted(ExerciseVoter::DELETE, 'exercise', message: 'The exercise is used or not yours.')]
-    public function delete(Exercise $exercise, #[MapQueryString(mapWhenEmpty: true)] ExerciseFilter $filter): RedirectResponse
+    public function delete(Exercise $exercise, #[ValueResolver(ListQueryValueResolver::class)] ExerciseFilter $filter): RedirectResponse
     {
         $this->library->delete($exercise);
         $this->addFlash(FlashType::Destructive->value, 'exercise.flash.deleted');

@@ -411,6 +411,20 @@ final class ProgramControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="flash-info"]', 'Programme archivé.');
     }
 
+    /**
+     * A filter typed by hand that the list doesn't know is ignored, never a 404.
+     */
+    public function testArchivingIgnoresAnInvalidFilterInTheUrl(): void
+    {
+        $program = $this->createProgram($this->athlete, $this->coach);
+        $this->client->loginUser($this->coach);
+
+        $form = $this->client->request('GET', '/programs')->filter(\sprintf('form[action="/programs/%d/archive"]', $program->getId()))->form();
+        $this->client->request('POST', $form->getUri().'?status=bogus&sort=name&direction=asc', $form->getPhpValues());
+        self::assertResponseRedirects('/programs?sort=name&direction=asc');
+        self::assertSame(ProgramStatus::Archived, $this->reload($program)->getStatus());
+    }
+
     public function testTheAuthorDuplicatesAProgramEvenArchived(): void
     {
         $program = $this->createProgram($this->athlete, $this->coach);
