@@ -26,7 +26,15 @@ Read this before building or changing a form, a list, or a kit component.
   `Sidebar/Inset` is a `<div>`: `layout/app.html.twig` holds the page's one `<main>`.
   No centred text but a button's label (`docs/ux-guidelines.md`): `AlertDialog/Header`,
   `Drawer/Header`, `Empty`, `Empty/Header`, `Empty/Content`, `Combobox/Empty` and `Command/Empty` align their content to the start at
-  every width (the kit centres them).
+  every width (the kit centres them); the items of `DropdownMenu`, `ContextMenu` and `Menubar` carry
+  `text-start`, since a `<button>` centres a label that wraps, without the kit's `text-balance`, which breaks start-aligned
+  lines early.
+  The 8 px grid (`docs/ux-guidelines.md`, "Spacing"): every kit gap and positive margin off the grid moves
+  to the nearest multiple of 8 px (`gap-0.5` to `gap-0`; `gap-1`, `gap-1.5` and `gap-2.5` to `gap-2`; `gap-3` and `gap-5` to
+  `gap-4`), `Form` and `Sonner/Toast` use a flex `gap` instead of `space-y-*`, `Tabs/List`,
+  `Menubar` and `LocaleSwitcher` take `p-1` instead of `p-[3px]`, `InputGroup/Addon` `-ms-1`/`-ms-0.5`
+  instead of rem values, and a small `Card` spaces at `--spacing(2)`. `Sonner`'s controller builds its toasts the same
+  way. `SpacingScaleTest` lists the classes a `ux:install` brings back, not `Card`'s `--spacing()` values.
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
   scope: read them into a variable before the component tag.
 - Pass translated `label` props to kit components whose defaults are English.

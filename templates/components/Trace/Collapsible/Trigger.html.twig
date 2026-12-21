@@ -6,7 +6,7 @@
     aria-expanded="{{ _collapsible_open ? 'true' : 'false' }}"
     data-state="{{ _collapsible_open ? 'open' : 'closed' }}"
     {{ attributes.defaults({
-        class: 'group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 cursor-pointer items-center gap-1 rounded-md text-start text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 has-[[data-status=error]]:text-destructive'|tailwind_classes,
+        class: 'group/trace-collapsible-trigger flex w-fit max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-md text-start text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 has-[[data-status=error]]:text-destructive'|tailwind_classes,
         'data-action': 'click->collapsible#toggle'|html_attr_type('sst'),
     }) }}
 >

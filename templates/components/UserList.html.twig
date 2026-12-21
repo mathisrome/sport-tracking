@@ -40,8 +40,8 @@
         </twig:Empty>
     {% else %}
         {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
-        <div class="flex flex-wrap items-center gap-1 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="user-sort-bar">
-            <span class="me-1 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
+        <div class="flex flex-wrap items-center gap-2 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="user-sort-bar">
+            <span class="me-2 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\UserSort').Name" :sort="sort" :direction="direction" label="{{ 'admin.users.field.name'|trans }}" />
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\UserSort').Email" :sort="sort" :direction="direction" label="{{ 'profile.field.email'|trans }}" />
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\UserSort').Status" :sort="sort" :direction="direction" label="{{ 'admin.users.field.status'|trans }}" />
@@ -62,7 +62,7 @@
                         <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
                             {{ row.name }}
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
-                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="user-summary">
+                            <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="user-summary">
                                 <span class="break-all">{{ row.email }}</span>
                                 <twig:Badge variant="secondary">{{ row.role|trans }}</twig:Badge>
                                 <twig:Badge variant="{{ row.active ? 'outline' : 'destructive' }}">{{ row.status|trans }}</twig:Badge>

@@ -6,7 +6,7 @@
 
 {% block main %}
     <header class="flex flex-wrap items-start justify-between gap-2" data-test="program-header">
-        <div class="flex min-w-0 flex-col gap-1">
+        <div class="flex min-w-0 flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-2xl font-bold break-words" data-test="program-name">{{ program.name }}</h1>
                 <twig:Badge variant="{{ program.status.badgeVariant }}" data-test="program-status">{{ program.status|trans }}</twig:Badge>
@@ -15,7 +15,7 @@
                 week_progress: played_week ? 'program.show.week_progress'|trans({'%number%': played_week.number, '%total%': week_count}) : null,
             }) }}
         </div>
-        <div class="flex flex-wrap items-center gap-1">
+        <div class="flex flex-wrap items-center gap-2">
             {% if can_duplicate %}
                 {{ include('program/_duplicate_form.html.twig', {id: program.id}) }}
             {% endif %}
@@ -32,7 +32,7 @@
                 />
             {% endif %}
             {% if can_edit %}
-                <twig:Button as="a" href="{{ path('app_program_edit', {id: program.id}) }}" variant="outline" size="sm" class="ms-1" data-test="program-edit">
+                <twig:Button as="a" href="{{ path('app_program_edit', {id: program.id}) }}" variant="outline" size="sm" class="ms-2" data-test="program-edit">
                     <twig:ux:icon name="lucide:pencil" />
                     {{ 'program.action.edit'|trans }}
                 </twig:Button>
@@ -54,7 +54,7 @@
     {% endif %}
 
     {% if week %}
-        <section class="flex flex-col gap-3">
+        <section class="flex flex-col gap-4">
             <twig:ProgramWeekBar :program="program" :weeks="weeks" :week="week" :playedWeek="played_week" />
             <twig:ProgramDays :week="week" />
         </section>

@@ -20,7 +20,7 @@
                         {% endif %}
                         <twig:Avatar:Fallback>{{ app.user.initials }}</twig:Avatar:Fallback>
                     </twig:Avatar>
-                    <div class="grid flex-1 gap-3">
+                    <div class="grid flex-1 gap-4">
                         {{ form_row(form.avatar) }}
                         {% if form.removeAvatar is defined %}
                             {{ form_row(form.removeAvatar) }}

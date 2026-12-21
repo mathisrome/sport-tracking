@@ -40,7 +40,7 @@
                             <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
                                 <span class="break-all">{{ link.invitedEmail }}</span>
                                 {#- Under 48rem the date folds into this line (docs/ux-guidelines.md, mobile first). -#}
-                                <div class="mt-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="invitation-summary">{{ 'coaching.athletes.invited_on'|trans({'%date%': link.invitedAt|format_date('medium')}) }}</div>
+                                <div class="mt-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="invitation-summary">{{ 'coaching.athletes.invited_on'|trans({'%date%': link.invitedAt|format_date('medium')}) }}</div>
                             </twig:Table:Cell>
                             <twig:Table:Cell class="hidden @3xl:table-cell">{{ link.invitedAt|format_date('medium') }}</twig:Table:Cell>
                             <twig:Table:Cell class="text-end">

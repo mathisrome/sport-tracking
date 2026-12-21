@@ -183,6 +183,8 @@ final class ProgramDayExercisesTest extends WebTestCase
         $list = $this->list($day)->render()->crawler();
         self::assertStringContainsString('3 × AMRAP', $list->filter('[data-test="exercise-sets-reps"]')->text());
         self::assertStringContainsString('Sans repos', $list->filter('[data-test="exercise-rest"]')->text());
+        self::assertStringContainsString('Épaules, Top set, Échauffement 2-3', $list->filter('[data-test="exercise-meta"]')->text(), 'The muscle, technique and warm-up are grey text under the name.');
+        self::assertCount(0, $list->filter('[data-test="exercise-meta"] [data-slot="badge"]'), 'No badge under the name.');
     }
 
     public function testAnInvalidValueIsReportedOnItsFieldAndHoldsBackThisExerciseOnly(): void
@@ -380,7 +382,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSame([SetTechnique::Superset, SetTechnique::Superset, SetTechnique::StraightSet], $this->techniques($day));
         self::assertSelectorTextContains('[data-test="exercise-block-type"]', 'Superset');
         self::assertSelectorExists('[data-test="block-technique-superset"][aria-checked="true"]');
-        self::assertSelectorNotExists(\sprintf('#program-exercise-%d [data-slot="badge"][data-variant="outline"]', $press->getId()), 'The type is in the header, not repeated on each row.');
+        self::assertStringNotContainsString('Superset', $list->render()->crawler()->filter(\sprintf('#program-exercise-%d [data-test="exercise-meta"]', $press->getId()))->text(), 'The type is in the header, not repeated on each row.');
 
         // Only the block techniques: a top set, or an unknown one, is refused.
         foreach (['top_set', 'nonsense'] as $technique) {

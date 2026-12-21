@@ -19,7 +19,7 @@
 
 {#- A single checkbox: box and label on one line, help and errors below the label. -#}
 {%- block checkbox_row -%}
-    {%- set row_attr = row_attr|merge({class: ('group/field flex items-start gap-3 ' ~ (row_attr.class ?? ''))|trim, 'data-slot': 'field', 'data-invalid': errors|length > 0 ? 'true' : 'false'}) -%}
+    {%- set row_attr = row_attr|merge({class: ('group/field flex items-start gap-2 ' ~ (row_attr.class ?? ''))|trim, 'data-slot': 'field', 'data-invalid': errors|length > 0 ? 'true' : 'false'}) -%}
     {%- set widget_attr = {} -%}
     {%- if help is not empty -%}
         {%- set widget_attr = {attr: {'aria-describedby': id ~ '_help'}} -%}
@@ -29,7 +29,7 @@
         <div class="flex shrink-0 items-center pointer-coarse:min-h-11">
             {{- form_widget(form, widget_attr) -}}
         </div>
-        <div class="grid gap-1.5">
+        <div class="grid gap-2">
             {{- form_label(form, null, {label_attr: label_attr|merge({class: ('pointer-coarse:min-h-11 ' ~ (label_attr.class ?? ''))|trim})}) -}}
             {{- form_help(form) -}}
             {{- form_errors(form) -}}
@@ -89,7 +89,7 @@
 {%- endblock choice_widget_collapsed -%}
 
 {%- block choice_widget_expanded -%}
-    <div {{ block('widget_container_attributes') }} class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+    <div {{ block('widget_container_attributes') }} class="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
         {%- for child in form %}
             <div class="flex items-center gap-2">
                 {{- form_widget(child) -}}

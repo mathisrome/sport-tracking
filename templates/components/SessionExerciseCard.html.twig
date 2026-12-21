@@ -27,13 +27,12 @@
 
     <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
         <twig:Card:Header>
-            <div class="flex items-start gap-3">
+            <div class="flex items-start gap-2">
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
                 <div class="min-w-0 flex-1">
                     <twig:Card:Title class="text-base break-words" data-test="exercise-name">{{ row.name }}</twig:Card:Title>
-                    <div class="mt-1 flex flex-wrap items-center gap-1">
-                        <twig:Badge variant="secondary" data-test="exercise-muscle">{{ p.targetMuscle|trans }}</twig:Badge>
-                        {% if technique %}<twig:Badge variant="outline" data-test="exercise-technique">{{ technique|trans }}</twig:Badge>{% endif %}
+                    <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                        <span data-test="exercise-muscle">{{- p.targetMuscle|trans -}}{%- if technique %}, <span data-test="exercise-technique">{{ technique|trans }}</span>{% endif -%}</span>
                         {% if skipped %}<twig:Badge variant="destructive" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
                     </div>
                 </div>
@@ -81,7 +80,7 @@
                                     {% endif %}
                                     {% if instructions %}
                                         <div class="text-sm" data-test="exercise-instructions">
-                                            <h3 class="mb-1 font-medium">{{ 'workout.exercise.instructions'|trans }}</h3>
+                                            <h3 class="mb-2 font-medium">{{ 'workout.exercise.instructions'|trans }}</h3>
                                             {#- pre-line on the text alone: the template's own line breaks must not show. -#}
                                             <p class="whitespace-pre-line text-muted-foreground">{{- instructions -}}</p>
                                         </div>
@@ -135,7 +134,7 @@
                                         </table>
                                         {% if previous.note %}
                                             <div class="text-sm" data-test="exercise-previous-note">
-                                                <h3 class="mb-1 font-medium">{{ 'workout.exercise.note'|trans }}</h3>
+                                                <h3 class="mb-2 font-medium">{{ 'workout.exercise.note'|trans }}</h3>
                                                 <p class="whitespace-pre-line text-muted-foreground">{{- previous.note -}}</p>
                                             </div>
                                         {% endif %}
@@ -191,7 +190,7 @@
             </dl>
             {% if p.coachNotes %}
                 <p class="flex gap-2 rounded-md bg-muted/50 p-3 text-sm" data-test="exercise-coach-notes">
-                    <twig:ux:icon name="lucide:sticky-note" class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="{{ 'workout.prescription.coach_notes'|trans }}" />
+                    <twig:ux:icon name="lucide:sticky-note" class="mt-0 size-4 shrink-0 text-muted-foreground" aria-label="{{ 'workout.prescription.coach_notes'|trans }}" />
                     {#- pre-line on the text alone: the template's own line breaks must not show. -#}
                     <span class="whitespace-pre-line">{{- p.coachNotes -}}</span>
                 </p>
@@ -199,7 +198,7 @@
 
             <div class="flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
                 {#- Visual headers: each field has its own (hidden) label. -#}
-                <div class="grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] gap-1.5 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
+                <div class="grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] gap-2 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
                     <span>{{ 'workout.set.column.number'|trans }}</span>
                     <span>{{ 'workout.set.field.reps'|trans }}</span>
                     <span>{{ 'workout.set.column.load'|trans({'%unit%': app.user.weightUnit.value}) }}</span>

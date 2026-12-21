@@ -21,7 +21,7 @@
 -%}
 <div {{ attributes.defaults({class: 'flex flex-wrap items-center gap-2', 'data-test': 'program-weeks'}) }}>
     {% if weeks|length > 1 %}
-        <nav class="flex flex-wrap gap-1" aria-label="{{ 'program.week.selector'|trans }}">
+        <nav class="flex flex-wrap gap-2" aria-label="{{ 'program.week.selector'|trans }}">
             {% for w in weeks %}
                 {%- set current = w is same as(week) -%}
                 <twig:Button

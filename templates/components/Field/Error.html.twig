@@ -31,7 +31,7 @@
         {%- elseif (messages ?? [])|length == 1 -%}
             {{ messages[0] }}
         {%- else -%}
-            <ul class="ms-4 flex list-disc flex-col gap-1">
+            <ul class="ms-4 flex list-disc flex-col gap-2">
                 {%- for message in messages|default([]) -%}
                     <li>{{ message }}</li>
                 {%- endfor -%}

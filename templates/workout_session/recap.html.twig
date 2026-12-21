@@ -51,7 +51,7 @@
                     <ul class="flex flex-col gap-2 text-sm">
                         {% for row in record_rows %}
                             <li class="flex items-start gap-2" data-test="workout-recap-record-{{ row.id }}">
-                                <twig:ux:icon name="lucide:arrow-up" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                <twig:ux:icon name="lucide:arrow-up" class="mt-0 size-4 shrink-0" aria-hidden="true" />
                                 <span class="min-w-0 break-words">
                                     {#- The separator is in the message: " : " in French, ": " in English. -#}
                                     <span class="font-medium">{{ row.name }}</span>{{ 'workout.recap.records.detail'|trans({'%load%': row.record.load|load, '%previous%': row.record.previous|load}) }}
@@ -73,8 +73,8 @@
                 {% else %}
                     <ul class="flex flex-col">
                         {% for row in recap.rows %}
-                            <li class="flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0" data-test="workout-recap-exercise-{{ row.id }}">
-                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <li class="flex flex-col gap-2 border-t py-3 first:border-t-0 first:pt-0 last:pb-0" data-test="workout-recap-exercise-{{ row.id }}">
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
                                     <span class="min-w-0 font-medium break-words"><span class="text-muted-foreground">{{ row.letter }}</span> {{ row.name }}</span>
                                     {% if row.skipped %}
                                         <twig:Badge variant="secondary" data-test="workout-recap-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
@@ -89,7 +89,7 @@
                                 {% if row.sets is empty %}
                                     <p class="text-sm text-muted-foreground">{{ 'workout.recap.no_set'|trans }}</p>
                                 {% else %}
-                                    <ol class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
+                                    <ol class="flex flex-wrap gap-x-4 gap-y-2 text-sm text-muted-foreground" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
                                         {% for set in row.sets %}
                                             <li data-test="workout-recap-set">{{ 'workout.recap.set'|trans({'%reps%': set.reps|format_number, '%load%': set.load ? set.load|load : set.loadLabel}) }}</li>
                                         {% endfor %}
@@ -120,7 +120,7 @@
                 {% elseif session.sessionRpe is null and session.athleteNote is null %}
                     <p class="text-sm text-muted-foreground" data-test="workout-recap-feedback-empty">{{ 'workout.recap.feedback.none'|trans }}</p>
                 {% else %}
-                    <dl class="grid gap-3 text-sm" data-test="workout-recap-feedback">
+                    <dl class="grid gap-4 text-sm" data-test="workout-recap-feedback">
                         {% if session.sessionRpe is not null %}
                             <div>
                                 <dt class="text-muted-foreground">{{ 'workout.recap.field.rpe'|trans }}</dt>
