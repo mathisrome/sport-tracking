@@ -62,6 +62,9 @@ siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
 `env(safe-area-inset-*)` is the one exception).
 
 - `gap-0` between a title and its subtitle line: their line height separates them.
+- Passive information under a list row's name (an exercise's muscle, technique, warm-up) is one line of
+  small grey text joined by commas, not a badge: a badge is for a status or a count (Apple's two-level
+  list rows).
 - `gap-2` inside a group: a page title and its meta line (an email, a date), an icon and its text, badges, buttons, filters, a label and its field, a
   page header, the parts of a dense editor (a day's tabs, form and exercises).
 - `gap-4` between the sections of a page, and between a section's toolbar and its content; also
