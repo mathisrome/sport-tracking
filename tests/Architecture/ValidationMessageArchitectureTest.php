@@ -13,14 +13,15 @@ use Symfony\Component\Finder\Finder;
  * defaults ("This value should not be blank.") say neither which field nor what to do.
  *
  * - `NotBlank` and `Email`, anywhere in src/: a `message:`;
- * - `Range` on a form's data (src/Dto/): a `notInRangeMessage:`.
+ * - `Range` on a form's data (src/Dto/): a `notInRangeMessage:`;
+ * - `File` and `Image`, anywhere in src/: a `maxSizeMessage:` and an `uploadIniSizeErrorMessage:` (PHP's own limit).
  *
  * Attributes are read whole, over as many lines as they take.
  */
 final class ValidationMessageArchitectureTest extends TestCase
 {
     /** An #[Assert\…] attribute: its constraint, and its arguments with nested parentheses. */
-    private const string ATTRIBUTE = '/#\[Assert\\\\(NotBlank|Email|Range)\b(\((?:[^()]++|(?2))*\))?\]/';
+    private const string ATTRIBUTE = '/#\[Assert\\\\(NotBlank|Email|Range|File|Image)\b(\((?:[^()]++|(?2))*\))?\]/';
 
     public function testTypedFieldsCarryTheirOwnMessage(): void
     {
@@ -51,10 +52,12 @@ final class ValidationMessageArchitectureTest extends TestCase
             )]
             #[Assert\Range(min: 0, max: 200)]
             #[Assert\Range(notInRangeMessage: 'set_log.reps_range', min: 0, max: 200)]
+            #[Assert\Image(maxSize: '2M', maxSizeMessage: 'profile.avatar.too_large')]
+            #[Assert\Image(maxSizeMessage: 'profile.avatar.too_large', uploadIniSizeErrorMessage: 'profile.avatar.too_large')]
             PHP;
 
-        self::assertSame([1, 2, 3, 11], array_keys($this->defaultMessages($code, true)));
-        self::assertSame([1, 2, 3], array_keys($this->defaultMessages($code, false)), 'A Range outside src/Dto/ is left alone.');
+        self::assertSame([1, 2, 3, 11, 13], array_keys($this->defaultMessages($code, true)));
+        self::assertSame([1, 2, 3, 13], array_keys($this->defaultMessages($code, false)), 'A Range outside src/Dto/ is left alone.');
     }
 
     /**
@@ -70,6 +73,7 @@ final class ValidationMessageArchitectureTest extends TestCase
             $arguments = $match[2][0] ?? '';
             $missing = match ($match[1][0]) {
                 'Range' => $formData && !str_contains($arguments, 'notInRangeMessage:'),
+                'File', 'Image' => !str_contains($arguments, 'maxSizeMessage:') || !str_contains($arguments, 'uploadIniSizeErrorMessage:'),
                 default => !preg_match('/\bmessage:/', $arguments),
             };
             if ($missing) {

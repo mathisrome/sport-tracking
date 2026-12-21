@@ -40,7 +40,8 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   is the only navigation there, an iPad mini in portrait (744 px) included: no sidebar nor toggle, so an
   entry without a tab is reached from a page (the home cards, "Se déconnecter" at the end of the
   profile), but the coach and admin dashboards, left out while they are "coming soon" pages. A focus page
-  (a session played) hides it for its own bar. The page header stays pinned at the top while the page
+  (a session played) hides it for its own bar. What the keyboard reaches scrolls above it, never behind
+  (`scroll-padding-bottom` in `app.css`, `tab_bar_controller.js`; `tab-bar-focus.spec.mjs`). The page header stays pinned at the top while the page
   scrolls.
 - On a phone, a list row whose item has its own page with the same actions keeps only its main one
   (edit, or open): the others (duplicate, archive) come back in the row from 48rem (`ProgramList`). A
@@ -204,7 +205,8 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
 - Every constraint on a typed field carries its own message, which says what to enter ("Donnez un nom
   au programme."), never Symfony's default ("Cette valeur ne doit pas être vide."):
   `tests/Architecture/ValidationMessageArchitectureTest.php` fails on a `NotBlank` or an `Email`
-  without `message:`, and on a form's `Range` (`src/Dto/`) without `notInRangeMessage:`. The test
+  without `message:`, on a form's `Range` (`src/Dto/`) without `notInRangeMessage:`, and on a `File` or an
+  `Image` without `maxSizeMessage:` and `uploadIniSizeErrorMessage:` (PHP's own limit). The test
   doesn't require a message on a `Length`: Symfony's already gives the limit, and a field may still
   have its own (`user.password.too_short`).
 - After a refused submit, the focus goes to the first invalid field, scrolled into view

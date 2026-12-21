@@ -24,6 +24,9 @@ final class ProfileData
 {
     public const array AVATAR_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
+    /** In bytes, 2 MB: said in the field's help and in the "too_large" message, checked first in the browser. */
+    public const int AVATAR_MAX_SIZE = 2_000_000;
+
     /** Read by UniqueEntity: the user's own email is not a duplicate. */
     public ?int $id = null;
 
@@ -40,7 +43,14 @@ final class ProfileData
     #[Assert\Length(max: 180)]
     public ?string $email = null;
 
-    #[Assert\Image(maxSize: '2M', mimeTypes: self::AVATAR_MIME_TYPES, mimeTypesMessage: 'profile.avatar.invalid_type')]
+    /** PHP's own limit (upload_max_filesize) gives the same message as the constraint's. */
+    #[Assert\Image(
+        maxSize: self::AVATAR_MAX_SIZE,
+        mimeTypes: self::AVATAR_MIME_TYPES,
+        maxSizeMessage: 'profile.avatar.too_large',
+        mimeTypesMessage: 'profile.avatar.invalid_type',
+        uploadIniSizeErrorMessage: 'profile.avatar.too_large',
+    )]
     public ?UploadedFile $avatar = null;
 
     public bool $removeAvatar = false;

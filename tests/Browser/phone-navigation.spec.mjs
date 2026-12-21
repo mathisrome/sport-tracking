@@ -39,6 +39,31 @@ for (const [device, width, height] of [['iPhone', 375, 667], ['iPad mini in port
     });
 }
 
+test.describe('a control half behind the tab bar', () => {
+    test.use({ viewport: { width: 375, height: 667 } });
+
+    test('is clicked where it is, not scrolled away from the pointer', async ({ page }) => {
+        await logIn(page, ACCOUNTS.athlete);
+        await page.goto('/profile');
+        await page.waitForLoadState('networkidle');
+        const button = page.locator('[data-test="profile-delete"]');
+        const point = await button.evaluate((element) => {
+            const bar = document.querySelector('[data-test="tab-bar"]').getBoundingClientRect();
+            window.scrollBy({ top: element.getBoundingClientRect().top - bar.top + 16, behavior: 'instant' });
+            const { left, top } = element.getBoundingClientRect();
+
+            return { x: left + 20, y: top + 6 };
+        });
+        const scrolled = await page.evaluate(() => window.scrollY);
+        await page.mouse.move(point.x, point.y);
+        await page.mouse.down();
+        expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+        await page.mouse.up();
+
+        await expect(page.locator('dialog[open]')).toBeVisible();
+    });
+});
+
 test.describe('tablet from 768 px', () => {
     test.use({ viewport: { width: 768, height: 1024 }, hasTouch: true });
 

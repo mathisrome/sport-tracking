@@ -74,6 +74,7 @@ profile:
         taken: This email is already used by another account.
     avatar:
         invalid_type: The photo must be a JPEG, PNG or WebP image.
+        too_large: "The photo is over 2 MB: choose a lighter one."
     password:
         current_invalid: The current password is wrong.
         mismatch: The two passwords do not match.
