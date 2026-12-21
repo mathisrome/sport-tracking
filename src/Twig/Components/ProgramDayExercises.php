@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Dto\DayVolume;
 use App\Dto\ExerciseOption;
 use App\Dto\PrescribedExerciseRow;
 use App\Dto\RemovedExercise;
@@ -17,6 +18,7 @@ use App\Repository\ExerciseRepository;
 use App\Security\Voter\ExerciseVoter;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ExerciseLibrary;
+use App\Service\MuscleVolumeCalculator;
 use App\Service\ProgramEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
@@ -35,7 +37,9 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * exercise). Adding (Combobox of the library, under the last row) opens the new exercise's panel;
  * reordering (drag and drop, or the row menu), grouping consecutive exercises into a block (§5.6, from the
  * row menu: "Group with C", "Remove from the block") and removing (undoable) are actions, in the editor
- * ($editMode). Read-only rows on A2 and for whoever may not edit the program.
+ * ($editMode). Read-only rows on A2 and for whoever may not edit the program. Beside the rows (under them on a
+ * narrow screen), the day's sets per muscle (MuscleVolumeCalculator), recomputed on every re-render: each
+ * action, and each prescription saved in the panel (`exercise:saved`), updates it.
  *
  * Rendered by ProgramDays for its selected day. Its requests go to /_components: every action checks
  * ProgramVoter::EDIT on the day's program, looks the row up among the day's own exercises, and only
@@ -69,6 +73,7 @@ final class ProgramDayExercises extends AbstractController
         private readonly ExerciseLibrary $exerciseLibrary,
         private readonly ExerciseRepository $exerciseRepository,
         private readonly LocaleSwitcher $localeSwitcher,
+        private readonly MuscleVolumeCalculator $muscleVolumeCalculator,
     ) {
     }
 
@@ -243,6 +248,14 @@ final class ProgramDayExercises extends AbstractController
         }
 
         return $rows;
+    }
+
+    /**
+     * The day's sets per muscle and their share of the total (C3 side panel, A2).
+     */
+    public function getVolume(): DayVolume
+    {
+        return $this->muscleVolumeCalculator->forDay($this->day);
     }
 
     /**

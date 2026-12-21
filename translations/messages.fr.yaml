@@ -405,6 +405,12 @@ program:
             next: Suivant
             done: Terminé
             close: Fermer
+    volume:
+        title: Volume par muscle
+        total: '{1}%count% série au total|]1,Inf[%count% séries au total'
+        sets: '{1}%count% série|]1,Inf[%count% séries'
+        percent: "%percent% %"
+        hint: "Séries prescrites, comptées sur le muscle ciblé de chaque exercice."
 
 prescription:
     help:
