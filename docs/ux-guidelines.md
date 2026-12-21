@@ -38,6 +38,56 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 - On touch screens, no action depends on drag and drop or hover alone (`ProgramDayExercises` shows
   up/down buttons on `pointer-coarse` instead of the drag handle).
 
+## Apple's Human Interface Guidelines
+
+The design follows Apple's Human Interface Guidelines (https://developer.apple.com/design/human-interface-guidelines/):
+the app should feel at home in Safari on an iPhone, an iPad or a Mac. Where a rule below and the
+HIG differ, this file wins, and changing it is a change to this file. The HIG's numbers are in
+points; on the web, 1 pt is 1 CSS px.
+
+### Foundations
+
+- **Font**: the system font, San Francisco on Apple devices (the theme's `font-sans`, `ui-sans-serif,
+  system-ui`), never a web font; `font-mono` (the system's monospace) for code and keyboard keys only.
+- **Text sizes**: the type scale only (`text-xs`, `text-sm`, `text-base`, `text-lg`, `text-xl`,
+  `text-2xl`: `DesignTokensTest::TEXT_SIZES`), never an arbitrary size (`text-[13px]`); nothing under
+  11 px, iOS's smallest size (Caption 2). Hierarchy comes from size and weight (`font-medium`,
+  `font-semibold`), not from colour alone.
+- **Colours**: semantic tokens only (`bg-background`, `text-foreground`, `text-muted-foreground`,
+  `bg-destructive/10`, `border-input`…), defined once in `assets/styles/app.css` for the light and the
+  dark appearance, so that a page switches with the system. Never a palette colour (`text-red-600`,
+  `bg-white`) nor a literal (`#fff`, `rgb()`, `oklch(0.5 0 0)`) in a template, a Stimulus controller or
+  outside a token's declaration in a stylesheet. A new meaning (success, warning) is a new token in
+  `app.css`, light and dark, not a colour in a template.
+- **Dark Mode**: every page works in both appearances, with the contrast of WCAG 2.1 AA in each (4.5:1
+  for text, 3:1 for a control's outline and large text). A colour derived from a token
+  (`oklch(from var(--primary) …)`, `color-mix(… var(--muted) …)`) and the CSS system colours
+  (`Canvas`, `CanvasText`) follow the appearance and are allowed.
+- **Layout**: the 8 px grid ("Spacing" below), 44 pt touch targets ("1. Mobile first"), the safe areas
+  (`env(safe-area-inset-*)`) on a phone, and content aligned to the start.
+
+### Navigation by device
+
+- **iPhone** (under 768 px): the main sections in a tab bar at the bottom of the screen, within reach
+  of the thumb, for every role; the rest of the sidebar's entries stay in its drawer. The app bar at
+  the top stays pinned while the page scrolls.
+- **iPad and Mac** (768 px and wider): the sidebar, beside the page.
+- A short form or a choice that belongs to the page (a set, a note, a filter) opens in a sheet
+  (`Sheet`, `Drawer` on a phone), not on a page of its own; a long form keeps its page.
+- A focus page (a session being played) hides the bars and keeps one clear way out.
+
+### How it is checked
+
+| Rule | Where | When |
+|---|---|---|
+| semantic colours, type scale, system font in classes and stylesheets | `tests/Architecture/DesignTokensTest.php` | after Claude writes a template, a controller or a stylesheet (`.claude/hooks/design-tokens.sh`), at each commit that stages one (`.githooks/pre-commit`), in the CI |
+| 8 px grid | `tests/Architecture/SpacingScaleTest.php` | the same |
+| system font and no text under 11 px as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
+| 44 × 44 px targets, 16 px fields, no table scrolling sideways | the same, on the 375 px and 768 px touch walks | in the CI |
+| navigation, sheets, hierarchy, what no code measures | `/ux-review` (its "Apple HIG" pass) | before each PR that changes the UI |
+
+An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with its reason.
+
 ## 2. Page structure
 
 - Signed-in pages extend `layout/app.html.twig`; pages reached without an account
@@ -159,3 +209,7 @@ happens to touch the page.
 - The breadcrumb has a single level, even on detail and creation pages.
 - No marker for required fields.
 - The drag handle in `ProgramDayExercises` has a `title` but no `aria-label`.
+- Apple's HIG ("Apple's Human Interface Guidelines"): the success and info flashes (`FlashMessages`)
+  and the kit's toasts (`sonner_controller.js`) use palette colours, and the kit's compact controls
+  (size `sm`) and the calendar's week numbers a 12.8 px text (`DesignTokensTest` lists them); no tab
+  bar on a phone yet, nor Dark Mode; short forms still open on their own page.

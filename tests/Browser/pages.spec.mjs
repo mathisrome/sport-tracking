@@ -1,7 +1,10 @@
 // Opens every GET page of the app in Chromium, logged in with a fixtures account, in French and in
 // English, and fails on what no PHP test sees: a response >= 400 (page or asset), a console error, a
 // JavaScript exception, a Live Component that doesn't connect, doesn't re-render or calls an action
-// that doesn't exist, a serious accessibility violation (axe-core, WCAG 2.1 AA).
+// that doesn't exist, a serious accessibility violation (axe-core, WCAG 2.1 AA), in the light appearance
+// and, on the French walk of each role, in the dark one too (contrast), a page wider than the window, and
+// the design rules of docs/ux-guidelines.md ("Apple's Human Interface Guidelines") that only a browser
+// sees: text in the system font, nothing under 11 px (DESIGN below).
 // Each role walks its pages again on touch screens, a 375 px phone and a 768 px tablet, where a control
 // under 44 × 44 px (or squeezed to nothing) and a page wider than the screen fail too, and on the phone
 // a text field under 16 px (TOUCH below).
@@ -132,10 +135,17 @@ const AXE_IMPACTS = ['serious', 'critical'];
 // it as soon as it is fixed. { id, html: /…/, reason: '…' }
 const AXE_KNOWN = [];
 
-/** Accessibility of the page with axe-core. Symfony's debug toolbar is left out. */
-async function checkAccessibility(page, stats) {
+/**
+ * Accessibility of the page with axe-core. Symfony's debug toolbar is left out. `rules` restricts the
+ * check to those axe rules; `appearance` names the colour scheme in the problems it reports.
+ */
+async function checkAccessibility(page, stats, { rules = null, appearance = '' } = {}) {
     const problems = [];
-    const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).exclude('.sf-toolbar').analyze();
+    const builder = new AxeBuilder({ page }).withTags(AXE_TAGS).exclude('.sf-toolbar');
+    if (rules) {
+        builder.withRules(rules);
+    }
+    const { violations } = await builder.analyze();
     for (const violation of violations) {
         if (!AXE_IMPACTS.includes(violation.impact)) {
             continue;
@@ -150,11 +160,107 @@ async function checkAccessibility(page, stats) {
         });
         if (nodes.length > 0) {
             const targets = nodes.slice(0, 3).map((node) => node.html.slice(0, 160)).join(' ; ');
-            problems.push(`accessibility: ${violation.id}, ${violation.help} (${nodes.length} node(s): ${targets})`);
+            problems.push(`accessibility${appearance}: ${violation.id}, ${violation.help} (${nodes.length} node(s): ${targets})`);
         }
     }
 
     return problems;
+}
+
+// Dark Mode (Apple HIG): the app follows the system's appearance (prefers-color-scheme), so each role's
+// French walk checks the contrast of every page again in the dark one. The colours that matter are the
+// tokens of app.css. Until app.css follows the system, the dark pass sees the light page again.
+const DARK = { locale: 'fr', rules: ['color-contrast', 'link-in-text-block'] };
+
+/**
+ * Switches the page's appearance and waits for the colour transitions it starts (a button's
+ * `transition-all`): axe would otherwise read a colour halfway between the two appearances.
+ */
+async function setAppearance(page, colorScheme) {
+    await page.emulateMedia({ colorScheme });
+    // An endless animation (a spinner, a skeleton's pulse) never finishes: only the others are awaited,
+    // and never longer than a second.
+    await page.evaluate(() => Promise.race([
+        Promise.all(document.getAnimations()
+            .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+            .map((animation) => animation.finished.catch(() => {}))),
+        new Promise((resolve) => setTimeout(resolve, 1000)),
+    ]));
+}
+
+/** The page's contrast in the dark appearance, then back to the light one. */
+async function checkDarkAppearance(page, stats) {
+    await setAppearance(page, 'dark');
+    try {
+        return await checkAccessibility(page, stats, { rules: DARK.rules, appearance: ' (dark appearance)' });
+    } finally {
+        await setAppearance(page, 'light');
+    }
+}
+
+// The design rules of docs/ux-guidelines.md ("Apple's Human Interface Guidelines") a browser sees:
+// - the system font (San Francisco on Apple devices: the theme's `ui-sans-serif, system-ui`), or the
+//   system's monospace for code and keyboard keys: the first family of any visible text's font-family;
+// - no text under 11 px, iOS's smallest size (Caption 2).
+// DesignTokensTest checks the classes; this checks what they end up as, the kit's styles and the
+// browser's own included.
+const DESIGN = {
+    fonts: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont'],
+    monospace: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+    minFontSize: 11,
+};
+
+async function checkDesign(page) {
+    return page.evaluate(({ fonts, monospace, minFontSize }) => {
+        const visible = (el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({ opacityProperty: true });
+        };
+        // An element with text of its own (not only its children's), visible, outside the debug toolbar.
+        const texts = [...document.body.querySelectorAll('*')].filter((el) => !el.closest('.sf-toolbar, script, style, template, noscript, svg')
+            && [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && /\S/.test(node.textContent))
+            && visible(el)
+            && !el.closest('.sr-only'));
+        const describe = (el) => el.outerHTML.replace(/\s+/g, ' ').slice(0, 100);
+        const first = (family) => family.split(',')[0].trim().replace(/^["']|["']$/g, '');
+
+        const otherFonts = texts.filter((el) => !fonts.concat(monospace).includes(first(getComputedStyle(el).fontFamily)))
+            .map((el) => `${describe(el)} (${getComputedStyle(el).fontFamily})`);
+        const tiny = texts.filter((el) => parseFloat(getComputedStyle(el).fontSize) < minFontSize)
+            .map((el) => `${describe(el)} (${getComputedStyle(el).fontSize})`);
+
+        const problems = [];
+        if (otherFonts.length > 0) {
+            problems.push(`text outside the system font (${otherFonts.length}): ${otherFonts.slice(0, 3).join(' ; ')}`);
+        }
+        if (tiny.length > 0) {
+            problems.push(`text under ${minFontSize} px, iOS's smallest size (${tiny.length}): ${tiny.slice(0, 3).join(' ; ')}`);
+        }
+
+        return problems;
+    }, DESIGN);
+}
+
+/** No page wider than its window, at any width: the desktop walk's 1280 px, a tablet's or a phone's. */
+async function checkSideScroll(page) {
+    return page.evaluate(() => {
+        const width = document.documentElement.clientWidth;
+        if (document.documentElement.scrollWidth <= width) {
+            return [];
+        }
+        const visible = (el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({ opacityProperty: true });
+        };
+        // The innermost elements past the right edge: where to look.
+        const past = (el) => el.getBoundingClientRect().right > width + 0.5;
+        const wide = [...document.body.querySelectorAll('*')]
+            .filter((el) => !el.closest('.sf-toolbar') && visible(el) && past(el) && ![...el.children].some(past))
+            .slice(0, 3)
+            .map((el) => el.outerHTML.replace(/\s+/g, ' ').slice(0, 120));
+
+        return [`page wider than the window (${document.documentElement.scrollWidth} px for ${width} px), past the edge: ${wide.join(' ; ')}`];
+    });
 }
 
 // Touch walks: each role walks its pages again on a phone (the smallest iPhone the app supports) and on a
@@ -220,28 +326,17 @@ async function checkTouchTargets(page) {
 const FIELD_FONT_MIN = 16;
 
 /**
- * The rest of the touch layout rules: no page wider than the screen and, on a phone, no table scrolling
- * sideways in its own container and no text field under FIELD_FONT_MIN.
+ * The rest of the touch layout rules, on a phone: no table scrolling sideways in its own container and
+ * no text field under FIELD_FONT_MIN (checkSideScroll checks the page's own width, at every size).
  */
 async function checkTouchLayout(page, phone) {
     return page.evaluate(({ fontMin, phone }) => {
         const problems = [];
-        const width = document.documentElement.clientWidth;
         const visible = (el) => {
             const rect = el.getBoundingClientRect();
             return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({ opacityProperty: true });
         };
         const describe = (el) => el.outerHTML.replace(/\s+/g, ' ').slice(0, 120);
-
-        if (document.documentElement.scrollWidth > width) {
-            // The innermost elements past the right edge: where to look.
-            const past = (el) => el.getBoundingClientRect().right > width + 0.5;
-            const wide = [...document.body.querySelectorAll('*')]
-                .filter((el) => !el.closest('.sf-toolbar') && visible(el) && past(el) && ![...el.children].some(past))
-                .slice(0, 3)
-                .map(describe);
-            problems.push(`page wider than the screen (${document.documentElement.scrollWidth} px for ${width} px), past the edge: ${wide.join(' ; ')}`);
-        }
 
         // A list folds its secondary columns into a summary line on a phone (docs/ux-guidelines.md): its
         // table doesn't scroll sideways inside its container either.
@@ -350,7 +445,10 @@ async function visit(page, errors, url, testInfo, label, stats) {
     }
     errors.length = 0;
     problems.push(...await checkLiveComponents(page, stats), ...errors);
-    problems.push(...await checkAccessibility(page, stats));
+    problems.push(...await checkAccessibility(page, stats), ...await checkSideScroll(page), ...await checkDesign(page));
+    if (stats.dark) {
+        problems.push(...await checkDarkAppearance(page, stats));
+    }
     if (stats.touch) {
         problems.push(...await checkTouchTargets(page), ...await checkTouchLayout(page, stats.touch.phone));
     }
@@ -419,7 +517,7 @@ async function crawl(page, errors, testInfo, list, stats) {
 
 /** Logs the role in and walks every page of its areas; `touch` (one of TOUCH_SCREENS) adds the touch checks. */
 async function walk(page, testInfo, role, locale, touch = null) {
-    const stats = { pages: 0, components: 0, actions: 0, axeKnown: new Set(), touch };
+    const stats = { pages: 0, components: 0, actions: 0, axeKnown: new Set(), touch, dark: !touch && locale === DARK.locale };
     const errors = await watch(page);
     await login(page, errors, role, locale, testInfo, stats);
     const list = pageRoutes().filter((route) => role.areas.some((area) => inArea(route.path, area))

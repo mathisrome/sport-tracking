@@ -2,8 +2,10 @@
 # Before each commit:
 # - in a Claude Code session, the branch rules (lib/claude-rules.sh) and the UX review of a commit
 #   that stages a UI file (.claude/hooks/ux-review-gate.sh);
-# - for everyone, the staged PHP files, in the php container: php-cs-fixer fixes them (and re-stages
-#   them), Rector checks them, then PHPStan analyses the project.
+# - for everyone, in the php container: the design rules of docs/ux-guidelines.md (design tokens and
+#   spacing grid: tests/Architecture/DesignTokensTest.php and SpacingScaleTest.php) when a template, a
+#   Stimulus controller or a stylesheet is staged; then the staged PHP files: php-cs-fixer fixes them (and
+#   re-stages them), Rector checks them, then PHPStan analyses the project.
 # Turned on by git config core.hooksPath .githooks (the Claude Code SessionStart hook does it).
 # In an emergency, by hand: git commit --no-verify
 set -eu
@@ -20,7 +22,8 @@ if [ "${CLAUDECODE:-}" = 1 ]; then
 fi
 
 files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')
-[ -z "$files" ] && exit 0
+design=$(git diff --cached --name-only --diff-filter=ACMR -- 'templates/*.twig' 'assets/controllers/*.js' 'assets/styles/*.css' 'tests/Architecture/DesignTokensTest.php' 'tests/Architecture/SpacingScaleTest.php')
+[ -z "$files" ] && [ -z "$design" ] && exit 0
 
 # Without Docker answering (Docker stopped, a session without it), the PHP checks can't run here:
 # the CI runs the same ones.
@@ -33,6 +36,12 @@ fi
 . "$(dirname "$0")/lib/docker-php.sh"
 php() { docker_php "$@"; }
 
+# A commit with no PHP file only needs the design rules: without a container or vendor/, they are left
+# to the CI rather than blocking a template or a stylesheet.
+if [ -z "$files" ] && { [ "$docker_php_mode" = none ] || [ ! -f "$top/vendor/autoload.php" ] || ! php true 2>/dev/null; }; then
+    echo "pre-commit: no php container for this checkout, design rules left to the CI (docker compose up -d --wait to run them here)." >&2
+    exit 0
+fi
 if [ "$docker_php_mode" = none ] && [ -n "$docker_php_other" ]; then
     echo "pre-commit: the running php container mounts $docker_php_other, not $top." >&2
     exit 1
@@ -46,6 +55,17 @@ if [ ! -f "$top/vendor/autoload.php" ]; then
     echo "  docker compose $docker_php_how php composer install" >&2
     exit 1
 fi
+
+# The design rules read the working tree: a hunk left unstaged is checked too, which is stricter.
+if [ -n "$design" ]; then
+    out=$(php bin/phpunit --no-progress tests/Architecture/DesignTokensTest.php tests/Architecture/SpacingScaleTest.php 2>&1) || {
+        echo "pre-commit: a template, a Stimulus controller or a stylesheet leaves the design rules of docs/ux-guidelines.md" >&2
+        echo "(a hard-coded colour, a text size off the type scale, another font, a space off the 8 px grid):" >&2
+        printf '%s\n' "$out" | grep -E '^\+    [0-9]+ => ' | sed "s/^+    [0-9]* => '/  - /; s/',$//" | head -n 20 >&2
+        exit 1
+    }
+fi
+[ -z "$files" ] && exit 0
 
 # Fixing a partially staged file would commit its unstaged hunks: only check those.
 partial=""

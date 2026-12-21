@@ -35,6 +35,9 @@ jobs:
       - name: French typography
         if: ${{ !cancelled() }}
         run: sh .claude/hooks/tests/french-typography.test.sh
+      - name: Design tokens
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/design-tokens.test.sh
       - name: Session end
         if: ${{ !cancelled() }}
         run: sh .claude/hooks/tests/session-end.test.sh
