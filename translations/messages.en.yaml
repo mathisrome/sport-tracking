@@ -20,6 +20,7 @@ security:
 
 sidebar:
     label: Navigation
+    description: "Links to the pages of the app"
     toggle: Toggle navigation
     section:
         training: My training
