@@ -22,6 +22,9 @@ Read this before building or changing a form, a list, or a kit component.
   `DropdownMenu` (`Item`, `CheckboxItem`, `RadioItem`, `SubTrigger`) and on `Combobox/Item`.
   `Sidebar/Rail` (the 16 px strip along the sidebar's edge) is hidden on a touch screen
   (`pointer-coarse:hidden!`): `Sidebar/Trigger`, in the page header, does the same at 44 px.
+  `DropdownMenu/Content` and `DropdownMenu/SubContent` are `fixed` as popovers (`[&[popover]]:fixed`, the
+  kit's `absolute`): their position fallbacks then measure the screen, not the page, so a menu opened low
+  on a phone flips above its trigger instead of opening below the screen.
   `Combobox/Input` takes a `triggerLabel` prop (the kit hardcodes "Toggle the list").
   `Sidebar` takes a `description` prop for its mobile sheet (the kit hardcodes "Displays the mobile
   sidebar."). Escape closes one layer at a time: `Dialog/Content`, `Sheet/Content` and `Drawer/Content`

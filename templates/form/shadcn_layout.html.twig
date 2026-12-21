@@ -75,7 +75,7 @@
         {%- set required = false -%}
     {%- endif -%}
     {%- set widget_attrs = attr|merge({id: id, name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}
-    {%- set widget_attrs = widget_attrs|merge({class: ('w-full sm:w-64 ' ~ (attr.class ?? ''))|trim, multiple: multiple}) -%}
+    {%- set widget_attrs = widget_attrs|merge({class: ('w-full sm:max-w-64 ' ~ (attr.class ?? ''))|trim, multiple: multiple}) -%}
     {#- Rendered here: inside the component tag, block() would look in the component's template. -#}
     {%- set options_html -%}
         {%- if placeholder is not none -%}
