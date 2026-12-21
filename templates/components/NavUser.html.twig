@@ -29,7 +29,11 @@
                     <twig:ux:icon name="lucide:chevrons-up-down" class="ms-auto size-4" />
                 </twig:Sidebar:MenuButton>
             </twig:DropdownMenu:Trigger>
-            <twig:DropdownMenu:Content class="w-(--dropdown-menu-trigger-width) min-w-56 rounded-lg">
+            {#- When the sidebar is the phone drawer (sidebar_controller.js moves it into
+                `sidebar-mobile-inner`), the drawer is as wide as most of the screen: the menu opens above
+                the trigger, inside the drawer, instead of on its right where the screen edge cuts it
+                (shadcn's NavUser switches to `side="bottom"` on mobile for the same reason). -#}
+            <twig:DropdownMenu:Content class="w-(--dropdown-menu-trigger-width) min-w-56 rounded-lg in-data-[slot=sidebar-mobile-inner]:bottom-full in-data-[slot=sidebar-mobile-inner]:left-0 in-data-[slot=sidebar-mobile-inner]:mb-2 in-data-[slot=sidebar-mobile-inner]:ml-0 in-data-[slot=sidebar-mobile-inner]:origin-bottom in-data-[slot=sidebar-mobile-inner]:[&[popover]]:bottom-[anchor(top)] in-data-[slot=sidebar-mobile-inner]:[&[popover]]:left-[anchor(left)]">
                 <twig:DropdownMenu:Label class="p-0 font-normal">
                     <div class="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                         {{ avatar }}
