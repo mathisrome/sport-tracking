@@ -27,7 +27,7 @@
         </twig:Empty>
     {% else %}
         {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
-        <div class="flex flex-wrap items-center gap-1 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="athlete-sort-bar">
+        <div class="flex flex-wrap items-center gap-2 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="athlete-sort-bar">
             <span class="me-1 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\AthleteSort').Name" :sort="sort" :direction="direction" label="{{ 'coaching.athletes.field.name'|trans }}" />
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\AthleteSort').Email" :sort="sort" :direction="direction" label="{{ 'coaching.athletes.field.email'|trans }}" />
@@ -54,7 +54,7 @@
                                 data-test="athlete-open"
                             >{{ link.athlete.displayName }}</a>
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
-                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="athlete-summary">
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="athlete-summary">
                                 <span class="break-all">{{ link.athlete.email }}</span>
                                 <span>{{ 'coaching.athlete.since'|trans({'%date%': link.acceptedAt|format_date('medium')}) }}</span>
                             </div>

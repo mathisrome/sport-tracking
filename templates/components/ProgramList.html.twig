@@ -35,7 +35,7 @@
         </twig:Empty>
     {% else %}
         {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
-        <div class="flex flex-wrap items-center gap-1 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="program-sort-bar">
+        <div class="flex flex-wrap items-center gap-2 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="program-sort-bar">
             <span class="me-1 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ProgramSort').Name" :sort="sort" :direction="direction" label="{{ 'program.field.name'|trans }}" />
             {% if not for_athlete %}
@@ -73,7 +73,7 @@
                                 data-test="program-open"
                             >{{ row.name }}</a>
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
-                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="program-summary">
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="program-summary">
                                 <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
                                 {% if not for_athlete and row.athleteName %}<span>{{ 'program.for'|trans({'%name%': row.athleteName}) }}</span>{% endif %}
                                 {% if row.authorName %}<span>{{ 'program.by'|trans({'%name%': row.authorName}) }}</span>{% endif %}
@@ -90,7 +90,7 @@
                         <twig:Table:Cell class="hidden @3xl:table-cell">{{ start_date }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">{{ weeks }}</twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
-                            <div class="relative z-10 flex items-center justify-end gap-1">
+                            <div class="relative z-10 flex items-center justify-end gap-2">
                                 {% if row.duplicable %}
                                     {{ include('program/_duplicate_form.html.twig', {id: row.id, duplicate_token_id: duplicate_token_id}) }}
                                 {% endif %}

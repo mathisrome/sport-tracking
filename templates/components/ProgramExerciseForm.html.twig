@@ -44,15 +44,15 @@
                         {#- data-loading shows an element with `display: revert` (inline for a span): the layout lives on an inner element. -#}
                         <span aria-live="polite" data-test="panel-status">
                             <span data-loading="show" class="hidden">
-                                <span class="inline-flex items-center gap-1">
+                                <span class="inline-flex items-center gap-2">
                                     <twig:Spinner class="size-3" />
                                     {{ 'program.exercise.panel.saving'|trans }}
                                 </span>
                             </span>
                             <span data-loading="hide">
-                                <span class="inline-flex items-center gap-1">
+                                <span class="inline-flex items-center gap-2">
                                 {% if unsaved %}
-                                    <span class="flex items-center gap-1 text-destructive" data-test="panel-unsaved">
+                                    <span class="flex items-center gap-2 text-destructive" data-test="panel-unsaved">
                                         <twig:ux:icon name="lucide:circle-alert" class="size-3" />
                                         {{ 'program.exercise.panel.unsaved'|trans }}
                                     </span>
@@ -116,7 +116,7 @@
 
                     <div class="grid gap-2">
                         {{ form_row(form.restSeconds, {attr: {autofocus: focus == 'restSeconds'}}) }}
-                        <div class="flex flex-wrap gap-1" role="group" aria-label="{{ 'program.exercise.panel.rest_presets'|trans }}">
+                        <div class="flex flex-wrap gap-2" role="group" aria-label="{{ 'program.exercise.panel.rest_presets'|trans }}">
                             {% for seconds, label in rest_presets %}
                                 {%- set current = rest_value is same as(seconds ~ '') -%}
                                 <twig:Button
@@ -136,7 +136,7 @@
                     <div class="grid grid-cols-2 items-start gap-4">
                         <div class="grid gap-2">
                             {{ form_row(form.tempo, {attr: {autofocus: focus == 'tempo'}}) }}
-                            <div class="flex flex-wrap gap-1">
+                            <div class="flex flex-wrap gap-2">
                                 {% for preset in tempo_presets %}
                                     {%- set label = preset|trans -%}
                                     {%- set current = tempo_value is same as(label) -%}
@@ -179,7 +179,7 @@
                     {% else %}
                         <span></span>
                     {% endif %}
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-2">
                         <twig:Button
                             type="button"
                             variant="outline"

@@ -8,9 +8,9 @@
     {%- set selected = this.selectedDay -%}
     {%- set max_days = constant('App\\Entity\\ProgramWeek::MAX_DAYS') -%}
 
-    <div class="flex flex-wrap items-center gap-1 border-b">
+    <div class="flex flex-wrap items-center gap-2 border-b">
         {#- The tablist holds the tabs only (ARIA): the add button and the counter sit beside it. -#}
-        <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="{{ 'program.day.selector'|trans }}" data-test="day-tabs">
+        <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="{{ 'program.day.selector'|trans }}" data-test="day-tabs">
             {% for day in days %}
                 {%- set current = day is same as(selected) -%}
                 <button
@@ -80,12 +80,12 @@
                     {{ form_end(form) }}
                     {#- Lined up with the inputs, under the field labels (14px + 8px gap). -#}
                     <div class="flex items-center gap-2 sm:mt-5.5 sm:h-8">
-                        <span class="flex items-center gap-1 text-xs text-muted-foreground empty:-me-2" aria-live="polite" data-test="day-saved">
+                        <span class="flex items-center gap-2 text-xs text-muted-foreground empty:-me-2" aria-live="polite" data-test="day-saved">
                             {%- if saved %}
                                 <twig:ux:icon name="lucide:check" class="size-3" />
                                 {{ 'program.day.saved'|trans }}
                             {% elseif unsaved %}
-                                <span class="flex items-center gap-1 text-destructive" data-test="day-unsaved">
+                                <span class="flex items-center gap-2 text-destructive" data-test="day-unsaved">
                                     <twig:ux:icon name="lucide:circle-alert" class="size-3" />
                                     {{ 'program.day.unsaved'|trans }}
                                 </span>
@@ -145,7 +145,7 @@
                             {%- set resumable = this.resumable -%}
                             {% if resumable %}
                                 {#- One session at a time: the paused one is resumed, whatever the day shown. -#}
-                                <div class="flex w-full flex-col items-stretch gap-1 sm:ms-auto sm:w-auto sm:items-end">
+                                <div class="flex w-full flex-col items-stretch gap-2 sm:ms-auto sm:w-auto sm:items-end">
                                     <twig:Button as="a" href="{{ path('app_workout_session_show', {id: resumable.id}) }}" size="lg" class="h-11 w-full sm:w-auto" data-test="day-resume">
                                         <twig:ux:icon name="lucide:play" data-icon="inline-start" />
                                         {{ 'home.workout.resume'|trans }}

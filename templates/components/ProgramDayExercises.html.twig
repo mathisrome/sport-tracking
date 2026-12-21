@@ -88,7 +88,7 @@
                             title="{{ 'program.exercise.block.hint'|trans }}"
                             data-test="exercise-block"
                         >
-                            <div class="flex items-center gap-1 self-stretch">
+                            <div class="flex items-center gap-2 self-stretch">
                                 {% if editable %}<span class="w-6 pointer-coarse:hidden"></span>{% endif %}
                                 <span class="relative flex w-7 justify-center self-stretch">
                                     <span class="absolute top-1/2 -bottom-2 left-1/2 w-px -translate-x-1/2 bg-border" aria-hidden="true"></span>
@@ -97,7 +97,7 @@
                             </div>
                             {%- set block_technique = row.blockTechnique -%}
                             {%- set block_type = block_technique ? block_technique|trans : 'program.exercise.block.untyped'|trans -%}
-                            <div class="flex min-w-0 items-center gap-1 @3xl:col-span-5">
+                            <div class="flex min-w-0 items-center gap-2 @3xl:col-span-5">
                                 {% if editable %}
                                     {#- The block's type, given to all its exercises; "Block" while their techniques differ. -#}
                                     <twig:DropdownMenu id="block-type-{{ row.id }}">
@@ -144,7 +144,7 @@
                         {% if editable %}data-sortable-target="item" data-sortable-id-param="{{ row.id }}" data-action="dragover->sortable#over"{% endif %}
                         data-test="exercise-{{ row.id }}"
                     >
-                        <div class="flex items-center gap-1 self-stretch">
+                        <div class="flex items-center gap-2 self-stretch">
                             {% if editable %}
                                 {#- Drag on a mouse; on a touch screen (no HTML5 drag) the up / down buttons take its place. -#}
                                 <span
@@ -177,7 +177,7 @@
                             {% else %}
                                 <span class="block truncate font-medium" data-test="exercise-name">{{ row.name }}</span>
                             {% endif %}
-                            <div class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                            <div class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                                 <twig:Badge variant="secondary">{{ p.targetMuscle|trans }}</twig:Badge>
                                 {% if technique %}<twig:Badge variant="outline">{{ technique|trans }}</twig:Badge>{% endif %}
                                 {% if p.warmup %}<span>{{ 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) }}</span>{% endif %}
@@ -267,7 +267,7 @@
                 {% endfor %}
             </ol>
             {% if editable and rows|length > 1 and not this.hasBlock %}
-                <p class="flex items-center gap-1 text-xs text-muted-foreground" data-test="block-help">
+                <p class="flex items-center gap-2 text-xs text-muted-foreground" data-test="block-help">
                     <twig:ux:icon name="lucide:link-2" class="size-3.5 shrink-0" />
                     {{ 'program.exercise.block.help'|trans }}
                 </p>

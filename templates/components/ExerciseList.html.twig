@@ -43,7 +43,7 @@
         </twig:Empty>
     {% else %}
         {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
-        <div class="flex flex-wrap items-center gap-1 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="exercise-sort-bar">
+        <div class="flex flex-wrap items-center gap-2 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="exercise-sort-bar">
             <span class="me-1 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').Name" :sort="sort" :direction="direction" label="{{ 'exercise.field.name'|trans }}" />
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').PrimaryMuscle" :sort="sort" :direction="direction" label="{{ 'exercise.field.primary_muscle'|trans }}" />
@@ -70,7 +70,7 @@
                         <twig:Table:Cell class="font-medium whitespace-normal">
                             {{ row.name }}
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
-                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="exercise-summary">
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="exercise-summary">
                                 <twig:Badge variant="secondary">{{ row.primaryMuscle|trans }}</twig:Badge>
                                 {% for secondary in row.secondaryMuscles %}
                                     <twig:Badge variant="outline">{{ secondary|trans }}</twig:Badge>
@@ -82,7 +82,7 @@
                             <twig:Badge variant="secondary">{{ row.primaryMuscle|trans }}</twig:Badge>
                         </twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">
-                            <div class="flex flex-wrap gap-1">
+                            <div class="flex flex-wrap gap-2">
                                 {% for secondary in row.secondaryMuscles %}
                                     <twig:Badge variant="outline">{{ secondary|trans }}</twig:Badge>
                                 {% endfor %}
@@ -101,7 +101,7 @@
                             {% endif %}
                         </twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
-                            <div class="flex items-center justify-end gap-1">
+                            <div class="flex items-center justify-end gap-2">
                                 {% if row.editable %}
                                     <twig:Button as="a" href="{{ path('app_exercise_edit', list_query|merge({id: row.id})) }}" variant="ghost" size="icon-sm" aria-label="{{ 'exercise.action.edit'|trans }}" data-test="exercise-edit">
                                         <twig:ux:icon name="lucide:pencil" />

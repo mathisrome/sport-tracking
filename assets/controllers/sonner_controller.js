@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 
 // Literal class strings are required here so Tailwind JIT includes them in the CSS build.
 const SONNER_BASE =
-    'group flex w-full items-start gap-3 rounded-lg border p-4 shadow-lg transition-[transform,opacity] duration-300 pointer-events-auto absolute left-0 right-0';
+    'group flex w-full items-start gap-4 rounded-lg border p-4 shadow-lg transition-[transform,opacity] duration-300 pointer-events-auto absolute left-0 right-0';
 
 // Never emitted alongside a SONNER_RICH_COLORS entry: two utilities for the same property leave
 // the winner to the stylesheet order, where `bg-background` outranks `bg-amber-50`.
@@ -166,7 +166,7 @@ export default class extends Controller {
 
         const content = document.createElement('div');
         content.dataset.slot = 'toast-content';
-        content.className = 'flex-1 space-y-1';
+        content.className = 'flex flex-1 flex-col gap-2';
 
         const titleEl = document.createElement('div');
         titleEl.dataset.slot = 'toast-title';

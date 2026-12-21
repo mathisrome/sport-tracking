@@ -24,11 +24,11 @@
             'aria-label': row_label,
         }}) }}
             {{ number_cell }}
-            <div class="grid gap-1">
+            <div class="grid gap-2">
                 {{ form_label(form.reps, null, {label_attr: {class: 'sr-only'}}) }}
                 {{ form_widget(form.reps, {attr: {class: 'h-11 px-2 text-base tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none', placeholder: this.repsHint, 'data-test': 'set-reps'}}) }}
             </div>
-            <div class="grid gap-1" data-controller="keyboard-toggle">
+            <div class="grid gap-2" data-controller="keyboard-toggle">
                 {{ form_label(form.load, null, {label_attr: {class: 'sr-only'}}) }}
                 <div class="relative">
                     {{ form_widget(form.load, {attr: {
@@ -43,7 +43,7 @@
                     </button>
                 </div>
             </div>
-            <div class="grid gap-1">
+            <div class="grid gap-2">
                 {{ form_label(form.rpe, null, {label_attr: {class: 'sr-only'}}) }}
                 {{ form_widget(form.rpe, {attr: {class: 'h-11 px-2 text-base tabular-nums', placeholder: this.rpeHint, 'data-test': 'set-rpe'}}) }}
             </div>
@@ -64,7 +64,7 @@
             </div>
             {#- Under the whole row: inside a narrow column, a message would wrap into a tall strip on a phone. -#}
             {% if not form.vars.valid %}
-                <div class="col-span-full grid gap-1" data-test="set-errors">
+                <div class="col-span-full grid gap-2" data-test="set-errors">
                     {{ form_errors(form.reps) }}
                     {{ form_errors(form.load) }}
                     {{ form_errors(form.rpe) }}

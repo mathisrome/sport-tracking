@@ -31,7 +31,7 @@
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
                 <div class="min-w-0 flex-1">
                     <twig:Card:Title class="text-base break-words" data-test="exercise-name">{{ row.name }}</twig:Card:Title>
-                    <div class="mt-1 flex flex-wrap items-center gap-1">
+                    <div class="mt-1 flex flex-wrap items-center gap-2">
                         <twig:Badge variant="secondary" data-test="exercise-muscle">{{ p.targetMuscle|trans }}</twig:Badge>
                         {% if technique %}<twig:Badge variant="outline" data-test="exercise-technique">{{ technique|trans }}</twig:Badge>{% endif %}
                         {% if skipped %}<twig:Badge variant="destructive" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}

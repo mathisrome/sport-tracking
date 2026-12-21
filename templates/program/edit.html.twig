@@ -5,14 +5,14 @@
 
 {% block main %}
     <div class="flex flex-wrap items-start justify-between gap-2">
-        <div class="flex flex-col gap-1">
+        <div class="flex flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-2xl font-bold break-words" data-test="program-name">{{ program.name }}</h1>
                 <twig:Badge variant="{{ program.status.badgeVariant }}" data-test="program-status">{{ program.status|trans }}</twig:Badge>
             </div>
             {{ include('program/_people.html.twig') }}
         </div>
-        <div class="flex flex-wrap items-center gap-1">
+        <div class="flex flex-wrap items-center gap-2">
             {#- Back to the program as its athlete sees it: the published weeks only. -#}
             <twig:Button as="a" href="{{ path('app_program_show', {id: program.id}) }}" variant="outline" size="sm" class="me-1" data-test="program-view">
                 <twig:ux:icon name="lucide:arrow-left" />
