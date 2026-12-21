@@ -56,7 +56,7 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 ### Spacing
 
 One scale, the one most pages already use. Space between elements is a `gap` on their flex or grid
-parent: no `space-x-*` / `space-y-*`, rather than a margin between siblings, no arbitrary value (`p-[22px]`;
+parent, not a margin between siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
 `env(safe-area-inset-*)` is the one exception).
 
 - `gap-0.5` between a title and its subtitle line.
@@ -66,8 +66,8 @@ parent: no `space-x-*` / `space-y-*`, rather than a margin between siblings, no 
 - `gap-4` between the sections of a page, and between a section's toolbar and its content; also
   between two fields side by side.
 - `gap-6` between the rows of a form and between stacked cards.
-- Table-like rows (the editor's exercises, list tables): `px-2 py-2`, one 14 px line, about 44 px
-  high with a mouse, columns `gap-x-2`.
+- Table-like rows (list tables): `px-2 py-2`, one 14 px line, about 44 px high with a mouse,
+  columns `gap-x-2`.
 - An inner level is never more spaced than its container. `gap-3`, `gap-5` and the other half steps
   (`gap-1.5`, `gap-2.5`) belong to the kit's internals only. The 44 px touch targets go under `pointer-coarse:` only.
 

@@ -1,6 +1,6 @@
 {#- Exercises of a program day (App\Twig\Components\ProgramDayExercises): the day's sets per muscle on top, folded to one line,
     then compact rows, one exercise edited at a time in a side panel. -#}
-<div {{ attributes.defaults({class: '@container/day flex flex-col gap-2', 'data-test': 'day-exercises'}) }}>
+<div {{ attributes.defaults({class: '@container/day flex flex-col gap-3', 'data-test': 'day-exercises'}) }}>
     {%- set editable = this.editable -%}
     {%- set rows = this.rows -%}
     {%- set day_id = this.day.id -%}
@@ -19,7 +19,7 @@
                 <twig:Button
                     type="button"
                     variant="ghost"
-                    class="h-auto min-h-8 w-fit max-w-full pointer-coarse:h-auto pointer-coarse:min-h-11 justify-start gap-2 px-2 py-2 text-start text-sm aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
+                    class="h-auto min-h-11 w-fit max-w-full pointer-coarse:h-auto justify-start gap-2 px-2 py-2 text-start text-sm aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
                     data-test="day-volume-toggle"
                     {{ ...collapsible_trigger_attrs|merge({'data-action': 'click->collapsible#toggle live#action', 'data-live-action-param': 'toggleVolume'}) }}
                 >
@@ -40,7 +40,7 @@
                 <ul class="flex flex-col gap-2" aria-label="{{ 'program.volume.title'|trans }}">
                     {% for muscle_volume in volume.muscles %}
                         {#- A line per muscle: name, a bar scaled on the most worked muscle (the text says it all), sets, share. -#}
-                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,10rem)_5rem_2.75rem] items-center gap-x-2 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
+                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,10rem)_5rem_2.75rem] items-center gap-x-3 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
                             <span class="truncate">{{ muscle_volume.muscle|trans }}</span>
                             <twig:Progress :value="muscle_volume.scale" class="*:bg-muted-foreground/50!" aria-hidden="true" />
                             <span class="whitespace-nowrap tabular-nums" data-test="day-volume-sets">{{ 'program.volume.sets'|trans({'%count%': muscle_volume.sets}) }}</span>
@@ -53,21 +53,18 @@
         </twig:Collapsible>
     {% endif %}
 
-    <div class="@container flex min-w-0 flex-col gap-2">
+    <div class="@container flex min-w-0 flex-col gap-3">
         {% if rows is empty %}
             <p class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground" data-test="exercises-empty">
                 {{ (editable ? 'program.exercise.empty_editable' : 'program.exercise.empty')|trans }}
             </p>
         {% else %}
-            {#- Columns: [grip] letter | name | muscle | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under
-                the name while the list is narrower than 48rem (a container query: the sidebar and the touch buttons take room the
-                viewport doesn't show). One line per exercise from 48rem, as the other lists. -#}
-            {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 @3xl:grid-cols-[auto_minmax(0,1fr)_6rem_6rem_5rem_5rem_6rem_auto]' -%}
+            {#- Columns: [grip] letter | name | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under the name
+                while the list is narrower than 48rem (a container query: the sidebar and the touch buttons take room the viewport doesn't show). -#}
+            {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 @3xl:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
             <div class="{{ grid }} hidden px-2 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true">
-                {#- As wide as a row's first cell: the grip (24px, mouse only), its gap and the letter (28px). -#}
-                <span class="{{ editable ? 'w-14 pointer-coarse:w-7' : 'w-7' }}"></span>
+                <span class="{{ editable ? 'ps-7' : '' }}"></span>
                 <span>{{ 'program.exercise.column.exercise'|trans }}</span>
-                <span>{{ 'program.exercise.column.muscle'|trans }}</span>
                 <span>{{ 'program.exercise.column.sets_reps'|trans }}</span>
                 <span>{{ 'prescription.field.tempo'|trans }}</span>
                 <span>{{ 'program.exercise.column.rest'|trans }}</span>
@@ -100,7 +97,7 @@
                             </div>
                             {%- set block_technique = row.blockTechnique -%}
                             {%- set block_type = block_technique ? block_technique|trans : 'program.exercise.block.untyped'|trans -%}
-                            <div class="flex min-w-0 items-center gap-1 @3xl:col-span-6">
+                            <div class="flex min-w-0 items-center gap-1 @3xl:col-span-5">
                                 {% if editable %}
                                     {#- The block's type, given to all its exercises; "Block" while their techniques differ. -#}
                                     <twig:DropdownMenu id="block-type-{{ row.id }}">
@@ -171,18 +168,17 @@
                             {% if editable %}
                                 <button
                                     type="button"
-                                    class="block max-w-full truncate text-start text-sm font-medium pointer-coarse:w-full pointer-coarse:py-2.5 pointer-coarse:whitespace-normal pointer-coarse:break-words hover:underline focus-visible:underline focus-visible:outline-none"
+                                    class="block max-w-full truncate text-start font-medium pointer-coarse:w-full pointer-coarse:py-2.5 pointer-coarse:whitespace-normal pointer-coarse:break-words hover:underline focus-visible:underline focus-visible:outline-none"
                                     data-action="live#action"
                                     data-live-action-param="edit"
                                     data-live-id-param="{{ row.id }}"
                                     data-test="exercise-name"
                                 >{{ row.name }}</button>
                             {% else %}
-                                <span class="block truncate text-sm font-medium" data-test="exercise-name">{{ row.name }}</span>
+                                <span class="block truncate font-medium" data-test="exercise-name">{{ row.name }}</span>
                             {% endif %}
-                            {#- From 48rem the muscle has its column: the line only stays for a technique or a warm-up. -#}
-                            <div class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground {{ technique or p.warmup ? '' : '@3xl:hidden' }}">
-                                <span class="@3xl:hidden" data-test="exercise-muscle">{{ p.targetMuscle|trans }}</span>
+                            <div class="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                                <twig:Badge variant="secondary">{{ p.targetMuscle|trans }}</twig:Badge>
                                 {% if technique %}<twig:Badge variant="outline">{{ technique|trans }}</twig:Badge>{% endif %}
                                 {% if p.warmup %}<span>{{ 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) }}</span>{% endif %}
                                 {#- Small screens: the summary the columns show on larger ones. -#}
@@ -197,11 +193,10 @@
                             {% endif %}
                         </div>
 
-                        <span class="hidden truncate text-sm text-muted-foreground @3xl:block">{{ p.targetMuscle|trans }}</span>
-                        <span class="hidden text-sm tabular-nums truncate whitespace-nowrap @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
-                        <span class="hidden text-sm truncate whitespace-nowrap @3xl:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
-                        <span class="hidden text-sm truncate whitespace-nowrap @3xl:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
-                        <span class="hidden text-sm truncate whitespace-nowrap @3xl:block">{{ intensity is empty ? '—' : intensity|join(' · ') }}</span>
+                        <span class="hidden font-medium tabular-nums @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
+                        <span class="hidden text-sm @3xl:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
+                        <span class="hidden text-sm @3xl:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
+                        <span class="hidden text-sm @3xl:block">{{ intensity is empty ? '—' : intensity|join(' · ') }}</span>
 
                         {% if editable %}
                             <div class="flex items-center">
@@ -266,14 +261,13 @@
                                 </twig:DropdownMenu>
                             </div>
                         {% else %}
-                            {#- As wide as the header's last cell. -#}
-                            <span class="w-8"></span>
+                            <span></span>
                         {% endif %}
                     </li>
                 {% endfor %}
             </ol>
             {% if editable and rows|length > 1 and not this.hasBlock %}
-                <p class="flex items-center gap-1 text-xs text-muted-foreground" data-test="block-help">
+                <p class="flex items-center gap-1.5 text-xs text-muted-foreground" data-test="block-help">
                     <twig:ux:icon name="lucide:link-2" class="size-3.5 shrink-0" />
                     {{ 'program.exercise.block.help'|trans }}
                 </p>
