@@ -19,10 +19,12 @@
                 <twig:Button
                     type="button"
                     variant="ghost"
-                    class="h-auto min-h-11 w-full pointer-coarse:h-auto justify-start gap-2 px-2 py-2 text-start text-sm aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
+                    class="h-auto min-h-11 w-fit max-w-full pointer-coarse:h-auto justify-start gap-2 px-2 py-2 text-start text-sm aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
                     data-test="day-volume-toggle"
                     {{ ...collapsible_trigger_attrs|merge({'data-action': 'click->collapsible#toggle live#action', 'data-live-action-param': 'toggleVolume'}) }}
                 >
+                    {#- The chevron leads, next to the title: it says the line opens, at every width. -#}
+                    <twig:ux:icon name="lucide:chevron-right" class="size-4 shrink-0 transition-transform group-data-[state=open]/volume:rotate-90" aria-hidden="true" />
                     <span class="shrink-0 font-medium">{{ 'program.volume.title'|trans }}</span>
                     {#- Under 48rem of room, the total only: the summary stays on one line (a muscle cut from its sets would mislead). -#}
                     <span class="min-w-0 truncate font-normal text-muted-foreground" data-test="day-volume-summary">
@@ -31,8 +33,6 @@
                             {%- for muscle_volume in volume.muscles|slice(0, 3) %} · {{ muscle_volume.muscle|trans }} {{ muscle_volume.sets|format_number }}{% endfor -%}
                         </span>
                     </span>
-                    {#- The same chevron as the program's "General information" box. -#}
-                    <twig:ux:icon name="lucide:chevron-down" class="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/volume:rotate-180" aria-hidden="true" />
                 </twig:Button>
             </twig:Collapsible:Trigger>
             <twig:Collapsible:Content class="px-2 pt-1 pb-3">
