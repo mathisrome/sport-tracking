@@ -212,4 +212,5 @@ happens to touch the page.
 - Apple's HIG ("Apple's Human Interface Guidelines"): the success and info flashes (`FlashMessages`)
   and the kit's toasts (`sonner_controller.js`) use palette colours, and the kit's compact controls
   (size `sm`) and the calendar's week numbers a 12.8 px text (`DesignTokensTest` lists them); no tab
-  bar on a phone yet, nor Dark Mode; short forms still open on their own page.
+  bar on a phone yet, nor Dark Mode; the app bar isn't pinned while the page scrolls; short forms
+  still open on their own page.
