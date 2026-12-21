@@ -11,34 +11,38 @@
 
     {% if not volume.empty %}
         {#- The Excel's "Volume / muscle" table (§2), on top so that the coach sees the day's balance while writing it:
-            one line (total and the most worked muscles), unfolded for a line per muscle. Its state is a LiveProp, kept
-            across the re-renders of the list. -#}
-        <twig:Collapsible :open="this.volumeOpen" class="group/volume rounded-lg border" data-test="day-volume">
+            one light line (the total, plus the most worked muscles once there is room), unfolded for a line per muscle.
+            No box of its own: it stays quieter than the exercises below. Its state is a LiveProp, kept across the
+            re-renders of the list. -#}
+        <twig:Collapsible :open="this.volumeOpen" class="group/volume" data-test="day-volume">
             <twig:Collapsible:Trigger>
                 <twig:Button
                     type="button"
                     variant="ghost"
-                    class="h-auto min-h-11 w-full flex-wrap pointer-coarse:h-auto justify-start gap-x-2 gap-y-0.5 rounded-[inherit] px-3 py-2 text-start aria-expanded:rounded-b-none aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50 @3xl/day:flex-nowrap"
+                    class="h-auto min-h-11 w-full pointer-coarse:h-auto justify-start gap-2 px-2 py-2 text-start text-sm aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
                     data-test="day-volume-toggle"
                     {{ ...collapsible_trigger_attrs|merge({'data-action': 'click->collapsible#toggle live#action', 'data-live-action-param': 'toggleVolume'}) }}
                 >
-                    <twig:ux:icon name="lucide:chevron-right" class="shrink-0 transition-transform group-data-[state=open]/volume:rotate-90" aria-hidden="true" />
                     <span class="shrink-0 font-medium">{{ 'program.volume.title'|trans }}</span>
-                    {#- Under 48rem of room the summary wraps under the title instead of being cut (a muscle cut from its sets would mislead). -#}
-                    <span class="basis-full ps-6 font-normal whitespace-normal text-muted-foreground @3xl/day:min-w-0 @3xl/day:basis-auto @3xl/day:truncate @3xl/day:ps-0" data-test="day-volume-summary">
+                    {#- Under 48rem of room, the total only: the summary stays on one line (a muscle cut from its sets would mislead). -#}
+                    <span class="min-w-0 truncate font-normal text-muted-foreground" data-test="day-volume-summary">
                         <span data-test="day-volume-total">{{ 'program.volume.total'|trans({'%count%': volume.totalSets}) }}</span>
-                        {%- for muscle_volume in volume.muscles|slice(0, 3) %} · {{ muscle_volume.muscle|trans }} {{ muscle_volume.sets|format_number }}{% endfor -%}
+                        <span class="hidden @3xl/day:inline">
+                            {%- for muscle_volume in volume.muscles|slice(0, 3) %} · {{ muscle_volume.muscle|trans }} {{ muscle_volume.sets|format_number }}{% endfor -%}
+                        </span>
                     </span>
+                    {#- The same chevron as the program's "General information" box. -#}
+                    <twig:ux:icon name="lucide:chevron-down" class="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]/volume:rotate-180" aria-hidden="true" />
                 </twig:Button>
             </twig:Collapsible:Trigger>
-            <twig:Collapsible:Content class="border-t px-3 py-3">
+            <twig:Collapsible:Content class="px-2 pt-1 pb-3">
                 <ul class="flex flex-col gap-2" aria-label="{{ 'program.volume.title'|trans }}">
                     {% for muscle_volume in volume.muscles %}
                         {#- A line per muscle: name, a bar scaled on the most worked muscle (the text says it all), sets, share. -#}
-                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_5rem_2.75rem] items-center gap-x-3 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
+                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,10rem)_5rem_2.75rem] items-center gap-x-3 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
                             <span class="truncate">{{ muscle_volume.muscle|trans }}</span>
-                            <twig:Progress :value="muscle_volume.scale" class="h-2" aria-hidden="true" />
-                            <span class="font-medium whitespace-nowrap tabular-nums" data-test="day-volume-sets">{{ 'program.volume.sets'|trans({'%count%': muscle_volume.sets}) }}</span>
+                            <twig:Progress :value="muscle_volume.scale" class="*:bg-muted-foreground/50!" aria-hidden="true" />
+                            <span class="whitespace-nowrap tabular-nums" data-test="day-volume-sets">{{ 'program.volume.sets'|trans({'%count%': muscle_volume.sets}) }}</span>
                             <span class="text-end text-xs whitespace-nowrap text-muted-foreground tabular-nums" data-test="day-volume-percent">{{ 'program.volume.percent'|trans({'%percent%': muscle_volume.percent|format_number}) }}</span>
                         </li>
                     {% endfor %}
