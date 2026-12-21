@@ -264,6 +264,10 @@ extensions).
   - `SpacingScaleTest.php` (PHPUnit): every template, the kit's included, and every stylesheet keep to
     the 8 px grid of `docs/ux-guidelines.md` (gaps and margins on the grid, no `space-*`, no arbitrary
     spacing value; paddings are free).
+  - `DesignTokensTest.php` (PHPUnit): the same files keep to the design tokens of Apple's HIG in
+    `docs/ux-guidelines.md`: semantic colour tokens only (no palette colour, no colour literal outside
+    a token), the type scale, the system font. A Claude hook and the pre-commit hook run it with
+    `SpacingScaleTest` as soon as a template, a controller or a stylesheet changes.
 
   An exception is declared there with its reason. A rule of this file that code can check goes
   there rather than staying text.

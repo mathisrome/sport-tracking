@@ -117,7 +117,18 @@ docker run --rm --ipc=host --network "$(basename "$PWD")_default" -v "$PWD/.play
      fixture account's profile language.
   4. Keyboard: Tab through the main form or dialog once; focus visible, order logical, Escape closes
      a dialog.
-  5. After each interaction, read `browser_console_messages` with `level: "error"` (the tool only
+  5. **Apple HIG** (`docs/ux-guidelines.md`, "Apple's Human Interface Guidelines"): check what no
+     test measures. On a phone, the main sections in the bottom tab bar for the role and the app bar
+     pinned while scrolling; on a tablet and a computer, the sidebar beside the page. A short form or
+     a choice opens in a sheet, not a page of its own. The hierarchy reads from size and weight, one
+     clear primary action, nothing told by colour alone. Then once in the dark appearance
+     (`browser_run_code_unsafe` or a script: `page.emulateMedia({ colorScheme: 'dark' })`; skip it
+     while `app.css` doesn't follow `prefers-color-scheme`, a known gap): an opened dialog, sheet or menu and a form showing its errors, where the
+     CI's walk, which only sees a page's first render, doesn't go; text, outlines and icons still
+     readable, nothing left white or black. The CI already fails on a colour, a text size or a font
+     outside the tokens (`DesignTokensTest`) and on the first render's contrast: don't report those
+     again, report what they let through.
+  6. After each interaction, read `browser_console_messages` with `level: "error"` (the tool only
      returns the messages since the last navigation: read it before changing page) for JavaScript
      exceptions: one usually means a dead Live Component. Known noise, not findings: `404 /_wdt/…`
      (the toolbar) and a `422` from `/_components/…` when a form is invalid.
