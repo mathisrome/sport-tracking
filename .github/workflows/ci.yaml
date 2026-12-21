@@ -111,20 +111,11 @@ jobs:
       - name: Known vulnerabilities (importmap)
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         continue-on-error: ${{ github.event_name != 'pull_request' }}
-        # The command asks GitHub's advisory API without a token, so within the hourly limit of the
-        # runner's IP address, shared with other repositories. Over that limit (403 or 429) nothing was
-        # checked: a warning, not a failure the pull request can't fix. Anything else fails.
-        run: |
-          if output=$(docker compose exec -T php bin/console importmap:audit 2>&1); then
-            printf '%s\n' "$output"
-          else
-            printf '%s\n' "$output"
-            case "$output" in
-              *"Error 403 auditing packages"*|*"Error 429 auditing packages"*)
-                echo "::warning::importmap.php was not audited: GitHub's API rate limit is reached. Re-run the job later." ;;
-              *) exit 1 ;;
-            esac
-          fi
+        # bin/console importmap:audit, with the job's token: anonymous, it can be over GitHub's rate limit on
+        # the runners (403) and audit nothing.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: docker compose exec -T -e GITHUB_TOKEN php php .github/ci/importmap-audit.php
 
       - name: Coding standard (php-cs-fixer)
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
