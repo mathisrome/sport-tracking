@@ -41,6 +41,7 @@ const EXCLUDED = [
     { name: /^app_logout$/, reason: 'logs the walk\'s session out' },
     { name: /^app_login$/, reason: 'visited by each walk\'s login' },
     { name: /^app_locale_switch$/, reason: 'redirects; used by each walk to pick its language' },
+    { name: /^app_not_found$/, reason: 'catch-all route of unknown URLs: always a 404 page (covered by ErrorPageTest)' },
     { name: /^app_invitation_/, reason: 'invitation pages, reached with a secret token by a person who isn\'t logged in (covered by InvitationControllerTest)' },
 ];
 

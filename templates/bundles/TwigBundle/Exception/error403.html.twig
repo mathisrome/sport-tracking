@@ -1,0 +1,8 @@
+{#- 403: the page exists but the user's role doesn't reach it. Layout chosen in PHP (App\Service\ErrorPageLayout). -#}
+{% extends error_layout(status_code) %}
+
+{% block title %}{{ 'error.403.title'|trans }}{% endblock %}
+
+{% block main %}
+    {{ include('@Twig/Exception/_page.html.twig', {key: 'error.403', icon: 'lucide:shield'}) }}
+{% endblock %}

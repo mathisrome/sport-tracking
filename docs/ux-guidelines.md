@@ -120,8 +120,6 @@ happens to touch the page.
 - Some ways back still lose a list's state: "New program" and the program form's Cancel come back to
   a bare `/programs`, archiving from an athlete's page goes to `/programs` rather than back to that
   athlete, and the athlete page's Back link and sending an invitation drop the athlete search.
-- 403 and 404 are Symfony's default error pages: English only, "An Error Occurred" (no
-  `templates/bundles/TwigBundle/Exception/`).
 - The breadcrumb has a single level, even on detail and creation pages.
 - No marker for required fields.
 - The drag handle in `ProgramDayExercises` has a `title` but no `aria-label`.

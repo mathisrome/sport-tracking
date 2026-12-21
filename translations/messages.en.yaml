@@ -186,6 +186,18 @@ admin:
 coming_soon:
     title: Coming soon
 
+error:
+    back_home: Back to home
+    '403':
+        title: Access denied
+        description: You don't have access to this page.
+    '404':
+        title: Page not found
+        description: This page doesn't exist or has been deleted.
+    generic:
+        title: Something went wrong
+        description: This page couldn't be displayed. Try again in a moment.
+
 list:
     sort_by: Sort by
     sort:

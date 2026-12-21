@@ -1,0 +1,8 @@
+{#- Any other error (500, 405…): a generic page, no technical detail. Layout chosen in PHP (App\Service\ErrorPageLayout). -#}
+{% extends error_layout(status_code) %}
+
+{% block title %}{{ 'error.generic.title'|trans }}{% endblock %}
+
+{% block main %}
+    {{ include('@Twig/Exception/_page.html.twig', {key: 'error.generic', icon: 'lucide:triangle-alert'}) }}
+{% endblock %}

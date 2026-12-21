@@ -186,6 +186,18 @@ admin:
 coming_soon:
     title: À venir
 
+error:
+    back_home: Retour à l'accueil
+    '403':
+        title: Accès refusé
+        description: Vous n'avez pas accès à cette page.
+    '404':
+        title: Page introuvable
+        description: Cette page n'existe pas ou a été supprimée.
+    generic:
+        title: Une erreur est survenue
+        description: La page n'a pas pu s'afficher. Réessayez dans un instant.
+
 list:
     sort_by: Trier par
     sort:

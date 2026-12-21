@@ -1,0 +1,18 @@
+{#- Body of an error page: `key` is the translation prefix (error.403, error.404, error.generic), `icon` a Lucide icon. No technical detail. -#}
+<twig:Empty class="border" data-test="error-page">
+    <twig:Empty:Header>
+        <twig:Empty:Media variant="icon">
+            <twig:ux:icon name="{{ icon }}" />
+        </twig:Empty:Media>
+        <twig:Empty:Title>
+            <h1>{{ (key ~ '.title')|trans }}</h1>
+        </twig:Empty:Title>
+        <twig:Empty:Description>{{ (key ~ '.description')|trans }}</twig:Empty:Description>
+    </twig:Empty:Header>
+    <twig:Empty:Content>
+        <twig:Button as="a" href="{{ path('app_home') }}" class="h-11" data-test="error-home">
+            <twig:ux:icon name="lucide:arrow-left" data-icon="inline-start" />
+            {{ 'error.back_home'|trans }}
+        </twig:Button>
+    </twig:Empty:Content>
+</twig:Empty>
