@@ -1,17 +1,17 @@
-{#- Who the program is for and who coaches it, the same line on A2 and C3: "Athlète : X · Coach : Y" (the
+{#- Who the program is for and who coaches it, the same line on A2 and C3: "Athlète : X", "Coach : Y" (the
     athlete is left out for themself; "Programme personnel" when they wrote it), then the played week n/N on A2. -#}
-<p class="flex flex-wrap gap-x-1.5 text-sm text-muted-foreground" data-test="program-people">
+<p class="flex flex-wrap gap-x-4 text-sm text-muted-foreground" data-test="program-people">
     {% if not viewer_is_athlete %}
         <span data-test="program-athlete">{{ 'program.show.athlete'|trans({'%name%': program.athlete.displayName}) }}</span>
-        <span aria-hidden="true">·</span>
     {% endif %}
     {% if coach %}
         <span data-test="program-coach">{{ 'program.show.coach'|trans({'%name%': coach.displayName}) }}</span>
+    {% elseif coach_deleted %}
+        <span data-test="program-coach">{{ 'program.show.coach_deleted'|trans }}</span>
     {% else %}
         <span data-test="program-coach">{{ 'program.show.self_written'|trans }}</span>
     {% endif %}
     {% if week_progress is defined and week_progress %}
-        <span aria-hidden="true">·</span>
         <span class="font-medium text-foreground" data-test="program-week-progress">{{ week_progress }}</span>
     {% endif %}
 </p>

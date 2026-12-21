@@ -13,6 +13,7 @@ use App\Enum\Muscle;
 use App\Enum\ProgramStatus;
 use App\Enum\SetTechnique;
 use App\Repository\ProgramRepository;
+use App\Service\AccountEraser;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
@@ -162,7 +163,7 @@ final class ProgramControllerTest extends WebTestCase
         }
 
         self::assertCount(7, $this->dayNames($program));
-        self::assertStringContainsString('7/7 jours · maximum atteint', $days->render()->toString());
+        self::assertStringContainsString('7/7 jours (maximum atteint)', $days->render()->toString());
         self::assertCount(0, $days->render()->crawler()->filter('[data-test="day-add"]'), 'No "add" button once full: the counter says why.');
     }
 
@@ -230,6 +231,23 @@ final class ProgramControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-test="program-archive"]'), 'The athlete does not archive their coach’s program.');
     }
 
+    public function testTheAthleteArchivesTheProgramOfACoachWhoDeletedTheirAccount(): void
+    {
+        $program = $this->reload($this->createProgram($this->athlete, $this->coach), clear: false)->activate();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::getContainer()->get(AccountEraser::class)->erase($this->coach);
+        // As a new request would: nothing loaded before the deletion.
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->client->loginUser($this->athlete);
+
+        // Otherwise this active program, which nobody can edit any more, blocks their next one.
+        $crawler = $this->client->request('GET', '/programs');
+        $this->client->submit($crawler->filter(\sprintf('form[action="/programs/%d/archive"]', $program->getId()))->form());
+
+        self::assertResponseRedirects('/programs');
+        self::assertSame(ProgramStatus::Archived, $this->reload($program)->getStatus());
+    }
+
     public function testTheAthleteFollowsThePlayedWeekDayByDayAndLaunchesADay(): void
     {
         // Started 8 days ago: week 2 is the current one, still a draft, so week 1 is replayed.
@@ -261,7 +279,7 @@ final class ProgramControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="day-tabs"]', 'Lower');
         self::assertSelectorTextContains(\sprintf('[data-test="exercise-%d"] [data-test="exercise-name"]', $press->getId()), 'Développé machine');
         self::assertSelectorTextContains(\sprintf('[data-test="exercise-%d"] [data-test="exercise-sets-reps"]', $press->getId()), '3 × 8–12');
-        self::assertSelectorTextContains('[data-test="exercise-block"]', 'Superset · A + B');
+        self::assertSelectorTextContains('[data-test="exercise-block"]', 'Superset A + B');
         // Read only, even through the components: the athlete did not write it.
         self::assertSelectorNotExists('[data-test="program-edit"]');
         self::assertSelectorNotExists('[data-test="day-add"]');

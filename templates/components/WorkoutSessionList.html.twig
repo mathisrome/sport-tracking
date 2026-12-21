@@ -45,13 +45,14 @@
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
                             <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="session-summary">
                                 <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
-                                <span>{{ session.programDay.name }} · {{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
+                                <span>{{ session.programDay.name }}</span>
+                                <span>{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
                                 <span>{{ session.program.name }}</span>
                             </div>
                         </twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">
                             {{ session.programDay.name }}
-                            <span class="text-muted-foreground">· {{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
+                            <span class="ms-2 text-muted-foreground">{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
                         </twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">{{ session.program.name }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">
