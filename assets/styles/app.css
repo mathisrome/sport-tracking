@@ -228,6 +228,16 @@ body:has([data-focus-mode]) [data-slot='tab-bar'] {
 }
 
 /*
+ * A field the keyboard reaches scrolls into view above a phone's tab bar, not behind it (AppTabBar: 56 px
+ * and its border, plus the home indicator; 8 px more for the focus ring). Safari needs tab_bar_controller.js too.
+ */
+@media (width < 48rem) {
+    html:has([data-slot='tab-bar']):not(:has([data-focus-mode])) {
+        scroll-padding-bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
+    }
+}
+
+/*
  * A session read outside focus mode (its coach, or a session over) keeps the phone's tab bar: the
  * player's pinned block bar sits above it, not under it (AppTabBar: 56 px and its border, plus the
  * home indicator).

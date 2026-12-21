@@ -2,18 +2,24 @@
     give it up: Safari's
     own "Choose file, no file selected" cuts its text and doesn't centre it in the field. The native
     input stays on top of the button, transparent: it takes the taps, the drops, the focus and the label.
+    A file over `maxSize` is refused here, under the button: the form isn't sent with it.
     The name is written by file_input_controller.js, which also keeps the file across Live re-renders. -#}
 {%- props
     ## The input's id, for its button to label it; the field's own id, from it, keeps it whole in a Live re-render.
     id,
     ## The button's text.
-    label
+    label,
+    ## The biggest file accepted, in bytes; no limit without it.
+    maxSize = null,
+    ## What to say of a bigger one.
+    maxSizeMessage = ''
 -%}
-<div id="{{ id }}_file" data-slot="file-input" data-controller="file-input" class="flex flex-wrap items-center gap-2">
+<div id="{{ id }}_file" data-slot="file-input" data-controller="file-input"{% if maxSize %} data-file-input-max-size-value="{{ maxSize }}" data-file-input-max-size-message-value="{{ maxSizeMessage }}"{% endif %} data-action="turbo:before-cache@document->file-input#forget submit@window->file-input#hold:capture" class="flex flex-wrap items-center gap-2">
     <div class="relative">
         <twig:Input
             type="file"
             id="{{ id }}"
+            aria-describedby="{{ (attributes.render('aria-describedby') ~ ' ' ~ id ~ '_file_error')|trim }}"
             {{ ...attributes.defaults({
                 class: 'peer absolute inset-0 z-10 h-full cursor-pointer p-0 opacity-0 pointer-coarse:h-full disabled:opacity-0',
                 'data-file-input-target': 'input',
@@ -33,4 +39,5 @@
             <twig:ux:icon name="lucide:x" aria-hidden="true" />
         </twig:Button>
     </div>
+    <p id="{{ id }}_file_error" role="alert" data-file-input-target="error" class="w-full text-sm text-destructive" hidden></p>
 </div>

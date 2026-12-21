@@ -84,7 +84,10 @@ never the EntityManager (`tests/Architecture/ArchitectureRules.php`). Exceptions
   the kit's): a button, then the chosen file's name and a button to give it up; its text is the view's `button_label`, set in the
   form type's `finishView()` (`ProfileType`). `file_input_controller.js` keeps the file, which
   `live_controller` empties after a save, and adds it to the next ones: a refused save doesn't lose it,
-  unless the file itself is refused (`tests/Browser/file-input.spec.mjs`).
+  unless the file itself is refused (`tests/Browser/file-input.spec.mjs`). With the
+  view's `max_size` (bytes) and `max_size_message` (a `validators` key, the constraint's own), a bigger
+  file is refused in the browser, and the form isn't sent until it is given up or replaced: over PHP's `post_max_size` (8 MB), the server only
+  sees an empty request and answers a raw error page.
 - `PasswordType` fields need `'always_empty' => false`: the trait re-reads its values from the view
   on each re-render, so a typed password is otherwise lost before "Save".
 

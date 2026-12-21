@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\DataFixtures\UserFixtures;
+use App\Dto\ProfileData;
 use App\Entity\Program;
 use App\Entity\User;
 use App\Enum\Locale;
@@ -14,10 +15,12 @@ use App\Enum\WeightUnit;
 use App\Service\PersonalDataExporter;
 use App\Tests\Support\CreatesUsers;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
@@ -290,7 +293,7 @@ final class ProfileControllerTest extends WebTestCase
         $this->profilePage();
 
         self::assertSelectorTextSame('[data-slot="file-input"] label[for="profile_avatar"]', 'Choisir une photo');
-        self::assertSelectorExists('[data-slot="file-input"] input#profile_avatar[type="file"][name="profile[avatar]"][accept="image/jpeg,image/png,image/webp"][aria-describedby="profile_avatar_help"]');
+        self::assertSelectorExists('[data-slot="file-input"] input#profile_avatar[type="file"][name="profile[avatar]"][accept="image/jpeg,image/png,image/webp"][aria-describedby="profile_avatar_help profile_avatar_file_error"]');
         // Where file_input_controller.js writes the chosen file's name.
         self::assertSelectorExists('[data-controller="file-input"] #profile_avatar[data-file-input-target="input"][data-action="file-input#choose"]');
         self::assertSelectorTextSame('[data-file-input-target="selection"][hidden] [data-slot="file-input-name"]', '');
@@ -304,6 +307,38 @@ final class ProfileControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         $this->assertFieldError('profile_avatar', 'The photo must be a JPEG, PNG or WebP image.');
         self::assertNull($this->reloadUser()->getAvatarPath());
+    }
+
+    /**
+     * Over the constraint's limit, then over PHP's own (upload_max_filesize), which never reaches it.
+     */
+    #[TestWith([2_000_001, 'fr', 'La photo dépasse 2 Mo : choisissez-en une plus légère.'])]
+    #[TestWith([2_000_001, 'en', 'The photo is over 2 MB: choose a lighter one.'])]
+    #[TestWith([null, 'fr', 'La photo dépasse 2 Mo : choisissez-en une plus légère.'])]
+    #[TestWith([null, 'en', 'The photo is over 2 MB: choose a lighter one.'])]
+    public function testAPhotoTooBigSaysSoInTheUsersWords(?int $size, string $locale, string $message): void
+    {
+        $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', $locale);
+        $photo = $this->file('photo.png', str_pad(base64_decode(self::PNG), $size ?? 1, "\0"));
+        if (null === $size) {
+            $photo = new UploadedFile($photo->getPathname(), 'photo.png', error: \UPLOAD_ERR_INI_SIZE, test: true);
+        }
+        $this->saveProfile(avatar: $photo);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextSame('[data-slot="field"]:has(#profile_avatar) [data-slot="field-error"]', $message);
+        self::assertNull($this->reloadUser()->getAvatarPath());
+    }
+
+    #[TestWith(['fr', 'Mo'])]
+    #[TestWith(['en', 'MB'])]
+    public function testTheTextsGiveTheRealSizeLimit(string $locale, string $unit): void
+    {
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        $limit = \sprintf('%d %s', ProfileData::AVATAR_MAX_SIZE / 1_000_000, $unit);
+
+        self::assertStringContainsString($limit, (string) $translator->trans('profile.help.avatar', locale: $locale));
+        self::assertStringContainsString($limit, (string) $translator->trans('profile.avatar.too_large', domain: 'validators', locale: $locale));
     }
 
     public function testTheComponentRequiresAuthentication(): void

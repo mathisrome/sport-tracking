@@ -62,10 +62,11 @@
     <twig:Input type="{{ type|default('text') }}" {{ ...widget_attrs }} />
 {%- endblock form_widget_simple -%}
 
-{#- The button's text is the view's "button_label" (a form type's finishView()), else "Choose a file". -#}
+{#- From the view (a form type's finishView()): the button's text, "button_label", else "Choose a file"; and, to refuse a
+    file too big before sending it, "max_size" (bytes) with its validation message, "max_size_message". -#}
 {%- block file_widget -%}
     {%- set widget_attrs = attr|merge({name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}
-    <twig:FileInput id="{{ id }}" label="{{ button_label|default('file_input.choose')|trans }}" {{ ...widget_attrs }} />
+    <twig:FileInput id="{{ id }}" label="{{ button_label|default('file_input.choose')|trans }}" :maxSize="max_size|default(null)" :maxSizeMessage="max_size_message|default('')|trans({}, 'validators')" {{ ...widget_attrs }} />
 {%- endblock file_widget -%}
 
 {%- block textarea_widget -%}
