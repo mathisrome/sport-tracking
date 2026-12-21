@@ -32,6 +32,9 @@
                 <dd class="text-lg font-semibold" data-test="workout-review-duration">
                     {{- review.durationMinutes is null ? 'workout.recap.no_duration'|trans : 'workout.recap.minutes'|trans({'%minutes%': review.durationMinutes|format_number}) -}}
                 </dd>
+                {% if review.durationCorrected %}
+                    <dd class="text-xs text-muted-foreground" data-test="workout-review-duration-corrected">{{ 'workout.recap.stat.duration_corrected'|trans }}</dd>
+                {% endif %}
             </div>
         </dl>
 
@@ -69,7 +72,7 @@
                 {% for row in review.rows %}
                     {%- set exercise = row.exercise -%}
                     {%- set technique = exercise.technique -%}
-                    <twig:Card data-test="workout-review-exercise-{{ exercise.id }}">
+                    <twig:Card class="ring-0!" data-test="workout-review-exercise-{{ exercise.id }}">
                         <twig:Card:Header>
                             <div class="flex flex-wrap items-center gap-2">
                                 <h3 class="min-w-0 text-base font-medium break-words" data-test="workout-review-name"><span class="text-muted-foreground">{{ exercise.letter }}</span> {{ exercise.name }}</h3>
@@ -114,6 +117,8 @@
                                                                     <twig:ux:icon name="{{ icon.name }}" class="size-4 shrink-0 {{ icon.class }}" aria-hidden="true" />
                                                                     <span class="sr-only sm:not-sr-only">{{ set.change|trans }}</span>
                                                                 </span>
+                                                            {% else %}
+                                                                <span aria-hidden="true">—</span><span class="sr-only">{{ 'workout.review.change.none'|trans }}</span>
                                                             {% endif %}
                                                         </td>
                                                     {% endif %}

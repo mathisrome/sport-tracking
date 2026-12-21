@@ -588,6 +588,7 @@ workout:
             up: Up
             down: Down
             equal: Same
+            none: Not compared
         compared_with: "Change since the session of %date%."
         first_time: No earlier session with this exercise.
         note: "Athlete's note"

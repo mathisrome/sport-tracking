@@ -588,6 +588,7 @@ workout:
             up: En hausse
             down: En baisse
             equal: Identique
+            none: Pas de comparaison
         compared_with: "Évolution par rapport à la séance du %date%."
         first_time: Aucune séance précédente avec cet exercice.
         note: "Note de l'athlète"

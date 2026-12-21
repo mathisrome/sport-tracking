@@ -44,6 +44,7 @@ final readonly class SessionReviewProvider
         return new SessionReview(
             array_map(fn (SessionExercise $exercise): SessionReviewRow => $this->row($exercise, $locale), $session->getExercises()),
             $session->getDuration(),
+            null !== $session->getDurationMinutes(),
         );
     }
 

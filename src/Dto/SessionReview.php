@@ -17,6 +17,8 @@ final readonly class SessionReview
         public array $rows,
         /** Minutes: the athlete's correction, else the elapsed time. */
         public ?int $durationMinutes,
+        /** Whether the athlete corrected the elapsed time. */
+        public bool $durationCorrected,
     ) {
     }
 

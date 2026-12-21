@@ -124,6 +124,10 @@ final class SessionReviewProviderTest extends KernelTestCase
         // (8 + 8.5 + 8.5) / 3, the set without an RPE left out.
         self::assertSame(8.3, $review->getAverageRpe());
         self::assertSame(60, $review->durationMinutes);
+        self::assertFalse($review->durationCorrected);
+        $session->recordFeedback(null, 45, null);
+        $corrected = self::getContainer()->get(SessionReviewProvider::class)->build($session);
+        self::assertSame([45, true], [$corrected->durationMinutes, $corrected->durationCorrected]);
         self::assertSame(['A', 'B'], array_map(static fn (SessionReviewRow $row): string => $row->exercise->letter, $review->rows));
     }
 

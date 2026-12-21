@@ -724,7 +724,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $press->setAthleteNote('Siège trop bas');
         $squat->setSkipped(true);
         $curl->logSet(SetType::Work, 1, 12, Load::fromInput('10', WeightUnit::Kg), null, null, new \DateTimeImmutable());
-        $session->recordFeedback(9, null, 'Dure');
+        $session->recordFeedback(9, 45, 'Dure');
         $em->flush();
         $url = \sprintf('/sessions/%d/recap', $session->getId());
 
@@ -738,7 +738,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="workout-review-sets"]', '5');
         self::assertSelectorTextSame('[data-test="workout-review-reps"]', '45');
         self::assertSelectorTextSame('[data-test="workout-review-rpe"]', '8,3');
-        self::assertSelectorTextSame('[data-test="workout-review-duration"]', '60 min');
+        self::assertSelectorTextSame('[data-test="workout-review-duration"]', '45 min');
+        self::assertSelectorTextSame('[data-test="workout-review-duration-corrected"]', 'corrigée');
         self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', '9');
         self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', 'Dure');
 
@@ -752,7 +753,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
             ['1', '8', '181,9 lb', '8', 'En hausse'],
             ['2', '7', '176,4 lb', '8,5', 'En baisse'],
             ['3', '8', '176,4 lb', '8,5', 'Identique'],
-            ['4', '10', 'PDC', '—', ''],
+            ['4', '10', 'PDC', '—', '—Pas de comparaison'],
         ], $crawler->filter($card.' tbody tr')->each(static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => trim($cell->text()))));
         // Never colour alone: an icon hidden from screen readers, and its text.
         self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-1"] [data-test="workout-review-change-up"] svg[aria-hidden="true"]'));
