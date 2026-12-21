@@ -68,6 +68,10 @@ final class ExerciseListTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame($this->idsOf('Exlist Charlie', 'Exlist Bravo', 'Exlist Alpha'), self::rowIds($crawler, 'exercise-row-'));
 
+        // The pair a form comes back with (ExerciseFilter::toQuery()): another column, then its direction.
+        $crawler = $this->client->request('GET', '/exercises?q=exlist&scope=private&sort=muscle&direction=desc');
+        self::assertSame($this->idsOf('Exlist Alpha', 'Exlist Charlie', 'Exlist Bravo'), self::rowIds($crawler, 'exercise-row-'), 'Quadriceps, chest, back.');
+
         // An unknown column or direction falls back to the default order instead of failing.
         $crawler = $this->client->request('GET', '/exercises?q=exlist&scope=private&sort=bogus&direction=sideways');
         self::assertResponseIsSuccessful();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Coaching;
 
+use App\Dto\AthleteFilter;
 use App\Entity\CoachAthlete;
 use App\Entity\User;
 use App\Enum\FlashType;
@@ -16,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\MapQueryString;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
@@ -77,15 +79,19 @@ final class AthleteController extends AbstractController
         ]);
     }
 
+    /**
+     * Back to "My athletes", with the search and order of the athlete list (AthleteList::getListQuery()),
+     * read back through AthleteFilter.
+     */
     #[Route('/{id<\d+>}/end', name: 'end', methods: ['POST'])]
     #[IsCsrfTokenValid(self::END_TOKEN_ID)]
     #[IsGranted(CoachAthleteVoter::END, 'link', message: 'The link is not yours or has already ended.')]
-    public function end(CoachAthlete $link): RedirectResponse
+    public function end(CoachAthlete $link, #[MapQueryString(mapWhenEmpty: true)] AthleteFilter $filter): RedirectResponse
     {
         $wasActive = $link->isActive();
         $this->invitations->end($link);
         $this->addFlash(FlashType::Info->value, $wasActive ? 'coaching.athletes.flash.removed' : 'coaching.athletes.flash.invitation_cancelled');
 
-        return $this->redirectToRoute('app_coaching_athlete_index', status: Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_coaching_athlete_index', $filter->toQuery(), Response::HTTP_SEE_OTHER);
     }
 }

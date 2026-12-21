@@ -3,7 +3,9 @@
 {%- set status_token_id = this.statusTokenId -%}
 {%- set roles = this.roles -%}
 {%- set statuses = this.statuses -%}
-<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
+{%- set list_query = this.listQuery -%}
+{#- data-list-query: the filters for the page's links outside the component (list_query_controller.js). -#}
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }} data-list-query="{{ list_query|url_encode }}">
     <form method="get" class="flex flex-wrap items-center gap-2" data-model="debounce(300)|*" data-test="user-filters">
         <twig:Input
             type="search"
@@ -80,7 +82,7 @@
                             {% elseif row.active %}
                                 <twig:ConfirmDialog
                                     id="deactivate-user-{{ row.id }}"
-                                    action="{{ path('app_admin_user_deactivate', {id: row.id}) }}"
+                                    action="{{ path('app_admin_user_deactivate', list_query|merge({id: row.id})) }}"
                                     tokenId="{{ status_token_id }}"
                                     label="{{ 'admin.users.action.deactivate'|trans }}"
                                     title="{{ 'admin.users.deactivate.title'|trans({'%name%': row.name}) }}"
@@ -89,7 +91,7 @@
                                     testId="user-deactivate"
                                 />
                             {% else %}
-                                <form method="post" action="{{ path('app_admin_user_activate', {id: row.id}) }}" class="inline">
+                                <form method="post" action="{{ path('app_admin_user_activate', list_query|merge({id: row.id})) }}" class="inline">
                                     <input type="hidden" name="_token" value="{{ csrf_token(status_token_id) }}">
                                     <twig:Button type="submit" variant="ghost" size="icon-sm" aria-label="{{ 'admin.users.action.activate'|trans }}" data-test="user-activate">
                                         <twig:ux:icon name="lucide:user-check" />

@@ -93,6 +93,18 @@ final class ProgramList extends AbstractController
         return $this->filter()->isFiltered();
     }
 
+    /**
+     * The filters and order as a URL query, for the archive action: it comes back to the list as it was.
+     * Empty on an athlete's page, whose archive goes to the program list as before (its filters are not
+     * that list's).
+     *
+     * @return array<string, string>
+     */
+    public function getListQuery(): array
+    {
+        return $this->athlete instanceof User ? [] : $this->filter()->toQuery();
+    }
+
     private function filter(): ProgramFilter
     {
         return new ProgramFilter($this->q, $this->status, $this->sort, $this->direction);

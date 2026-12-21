@@ -19,6 +19,9 @@
     ## string|null Translated label of the button that closes without acting (default: "Cancel"); set it when
     ## the action itself is a cancellation, so the two buttons don't read alike.
     cancelLabel = null,
+    ## bool Carry the filters of the page's list to the action (list_query_controller.js), for a dialog
+    ## outside the list's Live Component; inside it, put them in the action's URL instead.
+    carryListQuery = false,
 -%}
 <twig:AlertDialog id="{{ id }}">
     <twig:AlertDialog:Trigger>
@@ -32,7 +35,7 @@
             <twig:AlertDialog:Title>{{ title }}</twig:AlertDialog:Title>
             <twig:AlertDialog:Description>{{ description }}</twig:AlertDialog:Description>
         </twig:AlertDialog:Header>
-        <form method="post" action="{{ action }}">
+        <form method="post" action="{{ action }}"{% if carryListQuery %} data-controller="list-query" data-action="list-query#carry"{% endif %}>
             <input type="hidden" name="_token" value="{{ csrf_token(tokenId) }}">
             <twig:AlertDialog:Footer>
                 <twig:AlertDialog:Cancel type="button">{{ cancelLabel ?? 'confirm_dialog.cancel'|trans }}</twig:AlertDialog:Cancel>

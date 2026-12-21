@@ -4,7 +4,9 @@
 {%- set delete_token_id = this.deleteTokenId -%}
 {%- set muscles = this.muscles -%}
 {%- set scopes = this.scopes -%}
-<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
+{%- set list_query = this.listQuery -%}
+{#- data-list-query: the filters for the page's links outside the component (list_query_controller.js). -#}
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }} data-list-query="{{ list_query|url_encode }}">
     <form method="get" class="flex flex-wrap items-center gap-2" data-model="debounce(300)|*" data-test="exercise-filters">
         <twig:Input
             type="search"
@@ -101,14 +103,14 @@
                         <twig:Table:Cell class="text-end">
                             <div class="flex items-center justify-end gap-1">
                                 {% if row.editable %}
-                                    <twig:Button as="a" href="{{ path('app_exercise_edit', {id: row.id}) }}" variant="ghost" size="icon-sm" aria-label="{{ 'exercise.action.edit'|trans }}" data-test="exercise-edit">
+                                    <twig:Button as="a" href="{{ path('app_exercise_edit', list_query|merge({id: row.id})) }}" variant="ghost" size="icon-sm" aria-label="{{ 'exercise.action.edit'|trans }}" data-test="exercise-edit">
                                         <twig:ux:icon name="lucide:pencil" />
                                     </twig:Button>
                                 {% endif %}
                                 {% if row.deletable %}
                                     <twig:ConfirmDialog
                                         id="delete-exercise-{{ row.id }}"
-                                        action="{{ path('app_exercise_delete', {id: row.id}) }}"
+                                        action="{{ path('app_exercise_delete', list_query|merge({id: row.id})) }}"
                                         tokenId="{{ delete_token_id }}"
                                         label="{{ 'exercise.action.delete'|trans }}"
                                         title="{{ 'exercise.delete.title'|trans({'%name%': row.name}) }}"

@@ -68,7 +68,18 @@ final class UserList extends AbstractController
      */
     public function getRows(): array
     {
-        return $this->administration->rows(new UserFilter($this->q, $this->role, $this->status, $this->sort, $this->direction));
+        return $this->administration->rows($this->filter());
+    }
+
+    /**
+     * The filters and order as a URL query, for the row actions and the forms opened from the list: they
+     * come back to it as it was (the page's other links read it from data-list-query, list_query_controller.js).
+     *
+     * @return array<string, string>
+     */
+    public function getListQuery(): array
+    {
+        return $this->filter()->toQuery();
     }
 
     /**
@@ -85,6 +96,11 @@ final class UserList extends AbstractController
     public function getStatuses(): array
     {
         return UserStatus::cases();
+    }
+
+    private function filter(): UserFilter
+    {
+        return new UserFilter($this->q, $this->role, $this->status, $this->sort, $this->direction);
     }
 
     public function getStatusTokenId(): string
