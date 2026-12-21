@@ -177,8 +177,9 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
 - Every constraint on a typed field carries its own message, which says what to enter ("Donnez un nom
   au programme."), never Symfony's default ("Cette valeur ne doit pas être vide."):
   `tests/Architecture/ValidationMessageArchitectureTest.php` fails on a `NotBlank` or an `Email`
-  without `message:`, and on a form's `Range` (`src/Dto/`) without `notInRangeMessage:`. A `Length`
-  keeps Symfony's message, which already gives the limit.
+  without `message:`, and on a form's `Range` (`src/Dto/`) without `notInRangeMessage:`. The test
+  doesn't require a message on a `Length`: Symfony's already gives the limit, and a field may still
+  have its own (`user.password.too_short`).
 - After a refused submit, the focus goes to the first invalid field, scrolled into view
   (`focus_invalid_controller.js`, on every page).
 - Help text with `Field:Description` and `aria-describedby`. A typed value is never lost on a
