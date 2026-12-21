@@ -7,64 +7,86 @@
     <twig:ProfileForm />
 
     {#- The user's data (GDPR): download them, delete the account (ProfileController::export / delete). -#}
-    <twig:GroupedList title="{{ 'profile.section.data'|trans }}" class="mt-2" data-test="profile-data">
-        <twig:GroupedList:Row class="gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-sm text-muted-foreground">{{ 'profile.export.help'|trans }}</p>
-            <twig:Button as="a" variant="outline" href="{{ path('app_profile_export') }}" download data-turbo="false" data-test="profile-export">
-                <twig:ux:icon name="lucide:download" aria-hidden="true" />
-                {{ 'profile.export.action'|trans }}
-            </twig:Button>
-        </twig:GroupedList:Row>
-        <twig:GroupedList:Row class="gap-4 sm:flex-row sm:items-center sm:justify-between">
-            {% if can_delete %}
-                <p class="text-sm text-muted-foreground">{{ 'profile.delete.help'|trans }}</p>
-                <twig:AlertDialog id="delete-account">
-                    <twig:AlertDialog:Trigger>
-                        <twig:Button variant="outline" class="w-full text-destructive hover:text-destructive sm:w-auto" data-test="profile-delete" {{ ...alert_dialog_trigger_attrs }}>
-                            <twig:ux:icon name="lucide:user-x" aria-hidden="true" />
-                            {{ 'profile.delete.action'|trans }}
-                        </twig:Button>
-                    </twig:AlertDialog:Trigger>
-                    <twig:AlertDialog:Content class="whitespace-normal text-start break-words">
-                        <form method="post" action="{{ path('app_profile_delete') }}" class="grid gap-4" data-turbo="false">
-                            <twig:AlertDialog:Header>
-                                <twig:AlertDialog:Title>{{ 'profile.delete.title'|trans }}</twig:AlertDialog:Title>
-                                <twig:AlertDialog:Description>{{ 'profile.delete.description'|trans }}</twig:AlertDialog:Description>
-                            </twig:AlertDialog:Header>
-                            <div class="grid gap-2 text-sm" data-test="profile-delete-consequences">
-                                <p class="font-medium">{{ 'profile.delete.erased'|trans }}</p>
-                                <ul class="ms-4 list-disc text-muted-foreground">
-                                    {% for item in erased_items %}
-                                        <li>{{ ('profile.delete.erased_items.' ~ item)|trans }}</li>
-                                    {% endfor %}
-                                </ul>
-                                {% if is_coach %}
-                                    <p class="text-muted-foreground">{{ 'profile.delete.kept'|trans }}</p>
-                                {% endif %}
-                                <p class="text-muted-foreground">{{ 'profile.delete.export_first'|trans }}</p>
-                            </div>
-                            <input type="hidden" name="_token" value="{{ csrf_token(delete_token_id) }}">
-                            <twig:Field>
-                                <twig:Field:Label for="delete-account-password">{{ 'profile.delete.password'|trans }}</twig:Field:Label>
-                                <twig:Input
-                                    id="delete-account-password"
-                                    name="password"
-                                    type="password"
-                                    autocomplete="current-password"
-                                    required
-                                    data-test="profile-delete-password"
-                                />
-                            </twig:Field>
-                            <twig:AlertDialog:Footer>
-                                <twig:AlertDialog:Cancel type="button">{{ 'confirm_dialog.cancel'|trans }}</twig:AlertDialog:Cancel>
-                                <twig:AlertDialog:Action type="submit" variant="destructive" data-test="profile-delete-confirm">{{ 'profile.delete.action'|trans }}</twig:AlertDialog:Action>
-                            </twig:AlertDialog:Footer>
-                        </form>
-                    </twig:AlertDialog:Content>
-                </twig:AlertDialog>
-            {% else %}
-                <p class="text-sm text-muted-foreground" data-test="profile-delete-last-admin">{{ 'profile.delete.last_admin'|trans }}</p>
-            {% endif %}
-        </twig:GroupedList:Row>
-    </twig:GroupedList>
+    <section class="mt-2 flex w-full max-w-3xl flex-col gap-2" data-test="profile-data">
+        <h2 id="profile-data-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'profile.section.data'|trans }}</h2>
+        <twig:Item:Group role="group" aria-labelledby="profile-data-title">
+            <twig:Item class="flex-col items-stretch gap-4 sm:flex-row sm:items-center">
+                <twig:Item:Content>
+                    <p class="text-sm text-muted-foreground">{{ 'profile.export.help'|trans }}</p>
+                </twig:Item:Content>
+                <twig:Item:Actions class="*:flex-1">
+                    <twig:Button as="a" variant="outline" href="{{ path('app_profile_export') }}" download data-turbo="false" data-test="profile-export">
+                        <twig:ux:icon name="lucide:download" aria-hidden="true" />
+                        {{ 'profile.export.action'|trans }}
+                    </twig:Button>
+                </twig:Item:Actions>
+            </twig:Item>
+            <twig:Item:Separator />
+            <twig:Item class="flex-col items-stretch gap-4 sm:flex-row sm:items-center">
+                {% if can_delete %}
+                    <twig:Item:Content>
+                        <p class="text-sm text-muted-foreground">{{ 'profile.delete.help'|trans }}</p>
+                    </twig:Item:Content>
+                    <twig:Item:Actions class="*:flex-1">
+                        <twig:AlertDialog id="delete-account">
+                            <twig:AlertDialog:Trigger>
+                                <twig:Button variant="outline" class="w-full text-destructive hover:text-destructive sm:w-auto" data-test="profile-delete" {{ ...alert_dialog_trigger_attrs }}>
+                                    <twig:ux:icon name="lucide:user-x" aria-hidden="true" />
+                                    {{ 'profile.delete.action'|trans }}
+                                </twig:Button>
+                            </twig:AlertDialog:Trigger>
+                            <twig:AlertDialog:Content class="whitespace-normal text-start break-words">
+                                <form method="post" action="{{ path('app_profile_delete') }}" class="grid gap-4" data-turbo="false">
+                                    <twig:AlertDialog:Header>
+                                        <twig:AlertDialog:Title>{{ 'profile.delete.title'|trans }}</twig:AlertDialog:Title>
+                                        <twig:AlertDialog:Description>{{ 'profile.delete.description'|trans }}</twig:AlertDialog:Description>
+                                    </twig:AlertDialog:Header>
+                                    <div class="grid gap-2 text-sm" data-test="profile-delete-consequences">
+                                        <p class="font-medium">{{ 'profile.delete.erased'|trans }}</p>
+                                        <ul class="ms-4 list-disc text-muted-foreground">
+                                            {% for item in erased_items %}
+                                                <li>{{ ('profile.delete.erased_items.' ~ item)|trans }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                        {% if is_coach %}
+                                            <p class="text-muted-foreground">{{ 'profile.delete.kept'|trans }}</p>
+                                        {% endif %}
+                                        <p class="text-muted-foreground">{{ 'profile.delete.export_first'|trans }}</p>
+                                    </div>
+                                    <input type="hidden" name="_token" value="{{ csrf_token(delete_token_id) }}">
+                                    <twig:Field>
+                                        <twig:Field:Label for="delete-account-password">{{ 'profile.delete.password'|trans }}</twig:Field:Label>
+                                        <twig:Input
+                                            id="delete-account-password"
+                                            name="password"
+                                            type="password"
+                                            autocomplete="current-password"
+                                            required
+                                            data-test="profile-delete-password"
+                                        />
+                                    </twig:Field>
+                                    <twig:AlertDialog:Footer>
+                                        <twig:AlertDialog:Cancel type="button">{{ 'confirm_dialog.cancel'|trans }}</twig:AlertDialog:Cancel>
+                                        <twig:AlertDialog:Action type="submit" variant="destructive" data-test="profile-delete-confirm">{{ 'profile.delete.action'|trans }}</twig:AlertDialog:Action>
+                                    </twig:AlertDialog:Footer>
+                                </form>
+                            </twig:AlertDialog:Content>
+                        </twig:AlertDialog>
+                    </twig:Item:Actions>
+                {% else %}
+                    <p class="text-muted-foreground" data-test="profile-delete-last-admin">{{ 'profile.delete.last_admin'|trans }}</p>
+                {% endif %}
+            </twig:Item>
+        </twig:Item:Group>
+    </section>
+
+    {#- Under 768 px there is no sidebar, whose user menu signs out from there on (NavUser). -#}
+    <twig:LogoutForm class="mt-2 md:hidden" data-test="profile-logout">
+        <twig:Item:Group role="none">
+            <twig:Item as="button" type="submit" class="cursor-pointer hover:bg-muted/50 active:bg-muted">
+                <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:log-out" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                <twig:Item:Content class="text-start font-medium">{{ 'security.logout'|trans }}</twig:Item:Content>
+            </twig:Item>
+        </twig:Item:Group>
+    </twig:LogoutForm>
 {% endblock %}

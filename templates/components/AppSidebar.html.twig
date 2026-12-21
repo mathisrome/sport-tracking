@@ -1,8 +1,9 @@
 {#- Application sidebar, based on the shadcn "sidebar-05" block (collapsible submenus).
-    Sections come from App\Twig\Components\AppSidebar (SidebarProvider): filtered by role, with open/active state. -#}
+    Sections come from App\Twig\Components\AppSidebar (SidebarProvider): filtered by role, with open/active state.
+    From 768 px only: under it, AppTabBar is the navigation, so no sheet and no trigger (layout/app.html.twig). -#}
 {#- Read here: inside nested component tags, `this` is the inner component. -#}
 {%- set sections = this.sections -%}
-<twig:Sidebar label="{{ 'sidebar.label'|trans }}" description="{{ 'sidebar.description'|trans }}" {{ ...attributes.defaults({collapsible: 'offcanvas'}) }}>
+<twig:Sidebar label="{{ 'sidebar.label'|trans }}" :mobileSheet="false" {{ ...attributes.defaults({collapsible: 'offcanvas'}) }}>
     <twig:Sidebar:Header>
         <twig:Sidebar:Menu>
             <twig:Sidebar:MenuItem>

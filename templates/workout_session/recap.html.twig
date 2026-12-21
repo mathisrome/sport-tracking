@@ -45,90 +45,100 @@
 
         {% set record_rows = recap.recordRows %}
         {% if record_rows is not empty %}
-            <twig:GroupedList as="ul" title="{{ 'workout.recap.records.title'|trans }}" footer="{{ 'workout.recap.records.description'|trans }}" data-test="workout-recap-records">
-                {% for row in record_rows %}
-                    <twig:GroupedList:Row as="li" class="flex-row items-start justify-start" data-test="workout-recap-record-{{ row.id }}">
-                        <twig:ux:icon name="lucide:arrow-up" class="h-5 w-4 shrink-0 text-success" aria-hidden="true" />
-                        <span class="min-w-0 flex-1 break-words">
-                            {#- The separator is in the message: " : " in French, ": " in English. -#}
-                            <span class="font-medium">{{ row.name }}</span>{{ 'workout.recap.records.detail'|trans({'%load%': row.record.load|load, '%previous%': row.record.previous|load}) }}
-                        </span>
-                    </twig:GroupedList:Row>
-                {% endfor %}
-            </twig:GroupedList>
+            <section class="flex flex-col gap-2" data-test="workout-recap-records">
+                <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.records.title'|trans }}</h2>
+                <twig:Item:Group>
+                    {% for row in record_rows %}
+                        {% if not loop.first %}<twig:Item:Separator />{% endif %}
+                        <twig:Item role="listitem" class="items-start" data-test="workout-recap-record-{{ row.id }}">
+                            <twig:Item:Media><twig:ux:icon name="lucide:arrow-up" class="h-5 w-4 text-success" aria-hidden="true" /></twig:Item:Media>
+                            <twig:Item:Content>
+                                <p class="break-words">
+                                    {#- The separator is in the message: " : " in French, ": " in English. -#}
+                                    <span class="font-medium">{{ row.name }}</span>{{ 'workout.recap.records.detail'|trans({'%load%': row.record.load|load, '%previous%': row.record.previous|load}) }}
+                                </p>
+                            </twig:Item:Content>
+                        </twig:Item>
+                    {% endfor %}
+                </twig:Item:Group>
+                <p class="px-4 text-sm text-muted-foreground">{{ 'workout.recap.records.description'|trans }}</p>
+            </section>
         {% endif %}
 
-        {% if recap.rows is empty %}
-            <twig:GroupedList title="{{ 'workout.recap.exercises'|trans }}">
-                <twig:GroupedList:Row>
-                    <p class="text-muted-foreground">{{ 'workout.empty'|trans }}</p>
-                </twig:GroupedList:Row>
-            </twig:GroupedList>
-        {% else %}
-            <twig:GroupedList as="ul" title="{{ 'workout.recap.exercises'|trans }}">
+        <section class="flex flex-col gap-2">
+            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.exercises'|trans }}</h2>
+            <twig:Item:Group>
                 {% for row in recap.rows %}
-                    <twig:GroupedList:Row as="li" data-test="workout-recap-exercise-{{ row.id }}">
-                        <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
-                            <span class="min-w-0 font-medium break-words"><span class="text-muted-foreground">{{ row.letter }}</span> {{ row.name }}</span>
-                            {% if row.skipped %}
-                                <twig:Badge variant="secondary" data-test="workout-recap-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
+                    {% if not loop.first %}<twig:Item:Separator />{% endif %}
+                    <twig:Item role="listitem" data-test="workout-recap-exercise-{{ row.id }}">
+                        <twig:Item:Content>
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
+                                <span class="min-w-0 font-medium break-words"><span class="text-muted-foreground">{{ row.letter }}</span> {{ row.name }}</span>
+                                {% if row.skipped %}
+                                    <twig:Badge variant="secondary" data-test="workout-recap-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
+                                {% endif %}
+                                {% if row.record %}
+                                    <twig:Badge data-test="workout-recap-record-badge">
+                                        <twig:ux:icon name="lucide:arrow-up" data-icon="inline-start" aria-hidden="true" />
+                                        {{ 'workout.recap.records.badge'|trans }}
+                                    </twig:Badge>
+                                {% endif %}
+                            </div>
+                            {% if row.sets is empty %}
+                                <p class="text-muted-foreground">{{ 'workout.recap.no_set'|trans }}</p>
+                            {% else %}
+                                <ol class="flex flex-wrap gap-x-4 gap-y-2 text-muted-foreground" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
+                                    {% for set in row.sets %}
+                                        <li data-test="workout-recap-set">{{ 'workout.recap.set'|trans({'%reps%': set.reps|format_number, '%load%': set.load ? set.load|load : set.loadLabel}) }}</li>
+                                    {% endfor %}
+                                </ol>
                             {% endif %}
-                            {% if row.record %}
-                                <twig:Badge data-test="workout-recap-record-badge">
-                                    <twig:ux:icon name="lucide:arrow-up" data-icon="inline-start" aria-hidden="true" />
-                                    {{ 'workout.recap.records.badge'|trans }}
-                                </twig:Badge>
-                            {% endif %}
-                        </div>
-                        {% if row.sets is empty %}
-                            <p class="text-muted-foreground">{{ 'workout.recap.no_set'|trans }}</p>
-                        {% else %}
-                            <ol class="flex flex-wrap gap-x-4 gap-y-2 text-muted-foreground" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
-                                {% for set in row.sets %}
-                                    <li data-test="workout-recap-set">{{ 'workout.recap.set'|trans({'%reps%': set.reps|format_number, '%load%': set.load ? set.load|load : set.loadLabel}) }}</li>
-                                {% endfor %}
-                            </ol>
-                        {% endif %}
-                    </twig:GroupedList:Row>
+                        </twig:Item:Content>
+                    </twig:Item>
+                {% else %}
+                    <twig:Item role="listitem">
+                        <twig:Item:Content class="text-muted-foreground">{{ 'workout.empty'|trans }}</twig:Item:Content>
+                    </twig:Item>
                 {% endfor %}
-            </twig:GroupedList>
-        {% endif %}
+            </twig:Item:Group>
+        </section>
 
         <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" variant="outline" class="self-start" data-test="workout-recap-detail">
             {{ 'workout.recap.detail'|trans }}
             <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
         </twig:Button>
 
-        <twig:GroupedList
-            title="{{ (can_give_feedback ? 'workout.recap.feedback.title' : 'workout.recap.feedback.athlete_title')|trans }}"
-            footer="{{ can_give_feedback ? 'workout.recap.feedback.description'|trans : '' }}"
-        >
+        <section class="flex flex-col gap-2">
+            <h2 id="workout-recap-feedback-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ (can_give_feedback ? 'workout.recap.feedback.title' : 'workout.recap.feedback.athlete_title')|trans }}</h2>
+            <twig:Item:Group role="group" aria-labelledby="workout-recap-feedback-title">
+                <twig:Item>
+                    <twig:Item:Content>
+                        {% if can_give_feedback %}
+                            <twig:SessionFeedbackForm :session="session" />
+                        {% elseif session.sessionRpe is null and session.athleteNote is null %}
+                            <p class="text-muted-foreground" data-test="workout-recap-feedback-empty">{{ 'workout.recap.feedback.none'|trans }}</p>
+                        {% else %}
+                            <dl class="grid gap-4" data-test="workout-recap-feedback">
+                                {% if session.sessionRpe is not null %}
+                                    <div>
+                                        <dt class="text-muted-foreground">{{ 'workout.recap.field.rpe'|trans }}</dt>
+                                        <dd class="font-medium">{{ session.sessionRpe|format_number }}</dd>
+                                    </div>
+                                {% endif %}
+                                {% if session.athleteNote is not null %}
+                                    <div>
+                                        <dt class="text-muted-foreground">{{ 'workout.recap.field.note'|trans }}</dt>
+                                        <dd class="break-words whitespace-pre-line">{{- session.athleteNote -}}</dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+                        {% endif %}
+                    </twig:Item:Content>
+                </twig:Item>
+            </twig:Item:Group>
             {% if can_give_feedback %}
-                <twig:GroupedList:Row>
-                    <twig:SessionFeedbackForm :session="session" />
-                </twig:GroupedList:Row>
-            {% elseif session.sessionRpe is null and session.athleteNote is null %}
-                <twig:GroupedList:Row>
-                    <p class="text-muted-foreground" data-test="workout-recap-feedback-empty">{{ 'workout.recap.feedback.none'|trans }}</p>
-                </twig:GroupedList:Row>
-            {% else %}
-                <twig:GroupedList:Row>
-                    <dl class="grid gap-4" data-test="workout-recap-feedback">
-                        {% if session.sessionRpe is not null %}
-                            <div>
-                                <dt class="text-muted-foreground">{{ 'workout.recap.field.rpe'|trans }}</dt>
-                                <dd class="font-medium">{{ session.sessionRpe|format_number }}</dd>
-                            </div>
-                        {% endif %}
-                        {% if session.athleteNote is not null %}
-                            <div>
-                                <dt class="text-muted-foreground">{{ 'workout.recap.field.note'|trans }}</dt>
-                                <dd class="break-words whitespace-pre-line">{{- session.athleteNote -}}</dd>
-                            </div>
-                        {% endif %}
-                    </dl>
-                </twig:GroupedList:Row>
+                <p class="px-4 text-sm text-muted-foreground">{{ 'workout.recap.feedback.description'|trans }}</p>
             {% endif %}
-        </twig:GroupedList>
+        </section>
     </div>
 {% endblock %}

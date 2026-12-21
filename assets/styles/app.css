@@ -219,11 +219,11 @@ body:has([data-focus-mode]) [data-slot='tab-bar'] {
 }
 
 /*
- * A page of grouped lists (GroupedList) takes the grouped background, its pinned header included, so the
+ * A page of grouped lists (Item:Group) takes the grouped background, its pinned header included, so the
  * groups stand out without an outline, as in iOS's Settings. Outside any layer, to win over `bg-background`.
  */
-[data-slot='sidebar-inset']:has([data-slot='grouped-list']),
-[data-slot='sidebar-inset']:has([data-slot='grouped-list']) > header {
+[data-slot='sidebar-inset']:has([data-slot='item-group']),
+[data-slot='sidebar-inset']:has([data-slot='item-group']) > header {
     background-color: var(--grouped);
 }
 

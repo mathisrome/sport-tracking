@@ -10,60 +10,102 @@
     </div>
 
     {% if show_coaching %}
-        <twig:GroupedList as="ul" title="{{ 'home.coaching.title'|trans }}" footer="{{ 'home.coaching.description'|trans }}" class="max-w-xl" data-test="home-coaching">
-            <twig:GroupedList:Link icon="lucide:users" href="{{ path('app_coaching_athlete_index') }}" data-test="home-coaching-athletes">{{ 'home.coaching.athletes'|trans }}</twig:GroupedList:Link>
-            <twig:GroupedList:Link icon="lucide:calendar-range" href="{{ path('app_program_index') }}" data-test="home-coaching-programs">{{ 'home.coaching.programs'|trans }}</twig:GroupedList:Link>
-        </twig:GroupedList>
+        <section class="flex w-full max-w-xl flex-col gap-2" data-test="home-coaching">
+            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.coaching.title'|trans }}</h2>
+            <twig:Item:Group>
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_coaching_athlete_index') }}" data-test="home-coaching-athletes">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:users" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.coaching.athletes'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+                <twig:Item:Separator />
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_program_index') }}" data-test="home-coaching-programs">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:calendar-range" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.coaching.programs'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+            </twig:Item:Group>
+            <p class="px-4 text-sm text-muted-foreground">{{ 'home.coaching.description'|trans }}</p>
+        </section>
     {% endif %}
 
     {% if show_admin %}
-        <twig:GroupedList as="ul" title="{{ 'home.admin.title'|trans }}" footer="{{ 'home.admin.description'|trans }}" class="max-w-xl" data-test="home-admin">
-            <twig:GroupedList:Link icon="lucide:shield" href="{{ path('app_admin_user_index') }}" data-test="home-admin-users">{{ 'home.admin.users'|trans }}</twig:GroupedList:Link>
-            <twig:GroupedList:Link icon="lucide:dumbbell" href="{{ path('app_exercise_index') }}" data-test="home-admin-exercises">{{ 'home.admin.exercises'|trans }}</twig:GroupedList:Link>
-        </twig:GroupedList>
+        <section class="flex w-full max-w-xl flex-col gap-2" data-test="home-admin">
+            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.admin.title'|trans }}</h2>
+            <twig:Item:Group>
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_admin_user_index') }}" data-test="home-admin-users">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:shield" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.admin.users'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+                <twig:Item:Separator />
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_exercise_index') }}" data-test="home-admin-exercises">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:dumbbell" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.admin.exercises'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+            </twig:Item:Group>
+            <p class="px-4 text-sm text-muted-foreground">{{ 'home.admin.description'|trans }}</p>
+        </section>
     {% endif %}
 
     {% if today %}
         {%- set session = today.inProgress -%}
         {%- set days = today.days -%}
         {%- set week_line = today.week ? 'home.workout.week'|trans({'%program%': today.week.program.name, '%number%': today.week.number}) : null -%}
-        {%- set title = 'home.workout.title'|trans -%}
-        <div data-test="today-workout">
+        <section class="flex w-full max-w-xl flex-col gap-2" data-test="today-workout">
+            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.title'|trans }}</h2>
             {% if session %}
-                <twig:GroupedList title="{{ title }}" class="max-w-xl">
-                    <twig:GroupedList:Row class="gap-4">
-                        <p>{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</p>
-                        <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" size="lg" class="h-11 w-full" data-test="workout-resume">
-                            <twig:ux:icon name="lucide:play" data-icon="inline-start" />
-                            {{ 'home.workout.resume'|trans }}
-                        </twig:Button>
-                    </twig:GroupedList:Row>
-                </twig:GroupedList>
+                <twig:Item:Group>
+                    <twig:Item role="listitem">
+                        <twig:Item:Content class="gap-4">
+                            <p>{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</p>
+                            <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" size="lg" class="h-11 w-full" data-test="workout-resume">
+                                <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                                {{ 'home.workout.resume'|trans }}
+                            </twig:Button>
+                        </twig:Item:Content>
+                    </twig:Item>
+                </twig:Item:Group>
             {% elseif days is not empty %}
-                <twig:GroupedList as="ul" title="{{ title }}" footer="{{ week_line }}" class="max-w-xl" data-test="workout-days">
+                <twig:Item:Group data-test="workout-days">
                     {% for day in days %}
-                        <twig:GroupedList:Row as="li" class="flex-row items-center justify-start" data-test="workout-day-{{ day.id }}">
-                            <div class="min-w-0 flex-1">
-                                <p class="truncate font-medium">{{ day.name }}</p>
+                        {% if not loop.first %}<twig:Item:Separator />{% endif %}
+                        <twig:Item role="listitem" data-test="workout-day-{{ day.id }}">
+                            <twig:Item:Content class="gap-0">
+                                <p class="font-medium break-words">{{ day.name }}</p>
                                 <p class="text-xs text-muted-foreground">{{ 'home.workout.exercises'|trans({'%count%': day.exercises|length}) }}</p>
-                            </div>
-                            <form method="post" action="{{ path('app_workout_session_start', {id: day.id}) }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token(start_token_id) }}">
-                                <twig:Button type="submit" data-test="workout-start">
-                                    <twig:ux:icon name="lucide:play" data-icon="inline-start" />
-                                    {{ 'home.workout.start'|trans }}
-                                </twig:Button>
-                            </form>
-                        </twig:GroupedList:Row>
+                            </twig:Item:Content>
+                            <twig:Item:Actions>
+                                <form method="post" action="{{ path('app_workout_session_start', {id: day.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(start_token_id) }}">
+                                    <twig:Button type="submit" data-test="workout-start">
+                                        <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                                        {{ 'home.workout.start'|trans }}
+                                    </twig:Button>
+                                </form>
+                            </twig:Item:Actions>
+                        </twig:Item>
                     {% endfor %}
-                </twig:GroupedList>
+                </twig:Item:Group>
             {% else %}
-                <twig:GroupedList title="{{ title }}" footer="{{ week_line }}" class="max-w-xl">
-                    <twig:GroupedList:Row>
-                        <p class="text-muted-foreground" data-test="workout-none">{{ 'home.workout.none'|trans }}</p>
-                    </twig:GroupedList:Row>
-                </twig:GroupedList>
+                <twig:Item:Group>
+                    <twig:Item role="listitem">
+                        <twig:Item:Content class="text-muted-foreground" data-test="workout-none">{{ 'home.workout.none'|trans }}</twig:Item:Content>
+                    </twig:Item>
+                </twig:Item:Group>
             {% endif %}
-        </div>
+            {% if week_line and not session %}
+                <p class="px-4 text-sm text-muted-foreground">{{ week_line }}</p>
+            {% endif %}
+        </section>
     {% endif %}
 {% endblock %}

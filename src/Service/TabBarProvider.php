@@ -13,8 +13,10 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Builds the tab bar a phone shows at the bottom of every signed-in page (Apple HIG, Tab bars): the
- * top-level sections the current user may open, home first and their profile last, at most five. The
- * sidebar (SidebarProvider), opened from the page header, keeps every entry.
+ * top-level sections the current user may open, home first and their profile last, at most five. It is
+ * the only navigation there: the sidebar (SidebarProvider) starts at 768 px, so what a tab doesn't hold
+ * is reached from a page (the home cards, the profile's sign-out).
+ * The coach and admin dashboards have no way in there while they are "coming soon" pages.
  */
 final readonly class TabBarProvider
 {
@@ -45,7 +47,7 @@ final readonly class TabBarProvider
         }
 
         // More sections than room (a coach who is also the admin): the last ones before the profile go;
-        // the sidebar still lists them.
+        // the home page's cards still link to them.
         if (\count($tabs) > self::MAX_TABS) {
             $tabs = [...\array_slice($tabs, 0, self::MAX_TABS - 1), $tabs[\count($tabs) - 1]];
         }

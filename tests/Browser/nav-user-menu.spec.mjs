@@ -1,6 +1,5 @@
 // The user menu at the bottom of the sidebar (NavUser.html.twig), what PHP tests can't see: where the menu
-// lands. On a phone the sidebar is a drawer as wide as most of the screen, so the menu opens above its
-// trigger and stays on screen; on the desktop sidebar it keeps opening on the trigger's right.
+// lands, on the trigger's right and inside the screen. (No sidebar on a phone: phone-navigation.spec.mjs.)
 // Runs with the page walk (see playwright.config.mjs), on browser.admin's session (BrowserWalkFixtures).
 import { expect, test } from '@playwright/test';
 import { ACCOUNTS, logIn } from './support/login.mjs';
@@ -28,29 +27,10 @@ async function openMenu(page) {
     return { trigger: await trigger.boundingBox(), menu: await menu.boundingBox() };
 }
 
-test.describe('phone', () => {
-    test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
-
-    test('the user menu opens above its trigger, inside the screen', async ({ page }) => {
-        await login(page);
-        await page.locator('[data-slot="sidebar-trigger"]').first().click();
-        const { trigger, menu } = await openMenu(page);
-
-        expect(menu.x).toBeGreaterThanOrEqual(0);
-        expect(menu.x + menu.width).toBeLessThanOrEqual(375);
-        expect(menu.y).toBeGreaterThanOrEqual(0);
-        expect(menu.y + menu.height).toBeLessThanOrEqual(trigger.y);
-        expect(Math.abs(menu.x - trigger.x)).toBeLessThanOrEqual(1);
-
-        await page.locator('[data-test="profile-link"]').click();
-        await page.waitForURL(/\/profile$/);
-    });
-});
-
 test.describe('desktop', () => {
     test.use({ viewport: { width: 1280, height: 800 } });
 
-    test('the user menu still opens on the right of its trigger', async ({ page }) => {
+    test('the user menu opens on the right of its trigger', async ({ page }) => {
         await login(page);
         const { trigger, menu } = await openMenu(page);
 

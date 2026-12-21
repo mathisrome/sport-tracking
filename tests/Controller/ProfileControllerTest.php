@@ -55,6 +55,21 @@ final class ProfileControllerTest extends WebTestCase
         $this->user = self::createUser(self::EMAIL, [User::ROLE_COACH]);
     }
 
+    /**
+     * Under 768 px the tab bar replaces the sidebar and its user menu: the profile is where a phone signs out.
+     */
+    public function testTheProfileSignsOut(): void
+    {
+        $this->client->loginUser($this->user);
+        $crawler = $this->client->request('GET', '/profile');
+
+        $this->client->submit($crawler->filter('[data-test="profile-logout"]')->form());
+        self::assertResponseRedirects();
+
+        $this->client->request('GET', '/profile');
+        self::assertResponseRedirects('/login');
+    }
+
     public function testProfileRequiresAuthentication(): void
     {
         $this->client->request('GET', '/profile');
