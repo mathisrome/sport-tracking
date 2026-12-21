@@ -405,6 +405,7 @@ final class ProfileControllerTest extends WebTestCase
         $this->client->request('GET', '/profile');
 
         self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'the programs you follow and all your sessions');
+        self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'your link with your coach');
         self::assertSelectorTextNotContains('[data-test="profile-delete-consequences"]', 'Your athletes keep');
         self::assertSelectorTextNotContains('[data-test="profile-delete-consequences"]', 'private exercises');
     }

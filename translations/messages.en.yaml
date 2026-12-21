@@ -606,7 +606,8 @@ profile:
         erased: "Will be erased:"
         erased_items:
             profile: your profile and your photo
-            coaching: your links with your coaches or athletes
+            coaching: your links with your coaches and athletes
+            coach: your link with your coach
             training: the programs you follow and all your sessions
             exercises: your private exercises
         kept: "Your athletes keep the programs you wrote for them, with “Deleted account” as their coach, and a copy of the private exercises in them. They can archive them."
