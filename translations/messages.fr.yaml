@@ -410,6 +410,7 @@ program:
         total: '{1}%count% série au total|]1,Inf[%count% séries au total'
         sets: '{1}%count% série|]1,Inf[%count% séries'
         percent: "%percent% %"
+        top: " : %muscles%"
         hint: "Séries prescrites, comptées sur le muscle ciblé de chaque exercice."
 
 prescription:

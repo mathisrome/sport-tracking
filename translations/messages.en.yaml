@@ -410,6 +410,7 @@ program:
         total: '{1}%count% set in total|]1,Inf[%count% sets in total'
         sets: '{1}%count% set|]1,Inf[%count% sets'
         percent: "%percent%%"
+        top: ": %muscles%"
         hint: "Prescribed sets, counted on the target muscle of each exercise."
 
 prescription:

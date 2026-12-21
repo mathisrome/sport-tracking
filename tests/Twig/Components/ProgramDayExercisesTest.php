@@ -564,7 +564,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="day-volume-toggle"]', 'Volume par muscle');
         self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="false"]');
         // Tied: the muscles' order (Muscle::cases()).
-        self::assertSelectorTextContains('[data-test="day-volume-summary"]', '6 séries au total · Quadriceps 3 · Pectoraux 3');
+        self::assertSelectorTextContains('[data-test="day-volume-summary"]', '6 séries au total : Quadriceps 3, Pectoraux 3');
         self::assertSelectorExists('[data-test="day-volume"] [data-slot="collapsible-content"][hidden]');
         self::assertSelectorTextContains('[data-test="day-volume-chest"]', 'Pectoraux');
         self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '50 %');

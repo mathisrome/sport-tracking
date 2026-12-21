@@ -29,8 +29,9 @@
                     {#- Under 48rem of room, the total only: the summary stays on one line (a muscle cut from its sets would mislead). -#}
                     <span class="min-w-0 truncate font-normal text-muted-foreground" data-test="day-volume-summary">
                         <span data-test="day-volume-total">{{ 'program.volume.total'|trans({'%count%': volume.totalSets}) }}</span>
+                        {#- The separator is in the message: " : " in French, ": " in English. -#}
                         <span class="hidden @3xl/day:inline">
-                            {%- for muscle_volume in volume.muscles|slice(0, 3) %} · {{ muscle_volume.muscle|trans }} {{ muscle_volume.sets|format_number }}{% endfor -%}
+                            {{- 'program.volume.top'|trans({'%muscles%': volume.muscles|slice(0, 3)|map(m => (m.muscle|trans) ~ ' ' ~ m.sets|format_number)|join(', ')}) -}}
                         </span>
                     </span>
                 </twig:Button>
