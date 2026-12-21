@@ -8,17 +8,18 @@
     {% set page_title %}{{ block('title') }}{% endset %}
     {% set page_main %}{% block main %}{% endblock %}{% endset %}
 
-    {#- First stop of the keyboard: straight to the page, past the sidebar's entries. -#}
+    {#- First stop of the keyboard: straight to the page, past the sidebar's entries (data-turbo: Turbo would load the page again). -#}
     {#- Above the screen until focused (not sr-only: it keeps its 44 px height, a touch target like any other). -#}
-    <a href="#main" class="fixed top-2 left-2 z-50 inline-flex min-h-11 -translate-y-24 items-center rounded-md bg-background px-4 font-medium shadow outline-none focus:translate-y-0 focus:ring-2 focus:ring-ring" data-test="skip-link">{{ 'layout.skip_to_content'|trans }}</a>
+    <a href="#main" data-turbo="false" class="fixed top-2 left-2 z-50 inline-flex min-h-11 -translate-y-24 items-center rounded-md bg-background px-4 font-medium shadow outline-none focus:translate-y-0 focus:ring-2 focus:ring-ring" data-test="skip-link">{{ 'layout.skip_to_content'|trans }}</a>
     <twig:Sidebar:Provider>
         <twig:AppSidebar />
         <twig:Sidebar:Inset>
+            {{ include('layout/_page_skeleton.html.twig') }}
             {#- Pinned while the page scrolls (Apple HIG, Navigation bars). The sidebar's toggle goes where the tab bar
                 shows (under 768 px, an iPad mini in portrait included): one navigation at a time. Its title shows
                 once the page's own <h1> has scrolled away (page_title_controller.js), not twice above the fold; until
                 then the bar is empty under 768 px: 44 px like an iPhone's, with no line under it. -#}
-            <header class="sticky top-0 z-10 flex h-11 shrink-0 items-center gap-2 border-b bg-background px-4 max-md:has-[[data-page-title-target][aria-hidden]]:border-transparent md:h-16" data-controller="page-title">
+            <header class="sticky top-0 z-10 flex h-11 shrink-0 items-center gap-2 border-b bg-background px-4 max-md:has-[[data-page-title-target][aria-hidden]]:border-transparent max-md:in-data-page-loading:border-transparent md:h-16" data-controller="page-title" data-action="turbo:before-cache@document->page-title#reset">
                 <twig:Sidebar:Trigger class="-ms-1 max-md:hidden" label="{{ 'sidebar.toggle'|trans }}">
                     <twig:ux:icon name="lucide:panel-left" />
                 </twig:Sidebar:Trigger>
@@ -29,13 +30,13 @@
                 <twig:Breadcrumb>
                     <twig:Breadcrumb:List>
                         <twig:Breadcrumb:Item>
-                            <twig:Breadcrumb:Page class="opacity-0 transition-opacity" aria-hidden="true" data-page-title-target="title">{{ page_title }}</twig:Breadcrumb:Page>
+                            <twig:Breadcrumb:Page class="opacity-0 transition-opacity in-data-page-loading:invisible" aria-hidden="true" data-page-title-target="title">{{ page_title }}</twig:Breadcrumb:Page>
                         </twig:Breadcrumb:Item>
                     </twig:Breadcrumb:List>
                 </twig:Breadcrumb>
             </header>
             {#- On a phone the tab bar covers the bottom of the page: room for it and the home indicator. -#}
-            <main id="main" tabindex="-1" class="scroll-mt-16 flex flex-1 flex-col gap-4 p-4 pb-[calc(--spacing(20)+env(safe-area-inset-bottom))] outline-none has-[[data-focus-mode]]:pb-4 md:pb-4">
+            <main id="main" tabindex="-1" class="scroll-mt-16 flex flex-1 flex-col gap-4 p-4 pb-[calc(--spacing(20)+env(safe-area-inset-bottom))] outline-none in-data-page-loading:invisible has-[[data-focus-mode]]:pb-4 md:pb-4">
                 <twig:FlashMessages />
                 {{ page_main }}
             </main>

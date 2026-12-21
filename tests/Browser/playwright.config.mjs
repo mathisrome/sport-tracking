@@ -1,6 +1,6 @@
 // Walk of every page in Chromium (the `browser` job of .github/workflows/ci.yaml): see
-// pages.spec.mjs. The other specs run with it, in Chromium too but tab-bar-focus.spec.mjs (WebKit). In the
-// Playwright image, on the Docker stack's network:
+// pages.spec.mjs. The other specs run with it, in Chromium too but tab-bar-focus.spec.mjs and
+// page-loading.spec.mjs (WebKit). In the Playwright image, on the Docker stack's network:
 //
 //   docker compose exec -T php bin/console doctrine:fixtures:load --group=browser --append -n
 //   docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json

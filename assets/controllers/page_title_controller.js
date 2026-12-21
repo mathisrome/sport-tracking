@@ -5,6 +5,9 @@ import { Controller } from '@hotwired/stimulus';
  * shows once it has scrolled under the header: the title reads once, like a large title collapsing into
  * the navigation bar (Apple HIG, Navigation bars). The layout renders it hidden, so it doesn't flash on
  * load; without an <h1> in <main> (or an IntersectionObserver), it shows at once.
+ *
+ * The copy Turbo keeps of a page holds it hidden again, as the layout renders it (reset, on turbo:before-cache):
+ * shown at the top of the page on the next visit, it would flash there.
  */
 export default class extends Controller {
     static targets = ['title'];
@@ -25,7 +28,11 @@ export default class extends Controller {
 
     disconnect() {
         this.observer?.disconnect();
-        this.toggle(true);
+    }
+
+    reset() {
+        this.observer?.disconnect();
+        this.toggle(false);
     }
 
     toggle(visible) {

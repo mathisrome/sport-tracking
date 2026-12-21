@@ -221,6 +221,9 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
   or a removal, **Destructive** for a deletion or an action refused (with why, and what to do).
 - An action that takes time shows it is working (disabled button, spinner, dimmed area). A list
   filtered or sorted by a Live Component shows it is reloading.
+- A page slow to answer (over 300 ms) shows a skeleton in place of the page left (`layout/_page_skeleton.html.twig`,
+  `page_loading_controller.js`), never a progress bar; the login and invitation pages are dimmed. A page already
+  seen shows its last copy at once instead.
 - An error message says what went wrong and how to fix it, in the user's words: never an exception
   message, a code or "An error occurred".
 
