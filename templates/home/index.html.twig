@@ -14,7 +14,7 @@
                 {% if session %}
                     <twig:Card:Description>{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</twig:Card:Description>
                 {% elseif today.week %}
-                    <twig:Card:Description>{{ today.week.program.name }} · {{ 'workout.week'|trans({'%number%': today.week.number}) }}</twig:Card:Description>
+                    <twig:Card:Description class="flex flex-wrap gap-x-4"><span>{{ today.week.program.name }}</span> <span>{{ 'workout.week'|trans({'%number%': today.week.number}) }}</span></twig:Card:Description>
                 {% endif %}
             </twig:Card:Header>
             <twig:Card:Content>

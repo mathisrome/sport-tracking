@@ -262,7 +262,7 @@ program:
         self_written: Personal program
         week_progress: "Week %number%/%total%"
         general: General information
-        general_summary: "Starts %date% · %weeks%"
+        general_summary: "Starts %date%, %weeks%"
     field:
         name: Name
         athlete: Athlete
@@ -322,7 +322,7 @@ program:
         paused: "Session paused: %day%"
         selector: Days of the week
         count: "%count%/%max% days"
-        count_full: "%count%/%max% days · maximum reached"
+        count_full: "%count%/%max% days (maximum reached)"
         empty: No day yet.
         empty_editable: "No day yet: add the week's first training day."
         default_name: "Day %number%"
@@ -365,7 +365,7 @@ program:
             exercise: Exercise
             sets_reps: Sets × reps
             rest: Rest
-            intensity: RPE · %RM
+            intensity: RPE / %RM
         action:
             drag: Drag to reorder
             menu: "Actions for %name%"
@@ -384,7 +384,7 @@ program:
             type: "Block type"
             alternating: "alternating sets"
             hint: "Performed in alternation: set 1 of each exercise, then set 2…"
-            help: "Superset, bi-set, giant set, APS: an exercise's ⋮ menu → “Chain with…”."
+            help: "Superset, bi-set, giant set, APS: an exercise's actions menu, then “Chain with…”."
         panel:
             reps:
                 label: Reps
@@ -423,7 +423,7 @@ prescription:
         coach_notes: Notes for the athlete
 
 workout:
-    unsaved_sets: "Some typed sets were not validated (✓): they will be lost. Continue?"
+    unsaved_sets: "Some typed sets were not validated: they will be lost. Continue?"
     week: Week %number%
     empty: This day has no exercise.
     status:

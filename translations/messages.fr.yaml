@@ -262,7 +262,7 @@ program:
         self_written: Programme personnel
         week_progress: "Semaine %number%/%total%"
         general: Informations générales
-        general_summary: "Début %date% · %weeks%"
+        general_summary: "Début %date%, %weeks%"
     field:
         name: Nom
         athlete: Athlète
@@ -322,7 +322,7 @@ program:
         paused: "Séance en pause : %day%"
         selector: Jours de la semaine
         count: "%count%/%max% jours"
-        count_full: "%count%/%max% jours · maximum atteint"
+        count_full: "%count%/%max% jours (maximum atteint)"
         empty: Aucun jour pour l'instant.
         empty_editable: "Aucun jour pour l'instant : ajoutez le premier jour d'entraînement de la semaine."
         default_name: "Jour %number%"
@@ -365,7 +365,7 @@ program:
             exercise: Exercice
             sets_reps: Séries × reps
             rest: Repos
-            intensity: RPE · %RM
+            intensity: RPE / %RM
         action:
             drag: Glisser pour réordonner
             menu: "Actions pour %name%"
@@ -384,7 +384,7 @@ program:
             type: "Type de bloc"
             alternating: "séries en alternance"
             hint: "Enchaînés en alternance : série 1 de chaque exercice, puis série 2…"
-            help: "Superset, bi-set, giant set, APS : menu ⋮ d'un exercice, puis « Enchaîner avec… »."
+            help: "Superset, bi-set, giant set, APS : menu d'actions d'un exercice, puis « Enchaîner avec… »."
         panel:
             reps:
                 label: Répétitions
@@ -423,7 +423,7 @@ prescription:
         coach_notes: Notes pour l'athlète
 
 workout:
-    unsaved_sets: "Des séries saisies n'ont pas été validées (✓) : elles seront perdues. Continuer ?"
+    unsaved_sets: "Des séries saisies n'ont pas été validées : elles seront perdues. Continuer ?"
     week: Semaine %number%
     empty: Ce jour ne contient aucun exercice.
     status:

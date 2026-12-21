@@ -162,7 +162,7 @@ final class ProgramControllerTest extends WebTestCase
         }
 
         self::assertCount(7, $this->dayNames($program));
-        self::assertStringContainsString('7/7 jours · maximum atteint', $days->render()->toString());
+        self::assertStringContainsString('7/7 jours (maximum atteint)', $days->render()->toString());
         self::assertCount(0, $days->render()->crawler()->filter('[data-test="day-add"]'), 'No "add" button once full: the counter says why.');
     }
 

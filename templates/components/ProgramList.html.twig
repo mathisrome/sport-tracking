@@ -77,7 +77,8 @@
                                 <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
                                 {% if not for_athlete and row.athleteName %}<span>{{ 'program.for'|trans({'%name%': row.athleteName}) }}</span>{% endif %}
                                 {% if row.authorName %}<span>{{ 'program.by'|trans({'%name%': row.authorName}) }}</span>{% endif %}
-                                <span>{{ start_date }} · {{ weeks }}</span>
+                                <span>{{ start_date }}</span>
+                                <span>{{ weeks }}</span>
                             </div>
                         </twig:Table:Cell>
                         {% if not for_athlete %}
