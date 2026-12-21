@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Dto\SessionFeedbackData;
 use App\Dto\SetLogData;
 use App\Entity\ProgramDay;
 use App\Entity\SessionExercise;
@@ -43,7 +44,7 @@ final readonly class WorkoutSessionRecorder
 
     /**
      * The session to resume: the athlete's session in progress, if it was launched today. One left in
-     * progress on an earlier day (no "end of session" yet, #25) is not offered any more.
+     * progress on an earlier day (never ended with "Fin de séance") is not offered any more.
      */
     public function resumable(User $athlete): ?WorkoutSession
     {
@@ -123,6 +124,33 @@ final readonly class WorkoutSessionRecorder
     public function goToBlock(WorkoutSession $session, int $number): void
     {
         $session->goToBlock($number);
+        $this->entityManager->flush();
+    }
+
+    /**
+     * "Fin de séance" on the last block: the session is completed, now. Ending it twice keeps the first end.
+     * Under the athlete's lock, read again: a session start() abandoned meanwhile stays abandoned.
+     */
+    public function finish(WorkoutSession $session): void
+    {
+        $lock = $this->lockFactory->createLock(self::lockName($session->getAthlete()));
+        $lock->acquire(true);
+
+        try {
+            $this->entityManager->refresh($session);
+            $session->finish($this->clock->now());
+            $this->entityManager->flush();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * What the athlete felt, given on the summary (A5): session RPE, corrected duration, note.
+     */
+    public function saveFeedback(WorkoutSession $session, SessionFeedbackData $data): void
+    {
+        $session->recordFeedback($data->sessionRpe, $data->durationMinutes, $data->note);
         $this->entityManager->flush();
     }
 }

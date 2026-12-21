@@ -1,0 +1,20 @@
+{#- A5 · What the athlete felt about a completed session (App\Twig\Components\SessionFeedbackForm): session RPE, duration, note, all optional. -#}
+<div {{ attributes }}>
+    {{ form_start(form, {attr: {
+        class: 'flex flex-col gap-6',
+        novalidate: 'novalidate',
+        'data-test': 'session-feedback-form',
+        'data-action': 'live#action:prevent',
+        'data-live-action-param': 'save',
+    }}) }}
+        <div class="grid items-start gap-6 sm:grid-cols-2">
+            {{ form_row(form.sessionRpe) }}
+            {{ form_row(form.durationMinutes) }}
+        </div>
+        {{ form_row(form.note) }}
+        {{ form_rest(form) }}
+        <div>
+            <twig:Button type="submit" data-loading="addAttribute(disabled)" data-test="session-feedback-save">{{ 'workout.recap.feedback.save'|trans }}</twig:Button>
+        </div>
+    {{ form_end(form) }}
+</div>

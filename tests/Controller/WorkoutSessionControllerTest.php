@@ -28,9 +28,10 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
 /**
- * A4 · Launching the day's session and logging its sets one by one (#21), through HTTP the way the
- * browser does: the launch form, the session page, and its Live Components (WorkoutPlayer,
- * SessionExerciseCard, SetLogForm) through their own requests.
+ * A4 · Launching the day's session and logging its sets one by one (#21), then A5 · ending it and giving
+ * how it felt on its summary (#25), through HTTP the way the browser does: the launch form, the session
+ * page, its Live Components (WorkoutPlayer, SessionExerciseCard, SetLogForm, SessionFeedbackForm) through
+ * their own requests, the end-of-session form.
  */
 final class WorkoutSessionControllerTest extends WebTestCase
 {
@@ -359,7 +360,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '82,5', 'rpe' => '8,5']], 'save');
         $this->setRow($press, SetType::Work, 2)->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '7', 'load' => 'PDC', 'rpe' => '9']], 'save');
         $this->card($press)->set('note', 'Siège trop haut')->call('saveNote');
-        // Ended with "Fin de séance" (not built yet: written straight to the database).
+        // Ended with "Fin de séance", written straight to the database to date it.
         self::getContainer()->get(EntityManagerInterface::class)
             ->createQuery(\sprintf('UPDATE %s s SET s.status = :status, s.finishedAt = :at WHERE s.id = :id', WorkoutSession::class))
             ->setParameter('status', WorkoutSessionStatus::Completed)
@@ -498,6 +499,205 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSame(403, $this->player($session)->response()->getStatusCode());
     }
 
+    public function testTheAthleteFinishesOnTheLastBlockThenGivesHowItFelt(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $press = $session->getExercises()[0];
+        $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '8']], 'save');
+        $this->setRow($press, SetType::Work, 2)->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '6', 'load' => 'PDC', 'rpe' => '9']], 'save');
+
+        // "Fin de séance" on the last block only, in place of "Next block".
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorNotExists('[data-test="workout-finish"]');
+        $player = $this->player($session);
+        $player->call('next');
+        self::assertSelectorNotExists('[data-test="workout-finish"]');
+        $player->call('next');
+        self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 3/3');
+        self::assertSelectorNotExists('[data-test="workout-next"]');
+        self::assertSelectorTextContains('[data-test="workout-finish"]', 'Fin de séance');
+        // Confirmed first: what follows is said, the session can go on.
+        self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Vous ne pourrez plus saisir de série');
+        self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Continuer la séance');
+
+        $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
+        $finish = $crawler->filter('[data-test="workout-finish-form"]')->form();
+        self::assertSame('POST', $finish->getMethod());
+        $this->client->submit($finish);
+        self::assertResponseRedirects(\sprintf('/sessions/%d/recap', $session->getId()), 303);
+        $finished = $this->reloadSession($session);
+        self::assertSame(WorkoutSessionStatus::Completed, $finished->getStatus());
+        self::assertNotNull($finished->getFinishedAt());
+
+        // The summary: the work sets, the duration (launched and ended within the test: 1 min at least), no record the first time.
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Récap de séance');
+        self::assertSelectorTextContains('[data-test="flash-success"]', 'Séance terminée');
+        self::assertSelectorTextContains('[data-test="workout-recap-session"]', 'Haut du corps, ');
+        self::assertSelectorTextContains('[data-test="workout-recap-finished"]', 'Terminée le ');
+        self::assertSelectorTextSame('[data-test="workout-recap-sets"]', '2');
+        self::assertSelectorTextSame('[data-test="workout-recap-duration"]', '1 min');
+        self::assertSelectorTextSame('[data-test="workout-recap-record-count"]', '0');
+        self::assertSelectorNotExists('[data-test="workout-recap-records"]');
+        $row = \sprintf('[data-test="workout-recap-exercise-%d"]', $press->getId());
+        self::assertSame(['8 × 80 kg', '6 × PDC'], $this->client->getCrawler()->filter($row.' [data-test="workout-recap-set"]')->each(static fn ($set): string => trim($set->text())));
+        self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-exercise-%d"]', $session->getExercises()[1]->getId()), 'Aucune série enregistrée.');
+        // The elapsed time is the duration's placeholder: left empty, it stays.
+        self::assertSelectorExists('input#session_feedback_durationMinutes[inputmode="numeric"][placeholder="1"]');
+
+        // Over: nothing more to log, nor to end again.
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorNotExists('[data-test="workout-finish"]');
+        self::assertSelectorNotExists('[data-controller~="wake-lock"]');
+        self::assertSelectorExists(\sprintf('a[data-test="workout-recap-link"][href="/sessions/%d/recap"]', $session->getId()));
+        self::assertSame(403, $this->setRow($press, SetType::Work, 3)->call('save')->response()->getStatusCode());
+        // A second tap on "Fin de séance" (or a resent form) lands on the summary, ending nothing again.
+        $this->client->request('POST', \sprintf('/sessions/%d/finish', $session->getId()), ['_token' => $finish->get('_token')->getValue()]);
+        self::assertResponseRedirects(\sprintf('/sessions/%d/recap', $session->getId()), 303);
+        self::assertEquals($finished->getFinishedAt(), $this->reloadSession($session)->getFinishedAt());
+        // The home page offers the days again.
+        $this->client->request('GET', '/');
+        self::assertSelectorNotExists('[data-test="workout-resume"]');
+
+        // How it felt: everything optional, the note trimmed; the duration corrected.
+        $feedback = $this->feedbackForm($session);
+        $feedback->submitForm(['session_feedback' => ['sessionRpe' => '8', 'durationMinutes' => '55', 'note' => '  Bonne séance  ']], 'save');
+        self::assertResponseRedirects(\sprintf('/sessions/%d/recap', $session->getId()), 303);
+        $felt = $this->reloadSession($session);
+        self::assertSame([8, 55, 'Bonne séance'], [$felt->getSessionRpe(), $felt->getDurationMinutes(), $felt->getAthleteNote()]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-info"]', 'Ressenti enregistré');
+        self::assertSelectorTextSame('[data-test="workout-recap-duration"]', '55 min');
+        self::assertSelectorExists('[data-test="workout-recap-duration-corrected"]');
+        self::assertSelectorExists('select#session_feedback_sessionRpe option[value="8"][selected]');
+
+        // Emptied: the elapsed time again.
+        $this->feedbackForm($session)->submitForm(['session_feedback' => ['sessionRpe' => '', 'durationMinutes' => '', 'note' => '']], 'save');
+        $felt = $this->reloadSession($session);
+        self::assertSame([null, null, null], [$felt->getSessionRpe(), $felt->getDurationMinutes(), $felt->getAthleteNote()]);
+        self::assertSame(1, $felt->getDuration());
+    }
+
+    public function testFeedbackOutOfItsRangesIsRefused(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $session = $this->finish($this->start());
+
+        foreach ([
+            ['durationMinutes' => '0'],
+            ['durationMinutes' => '301'],
+            ['sessionRpe' => '11'],
+            ['note' => str_repeat('a', WorkoutSession::NOTE_MAX_LENGTH + 1)],
+        ] as $values) {
+            try {
+                $this->feedbackForm($session)->submitForm(['session_feedback' => $values], 'save');
+            } catch (\Throwable) {
+                // submitForm() throws on the 422 of an invalid form when exceptions are not caught.
+            }
+            self::assertResponseStatusCodeSame(422, json_encode($values, \JSON_THROW_ON_ERROR));
+            self::assertSelectorExists('[data-slot="field"][data-invalid="true"]');
+        }
+        $session = $this->reloadSession($session);
+        self::assertSame([null, null, null], [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()]);
+    }
+
+    public function testARecordIsAHeavierWorkSetThanEveryEarlierCompletedSession(): void
+    {
+        $this->client->loginUser($this->athlete);
+        // Last time: 80 kg on the press, 100 kg on the squat.
+        $first = $this->start();
+        [$press, $squat] = $first->getExercises();
+        $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '8']], 'save');
+        $this->setRow($squat, SetType::Work, 1)->submitForm([$this->formName($squat, SetType::Work, 1) => ['reps' => '5', 'load' => '100', 'rpe' => '8']], 'save');
+        $this->finish($first);
+        self::getContainer()->get(EntityManagerInterface::class)
+            ->createQuery(\sprintf('UPDATE %s s SET s.startedAt = :at WHERE s.id = :id', WorkoutSession::class))
+            ->setParameter('at', new \DateTimeImmutable('-1 day'))
+            ->setParameter('id', $first->getId())
+            ->execute();
+
+        // Today: 82,5 kg on the press (a record, beyond a heavier warm-up that does not count), 100 kg on the squat (equal: no record).
+        $second = $this->start();
+        self::assertNotSame($first->getId(), $second->getId());
+        [$press, $squat] = $second->getExercises();
+        $this->setRow($press, SetType::Warmup, 1)->submitForm([$this->formName($press, SetType::Warmup, 1) => ['reps' => '1', 'load' => '90']], 'save');
+        $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '6', 'load' => '82,5', 'rpe' => '9']], 'save');
+        $this->setRow($press, SetType::Work, 2)->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '80', 'rpe' => '8']], 'save');
+        $this->setRow($squat, SetType::Work, 1)->submitForm([$this->formName($squat, SetType::Work, 1) => ['reps' => '5', 'load' => '100', 'rpe' => '8']], 'save');
+        $this->finish($second);
+
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $second->getId()));
+        self::assertSelectorTextSame('[data-test="workout-recap-record-count"]', '1');
+        self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-record-%d"]', $press->getId()), 'Développé machine : 82,5 kg (précédent : 80 kg)');
+        self::assertSelectorExists(\sprintf('[data-test="workout-recap-exercise-%d"] [data-test="workout-recap-record-badge"]', $press->getId()));
+        self::assertSelectorNotExists(\sprintf('[data-test="workout-recap-record-%d"]', $squat->getId()));
+        self::assertSelectorNotExists(\sprintf('[data-test="workout-recap-exercise-%d"] [data-test="workout-recap-record-badge"]', $squat->getId()));
+
+        // Compared in kg whatever the unit: 182 lb (82,55 kg) beats 82,5 kg… shown in the viewer's unit.
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $athlete = $em->find(User::class, $this->athlete->getId()) ?? self::fail('The athlete is gone.');
+        $athlete->setWeightUnit(WeightUnit::Lb);
+        $em->flush();
+        $this->client->loginUser($athlete);
+        $em->createQuery(\sprintf('UPDATE %s s SET s.startedAt = :at WHERE s.id = :id', WorkoutSession::class))
+            ->setParameter('at', new \DateTimeImmutable('-1 hour'))
+            ->setParameter('id', $second->getId())
+            ->execute();
+        $third = $this->start();
+        $press = $third->getExercises()[0];
+        $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '5', 'load' => '182', 'rpe' => '9']], 'save');
+        $this->finish($third);
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $third->getId()));
+        self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-record-%d"]', $press->getId()), '182 lb (précédent : 181,9 lb)');
+    }
+
+    public function testTheCoachReadsTheSummaryButNeitherEndsNorFillsIt(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        // A session in progress has no summary yet.
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertResponseRedirects('/sessions/'.$session->getId());
+
+        // Not theirs to end: the coach browsing the last block is offered no "Fin de séance".
+        $this->client->loginUser($this->coach);
+        $this->player($session)->call('next')->call('next');
+        self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 3/3');
+        self::assertSelectorNotExists('[data-test="workout-finish"]');
+        // Nor by a forged form: a valid token, taken from the athlete's screen, sent by the coach.
+        $this->client->loginUser($this->athlete);
+        $this->player($session)->call('next')->call('next');
+        $token = $this->client->request('GET', '/sessions/'.$session->getId())->filter('[data-test="workout-finish-form"]')->form()->get('_token')->getValue();
+        $this->client->loginUser($this->coach);
+        $this->client->request('POST', \sprintf('/sessions/%d/finish', $session->getId()), ['_token' => $token]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertTrue($this->reloadSession($session)->isInProgress());
+
+        $this->client->loginUser($this->athlete);
+        $this->finish($session);
+        $this->feedbackForm($session)->submitForm(['session_feedback' => ['sessionRpe' => '9', 'note' => 'Dure']], 'save');
+
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-test="session-feedback-form"]');
+        self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', 'Dure');
+        self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', '9');
+        // The coach can't even render the form: rendered for the athlete, then sent by the coach.
+        $this->client->loginUser($this->athlete);
+        $feedback = $this->feedbackForm($session);
+        $feedback->render();
+        $this->client->loginUser($this->coach);
+        self::assertSame(403, $feedback->call('save')->response()->getStatusCode());
+        self::assertSame(9, $this->reloadSession($session)->getSessionRpe());
+
+        $this->client->loginUser($this->otherCoach);
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testAPlayedDayCannotBeRemovedFromTheEditor(): void
     {
         $this->client->loginUser($this->athlete);
@@ -572,6 +772,35 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $athlete = $em->find(User::class, $this->athlete->getId()) ?? self::fail('The athlete is gone.');
 
         return self::getContainer()->get(WorkoutSessionRepository::class)->findInProgressFor($athlete) ?? self::fail('No session in progress.');
+    }
+
+    /**
+     * "Fin de séance" as the browser sends it, from the last block's form (its CSRF token read from the page).
+     */
+    private function finish(WorkoutSession $session): WorkoutSession
+    {
+        $this->player($session)->call('next')->call('next');
+        $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
+        $this->client->submit($crawler->filter('[data-test="workout-finish-form"]')->form());
+        self::assertResponseRedirects(\sprintf('/sessions/%d/recap', $session->getId()), 303);
+
+        return $this->reloadSession($session);
+    }
+
+    private function feedbackForm(WorkoutSession $session): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('SessionFeedbackForm', ['session' => $this->reloadSession($session)], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function reloadSession(WorkoutSession $session): WorkoutSession
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+
+        return $em->find(WorkoutSession::class, $session->getId()) ?? self::fail('The session is gone.');
     }
 
     private function player(WorkoutSession $session): TestLiveComponent

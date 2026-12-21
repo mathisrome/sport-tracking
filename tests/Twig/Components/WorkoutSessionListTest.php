@@ -79,4 +79,17 @@ final class WorkoutSessionListTest extends WebTestCase
         self::assertStringContainsString('Haut du corps', $summary);
         self::assertStringContainsString('Force', $summary);
     }
+
+    public function testACompletedSessionOpensOnItsRecap(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->find(WorkoutSession::class, $this->ids['Wednesday'])?->finish(new \DateTimeImmutable('2026-01-07 19:00'));
+        $em->flush();
+
+        $crawler = $this->createLiveComponent('WorkoutSessionList', ['athlete' => $this->athlete], $this->client)->render()->crawler();
+        $open = fn (string $name): string => (string) $crawler->filter(\sprintf('[data-test="session-row-%d"] [data-test="session-open"]', $this->ids[$name]))->attr('href');
+
+        self::assertSame(\sprintf('/sessions/%d/recap', $this->ids['Wednesday']), $open('Wednesday'));
+        self::assertSame(\sprintf('/sessions/%d', $this->ids['Monday']), $open('Monday'));
+    }
 }

@@ -19,8 +19,9 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Accounts and data of the CI's page walk (tests/Browser/pages.spec.mjs), kept apart from the
  * developer and claude.* accounts so that nothing else depends on them: browser.coach coaches
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
- * private library, with a video and French instructions) and has a session started on it. The program
- * is built by ProgramEditor and the session by WorkoutSessionRecorder, as the app does.
+ * private library, with a video and French instructions), with one session completed on it and one
+ * started. The program is built by ProgramEditor and the sessions by WorkoutSessionRecorder, as the app
+ * does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
  * nothing done when the accounts are there): bin/console doctrine:fixtures:load --group=browser --append -n
@@ -68,6 +69,8 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $this->programEditor->addExercise($day, $exercise);
         $this->programEditor->publishWeek($week);
         $this->programEditor->publish($program);
+        // One session completed (its summary, A5), then one in progress (the session screen, A4).
+        $this->workoutSessionRecorder->finish($this->workoutSessionRecorder->start($day));
         $this->workoutSessionRecorder->start($day);
     }
 
