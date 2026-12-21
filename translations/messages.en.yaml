@@ -83,7 +83,7 @@ home:
         day_done: Done
         last_title: Last session
         last_finished: Finished on %date%
-        coach_comment: Coach's comment
+        coach_comment: Coach comment
 
 coaching:
     title: Coaching
