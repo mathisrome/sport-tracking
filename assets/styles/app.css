@@ -207,7 +207,7 @@
 
 /*
  * Turbo's blue bar: a page slow to answer shows a skeleton or dims the page left instead
- * (page_loading_controller.js), and a form being sent has its button disabled.
+ * (page_loading_controller.js), and a form being sent dims its disabled button.
  */
 .turbo-progress-bar {
     display: none;

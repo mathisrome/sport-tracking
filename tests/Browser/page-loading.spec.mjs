@@ -89,6 +89,36 @@ test('a signed-out page dims while the next one is slow', async ({ page }) => {
     await expect(page.locator('main')).toHaveCSS('opacity', '1');
 });
 
+test('signing out slowly shows the skeleton, and a lost network takes it away', async ({ page }) => {
+    await page.goto('/profile');
+    await page.waitForLoadState('networkidle');
+    let release;
+    const released = new Promise((resolve) => (release = resolve));
+    await page.route((url) => url.pathname === '/logout', async (route) => {
+        await released;
+        await route.abort();
+    });
+    await page.locator('[data-test="profile-logout"] button').tap();
+
+    await expect(page.locator(skeleton)).toBeVisible();
+    release();
+    await expect(page.locator(skeleton)).toBeHidden();
+    await expect(page.locator('main h1')).toBeVisible();
+});
+
+test('changing language slowly dims the login page', async ({ page }) => {
+    await page.context().clearCookies();
+    await page.goto('/login');
+    await page.waitForLoadState('networkidle');
+    const release = await hold(page, '/locale/en');
+    await page.locator('[data-test="locale-switcher"] button[lang="en"]').tap();
+
+    await expect(page.locator('main')).toHaveCSS('opacity', '0.5');
+    release();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('main')).toHaveCSS('opacity', '1');
+});
+
 test('the skeleton leaves no trace on the page left, nor on its scroll', async ({ page }) => {
     await page.evaluate(() => window.scrollTo(0, 300));
     await expect(page.locator(title)).not.toHaveAttribute('aria-hidden', 'true');
