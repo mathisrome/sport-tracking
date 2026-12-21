@@ -7,7 +7,8 @@ import { Controller } from '@hotwired/stimulus';
  *
  * The list renders them, already validated, in its root's data-list-query on every re-render; they are
  * copied into the link's href (on click) or the form's action (on submit) at that moment, so a filter
- * changed after the page loaded is carried too. The server reads them back with #[MapQueryString].
+ * changed after the page loaded is carried too. The server reads them back with
+ * App\ValueResolver\ListQueryValueResolver.
  *
  * `data-controller="list-query" data-action="list-query#carry auxclick->list-query#carry contextmenu->list-query#carry"`
  * on a link (a middle click and "open in a new tab" carry them too),

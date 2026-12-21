@@ -126,7 +126,9 @@ Follow https://symfony.com/doc/current/best_practices.html:
   a library. New capability = `composer require <package>` and its Flex recipe, never a hand-edited
   `config/bundles.php`. Contrib recipes are on: if a bundle isn't registered, look for "IGNORING" and
   run `composer recipes:install <package> --force`.
-- Bind request data with `#[MapRequestPayload]` / `#[MapQueryString]`, never `json_decode()`.
+- Bind request data with `#[MapRequestPayload]` / `#[MapQueryString]`, never `json_decode()`; a list's
+  filters read back from the URL go through `#[ValueResolver(ListQueryValueResolver::class)]`, which
+  drops a value typed by hand instead of a 404.
 - Constructor property promotion; `readonly` for DTOs and value objects.
 - Name an injected repository after its class (`ExerciseRepository $exerciseRepository`), never
   `$exercises`/`$links`.

@@ -232,6 +232,24 @@ final class UserControllerTest extends WebTestCase
         self::assertSame('/admin/users', $crawler->filter('[data-test="user-cancel"]')->attr('href'));
     }
 
+    /**
+     * A filter typed by hand that the list doesn't know is ignored, never a 404.
+     */
+    public function testAnInvalidFilterInTheUrlIsIgnored(): void
+    {
+        $coach = self::createUser('coach@admin-users.test', [User::ROLE_COACH]);
+        $this->client->loginUser($this->admin);
+
+        $crawler = $this->client->request('GET', '/admin/users/new?q=admin-users.test&role=bogus&status[]=x');
+        self::assertResponseIsSuccessful();
+        self::assertSame('/admin/users?q=admin-users.test', $crawler->filter('[data-test="user-cancel"]')->attr('href'));
+
+        $form = $this->client->request('GET', '/admin/users')->filter($this->row($coach).' form')->form();
+        $this->client->request('POST', $form->getUri().'?role=bogus&sort=nope', $form->getPhpValues());
+        self::assertResponseRedirects('/admin/users');
+        self::assertFalse($this->findUser('coach@admin-users.test')?->isActive());
+    }
+
     public function testAUserDeactivatedWhileLoggedInIsLoggedOut(): void
     {
         $athlete = self::createUser('athlete@admin-users.test', [User::ROLE_ATHLETE]);

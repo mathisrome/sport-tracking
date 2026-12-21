@@ -241,6 +241,21 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSame(CoachAthleteStatus::Ended, self::links()->find($link->getId())?->getStatus());
     }
 
+    /**
+     * A filter typed by hand that the list doesn't know is ignored, never a 404.
+     */
+    public function testEndingIgnoresAnInvalidFilterInTheUrl(): void
+    {
+        $link = self::links()->findActiveForAthlete($this->athlete);
+        self::assertNotNull($link);
+        $this->client->loginUser($this->coach);
+
+        $form = $this->client->request('GET', '/coaching/athletes')->filter(\sprintf('[data-test="athlete-row-%d"] form', $link->getId()))->form();
+        $this->client->request('POST', $form->getUri().'?q=sacha&sort=bogus&direction[]=x', $form->getPhpValues());
+        self::assertResponseRedirects('/coaching/athletes?q=sacha');
+        self::assertSame(CoachAthleteStatus::Ended, self::links()->find($link->getId())?->getStatus());
+    }
+
     public function testCoachCannotEndAnotherCoachsLink(): void
     {
         $link = self::links()->findActiveForAthlete($this->athlete);
