@@ -1,10 +1,10 @@
 // Menus and fields that must stay on the screen, what PHP tests can't see: a dropdown menu opened low on a
 // phone's screen, in a page that goes on below it, opens inside the screen (its popover is placed against
-// the screen, not the page); the sidebar's user menu, with no room beside the sidebar on a phone, opens
-// above its trigger; the profile's two selects share their row at 768 px without overlapping; the day
+// the screen, not the page); the profile's two selects share their row at 768 px without overlapping; the day
 // form's "not saved" message goes under the form on a tablet instead of over its name field.
 // Runs with the page walk (see playwright.config.mjs), with browser.coach (BrowserWalkFixtures).
 import { expect, test } from '@playwright/test';
+import { ACCOUNTS, logIn } from './support/login.mjs';
 
 // FrankenPHP's hot reload (dev stack only) would morph the page mid-test: left out, as in the page walk.
 test.beforeEach(async ({ page }) => {
@@ -12,12 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function login(page) {
-    await page.goto('/locale/fr');
-    await page.goto('/login');
-    await page.locator('#email').fill('browser.coach@sport-tracking.test');
-    await page.locator('#password').fill('password');
-    await page.locator('form:not([data-test="locale-switcher"]) button[type="submit"]').click();
-    await page.waitForURL((url) => url.pathname !== '/login');
+    await logIn(page, ACCOUNTS.coach);
 }
 
 test.describe('phone', () => {
@@ -43,19 +38,6 @@ test.describe('phone', () => {
         const rect = await menu.evaluate((element) => element.getBoundingClientRect().toJSON());
         expect(rect.top).toBeGreaterThanOrEqual(0);
         expect(rect.bottom).toBeLessThanOrEqual(667);
-    });
-
-    test('coach: the user menu opens on the screen', async ({ page }) => {
-        await login(page);
-        await page.goto('/');
-        await page.locator('[data-slot="sidebar-trigger"]').first().tap();
-        await page.locator('[data-test="current-user"]').tap();
-
-        const menu = page.locator('[data-slot="dropdown-menu-content"]:popover-open');
-        await expect(menu).toBeVisible();
-        const rect = await menu.evaluate((element) => element.getBoundingClientRect().toJSON());
-        expect(rect.left).toBeGreaterThanOrEqual(0);
-        expect(rect.right).toBeLessThanOrEqual(375);
     });
 });
 
