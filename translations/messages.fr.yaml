@@ -32,7 +32,6 @@ tab_bar:
 
 sidebar:
     label: Navigation
-    description: "Liens vers les pages de l'application"
     toggle: Afficher/masquer la navigation
     section:
         training: Mon entraînement

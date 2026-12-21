@@ -72,4 +72,12 @@
             </div>
         </twig:Card:Content>
     </twig:Card>
+
+    {#- Under 768 px there is no sidebar, whose user menu signs out from there on (NavUser). -#}
+    <twig:LogoutForm class="max-w-3xl md:hidden" data-test="profile-logout">
+        <twig:Button type="submit" variant="outline" class="w-full">
+            <twig:ux:icon name="lucide:log-out" aria-hidden="true" />
+            {{ 'security.logout'|trans }}
+        </twig:Button>
+    </twig:LogoutForm>
 {% endblock %}

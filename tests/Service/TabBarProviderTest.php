@@ -26,7 +26,7 @@ final class TabBarProviderTest extends KernelTestCase
         yield 'athlete' => [[User::ROLE_ATHLETE], ['home', 'programs', 'profile']];
         yield 'coach' => [[User::ROLE_COACH], ['home', 'programs', 'athletes', 'exercises', 'profile']];
         yield 'admin' => [[User::ROLE_ADMIN], ['home', 'users', 'exercises', 'profile']];
-        // Six sections for five tabs: the profile stays last, the one before it goes (the sidebar keeps it).
+        // Six sections for five tabs: the profile stays last, the one before it goes (the home page links to it).
         yield 'coach and admin' => [[User::ROLE_COACH, User::ROLE_ADMIN], ['home', 'programs', 'athletes', 'users', 'profile']];
     }
 
