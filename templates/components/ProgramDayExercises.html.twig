@@ -50,7 +50,7 @@
 
     <div class="@container flex min-w-0 flex-col gap-3">
         {% if rows is empty %}
-            <p class="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground" data-test="exercises-empty">
+            <p class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground" data-test="exercises-empty">
                 {{ (editable ? 'program.exercise.empty_editable' : 'program.exercise.empty')|trans }}
             </p>
         {% else %}
