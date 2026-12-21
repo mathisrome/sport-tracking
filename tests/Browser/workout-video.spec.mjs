@@ -3,6 +3,7 @@
 // Runs with the page walk (see playwright.config.mjs), on the data of src/DataFixtures/BrowserWalkFixtures.php:
 // browser.sportif's session, whose exercise has a video and French instructions.
 import { expect, test } from '@playwright/test';
+import { ACCOUNTS, logIn } from './support/login.mjs';
 
 // FrankenPHP's hot reload (dev stack only, base.html.twig) morphs the open page whenever a file changes
 // under /app, which the other tests' traces and screenshots do (tests/Browser/results/): a morph would
@@ -12,12 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('athlete: the exercise video loads only in the open drawer', async ({ page }) => {
-    await page.goto('/locale/fr');
-    await page.goto('/login');
-    await page.locator('#email').fill('browser.sportif@sport-tracking.test');
-    await page.locator('#password').fill('password');
-    await page.locator('form:not([data-test="locale-switcher"]) button[type="submit"]').click();
-    await page.waitForURL((url) => url.pathname !== '/login');
+    await logIn(page, ACCOUNTS.athlete);
 
     await page.goto('/');
     await page.locator('[data-test="workout-resume"]').click();
@@ -54,12 +50,7 @@ test('athlete: the last session opens from the card menu, even without Invoker C
     await page.addInitScript(() => {
         delete HTMLButtonElement.prototype.commandForElement;
     });
-    await page.goto('/locale/fr');
-    await page.goto('/login');
-    await page.locator('#email').fill('browser.sportif@sport-tracking.test');
-    await page.locator('#password').fill('password');
-    await page.locator('form:not([data-test="locale-switcher"]) button[type="submit"]').click();
-    await page.waitForURL((url) => url.pathname !== '/login');
+    await logIn(page, ACCOUNTS.athlete);
 
     await page.goto('/');
     await page.locator('[data-test="workout-resume"]').click();

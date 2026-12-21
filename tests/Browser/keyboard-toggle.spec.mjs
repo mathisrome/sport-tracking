@@ -4,6 +4,7 @@
 // keyboard: the iOS Simulator is where the keyboard itself was checked.
 // Runs with the page walk (see playwright.config.mjs), on browser.sportif's session (BrowserWalkFixtures).
 import { expect, test } from '@playwright/test';
+import { ACCOUNTS, logIn } from './support/login.mjs';
 
 test.use({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
 
@@ -13,12 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('athlete: the load field switches keyboards and keeps the focus', async ({ page }) => {
-    await page.goto('/locale/fr');
-    await page.goto('/login');
-    await page.locator('#email').fill('browser.sportif@sport-tracking.test');
-    await page.locator('#password').fill('password');
-    await page.locator('form:not([data-test="locale-switcher"]) button[type="submit"]').click();
-    await page.waitForURL((url) => url.pathname !== '/login');
+    await logIn(page, ACCOUNTS.athlete);
 
     await page.goto('/');
     await page.locator('[data-test="workout-resume"]').click();
@@ -65,12 +61,7 @@ test('athlete: the load field switches keyboards and keeps the focus', async ({ 
 });
 
 test('athlete: a value typed before the switch keeps the new keyboard through the re-render', async ({ page }) => {
-    await page.goto('/locale/fr');
-    await page.goto('/login');
-    await page.locator('#email').fill('browser.sportif@sport-tracking.test');
-    await page.locator('#password').fill('password');
-    await page.locator('form:not([data-test="locale-switcher"]) button[type="submit"]').click();
-    await page.waitForURL((url) => url.pathname !== '/login');
+    await logIn(page, ACCOUNTS.athlete);
     await page.goto('/');
     await page.locator('[data-test="workout-resume"]').click();
     await page.waitForURL(/\/sessions\/\d+$/);
@@ -88,12 +79,7 @@ test('athlete: a value typed before the switch keeps the new keyboard through th
 });
 
 test('athlete: a label typed, then back to numbers, keeps the numeric keyboard through the re-render', async ({ page }) => {
-    await page.goto('/locale/fr');
-    await page.goto('/login');
-    await page.locator('#email').fill('browser.sportif@sport-tracking.test');
-    await page.locator('#password').fill('password');
-    await page.locator('form:not([data-test="locale-switcher"]) button[type="submit"]').click();
-    await page.waitForURL((url) => url.pathname !== '/login');
+    await logIn(page, ACCOUNTS.athlete);
     await page.goto('/');
     await page.locator('[data-test="workout-resume"]').click();
     await page.waitForURL(/\/sessions\/\d+$/);
