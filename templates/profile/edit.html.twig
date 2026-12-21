@@ -24,7 +24,7 @@
                     <p class="text-sm text-muted-foreground">{{ 'profile.delete.help'|trans }}</p>
                     <twig:AlertDialog id="delete-account">
                         <twig:AlertDialog:Trigger>
-                            <twig:Button variant="destructive" data-test="profile-delete" {{ ...alert_dialog_trigger_attrs }}>
+                            <twig:Button variant="outline" class="text-destructive hover:text-destructive" data-test="profile-delete" {{ ...alert_dialog_trigger_attrs }}>
                                 <twig:ux:icon name="lucide:user-x" aria-hidden="true" />
                                 {{ 'profile.delete.action'|trans }}
                             </twig:Button>
