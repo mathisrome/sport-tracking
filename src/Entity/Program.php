@@ -17,7 +17,8 @@ use Symfony\Component\Validator\Constraints as Assert;
  * A training program (§5.3): written by its author (the athlete themself or their coach) for one
  * athlete, made of weeks (S1, S2…), each of 1 to 7 days.
  *
- * Never deleted: "deleting" archives it, and it still counts in the quota. An athlete has at most
+ * Never deleted: "deleting" archives it, and it still counts in the quota; only the athlete's account
+ * deletion takes it away (AccountEraser, database cascade). An athlete has at most
  * one active program (unique index UNIQ_PROGRAM_ACTIVE_ATHLETE on activeAthlete, see CoachAthlete).
  */
 #[ORM\Entity(repositoryClass: ProgramRepository::class)]
@@ -44,9 +45,13 @@ class Program
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private ?User $activeAthlete = null;
 
+    /**
+     * Null once the author's account is deleted (AccountEraser): a coach who leaves the platform takes
+     * their account, not their athletes' programs and history.
+     */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private User $author;
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?User $author;
 
     #[ORM\Column(length: 100)]
     #[Assert\NotBlank]
@@ -116,7 +121,10 @@ class Program
         return $this;
     }
 
-    public function getAuthor(): User
+    /**
+     * Null when the author deleted their account.
+     */
+    public function getAuthor(): ?User
     {
         return $this->author;
     }

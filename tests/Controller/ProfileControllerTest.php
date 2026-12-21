@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\DataFixtures\UserFixtures;
+use App\Entity\Program;
 use App\Entity\User;
 use App\Enum\Locale;
 use App\Enum\NotificationChannel;
 use App\Enum\NotificationEvent;
 use App\Enum\WeightUnit;
+use App\Service\PersonalDataExporter;
 use App\Tests\Support\CreatesUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -286,6 +288,85 @@ final class ProfileControllerTest extends WebTestCase
         $form->call('save');
 
         self::assertResponseRedirects('/login');
+    }
+
+    public function testUserDownloadsTheirData(): void
+    {
+        $program = new Program($this->user, $this->user, 'Export program', new \DateTimeImmutable('2026-12-01'));
+        $program->addWeek()->addDay('Upper');
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($program);
+        $em->flush();
+
+        $this->profilePage();
+        $this->client->click($this->client->getCrawler()->filter('[data-test="profile-export"]')->link());
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'application/json');
+        self::assertStringStartsWith('attachment; filename=sport-tracking-', (string) $this->client->getResponse()->headers->get('Content-Disposition'));
+        $json = (string) $this->client->getResponse()->getContent();
+        $data = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(PersonalDataExporter::FORMAT_VERSION, $data['formatVersion']);
+        self::assertSame(self::EMAIL, $data['profile']['email']);
+        self::assertSame(['Export program'], array_column($data['programs'], 'name'));
+        self::assertTrue($data['programs'][0]['writtenByMe']);
+        self::assertSame('Upper', $data['programs'][0]['weeks'][0]['days'][0]['name']);
+        self::assertSame([], $data['workoutSessions']);
+        // No secret in the file.
+        self::assertStringNotContainsString((string) $this->user->getPassword(), $json);
+    }
+
+    public function testUserDeletesTheirAccountAndCannotLogInAgain(): void
+    {
+        $this->profilePage();
+        $form = $this->client->getCrawler()->filter('[data-test="profile-delete-confirm"]')->form(['password' => UserFixtures::PASSWORD]);
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/login', 303);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Your account has been deleted.');
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        self::assertNull($em->getRepository(User::class)->findOneBy(['email' => self::EMAIL]));
+
+        // Logged out: the profile is out of reach, and the old credentials no longer open a session.
+        $this->client->request('GET', '/profile');
+        self::assertResponseRedirects('/login');
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Sign in', ['_username' => self::EMAIL, '_password' => UserFixtures::PASSWORD]);
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+        self::assertSelectorExists('#login-error');
+    }
+
+    public function testAWrongPasswordKeepsTheAccount(): void
+    {
+        $this->profilePage();
+        $form = $this->client->getCrawler()->filter('[data-test="profile-delete-confirm"]')->form(['password' => 'not-my-password']);
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/profile', 303);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Wrong password. Your account has not been deleted.');
+        self::assertSame(self::EMAIL, $this->reloadUser()->getEmail());
+    }
+
+    public function testDeletionNeedsTheCsrfToken(): void
+    {
+        $this->client->loginUser($this->user);
+        $this->client->request('POST', '/profile/delete', ['password' => UserFixtures::PASSWORD]);
+
+        // An invalid CSRF token is an authentication failure: the firewall sends back to the login.
+        self::assertResponseRedirects('/login');
+        self::assertSame(self::EMAIL, $this->reloadUser()->getEmail());
+    }
+
+    public function testDeletionIsPostOnly(): void
+    {
+        $this->client->loginUser($this->user);
+        $this->client->request('GET', '/profile/delete');
+
+        self::assertResponseStatusCodeSame(404); // NotFoundController catches a GET on a POST-only route.
+        self::assertSame(self::EMAIL, $this->reloadUser()->getEmail());
     }
 
     /**

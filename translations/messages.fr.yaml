@@ -244,6 +244,7 @@ program:
         archived: Archivé
     me: Moi
     by: Par %name%
+    deleted_author: Compte supprimé
     for: Pour %name%
     weeks_count: '{1}%count% semaine|]1,Inf[%count% semaines'
     index:
@@ -260,6 +261,7 @@ program:
         athlete: "Athlète : %name%"
         coach: "Coach : %name%"
         self_written: Programme personnel
+        coach_deleted: "Coach : compte supprimé"
         week_progress: "Semaine %number%/%total%"
         general: Informations générales
         general_summary: "Début %date% · %weeks%"
@@ -570,6 +572,7 @@ profile:
         password: Mot de passe
         preferences: Préférences
         notifications: Notifications
+        data: Mes données
     field:
         first_name: Prénom
         last_name: Nom
@@ -592,3 +595,17 @@ profile:
         save: Enregistrer
     flash:
         updated: Votre profil a été mis à jour.
+    export:
+        help: Téléchargez tout ce que l'application garde sur vous (profil, coaching, programmes, séances et séries, exercices privés) dans un fichier JSON.
+        action: Télécharger mes données
+    delete:
+        help: Supprimer votre compte efface votre profil, vos programmes et vos séances. C'est définitif.
+        action: Supprimer mon compte
+        title: Supprimer votre compte ?
+        description: Votre profil, vos liens de coaching, les programmes que vous suivez et toutes vos séances sont effacés pour de bon. Les programmes que vous avez écrits pour vos athlètes leur restent, sans votre nom. Téléchargez d'abord vos données pour les garder.
+        password: Votre mot de passe, pour confirmer
+        last_admin: Vous êtes le seul administrateur. Nommez un autre compte administrateur avant de supprimer le vôtre.
+        flash:
+            deleted: Votre compte a été supprimé.
+            wrong_password: Mot de passe incorrect. Votre compte n'a pas été supprimé.
+            last_admin: Vous êtes le seul administrateur. Votre compte n'a pas été supprimé.

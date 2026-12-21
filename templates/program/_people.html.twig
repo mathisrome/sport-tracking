@@ -7,6 +7,8 @@
     {% endif %}
     {% if coach %}
         <span data-test="program-coach">{{ 'program.show.coach'|trans({'%name%': coach.displayName}) }}</span>
+    {% elseif coach_deleted %}
+        <span data-test="program-coach">{{ 'program.show.coach_deleted'|trans }}</span>
     {% else %}
         <span data-test="program-coach">{{ 'program.show.self_written'|trans }}</span>
     {% endif %}
