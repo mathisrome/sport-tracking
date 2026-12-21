@@ -31,13 +31,14 @@ final class MuscleVolumeCalculator
             $sets[$muscle] = ($sets[$muscle] ?? 0) + $prescription->getSets();
         }
         $total = array_sum($sets);
+        $most = [] === $sets ? 0 : max($sets);
 
         $muscles = [];
         // In the enum's order first: muscles with as many sets keep that order (usort is stable).
         foreach (Muscle::cases() as $muscle) {
             $count = $sets[$muscle->value] ?? 0;
             if ($count > 0) {
-                $muscles[] = new MuscleVolume($muscle, $count, (int) round(100 * $count / $total));
+                $muscles[] = new MuscleVolume($muscle, $count, (int) round(100 * $count / $total), (int) round(100 * $count / $most));
             }
         }
         usort($muscles, static fn (MuscleVolume $a, MuscleVolume $b): int => $b->sets <=> $a->sets);

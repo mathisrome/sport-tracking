@@ -66,6 +66,10 @@ final class ProgramDayExercises extends AbstractController
     #[LiveProp(useSerializerForHydration: true)]
     public ?RemovedExercise $removed = null;
 
+    /** The volume per muscle unfolded, kept across re-renders. */
+    #[LiveProp]
+    public bool $volumeOpen = false;
+
     private ?bool $editable = null;
 
     public function __construct(
@@ -251,7 +255,16 @@ final class ProgramDayExercises extends AbstractController
     }
 
     /**
-     * The day's sets per muscle and their share of the total (C3 side panel, A2).
+     * Folds or unfolds the volume per muscle: no data changes, the author and the athlete alike.
+     */
+    #[LiveAction]
+    public function toggleVolume(): void
+    {
+        $this->volumeOpen = !$this->volumeOpen;
+    }
+
+    /**
+     * The day's sets per muscle and their share of the total (C3, A2), on top of the day.
      */
     public function getVolume(): DayVolume
     {

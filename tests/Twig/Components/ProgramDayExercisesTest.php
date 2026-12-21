@@ -560,8 +560,12 @@ final class ProgramDayExercisesTest extends WebTestCase
         // 3 sets each by default: half and half.
         $list->call('add', ['exercise' => $this->press->getId()]);
         $list->call('add', ['exercise' => $this->squat->getId()]);
-        self::assertSelectorTextContains('[data-test="day-volume"] h2', 'Volume par muscle');
-        self::assertSelectorTextContains('[data-test="day-volume-total"]', '6 séries au total');
+        // Folded to one line on top of the day: the total and the most worked muscles.
+        self::assertSelectorTextContains('[data-test="day-volume-toggle"]', 'Volume par muscle');
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="false"]');
+        // Tied: the muscles' order (Muscle::cases()).
+        self::assertSelectorTextContains('[data-test="day-volume-summary"]', '6 séries au total · Quadriceps 3 · Pectoraux 3');
+        self::assertSelectorExists('[data-test="day-volume"] [data-slot="collapsible-content"][hidden]');
         self::assertSelectorTextContains('[data-test="day-volume-chest"]', 'Pectoraux');
         self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '50 %');
         self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-sets"]', '3 séries');
@@ -583,8 +587,14 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="day-volume-quadriceps"] [data-test="day-volume-percent"]', '38 %');
         self::assertSelectorExists('[data-test="day-volume-chest"] + [data-test="day-volume-quadriceps"]');
 
+        // Unfolded, it stays so while the day changes.
+        $list->call('toggleVolume');
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="true"]');
+        self::assertSelectorNotExists('[data-test="day-volume"] [data-slot="collapsible-content"][hidden]');
+
         // Removed: gone from the recap.
         $list->call('remove', ['id' => $squat->getId()]);
+        self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="true"]');
         self::assertSelectorNotExists('[data-test="day-volume-quadriceps"]');
         self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '100 %');
     }

@@ -39,10 +39,10 @@ final class MuscleVolumeCalculatorTest extends TestCase
         self::assertSame(14, $volume->totalSets);
         self::assertFalse($volume->isEmpty());
         self::assertSame([
-            ['chest', 5, 36],
-            ['quadriceps', 4, 29],
-            ['back', 3, 21],
-            ['shoulders', 2, 14],
+            ['chest', 5, 36, 100],
+            ['quadriceps', 4, 29, 80],
+            ['back', 3, 21, 60],
+            ['shoulders', 2, 14, 40],
         ], $this->rows($volume->muscles));
     }
 
@@ -55,7 +55,7 @@ final class MuscleVolumeCalculatorTest extends TestCase
 
         $volume = new MuscleVolumeCalculator()->forDay($day);
 
-        self::assertSame([['triceps', 4, 50], ['chest', 2, 25], ['biceps', 2, 25]], $this->rows($volume->muscles));
+        self::assertSame([['triceps', 4, 50, 100], ['chest', 2, 25, 50], ['biceps', 2, 25, 50]], $this->rows($volume->muscles));
     }
 
     public function testADayWithoutExercisesHasNoVolume(): void
@@ -89,10 +89,10 @@ final class MuscleVolumeCalculatorTest extends TestCase
     /**
      * @param list<MuscleVolume> $muscles
      *
-     * @return list<array{string, int, int}>
+     * @return list<array{string, int, int, int}> muscle, sets, share of the day, bar against the most worked
      */
     private function rows(array $muscles): array
     {
-        return array_map(static fn (MuscleVolume $m): array => [$m->muscle->value, $m->sets, $m->percent], $muscles);
+        return array_map(static fn (MuscleVolume $m): array => [$m->muscle->value, $m->sets, $m->percent, $m->scale], $muscles);
     }
 }
