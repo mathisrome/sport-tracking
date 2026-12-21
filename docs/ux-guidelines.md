@@ -64,8 +64,9 @@ parent, not a margin between siblings or a `space-x-*` / `space-y-*` class; no a
 - `gap-2` inside a group: buttons, filters, a label and its field, a page header, the parts of a
   dense editor (a day's tabs, form and exercises).
 - `gap-4` between the sections of a page, and between a section's toolbar and its content; also
-  between two fields side by side.
-- `gap-6` between the rows of a form and between stacked cards.
+  between two fields side by side (`gap-2` in the editor's one-line day form, a dense editor part).
+- `gap-6` between the rows of a form and between stacked cards; `gap-4` between a field and an option
+  that belongs to it (the avatar and "remove the photo").
 - Table-like rows (list tables): `px-2 py-2`, one 14 px line, about 44 px high with a mouse,
   columns `gap-x-2`.
 - An inner level is never more spaced than its container. `gap-3`, `gap-5` and the other half steps
