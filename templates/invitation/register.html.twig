@@ -24,7 +24,7 @@
             {{ form_end(form) }}
         </twig:Card:Content>
     </twig:Card>
-    <p class="text-center text-sm text-muted-foreground">
+    <p class="text-sm text-muted-foreground">
         <a href="{{ path('app_invitation_login', {token: link.token}) }}" class="underline underline-offset-4">{{ 'invitation.action.login'|trans }}</a>
     </p>
 {% endblock %}

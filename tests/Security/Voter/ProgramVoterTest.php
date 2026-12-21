@@ -89,6 +89,18 @@ final class ProgramVoterTest extends KernelTestCase
         }
     }
 
+    public function testTheAthleteArchivesAProgramWhoseAuthorDeletedTheirAccount(): void
+    {
+        $orphan = $this->program($this->athlete, $this->coach);
+        // AccountEraser leaves the program with no author (ON DELETE SET NULL).
+        new \ReflectionProperty(Program::class, 'author')->setValue($orphan, null);
+
+        self::assertTrue($this->isGranted($this->athlete, ProgramVoter::ARCHIVE, $orphan));
+        self::assertFalse($this->isGranted($this->athlete, ProgramVoter::EDIT, $orphan), 'Archiving only.');
+        self::assertFalse($this->isGranted($this->autonomous, ProgramVoter::ARCHIVE, $orphan), 'Not their program.');
+        self::assertFalse($this->isGranted($this->athlete, ProgramVoter::ARCHIVE, $orphan->archive()), 'Already archived.');
+    }
+
     public function testTheAthleteTheirCoachAndTheAuthorSeeAProgram(): void
     {
         $byAthlete = $this->program($this->athlete, $this->athlete);

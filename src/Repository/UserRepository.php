@@ -81,4 +81,16 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             static fn (User $user): bool => \in_array($filter->role->value, $user->getRoles(), true),
         ));
     }
+
+    /**
+     * The active admins other than $user: the platform must keep one able to log in (§6.4). The role is
+     * filtered in PHP (JSON column, see findForAdmin()).
+     */
+    public function countActiveAdminsOtherThan(User $user): int
+    {
+        return \count(array_filter(
+            $this->findBy(['active' => true]),
+            static fn (User $admin): bool => $admin->getId() !== $user->getId() && Role::Admin === $admin->getRole(),
+        ));
+    }
 }

@@ -212,14 +212,15 @@ final class ProgramController extends AbstractController
 
     /**
      * The header's people (program/_people.html.twig): the athlete's coach for this program is its author,
-     * unless the athlete wrote it.
+     * unless the athlete wrote it; a coach who deleted their account is shown as such.
      *
-     * @return array{coach: ?User, viewer_is_athlete: bool}
+     * @return array{coach: ?User, coach_deleted: bool, viewer_is_athlete: bool}
      */
     private function people(Program $program, User $viewer): array
     {
         return [
             'coach' => $program->isAuthoredBy($program->getAthlete()) ? null : $program->getAuthor(),
+            'coach_deleted' => !$program->getAuthor() instanceof User,
             'viewer_is_athlete' => $program->getAthlete() === $viewer,
         ];
     }

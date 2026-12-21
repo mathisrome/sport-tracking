@@ -244,6 +244,7 @@ program:
         archived: Archived
     me: Me
     by: By %name%
+    deleted_author: Deleted account
     for: For %name%
     weeks_count: '{1}%count% week|]1,Inf[%count% weeks'
     index:
@@ -260,6 +261,7 @@ program:
         athlete: "Athlete: %name%"
         coach: "Coach: %name%"
         self_written: Personal program
+        coach_deleted: "Coach: deleted account"
         week_progress: "Week %number%/%total%"
         general: General information
         general_summary: "Starts %date%, %weeks%"
@@ -570,6 +572,7 @@ profile:
         password: Password
         preferences: Preferences
         notifications: Notifications
+        data: My data
     field:
         first_name: First name
         last_name: Last name
@@ -592,3 +595,26 @@ profile:
         save: Save
     flash:
         updated: Your profile has been updated.
+    export:
+        help: Download everything the app keeps about you (profile, coaching, programs, sessions and sets, private exercises) as a JSON file.
+        action: Download my data
+    delete:
+        help: Your account and your training data will be erased. This cannot be undone.
+        action: Delete my account
+        title: Delete your account?
+        description: "This cannot be undone: your account can't be recovered."
+        erased: "Will be erased:"
+        erased_items:
+            profile: your profile and your photo
+            coaching: your links with your coaches and athletes
+            coach: your link with your coach
+            training: the programs you follow and all your sessions
+            exercises: your private exercises
+        kept: "Your athletes keep the programs you wrote for them, with “Deleted account” as their coach, and a copy of the private exercises in them. They can archive them."
+        export_first: To keep a copy, download your data first.
+        password: Your password, to confirm
+        last_admin: You are the only administrator. Make another account administrator before deleting yours.
+        flash:
+            deleted: Your account has been deleted.
+            wrong_password: Wrong password. Your account has not been deleted.
+            last_admin: You are the only administrator. Your account has not been deleted.

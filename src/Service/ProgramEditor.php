@@ -60,7 +60,7 @@ final readonly class ProgramEditor
             (int) $program->getId(),
             $program->getName(),
             $program->getAthlete() === $user ? null : $program->getAthlete()->getDisplayName(),
-            $program->isAuthoredBy($user) ? null : $program->getAuthor()->getDisplayName(),
+            $program->isAuthoredBy($user) ? null : $program->getAuthor()?->getDisplayName() ?? $this->translator->trans('program.deleted_author'),
             $program->getStatus(),
             $program->getStartDate(),
             $program->getPlannedWeeks(),
