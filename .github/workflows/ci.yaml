@@ -1,9 +1,9 @@
 # Checks every pull request and every push to main in the dev stack (compose.yaml +
 # compose.override.yaml, php + database only), with the commands of CLAUDE.md's "Before saying it's
 # done" checklist. Three jobs in parallel, each with its own stack: `checks` (static analysis, lint,
-# translations, schema, icons, Composer lock), `tests` (PHPUnit, and on a pull request the coverage
-# and mutation testing of the changed lines) and `browser` (every page opened in Chromium, by each
-# role and in both languages, tests/Browser/). Each check is its own step: a failure names what broke,
+# translations, schema, icons, Composer lock, known vulnerabilities), `tests` (PHPUnit, and on a pull
+# request the coverage and mutation testing of the changed lines) and `browser` (every page opened in
+# Chromium, by each role and in both languages, tests/Browser/). Each check is its own step: a failure names what broke,
 # and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
 # The job names `checks` and `tests` are the check names the merge gate (.claude/hooks/merge-gate.sh)
 # waits for, with `review` from claude-review.yaml: renaming one means updating it there.
@@ -96,6 +96,35 @@ jobs:
         # (warnings included) and a composer.lock behind composer.json fails. No JavaScript lock file: the front end
         # goes through AssetMapper (importmap.php), without package.json.
         run: docker compose exec -T php composer validate --strict --no-check-publish
+
+      # The two audits block a pull request only. An advisory is published at any time, on code that
+      # hasn't changed: elsewhere it shows as an error on the run without failing it, or it would stop a
+      # deployment or a rollback (deploy.yaml runs this workflow on the tag), and turn main red, which
+      # makes the merge gate refuse the very pull request that fixes it.
+      - name: Known vulnerabilities (Composer)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        # Fails on any published security advisory for a locked package, dev ones included. An abandoned
+        # package is only reported: it is not a vulnerability.
+        run: docker compose exec -T php composer audit --locked --abandoned=report
+
+      - name: Known vulnerabilities (importmap)
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        # The command asks GitHub's advisory API without a token, so within the hourly limit of the
+        # runner's IP address, shared with other repositories. Over that limit (403 or 429) nothing was
+        # checked: a warning, not a failure the pull request can't fix. Anything else fails.
+        run: |
+          if output=$(docker compose exec -T php bin/console importmap:audit 2>&1); then
+            printf '%s\n' "$output"
+          else
+            printf '%s\n' "$output"
+            case "$output" in
+              *"Error 403 auditing packages"*|*"Error 429 auditing packages"*)
+                echo "::warning::importmap.php was not audited: GitHub's API rate limit is reached. Re-run the job later." ;;
+              *) exit 1 ;;
+            esac
+          fi
 
       - name: Coding standard (php-cs-fixer)
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
