@@ -59,6 +59,7 @@ home:
     coaching:
         title: Coaching
         description: Suivez vos athlètes et préparez leurs programmes.
+        dashboard: Tableau de bord coach
         athletes: Mes athlètes
         programs: Programmes
     admin:
@@ -76,8 +77,15 @@ home:
         none: Aucune séance à lancer pour le moment.
 
 coaching:
-    title: Coaching
-    coming_soon: Le suivi de vos athlètes arrive bientôt.
+    dashboard:
+        title: Tableau de bord coach
+        empty_help: Invitez un athlète pour suivre son programme et ses séances ici.
+        no_program: Aucun programme actif
+        week: "Jours faits cette semaine : %done% sur %planned%"
+        no_planned_day: Aucun jour prévu cette semaine
+        last_session: Dernière séance le %date%
+        no_session: Aucune séance terminée
+        sessions: Dernières séances terminées
     athletes:
         title: Mes athlètes
         invite:

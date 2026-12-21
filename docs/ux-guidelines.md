@@ -38,8 +38,8 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 - Under 768 px, a tab bar pinned at the bottom (`AppTabBar`, its tabs from `TabBarProvider`) holds the
   user's top-level sections, at most five, home first and their profile last (Apple HIG, Tab bars); it
   is the only navigation there, an iPad mini in portrait (744 px) included: no sidebar nor toggle, so an
-  entry without a tab is reached from a page (the home cards, "Se déconnecter" at the end of the
-  profile), but the coach and admin dashboards, left out while they are "coming soon" pages. A focus page
+  entry without a tab is reached from a page (the home cards, the coach dashboard's included, "Se déconnecter" at the end of the
+  profile), but the admin dashboard, left out while it is a "coming soon" page. A focus page
   (a session played) hides it for its own bar. What the keyboard reaches scrolls above it, never behind
   (`scroll-padding-bottom` in `app.css`, `tab_bar_controller.js`; `tab-bar-focus.spec.mjs`). The page header stays pinned at the top while the page
   scrolls.

@@ -14,6 +14,14 @@
             <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.coaching.title'|trans }}</h2>
             <twig:Item:Group>
                 <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_coaching_dashboard') }}" data-test="home-coaching-dashboard">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:history" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.coaching.dashboard'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+                <twig:Item:Separator />
+                <div role="listitem">
                     <twig:Item as="a" href="{{ path('app_coaching_athlete_index') }}" data-test="home-coaching-athletes">
                         <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:users" class="size-5" aria-hidden="true" /></twig:Item:Media>
                         <twig:Item:Content class="font-medium break-words">{{ 'home.coaching.athletes'|trans }}</twig:Item:Content>

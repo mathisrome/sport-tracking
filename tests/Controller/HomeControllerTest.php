@@ -59,6 +59,23 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="tab-athletes"][aria-current="page"]');
     }
 
+    /**
+     * The tab bar has no room for it: the home page is the only way there on a phone.
+     */
+    public function testACoachReachesTheirDashboardFromHome(): void
+    {
+        $client = self::createFrenchClient();
+        $client->loginUser(self::createUser('home-coach@sport-tracking.test', [User::ROLE_COACH]));
+
+        $crawler = $client->request('GET', '/');
+        $link = $crawler->filter('[data-test="home-coaching-dashboard"]');
+
+        self::assertSame('Tableau de bord coach', $link->text());
+        $client->click($link->link());
+        self::assertResponseIsSuccessful();
+        self::assertRouteSame('app_coaching_dashboard');
+    }
+
     public function testTheAdminReachesUsersAndExercisesFromHome(): void
     {
         $client = self::createFrenchClient();
