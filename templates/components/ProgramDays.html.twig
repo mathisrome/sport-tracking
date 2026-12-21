@@ -6,6 +6,8 @@
     {%- set saved = this.saved -%}
     {%- set unsaved = this.unsaved -%}
     {%- set selected = this.selectedDay -%}
+    {#- Not while a day is saved (its field just left): the tab or button pressed would lose its click. -#}
+    {%- set busy = 'action(select)|action(add)|action(duplicate)|action(move)|action(remove)|addAttribute(disabled)' -%}
     {%- set max_days = constant('App\\Entity\\ProgramWeek::MAX_DAYS') -%}
 
     <div class="flex flex-wrap items-center gap-2 border-b">
@@ -22,13 +24,13 @@
                     data-live-action-param="select"
                     data-live-day-param="{{ day.id }}"
                     {#- One action at a time: a quick second click would act on a re-rendered tab. -#}
-                    data-loading="addAttribute(disabled)"
+                    data-loading="{{ busy }}"
                     data-test="day-tab-{{ day.id }}"
                 >{{ day.name }}</button>
             {% endfor %}
         </div>
         {#- At 7 days the button goes (a disabled one would not say why): the counter says the week is full.
-            No :disabled here: data-loading="addAttribute(disabled)" removes the attribute once the request ends. -#}
+            No :disabled here: data-loading removes the attribute once the request ends. -#}
         {% if editable and not full %}
             <twig:Button
                 type="button"
@@ -37,7 +39,7 @@
                 class="mb-2"
                 data-action="live#action"
                 data-live-action-param="add"
-                data-loading="addAttribute(disabled)"
+                data-loading="{{ busy }}"
                 data-test="day-add"
             >
                 <twig:ux:icon name="lucide:plus" data-icon="inline-start" />

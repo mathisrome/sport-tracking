@@ -2,7 +2,8 @@
 // field, whose validation must not disable the button (data-loading) nor move it from under the pointer
 // (submit_press_controller.js) before the click is over.
 // Runs with the page walk (see playwright.config.mjs), on the accounts of BrowserWalkFixtures. Nothing
-// stays saved: each save is answered here with an error, or refused for its value; the set is deleted.
+// stays saved but a session's note: each save is answered here with an error, or refused for its value; the set
+// is deleted.
 import { expect, test } from '@playwright/test';
 import { ACCOUNTS, logIn } from './support/login.mjs';
 
@@ -49,9 +50,9 @@ async function stopSaves(page, component, action = 'save') {
     return saves;
 }
 
-/** A field's validation still under way when the press ends, however fast the server. */
-async function slowValidations(page, component) {
-    await page.route(`**/_components/${component}`, async (route) => {
+/** The request of a field being left (its validation, or the `action` that saves it) still under way when the press ends, however fast the server. */
+async function slowValidations(page, component, action = null) {
+    await page.route(`**/_components/${component}${action ? `/${action}` : ''}`, async (route) => {
         await new Promise((resolve) => { setTimeout(resolve, 500); });
         await route.continue();
     });
@@ -146,4 +147,31 @@ test('a click on "Delete" right after an edit deletes the set', async ({ page })
 
     await expect(row.locator('[data-test="set-remove"]')).toHaveCount(0);
     await expect(row.locator('input[data-test="set-reps"]')).toHaveValue('');
+});
+
+test('a click on "Add a set" right after the note was typed adds it', async ({ page }) => {
+    await open(page, FORMS.find(({ component }) => component === 'SetLogForm'));
+    await slowValidations(page, 'SessionExerciseCard', 'saveNote');
+    const added = await stopSaves(page, 'SessionExerciseCard', 'addSet');
+    await page.locator('[data-test="exercise-note"]').first().fill(`Note ${Date.now()}`);
+    await press(page, page.locator('[data-test="exercise-add-set"]').first(), () => page.waitForTimeout(150));
+
+    await expect.poll(() => added.length).toBe(1);
+});
+
+test('a click on "Add a day" right after the current one was renamed adds it', async ({ page }) => {
+    await open(page, { account: 'coach', path: '/programs', link: 'main a[href^="/programs/"]:not([href*="/new"])' });
+    if (!page.url().includes('/edit')) {
+        await page.locator('main a[href*="/edit"]').first().click();
+        await page.waitForURL(/\/edit/);
+        await page.waitForLoadState('networkidle');
+        await page.addStyleTag({ content: '.sf-toolbar { display: none !important; }' });
+    }
+    await slowValidations(page, 'ProgramDays', 'save');
+    const added = await stopSaves(page, 'ProgramDays', 'add');
+    // Trimmed by the server: the day keeps its name.
+    await page.locator('[data-test="day-form"] input[type="text"]').pressSequentially(' ');
+    await press(page, page.locator('[data-test="day-add"]'), () => page.waitForTimeout(150));
+
+    await expect.poll(() => added.length).toBe(1);
 });

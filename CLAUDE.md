@@ -268,6 +268,8 @@ extensions).
     `docs/ux-guidelines.md`: semantic colour tokens only (no palette colour, no colour literal outside
     a token), the type scale, the system font. A Claude hook and the pre-commit hook run it with
     `SpacingScaleTest` as soon as a template, a controller or a stylesheet changes.
+  - `LiveLoadingTest.php` (PHPUnit): `data-loading` disables a button during named actions only, never
+    during any request (`docs/live-components.md`, "Forms").
   - `SymfonyVersionTest.php` (PHPUnit): every Symfony component stays on the minor of
     `extra.symfony.require`, the indirect ones held by a line in `conflict` (`composer.json`), since
     Dependabot runs Composer without Flex.
