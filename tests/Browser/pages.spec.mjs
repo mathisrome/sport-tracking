@@ -179,13 +179,21 @@ const DARK = { locale: 'fr', rules: ['color-contrast', 'link-in-text-block'] };
 async function setAppearance(page, colorScheme) {
     await page.emulateMedia({ colorScheme });
     // An endless animation (a spinner, a skeleton's pulse) never finishes: only the others are awaited,
-    // and never longer than a second.
-    await page.evaluate(() => Promise.race([
-        Promise.all(document.getAnimations()
-            .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
-            .map((animation) => animation.finished.catch(() => {}))),
-        new Promise((resolve) => setTimeout(resolve, 1000)),
-    ]));
+    // and never longer than a second. A transition can start another once it ends (a colour that
+    // follows a parent's), so the wait goes on until no finite animation is left.
+    await page.evaluate(async () => {
+        const finite = () => document.getAnimations()
+            .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+        const deadline = performance.now() + 1000;
+        for (let running = finite(); running.length > 0 && performance.now() < deadline; running = finite()) {
+            await Promise.race([
+                Promise.all(running.map((animation) => animation.finished.catch(() => {}))),
+                new Promise((resolve) => setTimeout(resolve, deadline - performance.now())),
+            ]);
+            // The next frame, where a transition that just ended starts the one it triggers.
+            await new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        }
+    });
 }
 
 /** The page's contrast in the dark appearance, then back to the light one. */

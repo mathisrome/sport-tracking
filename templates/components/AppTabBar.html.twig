@@ -13,7 +13,7 @@
             <li class="min-w-0 flex-1">
                 <a
                     href="{{ path(tab.route) }}"
-                    class="flex min-h-14 flex-col items-center justify-center gap-0 px-0.5 pt-1 text-[0.6875rem] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset {{ tab.active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground' }}"
+                    class="flex min-h-14 flex-col items-center justify-center gap-0 pt-1 text-xs font-medium tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset {{ tab.active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground' }}"
                     {% if tab.active %}aria-current="page"{% endif %}
                     data-test="tab-{{ tab.key }}"
                 >
