@@ -321,7 +321,8 @@ final class ProfileControllerTest extends WebTestCase
         $this->profilePage();
         // The dialog says what goes and what stays before asking for the password.
         self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'the programs you follow and all your sessions');
-        self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'stay with them');
+        self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'your private exercises');
+        self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'Your athletes keep the programs you wrote for them');
         $form = $this->client->getCrawler()->filter('[data-test="profile-delete-confirm"]')->form(['password' => UserFixtures::PASSWORD]);
         $this->client->submit($form);
 
@@ -396,6 +397,16 @@ final class ProfileControllerTest extends WebTestCase
         $this->client->catchExceptions(true);
 
         return $component;
+    }
+
+    public function testAnAthleteIsNotToldAboutProgramsWrittenForAthletes(): void
+    {
+        $this->client->loginUser(self::createUser(self::OTHER_EMAIL, [User::ROLE_ATHLETE]));
+        $this->client->request('GET', '/profile');
+
+        self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'the programs you follow and all your sessions');
+        self::assertSelectorTextNotContains('[data-test="profile-delete-consequences"]', 'Your athletes keep');
+        self::assertSelectorTextNotContains('[data-test="profile-delete-consequences"]', 'private exercises');
     }
 
     private function profilePage(): void

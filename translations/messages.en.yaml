@@ -261,7 +261,7 @@ program:
         athlete: "Athlete: %name%"
         coach: "Coach: %name%"
         self_written: Personal program
-        coach_deleted: "Coach: deleted account"
+        coach_deleted: "Coach: Deleted account"
         week_progress: "Week %number%/%total%"
         general: General information
         general_summary: "Starts %date% · %weeks%"
@@ -608,7 +608,8 @@ profile:
             profile: your profile and your photo
             coaching: your links with your coaches or athletes
             training: the programs you follow and all your sessions
-        kept: "The programs you wrote for your athletes stay with them, with “Deleted account” as their coach."
+            exercises: your private exercises
+        kept: "Your athletes keep the programs you wrote for them, with “Deleted account” as their coach, and a copy of the private exercises in them. They can archive them."
         export_first: To keep a copy, download your data first.
         password: Your password, to confirm
         last_admin: You are the only administrator. Make another account administrator before deleting yours.

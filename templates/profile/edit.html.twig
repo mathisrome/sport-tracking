@@ -38,11 +38,13 @@
                                 <div class="grid gap-2 text-sm" data-test="profile-delete-consequences">
                                     <p class="font-medium">{{ 'profile.delete.erased'|trans }}</p>
                                     <ul class="ms-4 list-disc text-muted-foreground">
-                                        {% for item in ['profile', 'coaching', 'training'] %}
+                                        {% for item in ['profile', 'coaching', 'training']|merge(is_coach ? ['exercises'] : []) %}
                                             <li>{{ ('profile.delete.erased_items.' ~ item)|trans }}</li>
                                         {% endfor %}
                                     </ul>
-                                    <p class="text-muted-foreground">{{ 'profile.delete.kept'|trans }}</p>
+                                    {% if is_coach %}
+                                        <p class="text-muted-foreground">{{ 'profile.delete.kept'|trans }}</p>
+                                    {% endif %}
                                     <p class="text-muted-foreground">{{ 'profile.delete.export_first'|trans }}</p>
                                 </div>
                                 <input type="hidden" name="_token" value="{{ csrf_token(delete_token_id) }}">

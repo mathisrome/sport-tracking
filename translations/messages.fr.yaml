@@ -261,7 +261,7 @@ program:
         athlete: "Athlète : %name%"
         coach: "Coach : %name%"
         self_written: Programme personnel
-        coach_deleted: "Coach : compte supprimé"
+        coach_deleted: "Coach : Compte supprimé"
         week_progress: "Semaine %number%/%total%"
         general: Informations générales
         general_summary: "Début %date% · %weeks%"
@@ -608,7 +608,8 @@ profile:
             profile: votre profil et votre photo
             coaching: vos liens avec vos coachs ou vos athlètes
             training: les programmes que vous suivez et toutes vos séances
-        kept: "Les programmes que vous avez écrits pour vos athlètes leur restent, avec « Compte supprimé » comme coach."
+            exercises: vos exercices privés
+        kept: "Vos athlètes gardent les programmes que vous leur avez écrits, avec « Compte supprimé » comme coach, et une copie des exercices privés qu'ils contiennent. Ils peuvent les archiver."
         export_first: Pour en garder une copie, téléchargez d'abord vos données.
         password: Votre mot de passe, pour confirmer
         last_admin: Vous êtes le seul administrateur. Nommez un autre compte administrateur avant de supprimer le vôtre.
