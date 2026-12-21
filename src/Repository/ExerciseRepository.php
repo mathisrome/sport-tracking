@@ -55,7 +55,7 @@ class ExerciseRepository extends ServiceEntityRepository
 
         $sortName = Locale::En === $locale ? 'COALESCE(e.nameEn, e.nameFr)' : 'COALESCE(e.nameFr, e.nameEn)';
         $qb->addSelect($sortName.' AS HIDDEN sortName');
-        $direction = $filter->direction->value;
+        $direction = $filter->direction->forQuery();
 
         match ($filter->sort) {
             ExerciseSort::Name => $qb->orderBy('sortName', $direction),

@@ -68,7 +68,7 @@ class ProgramRepository extends ServiceEntityRepository
         }
 
         $qb->addSelect("CASE WHEN p.status = 'archived' THEN 1 ELSE 0 END AS HIDDEN archived")->orderBy('archived');
-        $direction = $filter->direction->value;
+        $direction = $filter->direction->forQuery();
         match ($filter->sort) {
             ProgramSort::Name => $qb->addOrderBy('p.name', $direction),
             // By surname, as the coach's athletes.
