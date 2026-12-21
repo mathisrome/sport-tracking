@@ -132,10 +132,13 @@ test('a click on "Delete" right after an edit deletes the set', async ({ page })
     await open(page, FORMS.find(({ component }) => component === 'SetLogForm'));
     // The last row: the test above edits the first one of the same session.
     const row = page.locator('[data-test^="set-work-"]').last();
-    await row.locator('input[data-test="set-reps"]').fill('8');
-    await row.locator('input[data-test="set-load"]').fill('20');
-    await row.locator('input[data-test="set-rpe"]').fill('8');
-    await row.locator('[data-test="set-validate"]').click();
+    // Already logged when a run that failed left it there.
+    if (await row.locator('[data-test="set-edit"]').count() === 0) {
+        await row.locator('input[data-test="set-reps"]').fill('8');
+        await row.locator('input[data-test="set-load"]').fill('20');
+        await row.locator('input[data-test="set-rpe"]').fill('8');
+        await row.locator('[data-test="set-validate"]').click();
+    }
     await row.locator('[data-test="set-edit"]').click();
     await slowValidations(page, 'SetLogForm');
     await row.locator('input[data-test="set-reps"]').fill('9');
