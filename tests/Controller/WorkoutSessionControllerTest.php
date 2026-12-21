@@ -533,7 +533,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', 'Récap de séance');
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Séance terminée');
-        self::assertSelectorTextContains('[data-test="workout-recap-session"]', 'Haut du corps');
+        self::assertSelectorTextContains('[data-test="workout-recap-session"]', 'Haut du corps, ');
+        self::assertSelectorTextContains('[data-test="workout-recap-finished"]', 'Terminée le ');
         self::assertSelectorTextSame('[data-test="workout-recap-sets"]', '2');
         self::assertSelectorTextSame('[data-test="workout-recap-duration"]', '1 min');
         self::assertSelectorTextSame('[data-test="workout-recap-record-count"]', '0');

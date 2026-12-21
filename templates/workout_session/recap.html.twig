@@ -9,11 +9,11 @@
             <div class="min-w-0">
                 <h1 class="text-2xl font-bold">{{ 'workout.recap.title'|trans }}</h1>
                 <p class="text-sm break-words text-muted-foreground" data-test="workout-recap-session">
-                    {{ session.programDay.name }} · {{ session.program.name }} · {{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}
-                    {% if session.finishedAt %}
-                        · {{ session.finishedAt|format_date('long') }}
-                    {% endif %}
+                    {{ 'workout.recap.session'|trans({'%day%': session.programDay.name, '%program%': session.program.name, '%week%': 'workout.week'|trans({'%number%': session.programWeekNumber})}) }}
                 </p>
+                {% if session.finishedAt %}
+                    <p class="text-sm text-muted-foreground" data-test="workout-recap-finished">{{ 'workout.recap.finished_on'|trans({'%date%': session.finishedAt|format_date('long')}) }}</p>
+                {% endif %}
             </div>
             <twig:Button as="a" href="{{ path('app_home') }}" variant="ghost" size="icon-lg" class="size-11 shrink-0" aria-label="{{ 'workout.action.close'|trans }}" title="{{ 'workout.action.close'|trans }}" data-test="workout-recap-close">
                 <twig:ux:icon name="lucide:x" class="size-5" />
@@ -24,7 +24,7 @@
             <div class="rounded-lg border p-3">
                 <dt class="text-xs text-muted-foreground">{{ 'workout.recap.stat.duration'|trans }}</dt>
                 <dd class="text-lg font-semibold" data-test="workout-recap-duration">
-                    {{- recap.durationMinutes is null ? '—' : 'workout.recap.minutes'|trans({'%minutes%': recap.durationMinutes|format_number}) -}}
+                    {{- recap.durationMinutes is null ? 'workout.recap.no_duration'|trans : 'workout.recap.minutes'|trans({'%minutes%': recap.durationMinutes|format_number}) -}}
                 </dd>
                 {% if recap.durationCorrected %}
                     <dd class="text-xs text-muted-foreground" data-test="workout-recap-duration-corrected">{{ 'workout.recap.stat.duration_corrected'|trans }}</dd>
@@ -75,7 +75,7 @@
                         {% for row in recap.rows %}
                             <li class="flex flex-col gap-1 border-t py-3 first:border-t-0 first:pt-0 last:pb-0" data-test="workout-recap-exercise-{{ row.id }}">
                                 <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                    <span class="min-w-0 font-medium break-words">{{ row.letter }} · {{ row.name }}</span>
+                                    <span class="min-w-0 font-medium break-words"><span class="text-muted-foreground">{{ row.letter }}</span> {{ row.name }}</span>
                                     {% if row.skipped %}
                                         <twig:Badge variant="secondary" data-test="workout-recap-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
                                     {% endif %}

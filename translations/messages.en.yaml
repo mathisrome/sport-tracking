@@ -501,6 +501,9 @@ workout:
         open: See the recap
         title: Session recap
         minutes: "%minutes% min"
+        no_duration: Unknown
+        session: "%day%, %program%, %week%"
+        finished_on: "Finished on %date%"
         set: "%reps% × %load%"
         no_set: No set logged.
         exercises: Exercises
@@ -526,7 +529,7 @@ workout:
             rpe_none: Not set
             duration: Duration (min)
             note: Note
-            note_placeholder: Energy, pain, how it felt…
+            note_placeholder: Energy, pain, how it felt
         help:
             rpe: From 1 (very easy) to 10 (maximal effort).
             duration: "Calculated: %minutes% min. Correct it if needed, from 1 to 300 min."
