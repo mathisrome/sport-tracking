@@ -53,6 +53,25 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   they reach anyway answers 403 with a page in their language that says what happened and leads back
   home, never a broken page.
 
+### Spacing
+
+One scale, the one most pages already use. Space between elements is a `gap` on their flex or grid
+parent: no `space-x-*` / `space-y-*`, no margin between siblings, no arbitrary value (`p-[22px]`;
+`env(safe-area-inset-*)` is the one exception).
+
+- `gap-1` inside a small group: an icon and its text, badges, a title and its meta line.
+- `gap-2` inside a group: buttons, filters, a label and its field, a page header, the parts of a
+  dense editor (a day's tabs, form and exercises).
+- `gap-4` between the sections of a page, and between a section's toolbar and its content; also
+  between two fields side by side.
+- `gap-6` between the rows of a form and between stacked cards.
+- List rows: `px-2 py-2`, one 14 px line, about 44 px high with a mouse.
+- An inner level is never more spaced than its container. `gap-3`, `gap-5` and half steps (`gap-1.5`,
+  `gap-2.5`) belong to the kit's internals only. The 44 px touch targets go under `pointer-coarse:` only.
+
+`tests/Architecture/SpacingScaleTest.php` fails on a gap outside the scale, a `space-*` class or an
+arbitrary spacing value in the app's templates (the kit's components excepted).
+
 ## 3. Lists
 
 - Filters and sort as in `docs/live-components.md`; their state is in the URL, so back, reload and
