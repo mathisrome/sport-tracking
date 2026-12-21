@@ -177,12 +177,11 @@
                             {% else %}
                                 <span class="block truncate font-medium" data-test="exercise-name">{{ row.name }}</span>
                             {% endif %}
-                            <div class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                                <twig:Badge variant="secondary">{{ p.targetMuscle|trans }}</twig:Badge>
-                                {% if technique %}<twig:Badge variant="outline">{{ technique|trans }}</twig:Badge>{% endif %}
-                                {% if p.warmup %}<span>{{ 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) }}</span>{% endif %}
+                            {#- The muscle in grey text right under the name, without a badge (Apple's two-level list row). -#}
+                            <div class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" data-test="exercise-meta">
+                                <span>{{- [p.targetMuscle|trans, technique ? technique|trans : null, p.warmup ? 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) : null]|filter(v => v)|join(', ') -}}</span>
                                 {#- Small screens: the summary the columns show on larger ones. -#}
-                                <span class="@3xl:hidden" data-test="exercise-summary">
+                                <span class="basis-full @3xl:hidden" data-test="exercise-summary">
                                     {{- [row.volume|trans, p.tempo ? p.tempo|trans : null, row.rest|trans, intensity is empty ? null : intensity|join(' · ')]|filter(v => v)|join(' · ') -}}
                                 </span>
                             </div>
@@ -214,7 +213,7 @@
                                             <twig:ux:icon name="lucide:ellipsis-vertical" />
                                         </twig:Button>
                                     </twig:DropdownMenu:Trigger>
-                                    <twig:DropdownMenu:Content class="w-48">
+                                    <twig:DropdownMenu:Content class="w-56">
                                         <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="edit" data-live-id-param="{{ row.id }}" data-test="exercise-edit">
                                             <twig:ux:icon name="lucide:pencil" />{{ 'program.exercise.action.edit'|trans }}
                                         </twig:DropdownMenu:Item>
@@ -235,7 +234,7 @@
                                                 <twig:DropdownMenu:SubTrigger data-test="exercise-group">
                                                     <twig:ux:icon name="lucide:link-2" />{{ 'program.exercise.action.group'|trans({'%letter%': row.nextLetter}) }}
                                                 </twig:DropdownMenu:SubTrigger>
-                                                <twig:DropdownMenu:SubContent class="w-48 [&[popover]]:[position-try-fallbacks:flip-inline,--sub-menu-below,--sub-menu-above]">
+                                                <twig:DropdownMenu:SubContent class="w-56 [&[popover]]:[position-try-fallbacks:flip-inline,--sub-menu-below,--sub-menu-above]">
                                                     {% for technique in block_techniques %}
                                                         <twig:DropdownMenu:Item data-action="live#action" data-live-action-param="group" data-live-id-param="{{ row_id }}" data-live-with-param="{{ next_id }}" data-live-technique-param="{{ technique.value }}" data-test="exercise-group-{{ technique.value }}">
                                                             {{ technique|trans }}
