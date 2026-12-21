@@ -19,7 +19,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * A4 · A session, one block at a time (§5.6): progression ("3/11"), the block's exercises (children
- * SessionExerciseCard, keyed by exercise), previous / next block. The block on screen is stored on each
+ * SessionExerciseCard, keyed by exercise), previous / next block, and "Fin de séance" on the last block
+ * (a classic POST form, WorkoutSessionController::finish()). The block on screen is stored on each
  * move, so that a paused session resumes there.
  *
  * Its requests go to /_components: each one needs WorkoutSessionVoter::VIEW; a move is stored for
@@ -95,6 +96,14 @@ final class WorkoutPlayer extends AbstractController
     public function canLog(): bool
     {
         return $this->isGranted(WorkoutSessionVoter::LOG, $this->session);
+    }
+
+    /**
+     * "Fin de séance" is offered on the last block only, to whoever may log (§4 journey 2).
+     */
+    public function canFinish(): bool
+    {
+        return $this->isLast() && $this->canLog();
     }
 
     private function move(int $offset): void

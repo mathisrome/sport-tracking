@@ -16,7 +16,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // Accounts of src/DataFixtures/BrowserWalkFixtures.php (password UserFixtures::PASSWORD), the walk's
-// own: browser.coach coaches browser.sportif, who follows a program and has a session.
+// own: browser.coach coaches browser.sportif, who follows a program and has a completed session and one in progress.
 const PASSWORD = 'password';
 
 // Each role walks the routes whose path starts with one of its areas, but those of its `without`
@@ -24,12 +24,15 @@ const PASSWORD = 'password';
 // visited: the `unreached routes` test says so.
 const ROLES = [
     { label: 'admin', email: 'browser.admin@sport-tracking.test', areas: ['/admin', '/exercises', '/profile', '/'] },
-    { label: 'coach', email: 'browser.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/profile', '/'] },
+    { label: 'coach', email: 'browser.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/sessions', '/profile', '/'] },
     {
         label: 'athlete',
         email: 'browser.sportif@sport-tracking.test',
         areas: ['/programs', '/sessions', '/profile', '/'],
-        without: [{ name: /^app_program_edit$/, reason: 'the program editor is its author\'s: browser.sportif follows their coach\'s program, the coach walks the editor' }],
+        without: [
+            { name: /^app_program_edit$/, reason: 'the program editor is its author\'s: browser.sportif follows their coach\'s program, the coach walks the editor' },
+            { name: /^app_workout_session_recap$/, reason: 'no page of the athlete links a completed session yet (history, A6): the coach walks the summary from the athlete\'s sessions' },
+        ],
     },
 ];
 const LOCALES = ['fr', 'en'];

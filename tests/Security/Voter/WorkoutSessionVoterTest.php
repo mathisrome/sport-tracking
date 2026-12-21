@@ -78,6 +78,19 @@ final class WorkoutSessionVoterTest extends KernelTestCase
         self::assertFalse($this->isGranted($this->otherCoach, WorkoutSessionVoter::LOG, $session));
     }
 
+    public function testOnlyTheAthleteGivesFeedbackOnceTheSessionIsCompleted(): void
+    {
+        $session = $this->session($this->day($this->athlete, $this->coach));
+        self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::FEEDBACK, $session), 'Not before the end.');
+
+        $session->finish(new \DateTimeImmutable());
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertTrue($this->isGranted($this->athlete, WorkoutSessionVoter::FEEDBACK, $session));
+        self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::LOG, $session), 'Nothing more to log.');
+        self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::FEEDBACK, $session), 'The coach only reads it.');
+        self::assertFalse($this->isGranted($this->otherCoach, WorkoutSessionVoter::FEEDBACK, $session));
+    }
+
     public function testACoachPlaysTheirOwnProgram(): void
     {
         $session = $this->session($this->day($this->coach, $this->coach));

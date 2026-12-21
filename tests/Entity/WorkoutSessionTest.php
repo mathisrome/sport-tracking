@@ -21,7 +21,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A4 · Launching a day (§5.5): the session copies the prescription, so the coach's later changes never
- * alter it; it is played block by block (§5.6); its sets are logged one by one, and corrected.
+ * alter it; it is played block by block (§5.6); its sets are logged one by one, and corrected; it ends
+ * with "Fin de séance", then takes what the athlete felt (A5).
  */
 final class WorkoutSessionTest extends TestCase
 {
@@ -110,6 +111,42 @@ final class WorkoutSessionTest extends TestCase
         self::assertSame($set, $corrected, 'The same set, corrected.');
         self::assertSame([7, '180', WeightUnit::Lb, '9'], [$set->getReps(), $set->getLoad()?->value, $set->getLoad()?->unit, $set->getRpe()]);
         self::assertSame([1, 2], array_map(static fn (SetLog $s): int => $s->getSetNumber(), $exercise->getSetLogs(SetType::Work)), 'No new set.');
+    }
+
+    public function testFinishingCompletesOnceAndGivesTheElapsedMinutes(): void
+    {
+        $session = WorkoutSession::start($this->day(), 1, new \DateTimeImmutable('2026-12-05 10:00:00'));
+        self::assertNull($session->getElapsedMinutes());
+        self::assertNull($session->getDuration());
+
+        $session->finish(new \DateTimeImmutable('2026-12-05 10:52:40'));
+        self::assertTrue($session->isCompleted());
+        self::assertFalse($session->isInProgress());
+        self::assertSame(53, $session->getElapsedMinutes(), 'Rounded.');
+        self::assertSame(53, $session->getDuration());
+
+        $session->finish(new \DateTimeImmutable('2026-12-05 12:00'));
+        self::assertEquals(new \DateTimeImmutable('2026-12-05 10:52:40'), $session->getFinishedAt(), 'The first end stays.');
+
+        $quick = WorkoutSession::start($this->day(), 1, new \DateTimeImmutable('2026-12-05 10:00:00'));
+        $quick->finish(new \DateTimeImmutable('2026-12-05 10:00:10'));
+        self::assertSame(1, $quick->getElapsedMinutes(), 'At least 1 minute.');
+
+        $abandoned = WorkoutSession::start($this->day(), 1, new \DateTimeImmutable('2026-12-05 10:00'))->abandon(new \DateTimeImmutable('2026-12-06 10:00'));
+        $abandoned->finish(new \DateTimeImmutable('2026-12-06 11:00'));
+        self::assertSame(WorkoutSessionStatus::Abandoned, $abandoned->getStatus(), 'Only a session in progress ends.');
+    }
+
+    public function testTheFeedbackIsOptionalAndTheCorrectedDurationWins(): void
+    {
+        $session = WorkoutSession::start($this->day(), 1, new \DateTimeImmutable('2026-12-05 10:00'));
+        $session->finish(new \DateTimeImmutable('2026-12-05 11:00'));
+
+        $session->recordFeedback(8, 45, "  Bonne séance\n ");
+        self::assertSame([8, 45, 'Bonne séance', 45], [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote(), $session->getDuration()]);
+
+        $session->recordFeedback(null, null, '   ');
+        self::assertSame([null, null, null, 60], [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote(), $session->getDuration()]);
     }
 
     private function day(): ProgramDay
