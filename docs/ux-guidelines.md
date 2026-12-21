@@ -35,6 +35,13 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   screen, at 375 px.
 - Athlete session screens: a numeric keyboard for loads and reps (`inputmode="decimal"` / `"numeric"`),
   and every set saved as soon as it is entered, so nothing is lost when the phone sleeps.
+- Under 768 px, a tab bar pinned at the bottom (`AppTabBar`, its tabs from `TabBarProvider`) holds the
+  user's top-level sections, at most five, home first and their profile last (Apple HIG, Tab bars); the
+  sidebar, opened from the header, keeps every entry. A focus page (a session played) hides it for its
+  own bar. The page header stays pinned at the top while the page scrolls.
+- On a phone, a list row whose item has its own page with the same actions keeps only its main one
+  (edit, or open): the others (duplicate, archive) come back in the row from 48rem (`ProgramList`). A
+  row whose actions exist nowhere else keeps them (`ExerciseList`'s delete).
 - On touch screens, no action depends on drag and drop or hover alone (`ProgramDayExercises` shows
   up/down buttons on `pointer-coarse` instead of the drag handle).
 
@@ -42,7 +49,12 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 
 - Signed-in pages extend `layout/app.html.twig`; pages reached without an account
   `layout/centered.html.twig`.
-- `{% block title %}` and the page's `<h1 class="text-2xl font-bold">` say the same thing.
+- `{% block title %}` and the page's `<h1 class="text-2xl font-bold">` say the same thing; the header
+  shows that title only once the `<h1>` has scrolled away (`page_title_controller.js`), like a large
+  title collapsing into the navigation bar. A greeting is a subtitle under the `<h1>`, not the title.
+- A page reached from another (a session's recap, a session read by its coach) leads back with a
+  labelled link at its top (`lucide:arrow-left` and the destination's name); a close button (an X) only
+  closes a dialog or a sheet. A focus page names its way out by what it does ("Pause").
 - The page's primary action is a `<twig:Button>` with an icon at the top right of the header
   (`flex flex-wrap items-center justify-between gap-2`, so it wraps under the title on a phone); one
   primary action per page.
@@ -86,6 +98,14 @@ margin or gap length off the grid in `assets/styles/` (px, rem or `--spacing()`)
 back the kit's 4 px steps: move them to the grid again (the test lists the classes; it does not read
 the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`).
 
+### Appearance
+
+- Light and dark follow the system's appearance (`prefers-color-scheme`, Apple HIG Dark Mode); no
+  colour is written outside the theme's variables without its `dark:` pair.
+- Text keeps a 4.5:1 contrast and a control's outline 3:1 (a field's border, `--input`); a destructive
+  confirmation is a solid red button (`AlertDialog:Action variant="destructive"`); the current page
+  stands out in the sidebar (`bg-sidebar-primary`).
+
 ## 3. Lists
 
 - Filters and sort as in `docs/live-components.md`; their state is in the URL, so back, reload and
@@ -104,6 +124,13 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
   `ProgramExerciseForm`.
 - Buttons: the primary submit first, then a `variant="outline"` Cancel link back to where the user
   came from. Their text says what happens ("Create", "Save", "Send the invitation"), not "OK".
+- Every constraint on a typed field carries its own message, which says what to enter ("Donnez un nom
+  au programme."), never Symfony's default ("Cette valeur ne doit pas être vide."):
+  `tests/Architecture/ValidationMessageArchitectureTest.php` fails on a `NotBlank` or an `Email`
+  without `message:`, and on a form's `Range` (`src/Dto/`) without `notInRangeMessage:`. A `Length`
+  keeps Symfony's message, which already gives the limit.
+- After a refused submit, the focus goes to the first invalid field, scrolled into view
+  (`focus_invalid_controller.js`, on every page).
 - Help text with `Field:Description` and `aria-describedby`. A typed value is never lost on a
   validation error or a re-render.
 
@@ -139,7 +166,9 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
 - One `<main>` landmark per page, one `<h1>`.
 - An icon-only button has an `aria-label`; a decorative icon `aria-hidden`.
 - Everything works with the keyboard: Tab order follows the page, focus is visible (the kit's
-  `focus-visible` ring), Escape closes a dialog or a sheet, Enter submits a form.
+  `focus-visible` ring; a list row opened by its name's link, `data-row-link`, is ringed whole),
+  Escape closes a dialog or a sheet, Enter submits a form. The first Tab stop of a signed-in page is
+  "Aller au contenu", past the sidebar.
 - Information is never given by colour alone (an error has a message, a status a label).
 - Tabs, sort headers and live regions keep their ARIA (`role="tab"`, `aria-sort`, `aria-live`), as
   the kit and `ProgramDays` do.
