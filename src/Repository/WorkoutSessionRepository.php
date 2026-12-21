@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\ProgramDay;
+use App\Entity\ProgramWeek;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\WorkoutSessionStatus;
@@ -38,6 +39,23 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
+     * The athlete's completed session that ended last.
+     */
+    public function findLastCompletedFor(User $athlete): ?WorkoutSession
+    {
+        /* @var ?WorkoutSession */
+        return $this->forAthlete($athlete)
+            ->addSelect('d')
+            ->andWhere('s.status = :status')
+            ->setParameter('status', WorkoutSessionStatus::Completed)
+            ->orderBy('s.finishedAt', 'DESC')
+            ->addOrderBy('s.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
      * The athlete's sessions, the latest first, with a given status or all of them.
      *
      * @return list<WorkoutSession>
@@ -55,6 +73,28 @@ class WorkoutSessionRepository extends ServiceEntityRepository
 
         /* @var list<WorkoutSession> */
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * The ids of $week's days completed in calendar week $programWeekNumber of the program (it differs
+     * from the week's own number when the week is replayed).
+     *
+     * @return list<int>
+     */
+    public function findCompletedDayIds(ProgramWeek $week, int $programWeekNumber): array
+    {
+        /* @var list<int> */
+        return $this->createQueryBuilder('s')
+            ->select('DISTINCT d.id')
+            ->join('s.programDay', 'd')
+            ->where('d.week = :week')
+            ->andWhere('s.programWeekNumber = :number')
+            ->andWhere('s.status = :completed')
+            ->setParameter('week', $week)
+            ->setParameter('number', $programWeekNumber)
+            ->setParameter('completed', WorkoutSessionStatus::Completed)
+            ->getQuery()
+            ->getSingleColumnResult();
     }
 
     /**
