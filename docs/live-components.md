@@ -34,7 +34,8 @@ Read this before building or changing a form, a list, or a kit component.
   `gap-4`), `Form` and `Sonner/Toast` use a flex `gap` instead of `space-y-*`, `Tabs/List`,
   `Menubar` and `LocaleSwitcher` take `p-1` instead of `p-[3px]`, `InputGroup/Addon` `-ms-1`/`-ms-0.5`
   instead of rem values, and a small `Card` spaces at `--spacing(2)`. `Sonner`'s controller builds its toasts the same
-  way. `SpacingScaleTest` lists the classes a `ux:install` brings back, not `Card`'s `--spacing()` values.
+  way. `DropdownMenu/SubContent` takes `mx-2` (8 px from its menu on either side, when it
+  flips), and `Sonner`'s controller centres the toast icon on the title's line with an `h-5` box. `SpacingScaleTest` lists the classes a `ux:install` brings back, not `Card`'s `--spacing()` values.
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
   scope: read them into a variable before the component tag.
 - Pass translated `label` props to kit components whose defaults are English.
