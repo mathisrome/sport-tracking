@@ -1,8 +1,8 @@
 // A click on "Save" right after a field was edited saves, what PHP tests can't see: the press leaves the
 // field, whose validation must not disable the button (data-loading) nor move it from under the pointer
 // (submit_press_controller.js) before the click is over.
-// Runs with the page walk (see playwright.config.mjs), on the accounts of BrowserWalkFixtures. Nothing is
-// saved: each save is answered here with an error, or refused for its value.
+// Runs with the page walk (see playwright.config.mjs), on the accounts of BrowserWalkFixtures. Nothing
+// stays saved: each save is answered here with an error, or refused for its value; the set is deleted.
 import { expect, test } from '@playwright/test';
 import { ACCOUNTS, logIn } from './support/login.mjs';
 
@@ -17,7 +17,7 @@ const FORMS = [
     { component: 'ExerciseForm', account: 'coach', path: '/exercises/new', field: '#exercise_nameFr' },
     { component: 'ProgramForm', account: 'coach', path: '/programs/new', field: '#program_name' },
     { component: 'InvitationForm', account: 'coach', path: '/coaching/athletes/invite', field: '#invitation_email', action: 'invite' },
-    { component: 'SetLogForm', account: 'athlete', path: '/', link: '[data-test="workout-resume"]', field: '[data-test="set-reps"]' },
+    { component: 'SetLogForm', account: 'athlete', path: '/', link: '[data-test="workout-resume"]', field: 'input[data-test="set-reps"]' },
     { component: 'SessionFeedbackForm', account: 'athlete', path: '/', link: '[data-test="workout-resume"]', recap: true, field: '[name="session_feedback[note]"]' },
 ];
 
@@ -49,6 +49,14 @@ async function stopSaves(page, component, action = 'save') {
     return saves;
 }
 
+/** A field's validation still under way when the press ends, however fast the server. */
+async function slowValidations(page, component) {
+    await page.route(`**/_components/${component}`, async (route) => {
+        await new Promise((resolve) => { setTimeout(resolve, 500); });
+        await route.continue();
+    });
+}
+
 /** A click as a hand does it: `during` happens between the press and the release. */
 async function press(page, button, during) {
     await button.scrollIntoViewIfNeeded();
@@ -62,6 +70,7 @@ async function press(page, button, during) {
 for (const form of FORMS) {
     test(`${form.component}: a click right after an edit saves it`, async ({ page }) => {
         await open(page, form);
+        await slowValidations(page, form.component);
         const saves = await stopSaves(page, form.component, form.action);
         const field = page.locator(form.field).first();
         const value = form.component === 'SetLogForm' ? '9' : 'modification';
@@ -117,4 +126,21 @@ test('a click during a validation waits for it, and a double click saves once', 
     await expect(page.locator('#user_firstName')).toBeFocused();
     await page.waitForLoadState('networkidle');
     expect(saves).toHaveLength(1);
+});
+
+test('a click on "Delete" right after an edit deletes the set', async ({ page }) => {
+    await open(page, FORMS.find(({ component }) => component === 'SetLogForm'));
+    // The last row: the test above edits the first one of the same session.
+    const row = page.locator('[data-test^="set-work-"]').last();
+    await row.locator('input[data-test="set-reps"]').fill('8');
+    await row.locator('input[data-test="set-load"]').fill('20');
+    await row.locator('input[data-test="set-rpe"]').fill('8');
+    await row.locator('[data-test="set-validate"]').click();
+    await row.locator('[data-test="set-edit"]').click();
+    await slowValidations(page, 'SetLogForm');
+    await row.locator('input[data-test="set-reps"]').fill('9');
+    await press(page, row.locator('[data-test="set-remove"]'), () => page.waitForTimeout(150));
+
+    await expect(row.locator('[data-test="set-remove"]')).toHaveCount(0);
+    await expect(row.locator('input[data-test="set-reps"]')).toHaveValue('');
 });

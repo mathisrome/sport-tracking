@@ -76,7 +76,7 @@
             {% if this.canRemove %}
                 {#- A logged set corrected by mistake (§8: corrected without leaving the session). -#}
                 <div class="col-span-full flex justify-end">
-                    <twig:Button type="button" variant="ghost" size="lg" class="h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="remove" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': row_object}) }}" data-test="set-remove">
+                    <twig:Button type="button" variant="ghost" size="lg" class="h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="remove" data-loading="action(save)|addAttribute(disabled) action(remove)|addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': row_object}) }}" data-test="set-remove">
                         <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
                         {{ 'workout.set.remove_short'|trans }}
                     </twig:Button>
