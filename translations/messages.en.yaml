@@ -644,6 +644,10 @@ notification_channel:
     push: Push notification
     email: Email
 
+file_input:
+    choose: Choose a file
+    clear: Remove the chosen file
+
 profile:
     title: My profile
     section:
@@ -671,6 +675,7 @@ profile:
         auto_start_rest: The rest timer starts as soon as a set is validated.
         notifications: How to be told about each event. Tick nothing to get no notification.
     action:
+        choose_avatar: Choose a photo
         save: Save
     flash:
         updated: Your profile has been updated.

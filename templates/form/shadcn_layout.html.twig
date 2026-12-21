@@ -1,4 +1,4 @@
-{#- Symfony Form theme rendering the shadcn kit components (Input, Textarea, NativeSelect, Checkbox,
+{#- Symfony Form theme rendering the shadcn kit components (Input, FileInput, Textarea, NativeSelect, Checkbox,
     Field:Error), so that the kit stays the only place their styles are defined. Each widget block
     turns the attributes the base theme prints as a string (widget_attributes) into a map for them. -#}
 {% extends 'form_div_layout.html.twig' %}
@@ -61,6 +61,12 @@
     {%- if value is not empty -%}{%- set widget_attrs = widget_attrs|merge({value: value}) -%}{%- endif -%}
     <twig:Input type="{{ type|default('text') }}" {{ ...widget_attrs }} />
 {%- endblock form_widget_simple -%}
+
+{#- The button's text is the view's "button_label" (a form type's finishView()), else "Choose a file". -#}
+{%- block file_widget -%}
+    {%- set widget_attrs = attr|merge({name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}
+    <twig:FileInput id="{{ id }}" label="{{ button_label|default('file_input.choose')|trans }}" {{ ...widget_attrs }} />
+{%- endblock file_widget -%}
 
 {%- block textarea_widget -%}
     {%- set widget_attrs = attr|merge({id: id, name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}

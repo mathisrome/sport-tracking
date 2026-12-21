@@ -70,7 +70,11 @@ never the EntityManager (`tests/Architecture/ArchitectureRules.php`). Exceptions
 (delete, logout) and the login form.
 
 - File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them
-  from `$request->files` in the action.
+  from `$request->files` in the action. The form theme renders them with `<twig:FileInput>` (local, not
+  the kit's): a button, then the chosen file's name and a button to give it up; its text is the view's `button_label`, set in the
+  form type's `finishView()` (`ProfileType`). `file_input_controller.js` keeps the file, which
+  `live_controller` empties after a save, and adds it to the next ones: a refused save doesn't lose it,
+  unless the file itself is refused (`tests/Browser/file-input.spec.mjs`).
 - `PasswordType` fields need `'always_empty' => false`: the trait re-reads its values from the view
   on each re-render, so a typed password is otherwise lost before "Save".
 

@@ -284,6 +284,19 @@ final class ProfileControllerTest extends WebTestCase
         self::assertFileDoesNotExist($path);
     }
 
+    public function testThePhotoFieldIsAButtonThatLabelsItsInput(): void
+    {
+        $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'fr');
+        $this->profilePage();
+
+        self::assertSelectorTextSame('[data-slot="file-input"] label[for="profile_avatar"]', 'Choisir une photo');
+        self::assertSelectorExists('[data-slot="file-input"] input#profile_avatar[type="file"][name="profile[avatar]"][accept="image/jpeg,image/png,image/webp"][aria-describedby="profile_avatar_help"]');
+        // Where file_input_controller.js writes the chosen file's name.
+        self::assertSelectorExists('[data-controller="file-input"] #profile_avatar[data-file-input-target="input"][data-action="file-input#choose"]');
+        self::assertSelectorTextSame('[data-file-input-target="selection"][hidden] [data-slot="file-input-name"]', '');
+        self::assertSelectorExists('[data-file-input-target="selection"] button[type="button"][data-action="file-input#clear"][aria-label="Retirer le fichier choisi"]');
+    }
+
     public function testPhotoMustBeAnImage(): void
     {
         $this->saveProfile(avatar: $this->file('avatar.txt', 'not an image'));
