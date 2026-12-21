@@ -58,6 +58,13 @@ final class ProgramDayExercisesTest extends WebTestCase
         $this->curl = self::createExercise($this->coach, 'Coach Curl', Muscle::Biceps);
     }
 
+    protected function tearDown(): void
+    {
+        // Their programs reference the global test exercises, which other test classes purge.
+        self::deleteUser('athlete@program-day-exercises.test');
+        parent::tearDown();
+    }
+
     public function testAnAddedExerciseOpensItsPanelWithSensibleDefaults(): void
     {
         $this->client->loginUser($this->coach);
