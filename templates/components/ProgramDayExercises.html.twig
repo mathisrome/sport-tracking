@@ -1,6 +1,6 @@
 {#- Exercises of a program day (App\Twig\Components\ProgramDayExercises): the day's sets per muscle on top, folded to one line,
     then compact rows, one exercise edited at a time in a side panel. -#}
-<div {{ attributes.defaults({class: '@container/day flex flex-col gap-3', 'data-test': 'day-exercises'}) }}>
+<div {{ attributes.defaults({class: '@container/day flex flex-col gap-2', 'data-test': 'day-exercises'}) }}>
     {%- set editable = this.editable -%}
     {%- set rows = this.rows -%}
     {%- set day_id = this.day.id -%}
@@ -40,7 +40,7 @@
                 <ul class="flex flex-col gap-2" aria-label="{{ 'program.volume.title'|trans }}">
                     {% for muscle_volume in volume.muscles %}
                         {#- A line per muscle: name, a bar scaled on the most worked muscle (the text says it all), sets, share. -#}
-                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,10rem)_5rem_2.75rem] items-center gap-x-3 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
+                        <li class="grid grid-cols-[minmax(0,7rem)_minmax(0,10rem)_5rem_2.75rem] items-center gap-x-2 text-sm" data-test="day-volume-{{ muscle_volume.muscle.value }}">
                             <span class="truncate">{{ muscle_volume.muscle|trans }}</span>
                             <twig:Progress :value="muscle_volume.scale" class="*:bg-muted-foreground/50!" aria-hidden="true" />
                             <span class="whitespace-nowrap tabular-nums" data-test="day-volume-sets">{{ 'program.volume.sets'|trans({'%count%': muscle_volume.sets}) }}</span>
@@ -53,7 +53,7 @@
         </twig:Collapsible>
     {% endif %}
 
-    <div class="@container flex min-w-0 flex-col gap-3">
+    <div class="@container flex min-w-0 flex-col gap-2">
         {% if rows is empty %}
             <p class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground" data-test="exercises-empty">
                 {{ (editable ? 'program.exercise.empty_editable' : 'program.exercise.empty')|trans }}
@@ -61,7 +61,7 @@
         {% else %}
             {#- Columns: [grip] letter | name | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under the name
                 while the list is narrower than 48rem (a container query: the sidebar and the touch buttons take room the viewport doesn't show). -#}
-            {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 @3xl:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
+            {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 @3xl:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
             <div class="{{ grid }} hidden px-2 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true">
                 <span class="{{ editable ? 'ps-7' : '' }}"></span>
                 <span>{{ 'program.exercise.column.exercise'|trans }}</span>
@@ -267,7 +267,7 @@
                 {% endfor %}
             </ol>
             {% if editable and rows|length > 1 and not this.hasBlock %}
-                <p class="flex items-center gap-1.5 text-xs text-muted-foreground" data-test="block-help">
+                <p class="flex items-center gap-1 text-xs text-muted-foreground" data-test="block-help">
                     <twig:ux:icon name="lucide:link-2" class="size-3.5 shrink-0" />
                     {{ 'program.exercise.block.help'|trans }}
                 </p>

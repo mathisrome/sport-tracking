@@ -1,5 +1,5 @@
 {#- Days of a program week (App\Twig\Components\ProgramDays): tabs, then the selected day (name, weekday, actions) and its exercises. -#}
-<div {{ attributes.defaults({class: 'flex flex-col gap-3', 'data-test': 'program-days'}) }}>
+<div {{ attributes.defaults({class: 'flex flex-col gap-2', 'data-test': 'program-days'}) }}>
     {%- set editable = this.editable -%}
     {%- set days = this.days -%}
     {%- set full = this.week.full -%}
@@ -63,11 +63,11 @@
         </p>
     {% else %}
         {%- set selected_id = selected.id -%}
-        <section class="flex flex-col gap-4" role="tabpanel" data-test="day-{{ selected_id }}">
+        <section class="flex flex-col gap-2" role="tabpanel" data-test="day-{{ selected_id }}">
             {% if editable %}
-                <div class="flex flex-wrap items-start gap-3">
+                <div class="flex flex-wrap items-start gap-2">
                     {{ form_start(form, {attr: {
-                        class: 'flex w-full min-w-0 flex-wrap items-start gap-3 sm:w-auto sm:flex-1',
+                        class: 'flex w-full min-w-0 flex-wrap items-start gap-2 sm:w-auto sm:flex-1',
                         novalidate: 'novalidate',
                         'data-test': 'day-form',
                         'data-action': 'change->live#action submit->live#action:prevent',
@@ -79,7 +79,7 @@
                         {{ form_rest(form) }}
                     {{ form_end(form) }}
                     {#- Lined up with the inputs, under the field labels (14px + 8px gap). -#}
-                    <div class="flex items-center gap-2 sm:mt-[22px] sm:h-8">
+                    <div class="flex items-center gap-2 sm:mt-5.5 sm:h-8">
                         <span class="flex items-center gap-1 text-xs text-muted-foreground empty:-me-2" aria-live="polite" data-test="day-saved">
                             {%- if saved %}
                                 <twig:ux:icon name="lucide:check" class="size-3" />
@@ -137,7 +137,7 @@
             {% else %}
                 {%- set can_start = this.canStart -%}
                 {% if can_start or selected.suggestedWeekday %}
-                    <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         {% if selected.suggestedWeekday %}
                             <p class="text-sm text-muted-foreground" data-test="day-weekday">{{ 'program.day.suggested_on'|trans({'%weekday%': ('weekday.' ~ selected.suggestedWeekday)|trans}) }}</p>
                         {% endif %}
