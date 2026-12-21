@@ -16,7 +16,7 @@
         }) }}
     >
         <twig:Field:Group>
-            <div class="flex flex-col items-center gap-1 text-center">
+            <div class="flex flex-col gap-1">
                 <h1 class="text-2xl font-bold">{{ 'security.login.heading'|trans }}</h1>
                 <p class="text-sm text-balance text-muted-foreground">
                     {{ 'security.login.intro'|trans }}
@@ -63,7 +63,7 @@
             <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
             <twig:Field>
                 <twig:Button type="submit">{{ 'security.login.submit'|trans }}</twig:Button>
-                <twig:Field:Description class="text-center">
+                <twig:Field:Description>
                     {{ 'security.login.no_account'|trans }}
                     <a href="#" class="inline-flex items-center underline underline-offset-4 pointer-coarse:min-h-11">
                         {{ 'security.login.sign_up'|trans }}
