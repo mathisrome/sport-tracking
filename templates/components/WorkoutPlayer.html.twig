@@ -18,7 +18,7 @@
         {% for exercise in exercises %}
             <twig:SessionExerciseCard :exercise="exercise" key="session-exercise-{{ exercise.id }}" />
         {% else %}
-            <p class="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground" data-test="workout-empty">{{ 'workout.empty'|trans }}</p>
+            <p class="rounded-lg border border-dashed p-6 text-sm text-muted-foreground" data-test="workout-empty">{{ 'workout.empty'|trans }}</p>
         {% endfor %}
     </div>
 
