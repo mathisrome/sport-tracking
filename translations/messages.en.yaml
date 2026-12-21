@@ -599,10 +599,17 @@ profile:
         help: Download everything the app keeps about you (profile, coaching, programs, sessions and sets, private exercises) as a JSON file.
         action: Download my data
     delete:
-        help: Deleting your account erases your profile, your programs and your sessions. It cannot be undone.
+        help: Your account and your training data will be erased. This cannot be undone.
         action: Delete my account
         title: Delete your account?
-        description: Your profile, your coaching links, the programs you follow and all your sessions are erased for good. The programs you wrote for your athletes stay with them, without your name. Download your data first if you want to keep them.
+        description: "This cannot be undone: your account can't be recovered."
+        erased: "Will be erased:"
+        erased_items:
+            profile: your profile and your photo
+            coaching: your links with your coaches or athletes
+            training: the programs you follow and all your sessions
+        kept: "The programs you wrote for your athletes stay with them, with “Deleted account” as their coach."
+        export_first: To keep a copy, download your data first.
         password: Your password, to confirm
         last_admin: You are the only administrator. Make another account administrator before deleting yours.
         flash:

@@ -599,10 +599,17 @@ profile:
         help: Téléchargez tout ce que l'application garde sur vous (profil, coaching, programmes, séances et séries, exercices privés) dans un fichier JSON.
         action: Télécharger mes données
     delete:
-        help: Supprimer votre compte efface votre profil, vos programmes et vos séances. C'est définitif.
+        help: Votre compte et vos données d'entraînement seront effacés. C'est définitif.
         action: Supprimer mon compte
         title: Supprimer votre compte ?
-        description: Votre profil, vos liens de coaching, les programmes que vous suivez et toutes vos séances sont effacés pour de bon. Les programmes que vous avez écrits pour vos athlètes leur restent, sans votre nom. Téléchargez d'abord vos données pour les garder.
+        description: "C'est définitif : votre compte ne pourra pas être récupéré."
+        erased: "Seront effacés :"
+        erased_items:
+            profile: votre profil et votre photo
+            coaching: vos liens avec vos coachs ou vos athlètes
+            training: les programmes que vous suivez et toutes vos séances
+        kept: "Les programmes que vous avez écrits pour vos athlètes leur restent, avec « Compte supprimé » comme coach."
+        export_first: Pour en garder une copie, téléchargez d'abord vos données.
         password: Votre mot de passe, pour confirmer
         last_admin: Vous êtes le seul administrateur. Nommez un autre compte administrateur avant de supprimer le vôtre.
         flash:

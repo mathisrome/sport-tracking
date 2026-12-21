@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\Muscle;
 use App\Repository\CoachAthleteRepository;
+use App\Repository\UserRepository;
 use App\Service\AccountEraser;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
@@ -84,6 +85,40 @@ final class AccountEraserTest extends KernelTestCase
         self::assertNull($this->em->find(Program::class, $programId));
         self::assertNull($this->em->find(WorkoutSession::class, $sessionId));
         self::assertNotNull($this->em->find(Exercise::class, $pressId), 'The coach keeps their exercise.');
+    }
+
+    public function testAnAthleteWhoAlreadyHasTheExerciseUnderItsNameKeepsTheirsInsteadOfACopy(): void
+    {
+        $own = self::createExercise($this->athlete, 'Eraser Press', Muscle::Chest);
+        $program = $this->program($this->athlete);
+        [$programId, $ownId, $athleteId] = [$program->getId(), $own->getId(), $this->athlete->getId()];
+
+        self::getContainer()->get(AccountEraser::class)->erase($this->coach);
+        $this->em->clear();
+
+        $kept = $this->em->find(Program::class, $programId);
+        self::assertInstanceOf(Program::class, $kept);
+        self::assertSame($ownId, $kept->getWeek(1)?->getOrderedDays()[0]->getOrderedExercises()[0]->getExercise()->getId());
+        self::assertCount(1, $this->em->getRepository(Exercise::class)->findBy(['owner' => $athleteId]), 'No second exercise under the same name.');
+    }
+
+    public function testTheLastAdminCannotBeErased(): void
+    {
+        $admin = self::createUser('admin@account-eraser.test', [User::ROLE_ADMIN]);
+        $adminId = $admin->getId();
+        // The shared test DB holds other admins: the repository says there are none left.
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('countActiveAdminsOtherThan')->willReturn(0);
+        self::getContainer()->set(UserRepository::class, $userRepository);
+
+        try {
+            self::getContainer()->get(AccountEraser::class)->erase($admin);
+            self::fail('The last admin was erased.');
+        } catch (\LogicException) {
+        }
+
+        $this->em->clear();
+        self::assertNotNull($this->em->find(User::class, $adminId));
     }
 
     private function program(User $athlete): Program

@@ -319,6 +319,9 @@ final class ProfileControllerTest extends WebTestCase
     public function testUserDeletesTheirAccountAndCannotLogInAgain(): void
     {
         $this->profilePage();
+        // The dialog says what goes and what stays before asking for the password.
+        self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'the programs you follow and all your sessions');
+        self::assertSelectorTextContains('[data-test="profile-delete-consequences"]', 'stay with them');
         $form = $this->client->getCrawler()->filter('[data-test="profile-delete-confirm"]')->form(['password' => UserFixtures::PASSWORD]);
         $this->client->submit($form);
 
