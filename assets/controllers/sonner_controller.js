@@ -159,7 +159,7 @@ export default class extends Controller {
         if (TYPE_ICONS[type]) {
             const icon = document.createElement('div');
             icon.dataset.slot = 'toast-icon';
-            icon.className = 'mt-0 shrink-0 self-start';
+            icon.className = 'flex h-5 shrink-0 items-center self-start';
             icon.innerHTML = TYPE_ICONS[type]; // trusted constant SVG string
             li.appendChild(icon);
         }
