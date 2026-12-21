@@ -224,6 +224,9 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
   filtered or sorted by a Live Component shows it is reloading.
 - An error message says what went wrong and how to fix it, in the user's words: never an exception
   message, a code or "An error occurred".
+- An action the server refuses on a page out of date (left open across a deployment, a record deleted
+  meanwhile) or fails on opens one short dialog that offers to reload the page
+  (`layout/_live_error.html.twig`), never the error page over the page.
 
 ## 6. Destructive and irreversible actions
 

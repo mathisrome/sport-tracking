@@ -123,6 +123,14 @@ Lists (tables) are Live Components too (`ExerciseList`, `UserList`, `ProgramList
 Live Components are served by `/_components`, not by the page's controller: re-check access in the
 component (`#[IsGranted]` on the class, voters in each `#[LiveAction]`).
 
+## Errors
+
+Live Component props are signed: a page rendered before a deployment that changes the signature (an
+upgrade of `symfony/ux-live-component`) gets a 400 on its next action. For any
+error response, `assets/live_error.js` opens the dialog of `layout/_live_error.html.twig` (reload the page)
+instead of Live's frame holding the whole error page; in dev, the exception is in the web debug toolbar's
+request list and in `var/log/dev.log`. A 422 of `submitForm()` isn't one: the component re-renders.
+
 ## Testing Live Components
 
 - `InteractsWithLiveComponents::createLiveComponent(..., $this->client)`, then
