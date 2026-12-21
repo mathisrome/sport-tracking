@@ -31,7 +31,8 @@ citation (un message d'outil) se reproduit telle quelle.
 - **Pas de point médian `·`** pour séparer deux informations, ni de symbole décoratif dans un texte
   (`✓`, `⋮`, `•`) : ces signes font texte généré. Écrire une virgule ou des parenthèses, ou afficher les
   informations dans des éléments séparés par un espacement (`flex gap-x-4`). Vaut aussi pour l'anglais
-  et pour les templates.
+  et pour le texte affiché par les templates ; les commentaires du code (`C6 · …`) ne sont pas concernés.
+  `tests/Architecture/UiTextArchitectureTest.php` le vérifie sur les templates et les traductions.
   - Non : `Programme A · Semaine 2`, `7/7 jours · maximum atteint`
   - Oui : `<span>Programme A</span> <span>Semaine 2</span>`, `7/7 jours (maximum atteint)`
 
