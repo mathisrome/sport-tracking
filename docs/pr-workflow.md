@@ -45,7 +45,9 @@ risk label; auto-merge, `--admin`, tags and releases are refused.
 
 `.github/workflows/ci.yaml` runs on every PR and every push to `main`:
 
-- `checks`: Composer lock in sync (`composer validate --strict`), php-cs-fixer, PHPStan, Rector,
+- `checks`: Composer lock in sync (`composer validate --strict`), no known vulnerability in the
+  Composer and importmap packages (`composer audit`, `importmap:audit`; blocking on a PR only, reported
+  without failing on `main` and on a deployment), php-cs-fixer, PHPStan, Rector,
   container / YAML / Twig lint, translations (FR and EN, no missing key), Doctrine mapping against the
   migrations, icons locked;
 - `tests`: PHPUnit and, on a PR, at least 80 % of the executable lines added under `src/` covered by
@@ -66,6 +68,14 @@ risk label; auto-merge, `--admin`, tags and releases are refused.
   `EXCLUDED` with its reason;
 - on a push to `main`, `tests` and `browser` are skipped when the commit has the same content as a PR
   whose CI passed (`.github/ci/reuse.sh`).
+
+An audit can fail on a PR that touches no dependency: an advisory was published since. Update the
+package in its own PR (`composer update <package> --with-dependencies`,
+`bin/console importmap:update <package>`), merge it first, then merge `main` into the others.
+
+`.github/dependabot.yml` opens up to three PRs every Monday: Symfony and Twig, the other Composer
+packages (both within the constraints of `composer.json`), and the GitHub Actions. Claude's review
+skips them, so they get no risk label and a human merges them.
 
 `.github/workflows/hooks.yaml` runs the hooks' tests (`.claude/hooks/tests/`, `.github/ci/tests/`), in
 under a minute, without Docker. `.github/workflows/entity-diagram.yaml` requires an `erDiagram` in the
