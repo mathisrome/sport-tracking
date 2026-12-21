@@ -9,18 +9,16 @@ use Symfony\Component\Finder\Finder;
 
 /**
  * The spacing scale of docs/ux-guidelines.md ("Spacing"), an 8 px grid, checked on every template,
- * Stimulus controller and stylesheet, the kit's included. In a class: a gap from the scale, no
- * space-x/y, no arbitrary spacing value (a CSS variable of the kit, `p-(--card-spacing)`, is a token,
- * not an arbitrary value). In a stylesheet: padding, margin and gap lengths on the grid. The kit's
- * components are part of it: their gaps were moved to the scale, to redo after a kit update.
+ * Stimulus controller and stylesheet, the kit's included: the space between elements, gaps and
+ * margins, on the grid, no space-x/y, no arbitrary spacing value (a CSS variable of the kit,
+ * `p-(--card-spacing)`, is a token, not an arbitrary value). A padding (a control's inside) and a
+ * negative margin (which cancels one) are left free. The kit's components are part of it: their gaps
+ * and margins were moved to the grid, to redo after a kit update.
  *
  * An exception goes in EXCEPTIONS, with its reason.
  */
 final class SpacingScaleTest extends TestCase
 {
-    /** Gap steps of the scale: multiples of 8 px (Tailwind's step is 4 px). */
-    private const array GAPS = ['0', '2', '4', '6', '8', '10', '12', '16'];
-
     /**
      * Allowed occurrences ("template path:class" => reason).
      *
@@ -54,7 +52,7 @@ final class SpacingScaleTest extends TestCase
 
     public function testTheRuleCatchesWhatItShould(): void
     {
-        self::assertSame(['gap-1', 'sm:gap-x-3', 'space-y-4', 'sm:mt-[22px]', 'p-[3px]'], $this->breaches('<div class="flex gap-1 sm:gap-x-3 p-(--card-spacing) space-y-4 sm:mt-[22px] p-[3px] gap-2 gap-y-6 md:gap-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] -mb-px">'));
+        self::assertSame(['gap-1', 'sm:gap-x-3', 'space-y-4', 'sm:mt-[22px]', 'p-[3px]', 'mt-1', 'md:ms-1.5'], $this->breaches('<div class="flex gap-1 sm:gap-x-3 p-(--card-spacing) space-y-4 sm:mt-[22px] p-[3px] gap-2 gap-y-6 md:gap-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] -mb-px mt-1 md:ms-1.5 mt-24 mx-auto -mx-1 px-2.5 py-1">'));
     }
 
     public function testTheStylesheetsKeepToTheGrid(): void
@@ -74,21 +72,22 @@ final class SpacingScaleTest extends TestCase
     public function testTheStylesheetRuleCatchesWhatItShould(): void
     {
         self::assertSame(['margin: 4px 0 0;'], $this->cssBreaches('    margin: 4px 0 0;'));
-        self::assertSame(['padding-inline: 0.75rem;'], $this->cssBreaches('padding-inline: 0.75rem;'));
+        self::assertSame(['margin-inline: 0.75rem;'], $this->cssBreaches('margin-inline: 0.75rem;'));
+        self::assertSame([], $this->cssBreaches('padding-inline: 0.75rem;'), 'Padding is a control\'s inside, not the grid.');
         self::assertSame(['gap: --spacing(3);'], $this->cssBreaches('gap: --spacing(3);'));
         self::assertSame([], $this->cssBreaches('margin: 8px 0 0; padding: 1rem; gap: --spacing(2); row-gap: 0;'));
         self::assertSame([], $this->cssBreaches('padding-bottom: env(safe-area-inset-bottom); border-width: 1px; inset: auto;'));
     }
 
     /**
-     * The padding, margin and gap declarations of a stylesheet line whose length is off the 8 px grid
+     * The margin and gap declarations of a stylesheet line whose length is off the 8 px grid
      * (px, rem, or the spacing step through `--spacing()`; `env()` values are the device's).
      *
      * @return list<string>
      */
     private function cssBreaches(string $line): array
     {
-        preg_match_all('/(?<![\w-])((?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+)*)\s*:\s*([^;}]+);?/', $line, $declarations, \PREG_SET_ORDER);
+        preg_match_all('/(?<![\w-])((?:margin|gap|row-gap|column-gap)(?:-[a-z]+)*)\s*:\s*([^;}]+);?/', $line, $declarations, \PREG_SET_ORDER);
 
         $breaches = [];
         foreach ($declarations as [$declaration, , $value]) {
@@ -107,6 +106,15 @@ final class SpacingScaleTest extends TestCase
     }
 
     /**
+     * Whether a step value is on the 8 px grid (an even Tailwind step, 4 px each); a word (`auto`, `px`,
+     * `full`) is no spacing step.
+     */
+    private function onTheGrid(string $value): bool
+    {
+        return !is_numeric($value) || 0.0 === fmod((float) $value, 2.0);
+    }
+
+    /**
      * The classes of a line that break the scale.
      *
      * @return list<string>
@@ -121,7 +129,7 @@ final class SpacingScaleTest extends TestCase
                 str_starts_with($value, '(') => false,
                 str_starts_with($value, '[') => !str_contains($value, 'env('),
                 str_starts_with($utility, 'space-') => true,
-                str_starts_with($utility, 'gap') => !\in_array($value, self::GAPS, true),
+                str_starts_with($utility, 'gap'), str_starts_with($utility, 'm') => !$this->onTheGrid($value),
                 default => false,
             };
             if ($breach) {

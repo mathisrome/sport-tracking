@@ -34,7 +34,7 @@
                 type="button"
                 variant="ghost"
                 size="sm"
-                class="mb-1"
+                class="mb-2"
                 data-action="live#action"
                 data-live-action-param="add"
                 data-loading="addAttribute(disabled)"
@@ -44,7 +44,7 @@
                 {{ 'program.day.action.add'|trans }}
             </twig:Button>
         {% endif %}
-        <span class="ms-auto mb-1 text-xs text-muted-foreground" data-test="day-count">
+        <span class="ms-auto mb-2 text-xs text-muted-foreground" data-test="day-count">
             {{- (full and editable ? 'program.day.count_full' : 'program.day.count')|trans({'%count%': days|length, '%max%': max_days}) -}}
         </span>
     </div>
@@ -78,8 +78,8 @@
                         {{ form_row(form.suggestedWeekday, {row_attr: {class: 'w-full sm:w-52'}, attr: {class: 'sm:w-full'}}) }}
                         {{ form_rest(form) }}
                     {{ form_end(form) }}
-                    {#- Lined up with the inputs, under the field labels (14px + 8px gap). -#}
-                    <div class="flex items-center gap-2 sm:mt-5.5 sm:h-8">
+                    {#- Lined up with the inputs: the bottom of the row, under the field labels. -#}
+                    <div class="flex items-center gap-2 sm:h-8 sm:self-end">
                         <span class="flex items-center gap-2 text-xs text-muted-foreground empty:-me-2" aria-live="polite" data-test="day-saved">
                             {%- if saved %}
                                 <twig:ux:icon name="lucide:check" class="size-3" />

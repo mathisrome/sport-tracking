@@ -14,13 +14,13 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             {#- Back to the program as its athlete sees it: the published weeks only. -#}
-            <twig:Button as="a" href="{{ path('app_program_show', {id: program.id}) }}" variant="outline" size="sm" class="me-1" data-test="program-view">
+            <twig:Button as="a" href="{{ path('app_program_show', {id: program.id}) }}" variant="outline" size="sm" class="me-2" data-test="program-view">
                 <twig:ux:icon name="lucide:arrow-left" />
                 {{ 'program.action.view_as_athlete'|trans }}
             </twig:Button>
             {% if can_publish %}
                 {#- Refused (flash message) while no week is published, or when the athlete follows another program. -#}
-                <form method="post" action="{{ path('app_program_publish', {id: program.id}) }}" class="me-1">
+                <form method="post" action="{{ path('app_program_publish', {id: program.id}) }}" class="me-2">
                     <input type="hidden" name="_token" value="{{ csrf_token(publish_token_id) }}">
                     <twig:Button type="submit" size="sm" data-test="program-publish">
                         <twig:ux:icon name="lucide:rocket" />

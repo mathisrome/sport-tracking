@@ -51,7 +51,7 @@
                     <ul class="flex flex-col gap-2 text-sm">
                         {% for row in record_rows %}
                             <li class="flex items-start gap-2" data-test="workout-recap-record-{{ row.id }}">
-                                <twig:ux:icon name="lucide:arrow-up" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                                <twig:ux:icon name="lucide:arrow-up" class="mt-0 size-4 shrink-0" aria-hidden="true" />
                                 <span class="min-w-0 break-words">
                                     {#- The separator is in the message: " : " in French, ": " in English. -#}
                                     <span class="font-medium">{{ row.name }}</span>{{ 'workout.recap.records.detail'|trans({'%load%': row.record.load|load, '%previous%': row.record.previous|load}) }}

@@ -32,7 +32,7 @@
                 />
             {% endif %}
             {% if can_edit %}
-                <twig:Button as="a" href="{{ path('app_program_edit', {id: program.id}) }}" variant="outline" size="sm" class="ms-1" data-test="program-edit">
+                <twig:Button as="a" href="{{ path('app_program_edit', {id: program.id}) }}" variant="outline" size="sm" class="ms-2" data-test="program-edit">
                     <twig:ux:icon name="lucide:pencil" />
                     {{ 'program.action.edit'|trans }}
                 </twig:Button>
