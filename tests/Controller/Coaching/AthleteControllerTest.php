@@ -104,8 +104,8 @@ final class AthleteControllerTest extends WebTestCase
      */
     public static function invalidInvitations(): iterable
     {
-        yield 'blank' => ['', 'Cette valeur ne doit pas être vide.'];
-        yield 'not an email' => ['not-an-email', 'Cette valeur n\'est pas une adresse e-mail valide.'];
+        yield 'blank' => ['', 'Indiquez une adresse e-mail.'];
+        yield 'not an email' => ['not-an-email', 'Cette adresse e-mail n\'est pas valide'];
         yield 'already coached, other case' => [strtoupper(self::ATHLETE_EMAIL), 'Vous suivez déjà ce sportif.'];
         yield 'own email' => [self::COACH_EMAIL, 'Vous ne pouvez pas être votre propre coach.'];
     }
@@ -130,7 +130,7 @@ final class AthleteControllerTest extends WebTestCase
         $this->invitationForm()->submitForm(['invitation' => ['email' => self::INVITED_EMAIL]], 'invite');
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('[data-test="invitation-form"]', 'Une invitation est déjà en attente pour cet email.');
+        self::assertSelectorTextContains('[data-test="invitation-form"]', 'Une invitation est déjà en attente pour cette adresse e-mail.');
     }
 
     public function testThePageEmbedsTheLiveInvitationForm(): void

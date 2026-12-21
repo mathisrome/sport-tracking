@@ -13,10 +13,10 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class SessionFeedbackData
 {
-    #[Assert\Range(min: WorkoutSession::RPE_MIN, max: WorkoutSession::RPE_MAX)]
+    #[Assert\Range(notInRangeMessage: 'session_feedback.rpe_range', min: WorkoutSession::RPE_MIN, max: WorkoutSession::RPE_MAX)]
     public ?int $sessionRpe = null;
 
-    #[Assert\Range(min: WorkoutSession::DURATION_MIN, max: WorkoutSession::DURATION_MAX)]
+    #[Assert\Range(notInRangeMessage: 'session_feedback.duration_range', min: WorkoutSession::DURATION_MIN, max: WorkoutSession::DURATION_MAX)]
     public ?int $durationMinutes = null;
 
     #[Assert\Length(max: WorkoutSession::NOTE_MAX_LENGTH)]

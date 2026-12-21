@@ -54,8 +54,8 @@ class Program
     private ?User $author;
 
     #[ORM\Column(length: 100)]
-    #[Assert\NotBlank]
-    #[Assert\Length(min: 3, max: 100)]
+    #[Assert\NotBlank(message: 'program.name.required')]
+    #[Assert\Length(min: 3, max: 100, minMessage: 'program.name.too_short')]
     private string $name;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
@@ -69,7 +69,7 @@ class Program
 
     /** Indicative only, to show "S2/4": the program goes on until it is archived. */
     #[ORM\Column(type: Types::SMALLINT)]
-    #[Assert\Range(min: 1, max: 52)]
+    #[Assert\Range(notInRangeMessage: 'program.planned_weeks.range', min: 1, max: 52)]
     private int $plannedWeeks = 4;
 
     /** @var Collection<int, ProgramWeek> */

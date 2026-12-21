@@ -23,7 +23,21 @@ program_week:
     too_many_days: A week has at most {{ limit }} days.
     day_position_taken: Two days cannot share the same position in the week.
 
+program:
+    name:
+        required: Give the program a name.
+        too_short: The program's name has at least {{ limit }} characters.
+    athlete:
+        required: Choose the athlete who will follow this program.
+    start_date:
+        required: Choose the program's start date.
+    planned_weeks:
+        required: Enter the number of planned weeks.
+        range: A program lasts from {{ min }} to {{ max }} weeks.
+
 program_day:
+    name:
+        required: Give the day a name.
     exercise_position_taken: Two exercises cannot share the same position in the day.
 
 prescription:
@@ -32,12 +46,29 @@ prescription:
     reps_max_below_min: The maximum reps must be greater than or equal to the minimum.
     rpe_step: RPE goes by steps of 0.5.
 
+session_feedback:
+    rpe_range: The session RPE goes from {{ min }} to {{ max }}.
+    duration_range: "Enter a duration from {{ min }} to {{ max }} minutes."
+
 set_log:
     reps_required: Enter the reps.
+    reps_range: Enter {{ min }} to {{ max }} reps.
     rpe_required: Enter the RPE.
     rpe_invalid: RPE goes from 1 to 10, by steps of 0.5.
     load_required: "Enter the load (e.g. 82.5) or a label (e.g. BW)."
     load_invalid: "The load is a positive number (e.g. 82.5) or a label (e.g. BW)."
+user:
+    first_name:
+        required: Enter the first name.
+    last_name:
+        required: Enter the last name.
+    email:
+        required: Enter an email address.
+        invalid: "This email address isn't valid: check it looks like name@example.com."
+    password:
+        required: Choose a password.
+        too_short: The password has at least {{ limit }} characters.
+
 profile:
     email:
         taken: This email is already used by another account.

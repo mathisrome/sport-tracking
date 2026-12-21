@@ -1,4 +1,5 @@
-{#- A4 · A session, block by block (WorkoutPlayer). ✕ pauses it: it stays in progress, resumed from the home page. -#}
+{#- A4 · A session, block by block (WorkoutPlayer). "Pause" leaves it in progress, resumed from the home page; a
+    session read by its coach or already over leads back like any page. -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ session.programDay.name }}{% endblock %}
@@ -6,6 +7,14 @@
 {% block main %}
     {#- Outside the Live Component: its re-renders never release the screen lock nor forget the rows typed but not validated. -#}
     <div class="mx-auto flex w-full max-w-xl flex-col gap-4" {% if focus_mode %}data-focus-mode{% endif %} {% if session.inProgress %}data-controller="wake-lock unsaved-sets" data-unsaved-sets-message-value="{{ 'workout.unsaved_sets'|trans }}"{% endif %}>
+        {% if not focus_mode %}
+            <div>
+                <twig:Button as="a" href="{{ back.url }}" variant="ghost" size="sm" class="-ms-2" data-test="workout-back">
+                    <twig:ux:icon name="lucide:arrow-left" data-icon="inline-start" />
+                    {{ back.label|trans }}
+                </twig:Button>
+            </div>
+        {% endif %}
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
                 <h1 class="truncate text-xl font-bold" data-test="workout-day">{{ session.programDay.name }}</h1>
@@ -17,9 +26,13 @@
                     {% endif %}
                 </p>
             </div>
-            <twig:Button as="a" href="{{ path('app_home') }}" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ (session.inProgress ? 'workout.action.pause' : 'workout.action.close')|trans }}" title="{{ (session.inProgress ? 'workout.action.pause' : 'workout.action.close')|trans }}" data-workout-leave data-test="workout-pause">
-                <twig:ux:icon name="lucide:x" class="size-5" />
-            </twig:Button>
+            {% if focus_mode %}
+                {#- Played full screen: a labelled "Pause", not a close button, which would read as "cancel". -#}
+                <twig:Button as="a" href="{{ path('app_home') }}" variant="outline" size="lg" class="h-11 shrink-0" aria-label="{{ 'workout.action.pause'|trans }}" data-workout-leave data-test="workout-pause">
+                    <twig:ux:icon name="lucide:pause" data-icon="inline-start" />
+                    {{ 'workout.action.pause_short'|trans }}
+                </twig:Button>
+            {% endif %}
         </div>
 
         {% if session.completed %}

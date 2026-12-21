@@ -61,8 +61,8 @@ class CoachAthlete
     private ?User $activeAthlete = null;
 
     #[ORM\Column(length: 180)]
-    #[Assert\NotBlank]
-    #[Assert\Email]
+    #[Assert\NotBlank(message: 'user.email.required')]
+    #[Assert\Email(message: 'user.email.invalid')]
     private string $invitedEmail;
 
     /** Secret of the invitation link (§6.1). */

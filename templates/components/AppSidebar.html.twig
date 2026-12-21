@@ -27,8 +27,8 @@
                             <twig:Collapsible:Trigger>
                                 <twig:Sidebar:MenuButton {{ ...collapsible_trigger_attrs }}>
                                     {{ item.title|trans }}
-                                    <twig:ux:icon name="lucide:plus" class="ms-auto group-data-[state=open]/collapsible:hidden" />
-                                    <twig:ux:icon name="lucide:minus" class="ms-auto group-data-[state=closed]/collapsible:hidden" />
+                                    {#- A disclosure chevron (Apple HIG, Disclosure controls), not plus / minus, which read as add / remove. -#}
+                                    <twig:ux:icon name="lucide:chevron-right" class="ms-auto transition-transform group-data-[state=open]/collapsible:rotate-90" aria-hidden="true" />
                                 </twig:Sidebar:MenuButton>
                             </twig:Collapsible:Trigger>
                             {%- if item.items is not empty %}

@@ -42,6 +42,7 @@
                             <a
                                 href="{{ session_url }}"
                                 class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
+                                data-row-link
                                 data-test="session-open"
                             >{{ session.startedAt|format_date('medium') }}</a>
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}

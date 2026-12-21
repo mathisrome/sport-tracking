@@ -1,0 +1,26 @@
+{#- The tab bar of a phone (Apple HIG, Tab bars): the user's top-level sections, always in reach at the bottom
+    of the screen, under 768 px only; from there the sidebar takes over. Tabs come from App\Service\TabBarProvider.
+    Above the home indicator (env(safe-area-inset-bottom), the viewport is viewport-fit=cover). -#}
+{%- set tabs = this.tabs -%}
+<nav {{ attributes.defaults({
+    class: 'fixed inset-x-0 bottom-0 z-20 border-t bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden',
+    'aria-label': 'tab_bar.label'|trans,
+    'data-slot': 'tab-bar',
+    'data-test': 'tab-bar',
+}) }}>
+    <ul class="flex">
+        {%- for tab in tabs %}
+            <li class="min-w-0 flex-1">
+                <a
+                    href="{{ path(tab.route) }}"
+                    class="flex min-h-14 flex-col items-center justify-center gap-0 pt-1 text-xs font-medium tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset {{ tab.active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground' }}"
+                    {% if tab.active %}aria-current="page"{% endif %}
+                    data-test="tab-{{ tab.key }}"
+                >
+                    <twig:ux:icon name="{{ tab.icon }}" class="size-6 {{ tab.active ? 'stroke-[2.5]' : '' }}" aria-hidden="true" />
+                    <span class="max-w-full truncate leading-5">{{ tab.title|trans }}</span>
+                </a>
+            </li>
+        {%- endfor %}
+    </ul>
+</nav>

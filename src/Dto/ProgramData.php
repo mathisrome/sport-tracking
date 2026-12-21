@@ -15,20 +15,20 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 final class ProgramData
 {
-    #[Assert\NotBlank]
-    #[Assert\Length(min: 3, max: 100)]
+    #[Assert\NotBlank(message: 'program.name.required')]
+    #[Assert\Length(min: 3, max: 100, minMessage: 'program.name.too_short')]
     public ?string $name = null;
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'program.athlete.required')]
     public ?User $athlete = null;
 
     public ?string $goal = null;
 
-    #[Assert\NotNull]
+    #[Assert\NotNull(message: 'program.start_date.required')]
     public ?\DateTimeImmutable $startDate = null;
 
-    #[Assert\NotNull]
-    #[Assert\Range(min: 1, max: 52)]
+    #[Assert\NotNull(message: 'program.planned_weeks.required')]
+    #[Assert\Range(notInRangeMessage: 'program.planned_weeks.range', min: 1, max: 52)]
     public ?int $plannedWeeks = 4;
 
     public static function fromProgram(Program $program): self

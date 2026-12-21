@@ -23,7 +23,7 @@ final class SetLogData
     private const string NUMERIC_PATTERN = '/^[\d\s.,+-]+$/';
 
     #[Assert\NotNull(message: 'set_log.reps_required')]
-    #[Assert\Range(min: 0, max: 200)]
+    #[Assert\Range(notInRangeMessage: 'set_log.reps_range', min: 0, max: 200)]
     public ?int $reps = null;
 
     #[Assert\NotBlank(message: 'set_log.load_required', normalizer: 'trim')]

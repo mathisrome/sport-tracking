@@ -28,7 +28,7 @@
                 {{ form_label(form.reps, null, {label_attr: {class: 'sr-only'}}) }}
                 {{ form_widget(form.reps, {attr: {class: 'h-11 px-2 text-base tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none', placeholder: this.repsHint, 'data-test': 'set-reps'}}) }}
             </div>
-            <div class="grid gap-2" data-controller="keyboard-toggle">
+            <div class="grid gap-2" data-controller="keyboard-toggle" data-keyboard-toggle-letters-value="{{ 'workout.set.load_keyboard_letters'|trans }}" data-keyboard-toggle-numbers-value="{{ 'workout.set.load_keyboard_numbers'|trans }}">
                 {{ form_label(form.load, null, {label_attr: {class: 'sr-only'}}) }}
                 <div class="relative">
                     {{ form_widget(form.load, {attr: {
@@ -38,8 +38,11 @@
                         'data-test': 'set-load',
                     }}) }}
                     {#- The numeric keyboard has no letters: this one switches to the full keyboard for a label ("PDC"). -#}
-                    <button type="button" class="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-muted-foreground hover:text-foreground" data-action="mousedown->keyboard-toggle#keep keyboard-toggle#toggle" aria-label="{{ 'workout.set.load_keyboard'|trans }}" title="{{ 'workout.set.load_keyboard'|trans }}" tabindex="-1">
-                        <twig:ux:icon name="lucide:type" class="size-3.5" />
+                    {#- A short text, not an icon (Apple HIG, Icons), like iOS's own key: "ABC" brings the letters, "123" the numbers. -#}
+                    <button type="button" class="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-xs font-semibold text-muted-foreground hover:text-foreground" data-action="mousedown->keyboard-toggle#keep keyboard-toggle#toggle" title="{{ 'workout.set.load_keyboard'|trans }}" tabindex="-1" data-test="set-load-keyboard">
+                        {#- Its name starts with the text it shows (WCAG 2.5.3), then says what it does. -#}
+                        <span data-keyboard-toggle-target="label">{{ (label_keyboard ? 'workout.set.load_keyboard_numbers' : 'workout.set.load_keyboard_letters')|trans }}</span>
+                        <span class="sr-only">{{ 'workout.set.load_keyboard'|trans }}</span>
                     </button>
                 </div>
             </div>

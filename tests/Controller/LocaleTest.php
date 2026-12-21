@@ -113,7 +113,7 @@ final class LocaleTest extends WebTestCase
         $client->request('GET', '/');
 
         self::assertSelectorTextContains('[data-test="sidebar-section-training"]', 'My training');
-        self::assertSelectorTextContains('main h1', 'Hello');
+        self::assertSelectorTextContains('[data-test="home-greeting"]', 'Hello');
     }
 
     public function testEnabledLocalesMatchTheLocaleEnum(): void

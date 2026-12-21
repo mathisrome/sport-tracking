@@ -8,6 +8,7 @@ use App\Entity\ProgramDay;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\FlashType;
+use App\Security\Voter\AthleteVoter;
 use App\Security\Voter\WorkoutSessionVoter;
 use App\Service\SessionRecapProvider;
 use App\Service\WorkoutSessionRecorder;
@@ -17,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * A4 · Playing a program day (§4 journey 2, §5.5). The session page renders the WorkoutPlayer Live
@@ -64,6 +67,7 @@ final class WorkoutSessionController extends AbstractController
             'session' => $session,
             // Played by its athlete: full screen (data-focus-mode hides the app bar, app.css).
             'focus_mode' => $this->isGranted(WorkoutSessionVoter::LOG, $session),
+            'back' => $this->backLink($session),
         ]);
     }
 
@@ -101,6 +105,23 @@ final class WorkoutSessionController extends AbstractController
             'session' => $session,
             'recap' => $this->recapProvider->build($session),
             'can_give_feedback' => $this->isGranted(WorkoutSessionVoter::FEEDBACK, $session),
+            'back' => $this->backLink($session),
         ]);
+    }
+
+    /**
+     * Where a session's page leads back to (Apple HIG: a pushed page goes back, a close button only closes a modal view):
+     * its coach to the athlete's page, its athlete to the home page.
+     *
+     * @return array{url: string, label: TranslatableInterface}
+     */
+    private function backLink(WorkoutSession $session): array
+    {
+        $athlete = $session->getAthlete();
+        if ($athlete !== $this->getUser() && $this->isGranted(AthleteVoter::VIEW, $athlete)) {
+            return ['url' => $this->generateUrl('app_coaching_athlete_show', ['id' => $athlete->getId(), 'tab' => 'sessions']), 'label' => new TranslatableMessage('workout.back.athlete', ['%name%' => $athlete->getDisplayName()])];
+        }
+
+        return ['url' => $this->generateUrl('app_home'), 'label' => new TranslatableMessage('home.title')];
     }
 }

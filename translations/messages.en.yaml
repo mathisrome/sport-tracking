@@ -18,6 +18,18 @@ security:
         sign_up: Sign up
     logout: Sign out
 
+layout:
+    skip_to_content: Skip to content
+
+tab_bar:
+    label: Sections
+    home: Home
+    programs: Programs
+    athletes: Athletes
+    users: Users
+    exercises: Exercises
+    profile: Profile
+
 sidebar:
     label: Navigation
     description: "Links to the pages of the app"
@@ -27,7 +39,7 @@ sidebar:
         coaching: Coaching
         admin: Administration
     item:
-        home: Dashboard
+        home: Home
         programs: Programs
         coaching_dashboard: Coach dashboard
         exercises: Exercise library
@@ -43,8 +55,18 @@ user:
         athlete: Athlete
 
 home:
-    title: Dashboard
+    title: Home
     greeting: Hello %name%
+    coaching:
+        title: Coaching
+        description: Follow your athletes and prepare their programs.
+        athletes: My athletes
+        programs: Programs
+    admin:
+        title: Administration
+        description: Manage the accounts and the global exercise library.
+        users: Users
+        exercises: Exercises
     workout:
         title: My training
         paused: "Session paused: %day% (%program%)"
@@ -196,10 +218,11 @@ error:
         title: Page not found
         description: This page doesn't exist or has been deleted.
     generic:
-        title: Something went wrong
-        description: This page couldn't be displayed. Try again in a moment.
+        title: The page couldn't be shown
+        description: The problem is on our side. Try again in a moment.
 
 list:
+    sort_short: Sort
     sort_by: Sort by
     sort:
         ascending: ascending
@@ -453,7 +476,8 @@ workout:
         previous: Previous block
         next: Next block
     action:
-        pause: Pause
+        pause: Pause the session
+        pause_short: Pause
         close: Close
         add_warmup: Warm-up
         add_set: Set
@@ -494,6 +518,8 @@ workout:
         saved_warmup: Warm-up %number% saved
         saved_work: Set %number% saved
         load_keyboard: Text or numeric keyboard (label such as “BW”)
+        load_keyboard_letters: ABC
+        load_keyboard_numbers: "123"
         column:
             number: "#"
             load: Load (%unit%)
@@ -502,8 +528,11 @@ workout:
             reps: Reps
             load: Load
             rpe: RPE
+    back:
+        athlete: "%name%'s sessions"
     finish:
         action: Finish session
+        confirm: Finish the session
         title: Finish the session?
         description: "You will not be able to log sets any more. The recap follows: sets, duration and records."
         cancel: Keep training

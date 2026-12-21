@@ -40,7 +40,7 @@ class ProgramDay
     private int $position;
 
     #[ORM\Column(length: 100)]
-    #[Assert\NotBlank]
+    #[Assert\NotBlank(message: 'program_day.name.required')]
     #[Assert\Length(max: 100)]
     private string $name;
 

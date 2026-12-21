@@ -14,8 +14,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[NotAlreadyLinked]
 final class InvitationData
 {
-    #[Assert\NotBlank]
-    #[Assert\Email(mode: Assert\Email::VALIDATION_MODE_STRICT)]
+    #[Assert\NotBlank(message: 'user.email.required')]
+    #[Assert\Email(message: 'user.email.invalid', mode: Assert\Email::VALIDATION_MODE_STRICT)]
     #[Assert\Length(max: 180)]
     public ?string $email = null;
 

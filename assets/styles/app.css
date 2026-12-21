@@ -7,7 +7,11 @@
 /* @import "tw-animate-css"; */
 /* @import "shadcn/tailwind.css"; */
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * Dark Mode follows the system's appearance (Apple HIG, Dark Mode): no class to set, no toggle to
+ * keep in sync. The kit's `dark:` utilities and the variables below switch together.
+ */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
     --color-sidebar-ring: var(--sidebar-ring);
@@ -27,6 +31,7 @@
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
@@ -51,6 +56,7 @@
 }
 
 :root {
+    color-scheme: light dark;
     --background: oklch(1 0 0);
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
@@ -66,8 +72,11 @@
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
+    /* Text on a solid destructive button (a confirmation's): 4.5:1 on --destructive. */
+    --destructive-foreground: oklch(1 0 0);
     --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
+    /* A field's outline: 3:1 against the page (WCAG 1.4.11), so an empty field still reads as one. */
+    --input: oklch(0.65 0 0);
     --ring: oklch(0.708 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -85,38 +94,42 @@
     --sidebar-ring: oklch(0.708 0 0);
 }
 
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: oklch(0.145 0 0);
+        --foreground: oklch(0.985 0 0);
+        --card: oklch(0.205 0 0);
+        --card-foreground: oklch(0.985 0 0);
+        --popover: oklch(0.205 0 0);
+        --popover-foreground: oklch(0.985 0 0);
+        --primary: oklch(0.922 0 0);
+        --primary-foreground: oklch(0.205 0 0);
+        --secondary: oklch(0.269 0 0);
+        --secondary-foreground: oklch(0.985 0 0);
+        --muted: oklch(0.269 0 0);
+        --muted-foreground: oklch(0.708 0 0);
+        --accent: oklch(0.269 0 0);
+        --accent-foreground: oklch(0.985 0 0);
+        --destructive: oklch(0.704 0.191 22.216);
+        --destructive-foreground: oklch(0.145 0 0);
+        --border: oklch(1 0 0 / 10%);
+        --input: oklch(0.5 0 0);
+        --ring: oklch(0.556 0 0);
+        --chart-1: oklch(0.87 0 0);
+        --chart-2: oklch(0.556 0 0);
+        --chart-3: oklch(0.439 0 0);
+        --chart-4: oklch(0.371 0 0);
+        --chart-5: oklch(0.269 0 0);
+        --sidebar: oklch(0.205 0 0);
+        --sidebar-foreground: oklch(0.985 0 0);
+        /* Neutral, like the light appearance and the dark --primary (the kit's default is blue). */
+        --sidebar-primary: oklch(0.922 0 0);
+        --sidebar-primary-foreground: oklch(0.205 0 0);
+        --sidebar-accent: oklch(0.269 0 0);
+        --sidebar-accent-foreground: oklch(0.985 0 0);
+        --sidebar-border: oklch(1 0 0 / 10%);
+        --sidebar-ring: oklch(0.556 0 0);
+    }
 }
 
 @layer base {
@@ -159,13 +172,36 @@
 
 /*
  * A focus page (a session its athlete is playing, `data-focus-mode`) is played full screen: its own
- * heading and ✕ stand in for the app bar, so its title shows once, and the sidebar a tablet or a
- * computer would show beside it goes too (the app bar held its only touch toggle). Outside any layer,
+ * heading and its "Pause" button stand in for the app bar, so its title shows once, and the sidebar a tablet or a
+ * computer would show beside it goes too (the app bar held its only touch toggle), and so does a
+ * phone's tab bar: the session's own bar is pinned there. Outside any layer,
  * to win over the bar's `flex` and the sidebar's `md:block` utilities.
  */
 [data-slot='sidebar-inset']:has([data-focus-mode]) > header,
-[data-slot='sidebar-provider']:has([data-focus-mode]) [data-slot='sidebar'] {
+[data-slot='sidebar-provider']:has([data-focus-mode]) [data-slot='sidebar'],
+body:has([data-focus-mode]) [data-slot='tab-bar'] {
     display: none;
+}
+
+/*
+ * A session read outside focus mode (its coach, or a session over) keeps the phone's tab bar: the
+ * player's pinned block bar sits above it, not under it (AppTabBar: 56 px and its border, plus the
+ * home indicator).
+ */
+@media (width < 48rem) {
+    [data-slot='sidebar-inset']:not(:has([data-focus-mode])) [data-workout-nav] {
+        bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+        padding-bottom: 0.75rem;
+    }
+}
+
+/*
+ * A list row opened by its name's link stretched over it (`data-row-link`): the keyboard focus rings the
+ * whole row, the target the link covers, not just an underline under the name (Apple HIG, Keyboards).
+ */
+tr:has([data-row-link]:focus-visible) {
+    outline: 2px solid var(--muted-foreground);
+    outline-offset: -2px;
 }
 
 /*

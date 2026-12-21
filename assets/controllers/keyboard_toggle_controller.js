@@ -17,9 +17,13 @@ const KEYBOARD_SWITCH_MAX_WAIT = 400;
  * Leaving the field for the temporary one sends its value (`change`), and the Live Component's re-render
  * gives back the server's keyboard (numeric unless the value is a label): the athlete's choice wins
  * over it for as long as the field lives.
+ *
+ * The button names the keyboard it brings, as iOS's own key does: "ABC" from the numeric one, "123" from
+ * the full one (`label` target, `letters` / `numbers` values).
  */
 export default class extends Controller {
-    static targets = ['input'];
+    static targets = ['input', 'label'];
+    static values = { letters: String, numbers: String };
 
     /** The keyboard the athlete chose with the button, kept through re-renders; null until then. */
     #chosenMode = null;
@@ -30,8 +34,14 @@ export default class extends Controller {
             if (null !== this.#chosenMode && input.inputMode !== this.#chosenMode) {
                 input.inputMode = this.#chosenMode;
             }
+            this.#updateLabel();
         });
         this.#observer.observe(input, { attributes: true, attributeFilter: ['inputmode'] });
+        this.#updateLabel();
+    }
+
+    labelTargetConnected() {
+        this.#updateLabel();
     }
 
     inputTargetDisconnected() {
@@ -49,6 +59,7 @@ export default class extends Controller {
         const input = this.inputTarget;
         this.#chosenMode = 'text' === input.inputMode ? 'decimal' : 'text';
         input.inputMode = this.#chosenMode;
+        this.#updateLabel();
 
         const proxy = document.createElement('input');
         proxy.type = 'text';
@@ -73,6 +84,16 @@ export default class extends Controller {
             input.focus({ preventScroll: true });
             proxy.remove();
         });
+    }
+
+    #updateLabel() {
+        if (!this.hasInputTarget || !this.hasLabelTarget) {
+            return;
+        }
+        const label = 'text' === this.inputTarget.inputMode ? this.numbersValue : this.lettersValue;
+        if (label && this.labelTarget.textContent !== label) {
+            this.labelTarget.textContent = label;
+        }
     }
 
     #afterKeyboardSwitch(callback) {

@@ -36,7 +36,7 @@
     {% else %}
         {#- Under 48rem the header row is hidden with the columns it sorts: this bar sorts instead. -#}
         <div class="flex flex-wrap items-center gap-2 @3xl:hidden" role="group" aria-label="{{ 'list.sort_by'|trans }}" data-test="program-sort-bar">
-            <span class="me-2 text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_by'|trans }}</span>
+            <span class="text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_short'|trans }}</span>
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ProgramSort').Name" :sort="sort" :direction="direction" label="{{ 'program.field.name'|trans }}" />
             {% if not for_athlete %}
                 <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ProgramSort').Athlete" :sort="sort" :direction="direction" label="{{ 'program.field.athlete'|trans }}" />
@@ -70,6 +70,7 @@
                             <a
                                 href="{{ path('app_program_show', {id: row.id}) }}"
                                 class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
+                                data-row-link
                                 data-test="program-open"
                             >{{ row.name }}</a>
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
@@ -92,6 +93,9 @@
                         <twig:Table:Cell class="hidden @3xl:table-cell">{{ weeks }}</twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
                             <div class="relative z-10 flex items-center justify-end gap-2">
+                                {#- A phone shows one action per row (Apple HIG, Lists and tables): duplicate and archive
+                                    are on the program's page, a tap away; from 48rem they sit in the row too. -#}
+                                <div class="hidden items-center gap-2 @3xl:flex" data-test="program-secondary-actions">
                                 {% if row.duplicable %}
                                     {{ include('program/_duplicate_form.html.twig', {id: row.id, duplicate_token_id: duplicate_token_id}) }}
                                 {% endif %}
@@ -107,6 +111,7 @@
                                         testId="program-archive"
                                     />
                                 {% endif %}
+                                </div>
                                 {% if row.editable %}
                                     {#- The author's way to the editor (C3); the row itself opens the program (A2). -#}
                                     <twig:Button
