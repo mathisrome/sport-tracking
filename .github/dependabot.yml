@@ -20,6 +20,7 @@ updates:
     # decision. Dependabot runs Composer without Flex, so without extra.symfony.require: the `conflict`
     # section of composer.json keeps the Symfony packages required only by others on the same minor.
     # Moving to a new minor changes the constraints, extra.symfony.require and `conflict` together.
+    # tests/Architecture/SymfonyVersionTest.php fails when they disagree or a package is missing there.
     versioning-strategy: lockfile-only
     groups:
       # Released together, and one Symfony package often requires the others' new version.
