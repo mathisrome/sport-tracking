@@ -19,7 +19,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // Accounts of src/DataFixtures/BrowserWalkFixtures.php (password UserFixtures::PASSWORD), the walk's
-// own: browser.coach coaches browser.sportif, who follows a program and has a completed session and one in progress;
+// own: browser.coach coaches browser.sportif, who follows a program and has two completed sessions and one in progress;
 // browser.coach also trains on a program of their own, nothing played yet.
 const PASSWORD = 'password';
 

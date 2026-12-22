@@ -600,6 +600,22 @@ workout:
         help:
             rpe: De 1 (très facile) à 10 (effort maximal).
             duration: "Calculée : %minutes% min. Corrigez-la si besoin, de 1 à 300 min."
+    review:
+        open: Voir la revue
+        title: Revue de séance
+        adjust: Ajuster le programme
+        stat:
+            reps: Répétitions
+            rpe: RPE moyen
+        change:
+            title: Évolution
+            up: En hausse
+            down: En baisse
+            equal: Identique
+            none: Pas de comparaison
+        compared_with: "Évolution par rapport à la séance du %date%."
+        first_time: Aucune séance précédente avec cet exercice.
+        note: "Note de l'athlète"
 
 weekday:
     1: Lundi

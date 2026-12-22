@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\DataFixtures;
 
+use App\Dto\SetLogData;
 use App\Entity\CoachAthlete;
 use App\Entity\Exercise;
 use App\Entity\ProgramDay;
 use App\Entity\User;
 use App\Enum\Muscle;
+use App\Enum\SetType;
+use App\Enum\WeightUnit;
 use App\Service\ProgramEditor;
 use App\Service\WorkoutSessionRecorder;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -20,10 +23,11 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Accounts and data of the CI's page walk (tests/Browser/pages.spec.mjs), kept apart from the
  * developer and claude.* accounts so that nothing else depends on them: browser.coach coaches
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
- * private library, with a video and French instructions), with one session completed on it and one
- * started, so that their home page offers to resume it. browser.coach also trains, on a published program
- * of their own (two days, nothing played yet): their home page suggests a day. The programs are built by
- * ProgramEditor and the sessions by WorkoutSessionRecorder, as the app does.
+ * private library, with a video and French instructions), with two sessions completed on it (the coach's
+ * review, C4, compares the second with the first) and one started, so that their home page offers to
+ * resume it. browser.coach also trains, on a published program of their own (two days, nothing played
+ * yet): their home page suggests a day. The programs are built by ProgramEditor and the sessions by
+ * WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
  * nothing done when the accounts are there): bin/console doctrine:fixtures:load --group=browser --append -n
@@ -63,8 +67,9 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $manager->flush();
 
         [$day] = $this->publishedDays($coach, $athlete, 'Browser check', $exercise, 1);
-        // One session completed (its summary, A5), then one in progress (the session screen, A4).
-        $this->workoutSessionRecorder->finish($this->workoutSessionRecorder->start($day));
+        // Two sessions completed (the second reviewed against the first, C4), then one in progress (the session screen, A4).
+        $this->complete($day, [[8, '80', '8'], [8, '80', '8,5'], [10, 'PDC', '9']]);
+        $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', '9'], [6, '80', '9,5']], 'Épaule un peu raide au début.');
         $this->workoutSessionRecorder->start($day);
         // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
         $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
@@ -93,6 +98,28 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $this->programEditor->publish($program);
 
         return $days;
+    }
+
+    /**
+     * A session of $day played to its end: a warm-up, then the work sets of its exercise, $note on it.
+     *
+     * @param list<array{int, string, string}> $sets reps, load and RPE of each work set, as typed
+     */
+    private function complete(ProgramDay $day, array $sets, ?string $note = null): void
+    {
+        $session = $this->workoutSessionRecorder->start($day);
+        $exercise = $session->getExercises()[0];
+        foreach ([[SetType::Warmup, [[12, '40', '']]], [SetType::Work, $sets]] as [$type, $typed]) {
+            foreach ($typed as $index => [$reps, $load, $rpe]) {
+                $data = new SetLogData($type);
+                $data->reps = $reps;
+                $data->load = $load;
+                $data->rpe = $rpe;
+                $this->workoutSessionRecorder->logSet($exercise, $type, $index + 1, $data, WeightUnit::Kg);
+            }
+        }
+        $this->workoutSessionRecorder->saveNote($exercise, $note);
+        $this->workoutSessionRecorder->finish($session);
     }
 
     private function user(ObjectManager $manager, string $email, string $role, string $lastName): User
