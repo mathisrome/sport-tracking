@@ -29,13 +29,13 @@
             {% if this.first %}
                 <span></span>
             {% else %}
-                <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="previous" data-workout-leave data-loading="addAttribute(disabled)" data-test="workout-previous">
+                <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="previous" data-workout-leave data-loading="action(previous)|action(next)|addAttribute(disabled)" data-test="workout-previous">
                     <twig:ux:icon name="lucide:chevron-left" data-icon="inline-start" />
                     {{ 'workout.block.previous'|trans }}
                 </twig:Button>
             {% endif %}
             {% if not this.last %}
-                <twig:Button type="button" size="lg" class="h-11" data-action="live#action" data-live-action-param="next" data-workout-leave data-loading="addAttribute(disabled)" data-test="workout-next">
+                <twig:Button type="button" size="lg" class="h-11" data-action="live#action" data-live-action-param="next" data-workout-leave data-loading="action(previous)|action(next)|addAttribute(disabled)" data-test="workout-next">
                     {{ 'workout.block.next'|trans }}
                     <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
                 </twig:Button>

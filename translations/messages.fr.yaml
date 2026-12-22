@@ -59,6 +59,7 @@ home:
     coaching:
         title: Coaching
         description: Suivez vos athlètes et préparez leurs programmes.
+        dashboard: Tableau de bord coach
         athletes: Mes athlètes
         programs: Programmes
     admin:
@@ -67,17 +68,34 @@ home:
         users: Utilisateurs
         exercises: Exercices
     workout:
-        title: Mon entraînement
+        title: Séance du jour
         week: "%program%, semaine %number%"
         paused: "Séance en pause : %day% (%program%)"
         resume: Reprendre la séance
         start: Lancer
         exercises: '{0}Aucun exercice|{1}1 exercice|]1,Inf[%count% exercices'
         none: Aucune séance à lancer pour le moment.
+        start_day: Lancer %day%
+        duration: environ %minutes% min
+        week_done: Tous les jours de la semaine sont faits. Vous pouvez en refaire un.
+        week_title: Ma semaine
+        progress: '{0}Aucun jour fait sur %planned%|{1}1 jour fait sur %planned%|]1,Inf[%count% jours faits sur %planned%'
+        progress_label: Progression de la semaine
+        day_done: Fait
+        last_title: Dernière séance
+        last_finished: Terminée le %date%
+        coach_comment: Commentaire du coach
 
 coaching:
-    title: Coaching
-    coming_soon: Le suivi de vos athlètes arrive bientôt.
+    dashboard:
+        title: Tableau de bord coach
+        empty_help: Invitez un athlète pour suivre son programme et ses séances ici.
+        no_program: Aucun programme actif
+        week: "Jours faits cette semaine : %done% sur %planned%"
+        no_planned_day: Aucun jour prévu cette semaine
+        last_session: Dernière séance le %date%
+        no_session: Aucune séance terminée
+        sessions: Dernières séances terminées
     athletes:
         title: Mes athlètes
         invite:
@@ -224,6 +242,12 @@ error:
     generic:
         title: La page n'a pas pu s'afficher
         description: Le problème vient de notre côté. Réessayez dans un instant.
+
+live_error:
+    title: L'action n'a pas abouti
+    description: "La page n'est peut-être plus à jour. Rechargez-la, puis recommencez : ce qui n'est pas enregistré sera à saisir de nouveau."
+    reload: Recharger la page
+    close: Fermer
 
 list:
     sort_short: Tri

@@ -101,7 +101,7 @@
 
         {{ form_rest(form) }}
         <div>
-            <twig:Button type="submit" data-loading="addAttribute(disabled)">{{ 'profile.action.save'|trans }}</twig:Button>
+            <twig:Button type="submit" data-loading="action(save)|addAttribute(disabled)">{{ 'profile.action.save'|trans }}</twig:Button>
         </div>
     {{ form_end(form) }}
 </div>

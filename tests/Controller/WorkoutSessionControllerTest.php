@@ -419,7 +419,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // Not offered any more: the home page offers the days again.
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('[data-test="workout-resume"]');
-        self::assertSelectorExists('[data-test="workout-days"]');
+        self::assertSelectorExists('[data-test="workout-suggested"]');
         self::assertAnySelectorTextContains('[data-test="today-workout"] p', 'Force, semaine 1');
 
         $new = $this->start();
@@ -444,7 +444,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->request('GET', '/sessions/'.$session->getId());
         self::assertSelectorExists('a[data-test="workout-pause"][href="/"]');
         $crawler = $this->client->request('GET', '/');
-        self::assertSelectorNotExists('[data-test="workout-days"]');
+        self::assertSelectorNotExists('[data-test="workout-start"]');
         $this->client->click($crawler->filter('[data-test="workout-resume"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 2/3');
@@ -896,7 +896,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
     {
         if (null === $this->startToken) {
             $crawler = $this->client->request('GET', '/');
-            $this->startToken = (string) $crawler->filter('[data-test="workout-days"] form input[name="_token"]')->first()->attr('value');
+            $this->startToken = (string) $crawler->filter('[data-test="today-workout"] form input[name="_token"]')->first()->attr('value');
         }
 
         return $this->startToken;

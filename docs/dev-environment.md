@@ -143,9 +143,10 @@ docker run --rm --ipc=host --network "$(basename "$PWD" | tr A-Z a-z)_default" -
 
 - The walk has its own accounts, `browser.{admin,coach,sportif}@sport-tracking.test`
   (`src/DataFixtures/BrowserWalkFixtures.php`): browser.coach coaches browser.sportif, who follows a
-  published program with two completed sessions and a started one. A new dev database gets them with the other fixtures;
+  published program with two completed sessions and a started one; browser.coach also trains, on a published
+  program of their own. A new dev database gets them with the other fixtures;
   the first command adds them to an existing one without purging it, and does nothing once they are
-  there. The `claude.*` accounts stay untouched.
+  there (delete them first to get data added since). The `claude.*` accounts stay untouched.
 - Without node on the host, read the version in `tests/Browser/package.json`. The network is
   `<compose project>_default` (the checkout's folder name, lower-cased).
 - Screenshots, traces and the HTML report land in `tests/Browser/results/` and `tests/Browser/report/`

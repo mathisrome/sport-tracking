@@ -38,8 +38,8 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 - Under 768 px, a tab bar pinned at the bottom (`AppTabBar`, its tabs from `TabBarProvider`) holds the
   user's top-level sections, at most five, home first and their profile last (Apple HIG, Tab bars); it
   is the only navigation there, an iPad mini in portrait (744 px) included: no sidebar nor toggle, so an
-  entry without a tab is reached from a page (the home cards, "Se déconnecter" at the end of the
-  profile), but the coach and admin dashboards, left out while they are "coming soon" pages. A focus page
+  entry without a tab is reached from a page (the home cards, the coach dashboard's included, "Se déconnecter" at the end of the
+  profile), but the admin dashboard, left out while it is a "coming soon" page. A focus page
   (a session played) hides it for its own bar. What the keyboard reaches scrolls above it, never behind
   (`scroll-padding-bottom` in `app.css`, `tab_bar_controller.js`; `tab-bar-focus.spec.mjs`). The page header stays pinned at the top while the page
   scrolls.
@@ -197,8 +197,9 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
 
 - Forms are Live Components: a field is validated as soon as it is left, the error under the field
   in the user's language (`form_errors` → `Field:Error`), the label turning red.
-- The submit button is disabled while saving (`data-loading="addAttribute(disabled)"`) so a double tap
-  doesn't save twice; an autosaved form shows its state (saving / saved at / not saved), like
+- The submit button is disabled while saving (`data-loading="action(save)|addAttribute(disabled)"`) so a double
+  tap doesn't save twice, but not while a field is being validated: a click right after an edit would be
+  lost (`docs/live-components.md`, "Forms"); an autosaved form shows its state (saving / saved at / not saved), like
   `ProgramExerciseForm`.
 - Buttons: the primary submit first, then a `variant="outline"` Cancel link back to where the user
   came from. Their text says what happens ("Create", "Save", "Send the invitation"), not "OK".
@@ -223,6 +224,9 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
   filtered or sorted by a Live Component shows it is reloading.
 - An error message says what went wrong and how to fix it, in the user's words: never an exception
   message, a code or "An error occurred".
+- An action the server refuses on a page out of date (left open across a deployment, a record deleted
+  meanwhile) or fails on opens one short dialog that offers to reload the page
+  (`layout/_live_error.html.twig`), never the error page over the page.
 
 ## 6. Destructive and irreversible actions
 

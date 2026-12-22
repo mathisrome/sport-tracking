@@ -59,6 +59,7 @@ home:
     coaching:
         title: Coaching
         description: Follow your athletes and prepare their programs.
+        dashboard: Coach dashboard
         athletes: My athletes
         programs: Programs
     admin:
@@ -67,17 +68,34 @@ home:
         users: Users
         exercises: Exercises
     workout:
-        title: My training
+        title: Today's session
         week: "%program%, week %number%"
         paused: "Session paused: %day% (%program%)"
         resume: Resume the session
         start: Start
         exercises: '{0}No exercise|{1}1 exercise|]1,Inf[%count% exercises'
         none: No session to start for now.
+        start_day: Start %day%
+        duration: about %minutes% min
+        week_done: Every day of the week is done. You can do one again.
+        week_title: My week
+        progress: '{0}No day done out of %planned%|{1}1 day done out of %planned%|]1,Inf[%count% days done out of %planned%'
+        progress_label: Progress of the week
+        day_done: Done
+        last_title: Last session
+        last_finished: Finished on %date%
+        coach_comment: Coach comment
 
 coaching:
-    title: Coaching
-    coming_soon: Tracking your athletes is coming soon.
+    dashboard:
+        title: Coach dashboard
+        empty_help: Invite an athlete to follow their program and sessions here.
+        no_program: No active program
+        week: "Days done this week: %done% of %planned%"
+        no_planned_day: No day planned this week
+        last_session: Last session on %date%
+        no_session: No completed session
+        sessions: Latest completed sessions
     athletes:
         title: My athletes
         invite:
@@ -224,6 +242,12 @@ error:
     generic:
         title: The page couldn't be shown
         description: The problem is on our side. Try again in a moment.
+
+live_error:
+    title: That didn't go through
+    description: This page may be out of date. Reload it, then try again. Anything not saved will have to be entered again.
+    reload: Reload the page
+    close: Close
 
 list:
     sort_short: Sort

@@ -19,7 +19,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // Accounts of src/DataFixtures/BrowserWalkFixtures.php (password UserFixtures::PASSWORD), the walk's
-// own: browser.coach coaches browser.sportif, who follows a program and has two completed sessions and one in progress.
+// own: browser.coach coaches browser.sportif, who follows a program and has two completed sessions and one in progress;
+// browser.coach also trains on a program of their own, nothing played yet.
 const PASSWORD = 'password';
 
 // Each role walks the routes whose path starts with one of its areas, but those of its `without`
@@ -34,7 +35,6 @@ const ROLES = [
         areas: ['/programs', '/sessions', '/profile', '/'],
         without: [
             { name: /^app_program_edit$/, reason: 'the program editor is its author\'s: browser.sportif follows their coach\'s program, the coach walks the editor' },
-            { name: /^app_workout_session_recap$/, reason: 'no page of the athlete links a completed session yet (history, A6): the coach walks their review, at the same address, from the athlete\'s sessions' },
         ],
     },
 ];

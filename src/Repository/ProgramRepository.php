@@ -40,6 +40,31 @@ class ProgramRepository extends ServiceEntityRepository
     }
 
     /**
+     * The active program of each of the coach's active athletes, by athlete id, with its weeks and days.
+     *
+     * @return array<int, Program>
+     */
+    public function findActiveByAthleteOf(User $coach): array
+    {
+        $qb = $this->createQueryBuilder('p')
+            ->addSelect('w', 'd')
+            ->leftJoin('p.weeks', 'w')
+            ->leftJoin('w.days', 'd')
+            ->where('p.status = :status')
+            ->setParameter('status', ProgramStatus::Active);
+
+        /** @var list<Program> $programs */
+        $programs = CoachAthleteRepository::whereActiveAthleteOf($qb, 'p.athlete', $coach)->getQuery()->getResult();
+
+        $byAthlete = [];
+        foreach ($programs as $program) {
+            $byAthlete[(int) $program->getAthlete()->getId()] = $program;
+        }
+
+        return $byAthlete;
+    }
+
+    /**
      * The programs the user follows or wrote (for their athletes) matching $filter (search in the
      * name), archived last, then sorted as $filter says. With $athlete, the programs that athlete
      * follows instead, whoever wrote them (a coach's view of one athlete).
