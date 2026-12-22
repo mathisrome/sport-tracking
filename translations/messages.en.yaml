@@ -59,6 +59,7 @@ home:
     coaching:
         title: Coaching
         description: Follow your athletes and prepare their programs.
+        dashboard: Coach dashboard
         athletes: My athletes
         programs: Programs
     admin:
@@ -86,8 +87,15 @@ home:
         coach_comment: Coach comment
 
 coaching:
-    title: Coaching
-    coming_soon: Tracking your athletes is coming soon.
+    dashboard:
+        title: Coach dashboard
+        empty_help: Invite an athlete to follow their program and sessions here.
+        no_program: No active program
+        week: "Days done this week: %done% of %planned%"
+        no_planned_day: No day planned this week
+        last_session: Last session on %date%
+        no_session: No completed session
+        sessions: Latest completed sessions
     athletes:
         title: My athletes
         invite:

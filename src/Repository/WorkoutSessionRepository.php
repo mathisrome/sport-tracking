@@ -107,8 +107,8 @@ class WorkoutSessionRepository extends ServiceEntityRepository
 
     /**
      * Keeps $athlete's sessions, aliased $session in $qb (MCD §4.2: no athlete column, the athlete is
-     * the program's), joining their day as "d", its week as "w" and its program as "p". The one place
-     * this rule is written: SessionExerciseRepository uses it too.
+     * the program's), joining their day as "d", its week as "w" and its program as "p". SessionExerciseRepository
+     * uses it too; completedByAthletesOf() follows the same path for all of a coach's athletes.
      */
     public static function whereAthlete(QueryBuilder $qb, string $session, User $athlete): QueryBuilder
     {
@@ -118,6 +118,61 @@ class WorkoutSessionRepository extends ServiceEntityRepository
             ->join('w.program', 'p')
             ->andWhere('p.athlete = :athlete')
             ->setParameter('athlete', $athlete);
+    }
+
+    /**
+     * The latest sessions completed by the coach's active athletes, all together, the last ended first.
+     *
+     * @return list<WorkoutSession>
+     */
+    public function findLatestCompletedOfAthletesOf(User $coach, int $limit): array
+    {
+        /* @var list<WorkoutSession> */
+        return $this->completedByAthletesOf($coach)
+            ->addSelect('d', 'w', 'p', 'a')
+            ->join('p.athlete', 'a')
+            ->orderBy('s.finishedAt', 'DESC')
+            ->addOrderBy('s.id', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * When each of the coach's active athletes ended their last completed session, by athlete id (an
+     * athlete without any is left out).
+     *
+     * @return array<int, \DateTimeImmutable>
+     */
+    public function findLastCompletedAtByAthleteOf(User $coach): array
+    {
+        /** @var list<array{athlete: int, lastAt: string}> $rows */
+        $rows = $this->completedByAthletesOf($coach)
+            ->select('IDENTITY(p.athlete) AS athlete', 'MAX(s.finishedAt) AS lastAt')
+            ->groupBy('p.athlete')
+            ->getQuery()
+            ->getScalarResult();
+
+        return array_map(
+            static fn (string $lastAt): \DateTimeImmutable => new \DateTimeImmutable($lastAt),
+            array_column($rows, 'lastAt', 'athlete'),
+        );
+    }
+
+    /**
+     * The completed sessions of the coach's active athletes, their day as "d", its week as "w" and its
+     * program as "p".
+     */
+    private function completedByAthletesOf(User $coach): QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('s')
+            ->join('s.programDay', 'd')
+            ->join('d.week', 'w')
+            ->join('w.program', 'p')
+            ->where('s.status = :completed')
+            ->setParameter('completed', WorkoutSessionStatus::Completed);
+
+        return CoachAthleteRepository::whereActiveAthleteOf($qb, 'p.athlete', $coach);
     }
 
     /**

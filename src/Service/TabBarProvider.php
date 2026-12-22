@@ -15,8 +15,8 @@ use Symfony\Component\Translation\TranslatableMessage;
  * Builds the tab bar a phone shows at the bottom of every signed-in page (Apple HIG, Tab bars): the
  * top-level sections the current user may open, home first and their profile last, at most five. It is
  * the only navigation there: the sidebar (SidebarProvider) starts at 768 px, so what a tab doesn't hold
- * is reached from a page (the home cards, the profile's sign-out).
- * The coach and admin dashboards have no way in there while they are "coming soon" pages.
+ * is reached from a page (the home cards, the coach dashboard's included, the profile's sign-out).
+ * The admin dashboard has no way in there while it is a "coming soon" page.
  */
 final readonly class TabBarProvider
 {
