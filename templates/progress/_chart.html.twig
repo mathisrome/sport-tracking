@@ -1,0 +1,89 @@
+{#- A7 · The curves of an exercise (App\Dto\ProgressChart): the heaviest load (line), then the volume (bars) of
+    each week, on one time axis and each with its own scale. The line above them reads the week under the
+    pointer, or the one the arrow keys reach (progress_chart_controller.js); the last week to begin with.
+    Positions are percentages of the plot, so the text keeps its size at every width.
+    The id changes with the exercise: a Live re-render then puts a new chart in, back on its last week. -#}
+{%- set last = chart.lastWeek -%}
+<section id="progress-chart-{{ exercise.id }}" class="rounded-xl border bg-card p-4" data-controller="progress-chart" data-test="progress-chart">
+    <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2" data-test="progress-readout">
+            <p class="text-sm text-muted-foreground" data-progress-chart-target="date">{{ 'progress.chart.week'|trans({'%date%': last.monday|format_date('long')}) }}</p>
+            <dl class="flex flex-wrap gap-x-8 gap-y-2">
+                <div>
+                    <dt class="flex items-center gap-2 text-xs text-muted-foreground"><span class="h-0.5 w-4 rounded-full bg-primary" aria-hidden="true"></span>{{ 'progress.chart.load'|trans }}</dt>
+                    <dd class="text-lg font-semibold" data-progress-chart-target="load">{{ last.topLoad|load }}</dd>
+                </div>
+                <div>
+                    <dt class="flex items-center gap-2 text-xs text-muted-foreground"><span class="size-2 rounded-xs bg-chart-2" aria-hidden="true"></span>{{ 'progress.chart.volume'|trans }}</dt>
+                    <dd class="text-lg font-semibold" data-progress-chart-target="volume">{{ last.volume|format_number }} {{ unit }}</dd>
+                </div>
+            </dl>
+        </div>
+
+        <div class="relative flex flex-col gap-4">
+            {% for panel in ['load', 'volume'] %}
+                {%- set scale = panel == 'load' ? chart.loadScale : chart.volumeScale -%}
+                <div class="flex flex-col gap-4" aria-hidden="true">
+                    <p class="text-xs text-muted-foreground">{{ (panel == 'load' ? 'progress.chart.load_axis' : 'progress.chart.volume_axis')|trans({'%unit%': unit}) }}</p>
+                    <div class="relative ms-14 {{ panel == 'load' ? 'h-40' : 'h-24' }}">
+                        {% for tick in scale.ticks %}
+                            <div class="absolute inset-x-0 border-t" style="bottom: {{ scale.percent(tick) }}%"></div>
+                            <span class="absolute end-full translate-y-1/2 pe-2 text-xs whitespace-nowrap text-muted-foreground tabular-nums" style="bottom: {{ scale.percent(tick) }}%">{{ tick|format_number }}</span>
+                        {% endfor %}
+                        {% if panel == 'load' %}
+                            <svg class="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+                                <polyline points="{{ chart.linePoints }}" class="fill-none stroke-primary stroke-2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+                            </svg>
+                            {% if chart.hasDots %}
+                                {% for week in chart.weeks %}
+                                    <span class="absolute size-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-primary ring-2 ring-card" style="left: {{ week.x }}%; bottom: {{ week.loadY }}%" data-test="progress-dot"></span>
+                                {% endfor %}
+                            {% endif %}
+                        {% else %}
+                            {% for week in chart.weeks %}
+                                <span class="absolute bottom-0 max-w-6 -translate-x-1/2 rounded-t-sm bg-chart-2" style="left: {{ week.x }}%; width: {{ chart.barWidth }}%; height: {{ week.volumeY }}%" data-test="progress-bar"></span>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+
+            {#- Over both plots: a finger or the mouse reads the nearest week, the arrow keys the previous or the next one. -#}
+            <div
+                class="absolute inset-y-0 start-14 end-0 touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                role="slider"
+                tabindex="0"
+                aria-label="{{ 'progress.chart.label'|trans({'%name%': name}) }}"
+                aria-valuemin="1"
+                aria-valuemax="{{ chart.weeks|length }}"
+                aria-valuenow="{{ chart.weeks|length }}"
+                aria-valuetext="{{ 'progress.chart.week_values'|trans({'%date%': last.monday|format_date('long'), '%load%': last.topLoad|load, '%volume%': last.volume|format_number ~ ' ' ~ unit}) }}"
+                data-progress-chart-target="plot"
+                data-action="pointermove->progress-chart#point pointerdown->progress-chart#point keydown->progress-chart#move"
+                data-test="progress-plot"
+            >
+                <div class="pointer-events-none absolute inset-y-0 border-s border-foreground/40" style="left: {{ last.x }}%" data-progress-chart-target="cursor"></div>
+                {% for week in chart.weeks %}
+                    <span
+                        hidden
+                        data-progress-chart-target="week"
+                        data-x="{{ week.x }}"
+                        data-date="{{ 'progress.chart.week'|trans({'%date%': week.monday|format_date('long')}) }}"
+                        data-load="{{ week.topLoad|load }}"
+                        data-volume="{{ week.volume|format_number }} {{ unit }}"
+                        data-text="{{ 'progress.chart.week_values'|trans({'%date%': week.monday|format_date('long'), '%load%': week.topLoad|load, '%volume%': week.volume|format_number ~ ' ' ~ unit}) }}"
+                    ></span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="ms-14 flex justify-between gap-2 text-xs text-muted-foreground" aria-hidden="true">
+            <span>{{ chart.firstWeek.monday|format_date('medium') }}</span>
+            {% if chart.weeks|length > 1 %}<span>{{ last.monday|format_date('medium') }}</span>{% endif %}
+        </div>
+        <div class="flex flex-col gap-0 text-xs text-muted-foreground">
+            <p>{{ 'progress.chart.help'|trans }}</p>
+            {% if chart.truncated %}<p data-test="progress-truncated">{{ 'progress.chart.truncated'|trans }}</p>{% endif %}
+        </div>
+    </div>
+</section>

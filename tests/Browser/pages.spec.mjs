@@ -28,11 +28,11 @@ const PASSWORD = 'password';
 // visited: the `unreached routes` test says so.
 const ROLES = [
     { label: 'admin', email: 'browser.admin@sport-tracking.test', areas: ['/admin', '/exercises', '/profile', '/'] },
-    { label: 'coach', email: 'browser.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/sessions', '/profile', '/'] },
+    { label: 'coach', email: 'browser.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/sessions', '/progress', '/profile', '/'] },
     {
         label: 'athlete',
         email: 'browser.sportif@sport-tracking.test',
-        areas: ['/programs', '/sessions', '/profile', '/'],
+        areas: ['/programs', '/sessions', '/progress', '/profile', '/'],
         without: [
             { name: /^app_program_edit$/, reason: 'the program editor is its author\'s: browser.sportif follows their coach\'s program, the coach walks the editor' },
         ],

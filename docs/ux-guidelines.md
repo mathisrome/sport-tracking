@@ -193,6 +193,16 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
   action (create the first one, clear the filters).
 - Row actions sit in the last column, right-aligned, as icon buttons with an `aria-label`.
 
+### Charts
+
+- A chart is drawn by the server (`templates/progress/_chart.html.twig`, its positions from
+  `App\Dto\ProgressChart` and `App\ValueObject\ChartScale`): no chart library. Positions are percentages
+  and the texts are HTML, so they keep the type scale at every width.
+- Two measures of different units or sizes are two plots on the same time axis, never two vertical axes.
+  Bars start at zero; a line may start higher, its graduations say where.
+- The values of the point under the finger, the mouse or the arrow keys show above the chart (its date, then each measure)
+  (`progress_chart_controller.js`, `role="slider"`), never on hover alone, and a table below gives the figures.
+
 ## 4. Forms
 
 - Forms are Live Components: a field is validated as soon as it is left, the error under the field

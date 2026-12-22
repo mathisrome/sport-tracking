@@ -17,6 +17,7 @@ use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -97,12 +98,15 @@ final class WorkoutSessionController extends AbstractController
     /**
      * A5 · The summary of a completed session, for its athlete: sets, duration, records, and what they felt.
      * C4 · For their coach, at the same address, its review: each exercise against its prescription and the
-     * previous session. A session not completed has neither: back to the session.
+     * previous session. A session not completed has neither: back to the session. Opened from the
+     * progression on an exercise (?exercise=), it leads back there.
      */
     #[Route('/{id<\d+>}/recap', name: 'recap', methods: ['GET'])]
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
-    public function recap(WorkoutSession $session): Response
-    {
+    public function recap(
+        WorkoutSession $session,
+        #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $exercise = null,
+    ): Response {
         if (!$session->isCompleted()) {
             return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()]);
         }
@@ -112,14 +116,14 @@ final class WorkoutSessionController extends AbstractController
                 'session' => $session,
                 'review' => $this->reviewProvider->build($session),
                 'adjust_url' => $this->adjustUrl($session),
-                'back' => $this->backLink($session),
+                'back' => $this->backLink($session, $exercise),
             ]);
         }
 
         return $this->render('workout_session/recap.html.twig', [
             'session' => $session,
             'recap' => $this->recapProvider->build($session),
-            'back' => $this->backLink($session),
+            'back' => $this->backLink($session, $exercise),
         ]);
     }
 
@@ -149,15 +153,22 @@ final class WorkoutSessionController extends AbstractController
 
     /**
      * Where a session's page leads back to (Apple HIG: a pushed page goes back, a close button only closes a modal view):
-     * its coach to the athlete's page, its athlete to the home page.
+     * its coach to the athlete's page, its athlete to the home page; both to the progression on
+     * $progressExercise when they come from it.
      *
      * @return array{url: string, label: TranslatableInterface}
      */
-    private function backLink(WorkoutSession $session): array
+    private function backLink(WorkoutSession $session, ?int $progressExercise = null): array
     {
         $athlete = $session->getAthlete();
         if ($athlete !== $this->getUser() && $this->isGranted(AthleteVoter::VIEW, $athlete)) {
-            return ['url' => $this->generateUrl('app_coaching_athlete_show', ['id' => $athlete->getId(), 'tab' => 'sessions']), 'label' => new TranslatableMessage('workout.back.athlete', ['%name%' => $athlete->getDisplayName()])];
+            return null === $progressExercise
+                ? ['url' => $this->generateUrl('app_coaching_athlete_show', ['id' => $athlete->getId(), 'tab' => 'sessions']), 'label' => new TranslatableMessage('workout.back.athlete', ['%name%' => $athlete->getDisplayName()])]
+                : ['url' => $this->generateUrl('app_coaching_athlete_show', ['id' => $athlete->getId(), 'tab' => 'progress', 'exercise' => $progressExercise]), 'label' => new TranslatableMessage('workout.back.athlete_progress', ['%name%' => $athlete->getDisplayName()])];
+        }
+
+        if (null !== $progressExercise) {
+            return ['url' => $this->generateUrl('app_progress', ['exercise' => $progressExercise]), 'label' => new TranslatableMessage('progress.title')];
         }
 
         return ['url' => $this->generateUrl('app_home'), 'label' => new TranslatableMessage('home.title')];

@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\Exercise;
 use App\Entity\SetLog;
+use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
@@ -59,5 +60,33 @@ class SetLogRepository extends ServiceEntityRepository
             ->groupBy('se.exercise', 'l.loadUnit')
             ->getQuery()
             ->getArrayResult());
+    }
+
+    /**
+     * The work sets $athlete logged on $exercise in their completed sessions, with their session, in the
+     * order they were done.
+     *
+     * @return list<SetLog>
+     */
+    public function findCompletedWorkSets(User $athlete, Exercise $exercise): array
+    {
+        /* @var list<SetLog> */
+        return WorkoutSessionRepository::whereAthlete(
+            $this->createQueryBuilder('l')->addSelect('se', 's')->join('l.sessionExercise', 'se')->join('se.session', 's'),
+            's',
+            $athlete,
+        )
+            ->andWhere('se.exercise = :exercise')
+            ->andWhere('s.status = :completed')
+            ->andWhere('l.type = :work')
+            ->setParameter('exercise', $exercise)
+            ->setParameter('completed', WorkoutSessionStatus::Completed)
+            ->setParameter('work', SetType::Work)
+            ->orderBy('s.startedAt', 'ASC')
+            ->addOrderBy('s.id', 'ASC')
+            ->addOrderBy('se.position', 'ASC')
+            ->addOrderBy('l.setNumber', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 }

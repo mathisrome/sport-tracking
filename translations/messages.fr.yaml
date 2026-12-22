@@ -29,6 +29,7 @@ tab_bar:
     athletes: Athlètes
     users: Utilisateurs
     exercises: Exercices
+    progress: Progression
     profile: Profil
 
 sidebar:
@@ -41,6 +42,7 @@ sidebar:
     item:
         home: Accueil
         programs: Programmes
+        progress: Ma progression
         coaching_dashboard: Tableau de bord coach
         athletes: Mes athlètes
         exercises: Bibliothèque d'exercices
@@ -138,6 +140,7 @@ coaching:
         tab:
             programs: Programmes
             sessions: Séances
+            progress: Progression
         sessions:
             empty: Aucune séance pour le moment.
             no_match: Aucune séance ne correspond à ce filtre.
@@ -559,6 +562,7 @@ workout:
             rpe: RPE
     back:
         athlete: Séances de %name%
+        athlete_progress: Progression de %name%
     finish:
         action: Fin de séance
         confirm: Terminer la séance
@@ -617,6 +621,33 @@ workout:
         compared_with: "Évolution par rapport à la séance du %date%."
         first_time: Aucune séance précédente avec cet exercice.
         note: "Note de l'athlète"
+
+progress:
+    title: Ma progression
+    description: "Charge max et volume par semaine, dans vos séances terminées."
+    empty: Aucune série enregistrée dans une séance terminée.
+    empty_help: "La progression s'affiche ici dès la première séance terminée."
+    exercise: Exercice
+    chart:
+        label: "Charge max et volume par semaine : %name%"
+        week: Semaine du %date%
+        week_values: "Semaine du %date% : charge max %load%, volume %volume%"
+        load: Charge max
+        load_axis: Charge max (%unit%)
+        volume: Volume
+        volume_axis: Volume (%unit%)
+        help: "Volume : répétitions × charge des séries de travail. Les échauffements et les séries sans charge chiffrée ne comptent pas."
+        truncated: "La courbe montre la dernière année, le tableau toutes les séances."
+        none: "Aucune charge chiffrée sur cet exercice : il n'y a pas de courbe à tracer."
+    sessions:
+        title: Séances
+        field:
+            date: Date
+            sets: Séries
+            load: Charge max
+            volume: Volume
+            actions: Actions
+        view: Voir
 
 weekday:
     1: Lundi
