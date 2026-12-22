@@ -67,13 +67,23 @@ home:
         users: Utilisateurs
         exercises: Exercices
     workout:
-        title: Mon entraînement
+        title: Séance du jour
         week: "%program%, semaine %number%"
         paused: "Séance en pause : %day% (%program%)"
         resume: Reprendre la séance
         start: Lancer
         exercises: '{0}Aucun exercice|{1}1 exercice|]1,Inf[%count% exercices'
         none: Aucune séance à lancer pour le moment.
+        start_day: Lancer %day%
+        duration: environ %minutes% min
+        week_done: Tous les jours de la semaine sont faits. Vous pouvez en refaire un.
+        week_title: Ma semaine
+        progress: '{0}Aucun jour fait sur %planned%|{1}1 jour fait sur %planned%|]1,Inf[%count% jours faits sur %planned%'
+        progress_label: Progression de la semaine
+        day_done: Fait
+        last_title: Dernière séance
+        last_finished: Terminée le %date%
+        coach_comment: Commentaire du coach
 
 coaching:
     title: Coaching
