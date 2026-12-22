@@ -1,0 +1,62 @@
+{#- A4 · The sets of a grouped block, round by round (App\Twig\Components\SessionBlockRounds): each exercise's set in turn, then the rest prescribed after it. -#}
+<div {{ attributes.defaults({'data-test': 'session-rounds'}) }}>
+    {#- Read before the kit components: inside their content, `this` is the kit component. -#}
+    {%- set rounds_component = this -%}
+    {%- set rounds = this.rounds -%}
+    {%- set exercises = this.exercises -%}
+    {%- set can_log = this.canLog -%}
+    {%- set focus_target = this.focusTarget -%}
+    {%- set busy = 'action(removeRow)|action(addSet)|addAttribute(disabled)' -%}
+    <twig:Card data-controller="focus-after-render">
+        <twig:Card:Header>
+            <twig:Card:Title class="text-base">{{ 'workout.round.title'|trans }}</twig:Card:Title>
+        </twig:Card:Header>
+        <twig:Card:Content class="flex flex-col gap-4">
+            {% if rounds is not empty %}
+                {{ include('workout_session/_set_header.html.twig') }}
+            {% else %}
+                <p class="text-sm text-muted-foreground" data-test="rounds-empty">{{ 'workout.round.empty'|trans }}</p>
+            {% endif %}
+            {% for round in rounds %}
+                <section id="round-{{ round.number }}" class="flex flex-col gap-4 {{ loop.first ? '' : 'border-t pt-4' }}" aria-labelledby="round-{{ round.number }}-title" data-test="round-{{ round.number }}">
+                    <h2 id="round-{{ round.number }}-title" class="text-sm font-semibold">{{ 'workout.round.number'|trans({'%number%': round.number}) }}</h2>
+                    {% for step in round.steps %}
+                        {%- set position = step.exercise.position -%}
+                        {%- set step_id = 'round-step-' ~ position ~ '-' ~ step.number -%}
+                        {%- set transition = step.transition -%}
+                        <div id="{{ step_id }}" class="flex flex-col gap-2" role="group" aria-labelledby="{{ step_id }}-name" data-test="{{ step_id }}">
+                            <p id="{{ step_id }}-name" class="flex items-center gap-2 text-sm">
+                                <span class="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted font-semibold" data-test="round-step-letter">{{ step.exercise.letter }}</span>
+                                <span class="min-w-0 font-medium break-words">{{ rounds_component.name(step.exercise) }}</span>
+                            </p>
+                            <twig:SetLogForm :exercise="step.exercise" :number="step.number" key="set-{{ step.exercise.id }}-work-{{ step.number }}" />
+                            {% if can_log and step.number == rounds_component.removableRow(step.exercise) %}
+                                {%- set focus_attrs = focus_target == 'remove-' ~ position ~ '-' ~ step.number ? {'data-focus-after-render': 'true'} : {} -%}
+                                <div class="flex justify-end">
+                                    <twig:Button type="button" variant="ghost" size="lg" class="h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-position-param="{{ position }}" data-live-number-param="{{ step.number }}" data-loading="{{ busy }}" aria-label="{{ 'workout.set.remove'|trans({'%set%': 'workout.set.work_object'|trans({'%number%': step.number})}) }}" data-test="round-remove-{{ position }}-{{ step.number }}" {{ ...focus_attrs }}>
+                                        <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
+                                        {{ 'workout.set.remove_short'|trans }}
+                                    </twig:Button>
+                                </div>
+                            {% endif %}
+                            {% if transition %}
+                                <p class="text-sm text-muted-foreground" data-test="round-step-transition">{{ transition|trans }}</p>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </section>
+            {% endfor %}
+            {% if can_log %}
+                <div class="flex flex-wrap gap-2">
+                    {% for exercise in exercises|filter(e => not e.skipped) %}
+                        {%- set add_label = 'workout.round.add_set_label'|trans({'%letter%': exercise.letter, '%name%': rounds_component.name(exercise)}) -%}
+                        <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addSet" data-live-position-param="{{ exercise.position }}" data-loading="{{ busy }}" aria-label="{{ add_label }}" data-test="round-add-{{ exercise.position }}" {{ ...(focus_target == 'add-' ~ exercise.position ? {'data-focus-after-render': 'true'} : {}) }}>
+                            <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
+                            {{ 'workout.round.add_set'|trans({'%letter%': exercise.letter}) }}
+                        </twig:Button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </twig:Card:Content>
+    </twig:Card>
+</div>

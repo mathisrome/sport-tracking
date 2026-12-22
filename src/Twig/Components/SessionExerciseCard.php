@@ -8,7 +8,6 @@ use App\Dto\PrescribedExerciseRow;
 use App\Dto\PreviousPerformance;
 use App\Dto\SessionSetRow;
 use App\Entity\SessionExercise;
-use App\Entity\SetLog;
 use App\Entity\User;
 use App\Enum\Locale;
 use App\Enum\SetType;
@@ -25,6 +24,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveListener;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PostHydrate;
+use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -39,16 +39,23 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * an added row is stored only once its set is logged. Until then, the last one is removed by the card
  * ("Delete" under it, removeRow()); a logged set is deleted by its own row.
  *
+ * In a grouped block (§5.6), the card is compact: its work rows are in SessionBlockRounds, round by round.
+ *
  * Its requests go to /_components: each one needs WorkoutSessionVoter::VIEW, each action LOG.
  */
 #[AsLiveComponent]
 #[IsGranted(User::ROLE_ATHLETE)]
 final class SessionExerciseCard extends AbstractController
 {
+    use ComponentToolsTrait;
     use DefaultActionTrait;
 
     #[LiveProp]
     public SessionExercise $exercise;
+
+    /** One of several exercises performed in alternation: a compact card, without its work rows. */
+    #[LiveProp]
+    public bool $grouped = false;
 
     /** Work rows shown at least, raised by addSet(); an added row is counted once, logged or not. */
     #[LiveProp]
@@ -102,9 +109,11 @@ final class SessionExerciseCard extends AbstractController
     }
 
     /**
-     * A row logged a set: re-render, the exercise may no longer be skipped, an added row no longer removed.
+     * An added row logged a set, or a set logged on a skipped exercise un-skipped it: re-render, the row is no
+     * longer removed, the exercise no longer skipped.
      */
     #[LiveListener('set:logged')]
+    #[LiveListener('exercise:skip-changed')]
     public function refresh(): void
     {
     }
@@ -147,14 +156,14 @@ final class SessionExerciseCard extends AbstractController
     public function skip(): void
     {
         $this->denyUnlessLogging();
-        $this->recorder->setSkipped($this->exercise, true);
+        $this->changeSkipped(true);
     }
 
     #[LiveAction]
     public function unskip(): void
     {
         $this->denyUnlessLogging();
-        $this->recorder->setSkipped($this->exercise, false);
+        $this->changeSkipped(false);
     }
 
     #[LiveAction]
@@ -199,7 +208,7 @@ final class SessionExerciseCard extends AbstractController
      */
     public function getWarmupNumbers(): array
     {
-        return $this->numbers(max($this->exercise->getLastSetNumber(SetType::Warmup), $this->warmupRows));
+        return $this->numbers($this->exercise->countSetRows(SetType::Warmup, $this->warmupRows));
     }
 
     /**
@@ -207,11 +216,12 @@ final class SessionExerciseCard extends AbstractController
      */
     public function getWorkNumbers(): array
     {
-        return $this->numbers(max($this->exercise->getPrescription()->getSets(), $this->exercise->getLastSetNumber(SetType::Work), $this->workRows));
+        return $this->numbers($this->exercise->countSetRows(SetType::Work, $this->workRows));
     }
 
     /**
      * The rows in order, warm-up first, each with whether the card offers "Delete" under it and focuses it.
+     * The warm-up alone in a grouped block.
      *
      * @return list<SessionSetRow>
      */
@@ -221,7 +231,7 @@ final class SessionExerciseCard extends AbstractController
         $focus = $this->getFocusTarget();
         foreach ([
             [SetType::Warmup, $this->getWarmupNumbers(), $this->getRemovableWarmup()],
-            [SetType::Work, $this->getWorkNumbers(), $this->getRemovableWork()],
+            [SetType::Work, $this->grouped ? [] : $this->getWorkNumbers(), $this->getRemovableWork()],
         ] as [$type, $numbers, $removable]) {
             foreach ($numbers as $number) {
                 $rows[] = new SessionSetRow($type, $number, $number === $removable, $focus === \sprintf('remove-%s-%d', $type->value, $number));
@@ -251,7 +261,7 @@ final class SessionExerciseCard extends AbstractController
      */
     public function getRemovableWarmup(): ?int
     {
-        return $this->removableRow(SetType::Warmup, $this->getWarmupNumbers(), 0);
+        return $this->exercise->getRemovableRow(SetType::Warmup, $this->warmupRows);
     }
 
     /**
@@ -259,7 +269,7 @@ final class SessionExerciseCard extends AbstractController
      */
     public function getRemovableWork(): ?int
     {
-        return $this->removableRow(SetType::Work, $this->getWorkNumbers(), $this->exercise->getPrescription()->getSets());
+        return $this->exercise->getRemovableRow(SetType::Work, $this->workRows);
     }
 
     public function canLog(): bool
@@ -284,13 +294,14 @@ final class SessionExerciseCard extends AbstractController
     }
 
     /**
-     * @param list<int> $numbers
+     * The rounds of a grouped block leave a skipped exercise out: they are told.
      */
-    private function removableRow(SetType $type, array $numbers, int $prescribed): ?int
+    private function changeSkipped(bool $skipped): void
     {
-        $last = [] === $numbers ? null : array_last($numbers);
-
-        return null !== $last && $last > $prescribed && !$this->exercise->getSetLog($type, $last) instanceof SetLog ? $last : null;
+        $this->recorder->setSkipped($this->exercise, $skipped);
+        if ($this->grouped) {
+            $this->emit('exercise:skip-changed', componentName: 'SessionBlockRounds');
+        }
     }
 
     /**

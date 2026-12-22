@@ -504,11 +504,20 @@ workout:
         navigation: Session blocks
         previous: Previous block
         next: Next block
+    round:
+        title: Alternating sets
+        number: Round %number%
+        rest: "Rest: %duration%"
+        chain: Straight to %letter%
+        add_set: Set %letter%
+        add_set_label: "Set %letter%: add one to %name%"
+        empty: Every exercise of this block is skipped.
     action:
         pause: Pause the session
         pause_short: Pause
         close: Close
         add_warmup: Warm-up
+        add_warmup_long: Add a warm-up set
         add_set: Set
         skip: Skip
         unskip: Don't skip

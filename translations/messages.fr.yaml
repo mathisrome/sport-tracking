@@ -504,11 +504,20 @@ workout:
         navigation: Blocs de la séance
         previous: Bloc précédent
         next: Bloc suivant
+    round:
+        title: Séries en alternance
+        number: Tour %number%
+        rest: "Repos : %duration%"
+        chain: Enchaîner avec %letter%
+        add_set: Série %letter%
+        add_set_label: "Série %letter% : en ajouter une à %name%"
+        empty: Tous les exercices de ce bloc sont ignorés.
     action:
         pause: Mettre la séance en pause
         pause_short: Pause
         close: Fermer
         add_warmup: Échauffement
+        add_warmup_long: Ajouter un échauffement
         add_set: Série
         skip: Ignorer
         unskip: Ne plus ignorer
