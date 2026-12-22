@@ -62,3 +62,15 @@ test('coach: the open tab and the picked exercise come back on reload, whatever 
     await expect(page.locator('[data-test="athlete-tab-progress"]')).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[data-test="progress-chart"]')).toBeVisible();
 });
+
+test('coach: the tabs of an athlete fit on the narrowest phone, in French', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 667 });
+    await page.route(/cdn\.jsdelivr\.net\/npm\/(frankenphp-hot-reload|idiomorph)/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+    await logIn(page, ACCOUNTS.coach, 'fr');
+    await page.goto('/coaching/athletes');
+    await page.locator('a[href*="/coaching/athletes/"]').filter({ hasText: 'Sportif' }).first().click();
+    await page.waitForURL(/\/coaching\/athletes\/\d+/);
+
+    const tabs = await page.locator('[data-test="athlete-tabs"] [role="tablist"]').boundingBox();
+    expect(tabs.x + tabs.width).toBeLessThanOrEqual(304);
+});

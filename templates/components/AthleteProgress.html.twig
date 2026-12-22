@@ -27,6 +27,8 @@
         </form>
 
         <div class="flex flex-col gap-4" data-loading="addClass(opacity-50)">
+            {#- The whole name: the closed select cuts a long one on a phone. -#}
+            <h2 class="text-lg font-semibold wrap-anywhere" data-test="progress-exercise-name">{{ name }}</h2>
             {% if progress.chart %}
                 {{ include('progress/_chart.html.twig', {chart: progress.chart, exercise: exercise, name: name, unit: unit}, with_context: false) }}
             {% else %}

@@ -24,7 +24,7 @@
             {% for panel in ['load', 'volume'] %}
                 {%- set scale = panel == 'load' ? chart.loadScale : chart.volumeScale -%}
                 <div class="flex flex-col gap-4" aria-hidden="true">
-                    <p class="text-xs text-muted-foreground">{{ (panel == 'load' ? 'progress.chart.load_axis' : 'progress.chart.volume_axis')|trans({'%unit%': unit}) }}</p>
+                    <p class="ms-14 ps-2 text-xs text-muted-foreground">{{ (panel == 'load' ? 'progress.chart.load_axis' : 'progress.chart.volume_axis')|trans({'%unit%': unit}) }}</p>
                     <div class="relative ms-14 {{ panel == 'load' ? 'h-40' : 'h-24' }}">
                         {% for tick in scale.ticks %}
                             <div class="absolute inset-x-0 border-t" style="bottom: {{ scale.percent(tick) }}%"></div>
