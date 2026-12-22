@@ -10,7 +10,7 @@
         {{ form_row(form.email) }}
         {{ form_rest(form) }}
         <div class="flex flex-wrap gap-2">
-            <twig:Button type="submit" data-loading="addAttribute(disabled)">
+            <twig:Button type="submit" data-loading="action(invite)|addAttribute(disabled)">
                 <twig:ux:icon name="lucide:send" data-icon="inline-start" />
                 {{ 'coaching.athletes.invite.submit'|trans }}
             </twig:Button>
