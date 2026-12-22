@@ -15,7 +15,7 @@
         {{ form_row(form.plainPassword) }}
         {{ form_rest(form) }}
         <div class="flex gap-2">
-            <twig:Button type="submit" data-loading="addAttribute(disabled)">{{ 'admin.users.action.save'|trans }}</twig:Button>
+            <twig:Button type="submit" data-loading="action(save)|addAttribute(disabled)">{{ 'admin.users.action.save'|trans }}</twig:Button>
             <twig:Button as="a" href="{{ path('app_admin_user_index', listQuery) }}" variant="outline" data-test="user-cancel">{{ 'admin.users.action.cancel'|trans }}</twig:Button>
         </div>
     {{ form_end(form) }}

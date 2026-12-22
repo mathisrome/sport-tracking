@@ -235,6 +235,12 @@ error:
         title: La page n'a pas pu s'afficher
         description: Le problème vient de notre côté. Réessayez dans un instant.
 
+live_error:
+    title: L'action n'a pas abouti
+    description: "La page n'est peut-être plus à jour. Rechargez-la, puis recommencez : ce qui n'est pas enregistré sera à saisir de nouveau."
+    reload: Recharger la page
+    close: Fermer
+
 list:
     sort_short: Tri
     sort_by: Trier par

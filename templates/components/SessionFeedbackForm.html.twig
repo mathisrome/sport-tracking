@@ -14,7 +14,7 @@
         {{ form_row(form.note) }}
         {{ form_rest(form) }}
         <div>
-            <twig:Button type="submit" data-loading="addAttribute(disabled)" data-test="session-feedback-save">{{ 'workout.recap.feedback.save'|trans }}</twig:Button>
+            <twig:Button type="submit" data-loading="action(save)|addAttribute(disabled)" data-test="session-feedback-save">{{ 'workout.recap.feedback.save'|trans }}</twig:Button>
         </div>
     {{ form_end(form) }}
 </div>
