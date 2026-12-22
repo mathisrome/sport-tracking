@@ -42,6 +42,10 @@
             </twig:Button>
         {% endif %}
 
+        {% if focus_mode %}
+            <twig:Button as="a" href="{{ path('app_workout_session_check_in', {id: session.id}) }}" variant="outline" class="self-start" data-workout-leave data-test="wellness-open">{{ (check_in_given ? 'wellness.action.edit' : 'wellness.action.open')|trans }}</twig:Button>
+        {% endif %}
+
         <twig:WorkoutPlayer :session="session" />
     </div>
 {% endblock %}

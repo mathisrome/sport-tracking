@@ -295,7 +295,7 @@ final class ProgramControllerTest extends WebTestCase
         $this->client->submit($crawler->filter('[data-test="day-start"]')->form());
         $session = self::getContainer()->get(EntityManagerInterface::class)->getRepository(WorkoutSession::class)->findOneBy(['programDay' => $lower->getId()]);
         self::assertInstanceOf(WorkoutSession::class, $session);
-        self::assertResponseRedirects('/sessions/'.$session->getId(), 303);
+        self::assertResponseRedirects(\sprintf('/sessions/%d/check-in', $session->getId()), 303);
         self::assertSame($this->athlete->getId(), $session->getAthlete()->getId());
 
         // While it is paused, every day offers to resume it rather than launch another one.

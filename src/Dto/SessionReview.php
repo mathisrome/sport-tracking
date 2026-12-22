@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
+use App\Entity\WellnessCheckIn;
+use App\Enum\WellnessCriterion;
+use App\Enum\WellnessRating;
+
 /**
  * A completed session as its athlete's coach reviews it (C4): its exercises and its stats, warm-ups
  * excluded.
@@ -19,6 +23,8 @@ final readonly class SessionReview
         public ?int $durationMinutes,
         /** Whether the athlete corrected the elapsed time. */
         public bool $durationCorrected,
+        /** How the athlete felt before the session; null: they skipped the check-in. */
+        public ?WellnessCheckIn $checkIn = null,
     ) {
     }
 
@@ -46,6 +52,21 @@ final readonly class SessionReview
         }
 
         return [] === $rpes ? null : round(array_sum($rpes) / \count($rpes), 1);
+    }
+
+    /**
+     * The ratings of the check-in, each criterion's in the order of its screen; none when it was skipped.
+     *
+     * @return list<array{criterion: WellnessCriterion, rating: ?WellnessRating}>
+     */
+    public function getRatings(): array
+    {
+        $checkIn = $this->checkIn;
+        if (!$checkIn instanceof WellnessCheckIn) {
+            return [];
+        }
+
+        return array_map(static fn (WellnessCriterion $criterion): array => ['criterion' => $criterion, 'rating' => $checkIn->getRating($criterion)], WellnessCriterion::cases());
     }
 
     /**

@@ -15,11 +15,12 @@ use App\Entity\WorkoutSession;
 use App\Enum\Locale;
 use App\Enum\SetChange;
 use App\Enum\SetType;
+use App\Repository\WellnessCheckInRepository;
 use App\ValueObject\Load;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
- * A completed session as its athlete's coach reviews it (C4): for each exercise the prescription, the
+ * A completed session as its athlete's coach reviews it (C4): how the athlete felt before it, then for each exercise the prescription, the
  * work sets, each compared with the same set number of the previous session (PreviousSetsProvider, §5.8),
  * and the athlete's note.
  */
@@ -34,6 +35,7 @@ final readonly class SessionReviewProvider
     public function __construct(
         private PreviousSetsProvider $previousSetsProvider,
         private LocaleSwitcher $localeSwitcher,
+        private WellnessCheckInRepository $wellnessCheckInRepository,
     ) {
     }
 
@@ -45,6 +47,7 @@ final readonly class SessionReviewProvider
             array_map(fn (SessionExercise $exercise): SessionReviewRow => $this->row($exercise, $locale), $session->getExercises()),
             $session->getDuration(),
             null !== $session->getDurationMinutes(),
+            $this->wellnessCheckInRepository->findForSession($session),
         );
     }
 
