@@ -39,6 +39,23 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
+     * The athlete's completed session that ended last.
+     */
+    public function findLastCompletedFor(User $athlete): ?WorkoutSession
+    {
+        /* @var ?WorkoutSession */
+        return $this->forAthlete($athlete)
+            ->addSelect('d')
+            ->andWhere('s.status = :status')
+            ->setParameter('status', WorkoutSessionStatus::Completed)
+            ->orderBy('s.finishedAt', 'DESC')
+            ->addOrderBy('s.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
      * The athlete's sessions, the latest first, with a given status or all of them.
      *
      * @return list<WorkoutSession>

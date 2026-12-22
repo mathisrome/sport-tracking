@@ -15,8 +15,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class HomeController extends AbstractController
 {
     /**
-     * For an athlete (a coach included), the session to resume or the days to launch; for a coach and the
-     * admin, the way to their own work.
+     * For an athlete (a coach included), the session to resume or the next day to launch, their week and
+     * their last session; for a coach and the admin, the way to their own work.
      */
     #[Route('/', name: 'app_home', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]

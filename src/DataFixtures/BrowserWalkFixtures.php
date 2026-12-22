@@ -6,6 +6,7 @@ namespace App\DataFixtures;
 
 use App\Entity\CoachAthlete;
 use App\Entity\Exercise;
+use App\Entity\ProgramDay;
 use App\Entity\User;
 use App\Enum\Muscle;
 use App\Service\ProgramEditor;
@@ -20,8 +21,9 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * developer and claude.* accounts so that nothing else depends on them: browser.coach coaches
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
  * private library, with a video and French instructions), with one session completed on it and one
- * started. The program is built by ProgramEditor and the sessions by WorkoutSessionRecorder, as the app
- * does.
+ * started, so that their home page offers to resume it. browser.coach also trains, on a published program
+ * of their own (two days, nothing played yet): their home page suggests a day. The programs are built by
+ * ProgramEditor and the sessions by WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
  * nothing done when the accounts are there): bin/console doctrine:fixtures:load --group=browser --append -n
@@ -60,18 +62,37 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $manager->persist($exercise);
         $manager->flush();
 
-        $data = $this->programEditor->newData($coach);
-        $data->athlete = $athlete;
-        $data->name = 'Browser check';
-        $program = $this->programEditor->create($coach, $data);
-        $week = $program->getWeeks()->first() ?: throw new \LogicException('A new program has its week 1.');
-        $day = $this->programEditor->addDay($week);
-        $this->programEditor->addExercise($day, $exercise);
-        $this->programEditor->publishWeek($week);
-        $this->programEditor->publish($program);
+        [$day] = $this->publishedDays($coach, $athlete, 'Browser check', $exercise, 1);
         // One session completed (its summary, A5), then one in progress (the session screen, A4).
         $this->workoutSessionRecorder->finish($this->workoutSessionRecorder->start($day));
         $this->workoutSessionRecorder->start($day);
+        // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
+        $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
+    }
+
+    /**
+     * A program written by $author and followed by $athlete, its week 1 published with $count days of one
+     * exercise.
+     *
+     * @return non-empty-list<ProgramDay>
+     */
+    private function publishedDays(User $author, User $athlete, string $name, Exercise $exercise, int $count): array
+    {
+        $data = $this->programEditor->newData($author);
+        $data->athlete = $athlete;
+        $data->name = $name;
+        $program = $this->programEditor->create($author, $data);
+        $week = $program->getWeeks()->first() ?: throw new \LogicException('A new program has its week 1.');
+        $days = [];
+        do {
+            $day = $this->programEditor->addDay($week);
+            $this->programEditor->addExercise($day, $exercise);
+            $days[] = $day;
+        } while (\count($days) < $count);
+        $this->programEditor->publishWeek($week);
+        $this->programEditor->publish($program);
+
+        return $days;
     }
 
     private function user(ObjectManager $manager, string $email, string $role, string $lastName): User

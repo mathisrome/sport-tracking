@@ -67,53 +67,124 @@
 
     {% if today %}
         {%- set session = today.inProgress -%}
-        {%- set days = today.days -%}
-        {%- set week_line = today.week ? 'home.workout.week'|trans({'%program%': today.week.program.name, '%number%': today.week.number}) : null -%}
-        <section class="flex w-full max-w-xl flex-col gap-2" data-test="today-workout">
-            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.title'|trans }}</h2>
-            {% if session %}
+        {%- set suggested = today.suggested -%}
+        {%- set week_progress = today.progress -%}
+        {%- set last_session = today.lastSession -%}
+        <div class="flex w-full max-w-xl flex-col gap-4" data-test="today-workout">
+            <section class="flex flex-col gap-2">
+                <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.title'|trans }}</h2>
                 <twig:Item:Group>
-                    <twig:Item role="listitem">
-                        <twig:Item:Content class="gap-4">
-                            <p>{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</p>
-                            <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" size="lg" class="h-11 w-full" data-test="workout-resume">
-                                <twig:ux:icon name="lucide:play" data-icon="inline-start" />
-                                {{ 'home.workout.resume'|trans }}
-                            </twig:Button>
-                        </twig:Item:Content>
-                    </twig:Item>
-                </twig:Item:Group>
-            {% elseif days is not empty %}
-                <twig:Item:Group data-test="workout-days">
-                    {% for day in days %}
-                        {% if not loop.first %}<twig:Item:Separator />{% endif %}
-                        <twig:Item role="listitem" data-test="workout-day-{{ day.id }}">
-                            <twig:Item:Content class="gap-0">
-                                <p class="font-medium break-words">{{ day.name }}</p>
-                                <p class="text-xs text-muted-foreground">{{ 'home.workout.exercises'|trans({'%count%': day.exercises|length}) }}</p>
+                    {% if session %}
+                        <twig:Item role="listitem">
+                            <twig:Item:Content class="gap-4">
+                                <p class="break-words">{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</p>
+                                <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" size="lg" class="h-11 w-full" data-test="workout-resume">
+                                    <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                                    {{ 'home.workout.resume'|trans }}
+                                </twig:Button>
                             </twig:Item:Content>
-                            <twig:Item:Actions>
-                                <form method="post" action="{{ path('app_workout_session_start', {id: day.id}) }}">
+                        </twig:Item>
+                    {% elseif suggested %}
+                        <twig:Item role="listitem" data-test="workout-day-{{ suggested.day.id }}">
+                            <twig:Item:Content class="gap-4" data-test="workout-suggested">
+                                <div class="flex flex-col gap-0">
+                                    <h3 class="text-xl font-semibold break-words">{{ suggested.day.name }}</h3>
+                                    <p class="text-muted-foreground" data-test="workout-summary">
+                                        {{- 'home.workout.exercises'|trans({'%count%': suggested.exerciseCount}) -}}
+                                        {%- if suggested.minutes %}, {{ 'home.workout.duration'|trans({'%minutes%': suggested.minutes|format_number}) }}{% endif -%}
+                                    </p>
+                                    {% if suggested.muscles is not empty %}
+                                        <p class="text-muted-foreground" data-test="workout-muscles">{{ suggested.muscles|map(m => m|trans)|join(', ') }}</p>
+                                    {% endif %}
+                                </div>
+                                <form method="post" action="{{ path('app_workout_session_start', {id: suggested.day.id}) }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token(start_token_id) }}">
-                                    <twig:Button type="submit" data-test="workout-start">
+                                    <twig:Button type="submit" size="lg" class="h-11 w-full" data-test="workout-start">
                                         <twig:ux:icon name="lucide:play" data-icon="inline-start" />
                                         {{ 'home.workout.start'|trans }}
                                     </twig:Button>
                                 </form>
-                            </twig:Item:Actions>
+                            </twig:Item:Content>
                         </twig:Item>
-                    {% endfor %}
+                    {% elseif today.isWeekDone %}
+                        <twig:Item role="listitem">
+                            <twig:Item:Content data-test="workout-week-done">{{ 'home.workout.week_done'|trans }}</twig:Item:Content>
+                        </twig:Item>
+                    {% else %}
+                        <twig:Item role="listitem">
+                            <twig:Item:Content class="text-muted-foreground" data-test="workout-none">{{ 'home.workout.none'|trans }}</twig:Item:Content>
+                        </twig:Item>
+                    {% endif %}
                 </twig:Item:Group>
-            {% else %}
-                <twig:Item:Group>
-                    <twig:Item role="listitem">
-                        <twig:Item:Content class="text-muted-foreground" data-test="workout-none">{{ 'home.workout.none'|trans }}</twig:Item:Content>
-                    </twig:Item>
-                </twig:Item:Group>
+            </section>
+
+            {% if week_progress %}
+                <section class="flex flex-col gap-2" data-test="workout-week">
+                    <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.week_title'|trans }}</h2>
+                    <twig:Item:Group>
+                        <twig:Item role="listitem">
+                            <twig:Item:Content>
+                                <p class="font-medium" data-test="workout-week-progress">{{ 'home.workout.progress'|trans({'%count%': week_progress.done, '%planned%': week_progress.planned}) }}</p>
+                                <twig:Progress :value="today.weekPercent" aria-label="{{ 'home.workout.progress_label'|trans }}" />
+                            </twig:Item:Content>
+                        </twig:Item>
+                        {#- The other days of the week, a done one included: it can be played again. -#}
+                        {% for day in today.otherDays %}
+                            <twig:Item:Separator />
+                            <twig:Item role="listitem" data-test="workout-day-{{ day.id }}">
+                                <twig:Item:Content class="gap-0">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <p class="min-w-0 font-medium break-words">{{ day.name }}</p>
+                                        {% if week_progress.isDone(day) %}
+                                            <twig:Badge variant="secondary" data-test="workout-day-done">
+                                                <twig:ux:icon name="lucide:check" data-icon="inline-start" aria-hidden="true" />
+                                                {{ 'home.workout.day_done'|trans }}
+                                            </twig:Badge>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-xs text-muted-foreground">{{ 'home.workout.exercises'|trans({'%count%': day.exercises|length}) }}</p>
+                                </twig:Item:Content>
+                                <twig:Item:Actions>
+                                    <form method="post" action="{{ path('app_workout_session_start', {id: day.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(start_token_id) }}">
+                                        <twig:Button type="submit" variant="outline" aria-label="{{ 'home.workout.start_day'|trans({'%day%': day.name}) }}" data-test="workout-start">
+                                            <twig:ux:icon name="lucide:play" data-icon="inline-start" />
+                                            {{ 'home.workout.start'|trans }}
+                                        </twig:Button>
+                                    </form>
+                                </twig:Item:Actions>
+                            </twig:Item>
+                        {% endfor %}
+                    </twig:Item:Group>
+                    <p class="px-4 text-sm break-words text-muted-foreground">{{ 'home.workout.week'|trans({'%program%': week_progress.week.program.name, '%number%': week_progress.week.number}) }}</p>
+                </section>
             {% endif %}
-            {% if week_line and not session %}
-                <p class="px-4 text-sm text-muted-foreground">{{ week_line }}</p>
+
+            {% if last_session %}
+                <section class="flex flex-col gap-2" data-test="last-session">
+                    <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.last_title'|trans }}</h2>
+                    <twig:Item:Group>
+                        <div role="listitem">
+                            <twig:Item as="a" href="{{ path('app_workout_session_recap', {id: last_session.id}) }}" data-test="last-session-recap">
+                                <twig:Item:Content class="gap-0">
+                                    <span class="font-medium break-words">{{ last_session.programDay.name }}</span>
+                                    <span class="text-xs text-muted-foreground" data-test="last-session-date">{{ 'home.workout.last_finished'|trans({'%date%': last_session.finishedAt|format_date('long')}) }}</span>
+                                </twig:Item:Content>
+                                <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                            </twig:Item>
+                        </div>
+                        {% if last_session.coachComment %}
+                            <twig:Item:Separator />
+                            <twig:Item role="listitem">
+                                <twig:Item:Content class="gap-0">
+                                    <h3 class="text-xs text-muted-foreground">{{ 'home.workout.coach_comment'|trans }}</h3>
+                                    <p class="break-words whitespace-pre-line" data-test="last-session-comment">{{- last_session.coachComment -}}</p>
+                                </twig:Item:Content>
+                            </twig:Item>
+                        {% endif %}
+                    </twig:Item:Group>
+                </section>
             {% endif %}
-        </section>
+        </div>
     {% endif %}
 {% endblock %}
