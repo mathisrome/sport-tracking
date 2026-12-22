@@ -19,6 +19,7 @@ security:
     logout: Se déconnecter
 
 layout:
+    loading: Chargement de la page
     skip_to_content: Aller au contenu
 
 tab_bar:

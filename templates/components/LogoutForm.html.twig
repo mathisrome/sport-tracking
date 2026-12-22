@@ -1,5 +1,6 @@
-{#- Signs the user out (the firewall's app_logout, POST with its CSRF token); the content is its submit button. -#}
-<form method="post" action="{{ path('app_logout') }}" {{ attributes }}>
+{#- Signs the user out (the firewall's app_logout, POST with its CSRF token); the content is its submit button.
+    It leaves the page: the wait shows as for a link (page_loading_controller.js). -#}
+<form method="post" action="{{ path('app_logout') }}" data-action="turbo:submit-start->page-loading#start turbo:fetch-request-error->page-loading#stop" {{ attributes }}>
     <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
     {%- block content %}{% endblock -%}
 </form>

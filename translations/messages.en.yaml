@@ -19,6 +19,7 @@ security:
     logout: Sign out
 
 layout:
+    loading: Loading the page
     skip_to_content: Skip to content
 
 tab_bar:

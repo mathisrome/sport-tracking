@@ -1,8 +1,9 @@
 {#- Language selector: one submit button per locale, the current one marked with aria-current. It looks
     like the kit's Tabs (the "Programmes / Séances" switch of the coach's athlete page) but keeps button
     semantics: there is no panel to show, each button reloads the page in its language. Locales and the
-    current one come from App\Twig\Components\LocaleSwitcher. -#}
-<form method="get" {{ attributes.defaults({'aria-label': 'locale.switcher_label'|trans, 'data-test': 'locale-switcher', class: 'flex items-center gap-2'}) }}>
+    current one come from App\Twig\Components\LocaleSwitcher. A slow reload shows as for a link
+    (page_loading_controller.js). -#}
+<form method="get" data-action="turbo:submit-start->page-loading#start turbo:fetch-request-error->page-loading#stop" {{ attributes.defaults({'aria-label': 'locale.switcher_label'|trans, 'data-test': 'locale-switcher', class: 'flex items-center gap-2'}) }}>
     <twig:ux:icon name="lucide:languages" class="size-4 text-muted-foreground" aria-hidden="true" />
     <div class="inline-flex h-8 pointer-coarse:h-auto w-fit items-center rounded-lg bg-muted p-1 text-muted-foreground">
         {%- for locale in this.locales %}

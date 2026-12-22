@@ -206,6 +206,14 @@
 }
 
 /*
+ * Turbo's blue bar: a page slow to answer shows a skeleton or dims the page left instead
+ * (page_loading_controller.js), and a form being sent dims its disabled button.
+ */
+.turbo-progress-bar {
+    display: none;
+}
+
+/*
  * A focus page (a session its athlete is playing, `data-focus-mode`) is played full screen: its own
  * heading and its "Pause" button stand in for the app bar, so its title shows once, and the sidebar a tablet or a
  * computer would show beside it goes too (the app bar held its only touch toggle), and so does a
