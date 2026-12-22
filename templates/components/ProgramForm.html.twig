@@ -21,7 +21,7 @@
         </div>
         {{ form_rest(form) }}
         <div class="flex gap-2">
-            <twig:Button type="submit" data-loading="addAttribute(disabled)">
+            <twig:Button type="submit" data-loading="action(save)|addAttribute(disabled)">
                 {{ (is_new ? 'program.action.create' : 'program.action.save')|trans }}
             </twig:Button>
             {% if is_new %}

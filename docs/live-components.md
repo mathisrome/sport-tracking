@@ -79,6 +79,14 @@ controller only renders the component. The action stores through a service (`Exe
 never the EntityManager (`tests/Architecture/ArchitectureRules.php`). Exceptions stay classic forms/links: one-button actions
 (delete, logout) and the login form.
 
+- A button is disabled during its own actions only: `data-loading="action(save)|addAttribute(disabled)"`
+  (one `action()` per action of its component that must not overlap). Without an action, the request sent when
+  a field is left, by the very press on the button, disables it before the click is over: nothing is
+  saved, without a word (`LiveLoadingTest`). A click made during another request waits for it, and a
+  second one on the same button is dropped meanwhile (`single_action_controller.js`, on `<body>`); a
+  button whose every click counts ("Move down") has no `data-loading`. On a submit
+  button, `submit_press_controller.js` (on `<body>`) also keeps the focus in the field until the click, so
+  that no re-render moves the button under the pointer (`tests/Browser/save-after-edit.spec.mjs`).
 - File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them
   from `$request->files` in the action. The form theme renders them with `<twig:FileInput>` (local, not
   the kit's): a button, then the chosen file's name and a button to give it up; its text is the view's `button_label`, set in the
@@ -116,6 +124,14 @@ Lists (tables) are Live Components too (`ExerciseList`, `UserList`, `ProgramList
 
 Live Components are served by `/_components`, not by the page's controller: re-check access in the
 component (`#[IsGranted]` on the class, voters in each `#[LiveAction]`).
+
+## Errors
+
+Live Component props are signed: a page rendered before a deployment that changes the signature (an
+upgrade of `symfony/ux-live-component`) gets a 400 on its next action. For any
+error response, `assets/live_error.js` opens the dialog of `layout/_live_error.html.twig` (reload the page)
+instead of Live's frame holding the whole error page; in dev, the exception is in the web debug toolbar's
+request list and in `var/log/dev.log`. A 422 of `submitForm()` isn't one: the component re-renders.
 
 ## Testing Live Components
 

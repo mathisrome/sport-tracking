@@ -30,7 +30,7 @@
     </head>
     {#- page-loading: what shows while the next page is slow to come. turbo:reload is a visit Turbo gives up on,
         pagehide a page Safari may bring back as it was left. -#}
-    <body class="pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]" data-controller="focus-invalid page-loading" data-action="turbo:visit@document->page-loading#start turbo:load@document->page-loading#stop turbo:reload@document->page-loading#stop pagehide@window->page-loading#stop">
+    <body class="pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]" data-controller="focus-invalid submit-press single-action page-loading" data-action="turbo:visit@document->page-loading#start turbo:load@document->page-loading#stop turbo:reload@document->page-loading#stop pagehide@window->page-loading#stop">
         {% block body %}{% endblock %}
     </body>
 </html>

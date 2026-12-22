@@ -226,6 +226,12 @@ error:
         title: The page couldn't be shown
         description: The problem is on our side. Try again in a moment.
 
+live_error:
+    title: That didn't go through
+    description: This page may be out of date. Reload it, then try again. Anything not saved will have to be entered again.
+    reload: Reload the page
+    close: Close
+
 list:
     sort_short: Sort
     sort_by: Sort by

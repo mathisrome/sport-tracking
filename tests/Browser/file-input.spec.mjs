@@ -167,8 +167,7 @@ test('a save sent while a field is being validated still sends the photo', async
     await page.locator('#profile_email').fill('toujours-pas');
     await page.locator('#profile_email').blur();
     const refused = page.waitForResponse((response) => response.url().endsWith('/save'));
-    // As Enter in a field may: the button itself is disabled during the validation.
-    await page.locator('[data-test="profile-form"]').evaluate((form) => form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true })));
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
     answer();
     expect((await refused).status()).toBe(422);
 
