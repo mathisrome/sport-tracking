@@ -38,6 +38,16 @@ async function open(page, { account, path, link, recap }) {
     await page.addStyleTag({ content: '.sf-toolbar { display: none !important; }' });
 }
 
+async function openProgramEditor(page) {
+    await open(page, { account: 'coach', path: '/programs', link: 'main a[href^="/programs/"]:not([href*="/new"])' });
+    if (!page.url().includes('/edit')) {
+        await page.locator('main a[href*="/edit"]').first().click();
+        await page.waitForURL(/\/edit/);
+        await page.waitForLoadState('networkidle');
+        await page.addStyleTag({ content: '.sf-toolbar { display: none !important; }' });
+    }
+}
+
 /** The fields sent with each save, which is stopped there. */
 async function stopSaves(page, component, action = 'save') {
     const saves = [];
@@ -174,13 +184,7 @@ test('a click on "Add a set" right after the note was typed adds one, even click
 });
 
 test('a click on "Add a day" right after the current one was renamed adds one, even clicked twice', async ({ page }) => {
-    await open(page, { account: 'coach', path: '/programs', link: 'main a[href^="/programs/"]:not([href*="/new"])' });
-    if (!page.url().includes('/edit')) {
-        await page.locator('main a[href*="/edit"]').first().click();
-        await page.waitForURL(/\/edit/);
-        await page.waitForLoadState('networkidle');
-        await page.addStyleTag({ content: '.sf-toolbar { display: none !important; }' });
-    }
+    await openProgramEditor(page);
     const release = await holdAction(page, 'ProgramDays', 'save');
     const added = await stopSaves(page, 'ProgramDays', 'add');
     const doubled = await stopSaves(page, 'ProgramDays', '_batch');
@@ -210,4 +214,17 @@ test('a second click is dropped on the buttons that data-loading disables, not o
         });
     });
     expect(dropped).toEqual([false, true]);
+});
+
+test('a double click on the confirmation deletes the day once', async ({ page }) => {
+    await openProgramEditor(page);
+    const removed = await stopSaves(page, 'ProgramDays', 'remove');
+    const doubled = await stopSaves(page, 'ProgramDays', '_batch');
+    await page.locator('[data-test="day-remove"]').click();
+    await page.locator('[data-test="day-remove-confirm"]').dblclick();
+
+    await expect.poll(() => removed.length + doubled.length).toBeGreaterThan(0);
+    await page.waitForTimeout(500);
+    expect(removed).toHaveLength(1);
+    expect(doubled).toEqual([]);
 });
