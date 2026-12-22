@@ -38,7 +38,8 @@ test('athlete: the pointer and the arrow keys read the weeks of the chart', asyn
     await page.keyboard.press('End');
     await expect(readout).toContainText('82,5 kg');
 
-    // Pointer: the nearest week.
+    // Pointer: the nearest week. The chart is centred first: the debug toolbar covers the bottom of the window.
+    await plot.evaluate((element) => element.scrollIntoView({ block: 'center' }));
     const box = await plot.boundingBox();
     await page.mouse.move(box.x + box.width * 0.4, box.y + 20);
     await expect(readout).toContainText('75 kg');
