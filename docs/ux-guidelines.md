@@ -111,8 +111,9 @@ points; on the web, 1 pt is 1 CSS px.
 | semantic colours, type scale, system font in classes and stylesheets | `tests/Architecture/DesignTokensTest.php` | after Claude writes a template, a controller or a stylesheet (`.claude/hooks/design-tokens.sh`), at each commit that stages one (`.githooks/pre-commit`), in the CI |
 | type scale at iOS's sizes, a dark value for each colour token, a large title on each signed-in page, `<twig:SectionTitle>` for each section's title, no outlined empty state | the same test | the same |
 | the grouped background on every signed-in page, its header included | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
+| badges with a meaning, a chevron on the rows that open a page, the back link above the title, two corner radii | `tests/Architecture/PageStructureTest.php` | in the CI |
 | 8 px grid | `tests/Architecture/SpacingScaleTest.php` | the same |
-| system font and no text under 11 px as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
+| system font, no text under 11 px nor off the type scale as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
 | 44 × 44 px targets, 16 px fields, no table scrolling sideways | the same, on the 375 px and 768 px touch walks | in the CI |
 | navigation, sheets, hierarchy, what no code measures | `/ux-review` (its "Apple HIG" pass) | before each PR that changes the UI |
 
@@ -126,8 +127,9 @@ An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with
   and a tablet, Title 1 from 1024 px), say the same thing; the header
   shows that title only once the `<h1>` has scrolled away (`page_title_controller.js`), like a large
   title collapsing into the navigation bar. A greeting is a subtitle under the `<h1>`, not the title.
-- A page reached from another (a session's recap, a session read by its coach) leads back with a
-  labelled link at its top (`lucide:arrow-left` and the destination's name); a close button (an X) only
+- A page reached from another (a session's recap, a program, a form on a page of its own) leads back with
+  `<twig:BackLink>`, always the first thing of the page, at its top left, above the title: an arrow and the
+  destination's name (what it leads to do, when that page has the same title: "View the program", from its editor). A form keeps its Cancel button too. A close button (an X) only
   closes a dialog or a sheet. A focus page names its way out by what it does ("Pause").
 - The page's primary action is a `<twig:Button>` with an icon at the top right of the header
   (`flex flex-wrap items-center justify-between gap-2`, so it wraps under the title on a phone); one
@@ -187,6 +189,28 @@ margin or gap length off the grid in `assets/styles/` (px, rem or `--spacing()`)
 back the kit's 4 px steps: move them to the grid again (the test lists the classes; it does not read
 the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`).
 
+### Corners
+
+Two radii: `rounded-xl` (14 px) for a block on the page (a list, a card, an alert, an empty state), `rounded-lg`
+(10 px) for a control and for a box inside a block (a coach's note, a video). A small control (the kit's `sm` and `xs` sizes: 8 px), a mark of 28 px or less (an exercise's
+letter) and a part inside a control (a segment, a menu's entry) may be `rounded-md`, a dot or a bar `rounded-full`.
+
+### Badges
+
+A badge is for a status or a count, and its colour says what the status means, the same one on every page. Its label
+always says it too. A status's variant comes from its enum (`badgeVariant()`).
+
+| Variant | Meaning | Used for |
+|---|---|---|
+| `success` | in force, achieved | an active program or account, a published week, a completed session, a day done, a record |
+| `info` | under way | a session in progress |
+| `warning` | not done as planned | an exercise skipped, a session abandoned |
+| `destructive` | blocked | a deactivated account |
+| `outline` | not started yet | a draft program or week |
+| `secondary` | put away, or a neutral note | an archived program, a corrected session |
+
+The solid `default` is left to buttons. A role, a muscle or a library is no status: plain text.
+
 ### Appearance
 
 - Light and dark follow the system's appearance (`prefers-color-scheme`, Apple HIG Dark Mode); no
@@ -203,6 +227,9 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
   **"nothing matches the filters"** (`ProgramList`, `AthleteList`). When the user can fix it, add the
   action (create the first one, clear the filters).
 - Row actions sit in the last column, right-aligned, as icon buttons with an `aria-label`.
+- A row that opens a page (`data-row-link`) ends with `<twig:RowChevron>`, after its actions, at every width; a row that
+  opens nothing has none.
+- A name typed by a user wraps (`wrap-anywhere whitespace-normal`) at every width: it never pushes the row's actions out of view.
 
 ### Charts
 

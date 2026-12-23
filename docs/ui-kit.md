@@ -38,6 +38,8 @@ Stimulus controller.
   `dialog#close:prevent` closed the dialog with it. `dialog_controller.js` dispatches a cancelable
   `dialog:before-close`, with which `form_sheet_controller.js` asks before losing something typed.
   `Sheet` has a `form` side (`FormSheet`): the bottom of a phone, the right of a wider screen.
+  `Badge` has the `success`, `info` and `warning` variants (`docs/ux-guidelines.md`, "Badges"). Two corner radii: `Alert` is
+  `rounded-xl` (the kit's `rounded-lg`), `Sidebar/MenuButton` `rounded-lg` (the kit's `rounded-md`).
   Type scale and colours (`docs/ux-guidelines.md`, "Foundations"): size `sm` of `Button`, `Toggle` and
   `ToggleGroup/Item` in `text-sm`, `Calendar`'s week numbers in `text-xs` (the kit's `text-[0.8rem]`);
   `Sonner`'s controller colours its toasts with the `success`, `info`, `warning` and `destructive` tokens.

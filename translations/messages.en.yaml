@@ -154,8 +154,6 @@ coaching:
                 program: Program
                 status: Status
                 actions: Actions
-            action:
-                view: View
 
 form_sheet:
     close: Close
@@ -315,6 +313,8 @@ program:
     new:
         title: New program
         intro: "Week 1 is created with the program: you will then add its days."
+    edit:
+        back: View the program
     show:
         athlete: "Athlete: %name%"
         coach: "Coach: %name%"
@@ -338,12 +338,9 @@ program:
     action:
         new: New program
         edit: Edit
-        view: View
-        view_as_athlete: View the program
         create: Create the program
         save: Save
         cancel: Cancel
-        back: Back to programs
         archive: Archive
         duplicate: Duplicate
         publish: Publish the program
@@ -706,7 +703,6 @@ progress:
             load: Top load
             volume: Volume
             actions: Actions
-        view: View
 
 weekday:
     1: Monday

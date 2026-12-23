@@ -9,7 +9,6 @@ use App\Entity\Program;
 use App\Entity\User;
 use App\Enum\FlashType;
 use App\Form\ProgramType;
-use App\Security\Voter\AthleteVoter;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ProgramEditor;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,6 +48,10 @@ final class ProgramForm extends AbstractController
     #[LiveProp]
     public ?User $athlete = null;
 
+    /** Where Cancel leads for a new program: the page it was started from (ProgramController::new()). */
+    #[LiveProp]
+    public ?string $cancelUrl = null;
+
     public function __construct(
         private readonly ProgramEditor $editor,
     ) {
@@ -86,18 +89,6 @@ final class ProgramForm extends AbstractController
     public function isNew(): bool
     {
         return !$this->program instanceof Program;
-    }
-
-    /**
-     * Back to where a new program was started from: the athlete's page (C2), else the program list.
-     */
-    public function getCancelUrl(): string
-    {
-        if ($this->athlete instanceof User && $this->athlete !== $this->getUser() && $this->isGranted(AthleteVoter::VIEW, $this->athlete)) {
-            return $this->generateUrl('app_coaching_athlete_show', ['id' => $this->athlete->getId()]);
-        }
-
-        return $this->generateUrl('app_program_index');
     }
 
     /**

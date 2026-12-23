@@ -19,13 +19,13 @@ enum ProgramStatus: string implements TranslatableInterface
     case Archived = 'archived';
 
     /**
-     * Variant of the Badge component showing the status.
+     * Variant of the Badge component showing the status (docs/ux-guidelines.md, "Badges").
      */
     public function badgeVariant(): string
     {
         return match ($this) {
             self::Draft => 'outline',
-            self::Active => 'default',
+            self::Active => 'success',
             self::Archived => 'secondary',
         };
     }

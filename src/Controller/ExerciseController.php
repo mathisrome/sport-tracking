@@ -51,22 +51,22 @@ final class ExerciseController extends AbstractController
     public function index(#[CurrentUser] User $user): Response
     {
         return $this->render('exercise/index.html.twig', [
-            'title' => new TranslatableMessage($this->library->owner($user) instanceof User ? 'exercise.library.title' : 'exercise.library.global_title'),
+            'title' => $this->libraryTitle($user),
         ]);
     }
 
     /** The form is the ExerciseForm Live Component, which saves through its own requests. */
     #[Route('/new', name: 'new', methods: ['GET'])]
-    public function new(#[ValueResolver(ListQueryValueResolver::class)] ExerciseFilter $filter): Response
+    public function new(#[CurrentUser] User $user, #[ValueResolver(ListQueryValueResolver::class)] ExerciseFilter $filter): Response
     {
-        return $this->render('exercise/new.html.twig', ['list_query' => $filter->toQuery()]);
+        return $this->render('exercise/new.html.twig', ['list_query' => $filter->toQuery(), 'library_title' => $this->libraryTitle($user)]);
     }
 
     #[Route('/{id<\d+>}/edit', name: 'edit', methods: ['GET'])]
     #[IsGranted(ExerciseVoter::EDIT, 'exercise')]
-    public function edit(Exercise $exercise, #[ValueResolver(ListQueryValueResolver::class)] ExerciseFilter $filter): Response
+    public function edit(Exercise $exercise, #[CurrentUser] User $user, #[ValueResolver(ListQueryValueResolver::class)] ExerciseFilter $filter): Response
     {
-        return $this->render('exercise/edit.html.twig', ['exercise' => $exercise, 'list_query' => $filter->toQuery()]);
+        return $this->render('exercise/edit.html.twig', ['exercise' => $exercise, 'list_query' => $filter->toQuery(), 'library_title' => $this->libraryTitle($user)]);
     }
 
     #[Route('/{id<\d+>}/delete', name: 'delete', methods: ['POST'])]
@@ -78,5 +78,11 @@ final class ExerciseController extends AbstractController
         $this->addFlash(FlashType::Destructive->value, 'exercise.flash.deleted');
 
         return $this->redirectToRoute('app_exercise_index', $filter->toQuery(), Response::HTTP_SEE_OTHER);
+    }
+
+    /** The list's title, also the way back from the forms. */
+    private function libraryTitle(User $user): TranslatableMessage
+    {
+        return new TranslatableMessage($this->library->owner($user) instanceof User ? 'exercise.library.title' : 'exercise.library.global_title');
     }
 }

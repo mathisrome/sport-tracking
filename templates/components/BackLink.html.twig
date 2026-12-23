@@ -1,0 +1,14 @@
+{#- The way back of a page reached from another (docs/ux-guidelines.md, "Page structure"): the first thing of the page, at
+    its top left, above the title, named after where it leads. -#}
+{%- props
+    ## string Where it leads.
+    href,
+    ## string The destination's name.
+    label
+-%}
+<div class="flex">
+    <twig:Button as="a" href="{{ href }}" variant="ghost" size="sm" class="-ms-2 max-w-full" {{ ...attributes }}>
+        <twig:ux:icon name="lucide:arrow-left" data-icon="inline-start" />
+        <span class="truncate">{{ label }}</span>
+    </twig:Button>
+</div>

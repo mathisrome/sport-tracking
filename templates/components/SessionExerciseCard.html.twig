@@ -29,15 +29,16 @@
     {%- set previous_drawer = 'exercise-previous-' ~ exercise_id -%}
     {%- set previous_drawer_id = 'drawer-' ~ previous_drawer -%}
 
-    <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
+    {#- Skipped: its content fades, not its header, whose badge must stay readable. -#}
+    <twig:Card data-controller="focus-after-render">
         <twig:Card:Header>
             <div class="flex items-start gap-2">
-                <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
                 <div class="min-w-0 flex-1">
                     <twig:Card:Title class="text-base break-words" data-test="exercise-name">{{ row.name }}</twig:Card:Title>
                     <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         <span data-test="exercise-muscle">{{- p.targetMuscle|trans -}}{%- if technique %}, <span data-test="exercise-technique">{{ technique|trans }}</span>{% endif -%}</span>
-                        {% if skipped %}<twig:Badge variant="destructive" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
+                        {% if skipped %}<twig:Badge variant="warning" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
                     </div>
                 </div>
                 {% if has_video or can_log %}
@@ -165,7 +166,7 @@
                 {% endif %}
             </div>
         </twig:Card:Header>
-        <twig:Card:Content class="flex flex-col gap-4">
+        <twig:Card:Content class="flex flex-col gap-4 {{ skipped ? 'opacity-70' : '' }}">
             {{ include('workout_session/_prescription.html.twig', {row: row, compact: grouped}, with_context: false) }}
 
             {% if set_rows is not empty %}

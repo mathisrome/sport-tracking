@@ -3,6 +3,7 @@
 {%- set filtered = this.filtered -%}
 {%- set archive_token_id = this.archiveTokenId -%}
 {%- set list_query = this.listQuery -%}
+{%- set row_query = this.rowQuery -%}
 {%- set duplicate_token_id = this.duplicateTokenId -%}
 {%- set statuses = this.statuses -%}
 {%- set for_athlete = this.forAthlete -%}
@@ -66,9 +67,9 @@
                         {%- set author_name = row.authorName ?? 'program.me'|trans -%}
                         {%- set start_date = row.startDate|format_date('medium') -%}
                         {%- set weeks = 'program.weeks_count'|trans({'%count%': row.plannedWeeks}) -%}
-                        <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                        <twig:Table:Cell class="font-medium wrap-anywhere whitespace-normal">
                             <a
-                                href="{{ path('app_program_show', {id: row.id}) }}"
+                                href="{{ path('app_program_show', row_query|merge({id: row.id})) }}"
                                 class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
                                 data-row-link
                                 data-test="program-open"
@@ -83,63 +84,52 @@
                             </div>
                         </twig:Table:Cell>
                         {% if not for_athlete %}
-                            <twig:Table:Cell class="hidden @3xl:table-cell">{{ athlete_name }}</twig:Table:Cell>
+                            <twig:Table:Cell class="hidden wrap-anywhere whitespace-normal @3xl:table-cell">{{ athlete_name }}</twig:Table:Cell>
                         {% endif %}
-                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ author_name }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden wrap-anywhere whitespace-normal @3xl:table-cell">{{ author_name }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">
                             <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
                         </twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">{{ start_date }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">{{ weeks }}</twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
-                            <div class="relative z-10 flex items-center justify-end gap-2">
-                                {#- A phone shows one action per row (Apple HIG, Lists and tables): duplicate and archive
-                                    are on the program's page, a tap away; from 48rem they sit in the row too. -#}
-                                <div class="hidden items-center gap-2 @3xl:flex" data-test="program-secondary-actions">
-                                {% if row.duplicable %}
-                                    {{ include('program/_duplicate_form.html.twig', {id: row.id, duplicate_token_id: duplicate_token_id}) }}
-                                {% endif %}
-                                {% if row.archivable %}
-                                    <twig:ConfirmDialog
-                                        id="archive-program-{{ row.id }}"
-                                        action="{{ path('app_program_archive', list_query|merge({id: row.id})) }}"
-                                        tokenId="{{ archive_token_id }}"
-                                        label="{{ 'program.action.archive'|trans }}"
-                                        title="{{ 'program.archive.title'|trans({'%name%': row.name}) }}"
-                                        description="{{ 'program.archive.description'|trans }}"
-                                        icon="lucide:archive"
-                                        testId="program-archive"
-                                    />
-                                {% endif %}
+                            <div class="flex items-center justify-end gap-2">
+                                <div class="relative z-10 flex items-center gap-2">
+                                    {#- A phone shows one action per row (Apple HIG, Lists and tables): duplicate and archive
+                                        are on the program's page, a tap away; from 48rem they sit in the row too. -#}
+                                    <div class="hidden items-center gap-2 @3xl:flex" data-test="program-secondary-actions">
+                                    {% if row.duplicable %}
+                                        {{ include('program/_duplicate_form.html.twig', {id: row.id, duplicate_token_id: duplicate_token_id}) }}
+                                    {% endif %}
+                                    {% if row.archivable %}
+                                        <twig:ConfirmDialog
+                                            id="archive-program-{{ row.id }}"
+                                            action="{{ path('app_program_archive', list_query|merge({id: row.id})) }}"
+                                            tokenId="{{ archive_token_id }}"
+                                            label="{{ 'program.action.archive'|trans }}"
+                                            title="{{ 'program.archive.title'|trans({'%name%': row.name}) }}"
+                                            description="{{ 'program.archive.description'|trans }}"
+                                            icon="lucide:archive"
+                                            testId="program-archive"
+                                        />
+                                    {% endif %}
+                                    </div>
+                                    {% if row.editable %}
+                                        {#- The author's way to the editor (C3); the row itself opens the program (A2). -#}
+                                        <twig:Button
+                                            as="a"
+                                            href="{{ path('app_program_edit', row_query|merge({id: row.id})) }}"
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label="{{ 'program.action.edit'|trans }}"
+                                            data-test="program-edit"
+                                        >
+                                            <twig:ux:icon name="lucide:pencil" data-icon="inline-start" />
+                                            <span class="hidden @3xl:inline">{{ 'program.action.edit'|trans }}</span>
+                                        </twig:Button>
+                                    {% endif %}
                                 </div>
-                                {% if row.editable %}
-                                    {#- The author's way to the editor (C3); the row itself opens the program (A2). -#}
-                                    <twig:Button
-                                        as="a"
-                                        href="{{ path('app_program_edit', {id: row.id}) }}"
-                                        variant="outline"
-                                        size="sm"
-                                        aria-label="{{ 'program.action.edit'|trans }}"
-                                        data-test="program-edit"
-                                    >
-                                        <twig:ux:icon name="lucide:pencil" data-icon="inline-start" />
-                                        <span class="hidden @3xl:inline">{{ 'program.action.edit'|trans }}</span>
-                                    </twig:Button>
-                                {% else %}
-                                    {#- Says what a click on the row does; out of the tab order (the name's link is the row's link). -#}
-                                    <twig:Button
-                                        as="a"
-                                        href="{{ path('app_program_show', {id: row.id}) }}"
-                                        variant="outline"
-                                        size="sm"
-                                        tabindex="-1"
-                                        aria-hidden="true"
-                                        data-test="program-open-button"
-                                    >
-                                        <span class="hidden @3xl:inline">{{ 'program.action.view'|trans }}</span>
-                                        <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
-                                    </twig:Button>
-                                {% endif %}
+                                <twig:RowChevron />
                             </div>
                         </twig:Table:Cell>
                     </twig:Table:Row>

@@ -26,7 +26,7 @@
                     {#- One action at a time: a quick second click would act on a re-rendered tab. -#}
                     data-loading="{{ busy }}"
                     data-test="day-tab-{{ day.id }}"
-                >{{ day.name }}</button>
+                >{{ this.dayName(day) }}</button>
             {% endfor %}
         </div>
         {#- At 7 days the button goes (a disabled one would not say why): the counter says the week is full.
@@ -65,6 +65,7 @@
         </p>
     {% else %}
         {%- set selected_id = selected.id -%}
+        {%- set selected_name = this.dayName(selected) -%}
         <section class="flex flex-col gap-2" role="tabpanel" data-test="day-{{ selected_id }}">
             {% if editable %}
                 <div class="flex flex-wrap items-start gap-2">
@@ -79,8 +80,8 @@
                         {{ form_row(form.suggestedWeekday, {row_attr: {class: 'w-full sm:w-52'}}) }}
                         {{ form_rest(form) }}
                     {{ form_end(form) }}
-                    {#- Centred on the inputs (22 px under the row top, 32 px high) with a grid step: 16 px down, 44 px high (56 px on a touch screen, whose inputs are 44 px), so an error under a field moves nothing. -#}
-                    <div class="flex items-center gap-2 sm:mt-4 sm:h-11 pointer-coarse:sm:h-14">
+                    {#- Centred on the inputs (28 px under the row top: the label and its gap; 32 px high, 44 px on a touch screen) with a grid step: 24 px down, 40 px high (52 px on a touch screen), so an error under a field moves nothing. -#}
+                    <div class="flex items-center gap-2 sm:mt-6 sm:h-10 pointer-coarse:sm:h-13">
                         <span class="flex items-center gap-2 text-xs text-muted-foreground empty:-me-2" aria-live="polite" data-test="day-saved">
                             {%- if saved %}
                                 <twig:ux:icon name="lucide:check" class="size-3" />
@@ -122,7 +123,7 @@
                             </twig:AlertDialog:Trigger>
                             <twig:AlertDialog:Content>
                                 <twig:AlertDialog:Header>
-                                    <twig:AlertDialog:Title>{{ 'program.day.remove.title'|trans({'%name%': selected.name}) }}</twig:AlertDialog:Title>
+                                    <twig:AlertDialog:Title>{{ 'program.day.remove.title'|trans({'%name%': selected_name}) }}</twig:AlertDialog:Title>
                                     <twig:AlertDialog:Description>{{ 'program.day.remove.description'|trans({'%count%': selected.exercises|length}) }}</twig:AlertDialog:Description>
                                 </twig:AlertDialog:Header>
                                 <twig:AlertDialog:Footer>
