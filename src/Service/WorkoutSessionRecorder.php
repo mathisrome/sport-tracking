@@ -35,7 +35,8 @@ final readonly class WorkoutSessionRecorder
     }
 
     /**
-     * Name of the lock held while an athlete's sessions are started, or one of their days removed.
+     * Name of the lock held while an athlete's sessions are started or ended, their check-in saved
+     * (WellnessCheckInRecorder), or one of their days removed.
      */
     public static function lockName(User $athlete): string
     {

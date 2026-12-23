@@ -1,4 +1,4 @@
-{#- C4 · A completed session as its athlete's coach reviews it (WorkoutSessionController::recap(), App\Dto\SessionReview): stats, what the athlete felt, then each exercise with its prescription, its work sets against last time's and the athlete's note. -#}
+{#- C4 · A completed session as its athlete's coach reviews it (WorkoutSessionController::recap(), App\Dto\SessionReview): stats, how the athlete felt before and after, then each exercise with its prescription, its work sets against last time's and the athlete's note. -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'workout.review.title'|trans }}{% endblock %}
@@ -37,6 +37,37 @@
                 {% endif %}
             </div>
         </dl>
+
+        <section class="flex flex-col gap-2" data-test="workout-review-check-in">
+            <h2 id="workout-review-check-in-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'wellness.review.title'|trans }}</h2>
+            <twig:Item:Group role="group" aria-labelledby="workout-review-check-in-title">
+                <twig:Item>
+                    <twig:Item:Content class="@container">
+                        {% if review.checkIn is null %}
+                            <p class="text-muted-foreground" data-test="workout-review-check-in-empty">{{ 'wellness.review.none'|trans }}</p>
+                        {% else %}
+                            <dl class="grid grid-cols-2 gap-4 @2xl:grid-cols-4">
+                                {% for row in review.ratings %}
+                                    <div data-test="workout-review-rating-{{ row.criterion.value }}">
+                                        <dt class="text-muted-foreground">{{ row.criterion|trans }}</dt>
+                                        <dd class="font-medium">{{ row.rating ? row.rating.summary|trans : 'wellness.rating.none'|trans }}</dd>
+                                    </div>
+                                {% endfor %}
+                                {% if review.checkIn.note is not null %}
+                                    <div class="col-span-full" data-test="workout-review-check-in-note">
+                                        <dt class="text-muted-foreground">{{ 'wellness.field.note'|trans }}</dt>
+                                        <dd class="break-words whitespace-pre-line">{{- review.checkIn.note -}}</dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+                        {% endif %}
+                    </twig:Item:Content>
+                </twig:Item>
+            </twig:Item:Group>
+            {% if review.checkIn is not null %}
+                <p class="px-4 text-sm text-muted-foreground" data-test="workout-review-check-in-scale">{{ 'wellness.review.scale'|trans }}</p>
+            {% endif %}
+        </section>
 
         <section class="flex flex-col gap-2">
             <h2 id="workout-review-feedback-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.feedback.athlete_title'|trans }}</h2>

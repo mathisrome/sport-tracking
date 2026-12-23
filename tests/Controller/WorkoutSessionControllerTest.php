@@ -73,11 +73,13 @@ final class WorkoutSessionControllerTest extends WebTestCase
 
         $this->client->submit($crawler->filter(\sprintf('[data-test="workout-day-%d"] form', $this->day->getId()))->form());
         $session = $this->sessionInProgress();
-        self::assertResponseRedirects('/sessions/'.$session->getId(), 303);
+        self::assertResponseRedirects(\sprintf('/sessions/%d/check-in', $session->getId()), 303);
         self::assertSame(1, $session->getProgramWeekNumber());
         self::assertCount(3, $session->getExercises());
 
-        $this->client->followRedirect();
+        // The check-in (A3) comes first: skipped here.
+        $crawler = $this->client->followRedirect();
+        $this->client->click($crawler->filter('a[data-test="wellness-skip"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 1/3');
         self::assertSelectorExists('[data-controller~="wake-lock"]');
