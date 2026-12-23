@@ -40,7 +40,7 @@
             </header>
             {#- On a phone the tab bar covers the bottom of the page: room for it and the home indicator. Hidden under the
                 skeleton at once: a button's transition would leave it over it. -#}
-            <main id="main" tabindex="-1" class="scroll-mt-16 flex flex-1 flex-col gap-4 p-4 pb-[calc(--spacing(20)+env(safe-area-inset-bottom))] outline-none in-data-page-loading:invisible in-data-page-loading:**:transition-none has-[[data-focus-mode]]:pb-4 md:pb-4">
+            <main id="main" tabindex="-1" class="scroll-mt-16 flex flex-1 flex-col gap-4 p-4 pb-[calc(var(--spacing-20)+env(safe-area-inset-bottom))] outline-none in-data-page-loading:invisible in-data-page-loading:**:transition-none has-[[data-focus-mode]]:pb-4 md:pb-4">
                 <twig:FlashMessages />
                 {{ page_main }}
             </main>

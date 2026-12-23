@@ -61,9 +61,9 @@ Stimulus controller.
   to the nearest multiple of 8 px (`gap-0.5` to `gap-0`; `gap-1`, `gap-1.5` and `gap-2.5` to `gap-2`; `gap-3` and `gap-5` to
   `gap-4`), `Form` and `Sonner/Toast` use a flex `gap` instead of `space-y-*`, `Tabs/List`,
   `Menubar` and `LocaleSwitcher` take `p-1` instead of `p-[3px]`, `InputGroup/Addon` `-ms-1`/`-ms-0.5`
-  instead of rem values, and a small `Card` spaces at `--spacing(2)`. `Sonner`'s controller builds its toasts the same
+  instead of rem values, and a small `Card` spaces at `var(--spacing-2)`. `Sonner`'s controller builds its toasts the same
   way. `DropdownMenu/SubContent` takes `mx-2` (8 px from its menu on either side, when it
-  flips), and `Sonner`'s controller centres the toast icon on the title's line with an `h-5` box. `SpacingScaleTest` lists the classes a `ux:install` brings back, not `Card`'s `--spacing()` values.
+  flips), and `Sonner`'s controller centres the toast icon on the title's line with an `h-5` box. The kit's `--spacing(n)` is written `var(--spacing-n)`, or with its utility's own step off the grid (`var(--size-7)` in `Calendar`, `var(--height-9)` in `Combobox/List`): Tailwind's scale is removed, so a kit class off our steps generates nothing. `SpacingScaleTest` lists what a `ux:install` brings back.
   `Slider` can be used with a finger: 44 px high with a 24 px thumb under `pointer-coarse:`, pressed on its
   whole height (the kit listens to its 4 px track only), and it lets the page scroll (`touch-pan-y`, the kit's
   `touch-none`): its value then waits for a tap or a sideways move. Its track is in `bg-input`, a control's 3:1
