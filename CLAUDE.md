@@ -6,8 +6,8 @@ form login, Messenger, AssetMapper + Tailwind v4, FR/EN. Everything runs in Dock
 
 More detail, read when the task touches it:
 
-- `docs/dev-environment.md`: Docker stacks, worktree URLs, cloud sessions (`.claude/cloud/stack.sh up`
-  starts the stack there), Messenger worker, mail, test DB, troubleshooting.
+- `docs/dev-environment.md`: Docker stacks, worktree URLs, Messenger worker, mail, test DB,
+  troubleshooting.
 - `docs/live-components.md`: forms, lists, the UI kit and its local fixes, testing Live Components.
 - `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
   languages, accessibility); read it before building a page.
@@ -47,26 +47,8 @@ Then review, one after the other, each on the code the previous one's fixes left
    which doesn't see the conversation), without deciding yourself that the UI didn't change: a
    behaviour change in a shared PHP class (a list, a form, a service) changes what users see; with no
    UI touched, the review says so and stops. A hook refuses the commit and the PR while UI files
-   changed without a passed `/ux-review`, and only that review can record it (in a cloud session it
-   only warns, see below; a Stop hook then reminds the session until a review covers the UI).
-
-**UX review on the Mac (cloud session).** A cloud session does all the work itself (code, checks,
-fixes, commits, PR); only `/ux-review` may go to the user's Mac, where it runs faster. When it is time
-for `/ux-review`:
-
-- **Mac reachable** (the session can start a Remote Control session on it, in this repository's
-  folder, and it starts): push the branch, then start that local session with this brief: fetch the
-  branch, check it out in a new worktree (`git worktree add ../wt-ux-<slug> origin/<branch>`), start
-  its stack there, run `/ux-review` there, hand back the full report verbatim with the reviewed
-  commit's sha (`git rev-parse HEAD` in that worktree), then stop the stack (`docker compose down -v`)
-  and remove the worktree. It edits, commits and pushes nothing. The cloud session then fixes the
-  findings itself, pushes, runs the review again the same way if needed, and publishes the report on
-  the PR as usual, with `<!-- local-review:ux -->` first and `Commit <sha>` of the commit the Mac
-  reviewed (never a later one). Here the commit, the push and the PR may come before `/ux-review`:
-  the task is done only once its report is published and covers the head commit's UI.
-- **Mac not reachable** (no tool to reach it, device offline, approval not given right away, or the
-  local session fails or hands back no report): run `/ux-review` here in the cloud, as for any
-  session. Don't wait for the Mac, don't block, don't leave the task half done.
+   changed without a passed `/ux-review`, and only that review can record it (a Stop hook reminds
+   the session until a review covers the UI).
 
 Fix what they find, or answer a finding with a reason, and only then commit or open the PR: an open
 security finding blocks the PR. A feature isn't done until it has a test that exercises it the way a
@@ -96,16 +78,12 @@ controllers can go to the project's agent `shadcn-symfony-ux-frontend` (`.claude
 subagent that develops follows the same rules as the session: it reads this file,
 `docs/live-components.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
 (`isolation: "worktree"`), runs its stack, checks and reviews there, `/ux-review` included, and stops
-its stack (`docker compose down -v`) before handing back. In a cloud session, `isolation: "worktree"`
-is refused and the VM has one stack, on the main checkout: the subagent creates its folder with
-`git worktree add ../wt-<slug> -b <branch> origin/main`, commits and pushes there without a stack; for
-the checks that need one, the main session removes that folder (`git worktree remove ../wt-<slug>`),
-checks the branch out in its own copy and runs them there. A subagent that can't run a review itself
+its stack (`docker compose down -v`) before handing back. A subagent that can't run a review itself
 says so, and the main session runs it on its branch. It hands back the text of each local review it
 ran, with its findings and what it did about them, so the PR publishes them as comments with their
 markers. `ux-reviewer` is started by `/ux-review` only, to review without seeing the conversation. A
-subagent only knows its brief: give it the goal, the files concerned and what is expected, then check
-what it reports before using it. Two subagents never edit the same files at the same time.
+subagent only knows its brief: give it the goal, the files concerned and what is expected, then
+check what it reports before using it. Two subagents never edit the same files at the same time.
 
 ## Conventions
 
@@ -215,10 +193,6 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
   stays on the same branch. Questions, reviews and reads stay in the current folder.
 - Right after entering the worktree, rename its branch to the format above with
   `git branch -m <type>/<issue>-<slug>`: a generated name (`claude/…`, `worktree-…`) never stays.
-- **Cloud session**: no worktree for the session; work in the checkout on a branch in the format above
-  created from `origin/main` (`git checkout -b <type>/<issue>-<slug> origin/main`), and push that one:
-  the `claude/…` branch the session was given is not used, and the git hooks refuse it there too.
-  What changes there (`gh pr`, merge, UX review): `docs/dev-environment.md`, "Cloud session".
 - The git hooks (enabled by the session-start hook) refuse, in a Claude Code session, a commit on
   `main` or on a branch outside the format, a push to `main`, any tag push, and a message that isn't a
   Conventional Commit.
@@ -226,10 +200,10 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
   "sport tracking" (https://github.com/users/mathisrome/projects/7): Backlog, Ready, In progress,
   In review, then Done. The board follows the work by itself (`.github/workflows/move-issues.yaml`):
   pushing `<type>/<issue>-<slug>` moves the issue to In progress, opening its PR (not a draft) to
-  In review, merging it to Done. So name the branch after the issue you work on and write `Closes #n`
-  in the PR body: nothing to move by hand, and a cloud session can't reach the board anyway. A need
-  described by a coach or an athlete goes through `/besoin` (`.claude/skills/besoin/`): an interview
-  in French that ends with the stories created in Backlog.
+  In review, merging it to Done. So name the branch after the issue you work on and write
+  `Closes #n` in the PR body: nothing to move by hand. A need described by a coach or an athlete goes
+  through `/besoin` (`.claude/skills/besoin/`): an interview in French that ends with the stories
+  created in Backlog.
 
 ## Code style
 

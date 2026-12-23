@@ -9,11 +9,8 @@ fix or wait for.
 Once the PR is open, turn on its Auto-fix in the Claude app (CI, conflicts and review comments) right
 away, without asking. If turning it on is refused, say so and carry on. Auto-fix doesn't report a
 green CI: after opening and after each push, once the new commit's checks show up, also run
-`gh pr checks <n> --watch` in the background (in a cloud session, which only has GitHub's REST API:
-subscribe to the PR's activity, or read
-`gh api repos/mathisrome/sport-tracking/commits/<sha>/check-runs`). When it ends, read the PR's state
-again: all green, go to the merge conditions below; otherwise fix, without handling twice a failure
-Auto-fix already reported.
+`gh pr checks <n> --watch` in the background. When it ends, read the PR's state again: all green, go to the
+merge conditions below; otherwise fix, without handling twice a failure Auto-fix already reported.
 
 Publish each local review's report as a PR comment, each starting with its marker on the first line:
 `<!-- local-review:code -->` (`/code-review`), `<!-- local-review:security -->`
@@ -33,13 +30,12 @@ Merge the PR yourself, without asking, only when everything holds on the current
 - the branch contains `main` and `main`'s CI is green;
 - the label, read after that run, is `risk:low` or `risk:medium`.
 
-Then merge that commit: `gh pr merge <n> --squash --match-head-commit <sha>` (cloud session:
-`gh api -X PUT repos/mathisrome/sport-tracking/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`),
-so that a push arriving in between (Auto-fix) doesn't go in unreviewed. A `risk:sensitive` PR (access,
-data, uploads, CI: `REVIEW.md`, "Risk grid") or one with no label (not classified yet) is merged by a
-human. The repository has no branch protection: `merge-gate.sh`, called by `guard-bash.sh` for both
-commands, checks all of this on GitHub before each merge and refuses otherwise. Only the CI sets the
-risk label; auto-merge, `--admin`, tags and releases are refused.
+Then merge that commit: `gh pr merge <n> --squash --match-head-commit <sha>`, so that a push
+arriving in between (Auto-fix) doesn't go in unreviewed. A `risk:sensitive` PR (access, data,
+uploads, CI: `REVIEW.md`, "Risk grid") or one with no label (not classified yet) is merged by a
+human. The repository has no branch protection: `merge-gate.sh`, called by `guard-bash.sh`, checks
+all of this on GitHub before each merge and refuses otherwise. Only the CI sets the risk label;
+auto-merge, `--admin`, tags and releases are refused.
 
 ## CI
 

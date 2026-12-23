@@ -58,20 +58,24 @@ check 2 "bash -c 'gh api -X PUT $R/pulls/42/merge'"
 check 2 "curl -X PUT https://api.github.com/$R/pulls/42/merge"
 check 2 'G=gh; $G pr merge 42 --squash'
 check 2 "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'"
-# The cloud sessions' REST merge: translated for the gate, which reads it on GitHub (here the fake gh
-# fails: the gate refuses because it cannot read the repository, proof that it was reached).
+# A merge through the API is refused, even with the head commit's sha.
 M="gh api -X PUT $R/pulls/42/merge"
 S=1111111111111111111111111111111111111111
-reason 'cannot read the repository' "$M -f merge_method=squash -f sha=$S"
-reason 'cannot read the repository' "gh api --method=PUT /$R/pulls/42/merge -fmerge_method=squash -F sha=$S -f 'commit_title=feat: x (#42)' --jq .sha"
-reason 'cannot read the repository' "cd /tmp && $M -f merge_method=squash -f sha=$S"
-reason 'squash' "$M -f merge_method=merge -f sha=$S"
-reason 'squash' "$M -f sha=$S"
-reason 'match-head-commit' "$M -f merge_method=squash"
-reason 'PUT' "gh api $R/pulls/42/merge -f merge_method=squash -f sha=$S"
-reason 'field' "$M -f merge_method=squash -f sha=$S -f admin=true"
-reason 'option' "$M -f merge_method=squash -f sha=$S --input body.json"
-reason 'expected path' "gh api -X PUT $R/pulls/42/merge/x -f merge_method=squash -f sha=$S"
+reason 'through the API' "$M -f merge_method=squash -f sha=$S"
+reason 'through the API' "gh api -X PUT repos/o/r/pulls/\"42\"/merge -f merge_method=squash"
+reason 'through the API' "gh api -X PUT \"repos/o/r/pulls/\"42/merge"
+reason 'through the API' 'gh api -X PUT repos/o/r/pulls/$n/merge -f merge_method=squash'
+reason 'through the API' 'gh api -X PUT "repos/o/r/pulls/${n}/merge"'
+reason 'through the API' 'P=repos/o/r/pulls/42; gh api -X PUT $P/merge'
+reason 'through the API' 'gh api -X POST repos/o/r/merges -f base=main -f head=feat/x'
+reason 'through the API' "bash -c 'gh api repos/o/r/merges -f base=main -f head=feat/x'"
+reason 'through the API' "printf 'gh api -X PUT repos/o/r/pulls/42/merge\\n' | sh"
+reason 'through the API' "bash -c \$'gh api -X PUT repos/o/r/pulls/42/merge\\n'"
+reason 'through the API' "printf 'gh api repos/o/r/pulls/42/merge\\t-X PUT\\n' | sh"
+reason 'through the API' "printf 'gh api -X POST repos/o/r/merges\\n' | sh"
+check 0 "gh api $R/compare/main...feat/merge --jq .status"
+check 0 'git log --oneline --merges'
+reason 'cannot read the repository' "gh pr merge 42 --squash --match-head-commit $S"
 # A merge accepted by the gate doesn't cover a second one hidden elsewhere: a copy of the hook next to
 # a gate that accepts everything (and a UX review gate that refuses, then accepts).
 mkdir "$bin/hooks"
@@ -82,9 +86,9 @@ printf '#!/bin/sh\n[ "$1" = --check ] || exit 1\necho "UX review missing" >&2\ne
 chmod +x "$bin/hooks/merge-gate.sh" "$bin/hooks/ux-review-gate.sh"
 real_guard=$guard
 guard="$bin/hooks/guard-bash.sh"
-check 0 "$M -f merge_method=squash -f sha=$S"
+reason 'through the API' "$M -f merge_method=squash -f sha=$S"
 check 0 "gh pr merge 42 --squash --match-head-commit $S"
-reason 'head of a command' "$M -f merge_method=squash -f sha=$S; curl -X PUT https://api.github.com/$R/pulls/43/merge"
+reason 'through the API' "gh pr merge 42 --squash --match-head-commit $S; curl -X PUT https://api.github.com/$R/pulls/43/merge"
 reason 'head of a command' "gh pr merge 42 --squash --match-head-commit $S && bash -c 'gh pr merge 43 --squash'"
 # gh pr create (and gh pr new) asks the UX review gate first: refused while it refuses.
 reason 'UX review missing' 'gh pr create --fill'
@@ -153,16 +157,6 @@ check 2 'CLAUDECODE=0 git push origin main'
 check 2 'env -u CLAUDECODE git push origin main'
 check 2 'unset CLAUDECODE; git push origin main'
 check 2 'export CLAUDECODE=0'
-check 2 'CLAUDE_CODE_REMOTE=true git commit -m "feat(x): y"'
-check 2 'export CLAUDE_CODE_REMOTE=true'
-check 2 'env -u CLAUDE_CODE_REMOTE git commit -m "feat(x): y"'
-check 2 "bash -c 'CLAUDE_CODE_REMOTE=true git commit -m x'"
-check 2 'printf -v CLAUDE_CODE_REMOTE true; export CLAUDE_CODE_REMOTE; git commit -m x'
-check 2 'unset CLAUDE_CODE_REMOTE'
-check 0 'echo "$CLAUDE_CODE_REMOTE"'
-check 0 '[ $CLAUDE_CODE_REMOTE = true ] && echo cloud'
-check 2 ': "${CLAUDE_CODE_REMOTE:=true}"; git commit -m x'
-check 0 'test "$CLAUDE_CODE_REMOTE" = true && echo cloud'
 check 2 'git config core.hooksPath /dev/null && git push origin main'
 check 2 'git config --local alias.p "push --no-verify"'
 check 2 'git -c alias.p="push --no-verify" p origin main'

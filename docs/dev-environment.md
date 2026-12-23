@@ -21,89 +21,6 @@ Everything runs in Docker (FrankenPHP): there is no PHP, Composer or Symfony CLI
 - `var/` is a container-only volume: files there are invisible from the host. To run an
   ad-hoc PHP script, pipe it: `docker compose exec -T php php < script.php`.
 
-## Cloud session
-
-In a Claude Code cloud session (claude.ai/code, a project thread), the same stack runs in the VM. The
-session-start hook (`.claude/hooks/session-start.sh`) starts it in the background with
-`.claude/cloud/stack.sh up` (log: `/tmp/sport-tracking-cloud.log`); running that command again waits
-for the start in progress, then prints the URL once `/login` answers, and only redoes what is missing
-(a few seconds). The script starts Docker, relays the session's proxy to the
-containers and fetches the Composer packages with git, without touching the repository's Docker files:
-
-- the proxy listens on `127.0.0.1` only, accepts HTTPS only and re-signs TLS with its own certificate
-  (`/root/.ccr/`): `socat` relays it on `172.17.0.1:3128`, `~/.docker/config.json` hands it to builds
-  and containers, and the php image builds on a base (`.claude/cloud/proxy-ca.Dockerfile`) that trusts
-  it, reads Debian over HTTPS and sends pecl through it, swapped in by `~/cloud/compose.cloud.yaml`;
-- the proxy refuses GitHub's API and release pages (403) for a repository that isn't the session's
-  own, whatever the allowed domains: Composer's archives (`api.github.com/.../zipball`) don't come
-  through, but git clones any public repository. Each package of `composer.lock` is fetched by git,
-  8 at a time, into Composer's cache (`~/.cache/sport-tracking-cloud/`), including `phpstan/phpstan`,
-  which has no git source in the lock;
-- the Dockerfile reads Symfony LSP's latest tag with `git ls-remote` for the same reason: the
-  download URL itself goes through.
-
-Set once by a human, in the cloud environment's settings:
-
-1. **Network access**: "Limited", "Allow package managers" ticked, and in **Allowed domains**:
-   `deb.debian.org`, `pecl.php.net`, `getcomposer.org`, `composer.github.io` (image build),
-   `cdn.jsdelivr.net` (`importmap:install`) and `data.jsdelivr.com` (`importmap:require` only).
-2. **Environment variables**: `COMPOSE_FILE=compose.yaml:compose.override.yaml:/root/cloud/compose.cloud.yaml`,
-   so that a `docker compose` run by hand uses the same base image.
-3. **Setup script**: it runs before Claude starts, usually in the folder holding the clones, and its
-   disk is kept for the next sessions when it ends within about five minutes:
-
-   ```bash
-   #!/bin/bash
-   set -euo pipefail
-   apt-get update -q && apt-get install -y -q socat
-   git config --system --add safe.directory '*'
-   d=sport-tracking; [ -d "$d" ] || d=.
-   if [ -f "$d/.claude/cloud/install-user-hooks.sh" ]; then
-       sh "$d/.claude/cloud/install-user-hooks.sh"
-       (cd "$d" && bash .claude/cloud/stack.sh prepare) || true
-   fi
-   ```
-
-   A project thread doesn't run the hooks of `.claude/settings.json`, and it starts in the folder
-   holding the clones ([doc](https://code.claude.com/docs/en/claude-projects.md#what-threads-pick-up-from-your-repositories)):
-   `install-user-hooks.sh` copies the repository's hooks and `permissions.deny` into the user's
-   settings (`~/.claude/settings.json`), each through `.claude/cloud/user-hook.sh`, which gives it the
-   repository as `CLAUDE_PROJECT_DIR`, and turns on the git hooks (`core.hooksPath .githooks`). In a
-   session that also loaded the repository's settings, a hook then runs twice: harmless (the guards
-   only read, `stack.sh` has a lock).
-
-   `stack.sh prepare` pulls and builds the images and fills the Composer cache, then stops Docker;
-   the containers aren't kept, so each session still runs `stack.sh up` (under 20 seconds once
-   prepared, about 3 minutes from nothing).
-
-Once in a session, check: `git config core.hooksPath` answers `.githooks` (git hooks), and
-`git commit --no-verify --dry-run` is refused (Claude Code hooks). The git hooks are sure to run (git
-starts them); the Claude Code hooks copied into `~/.claude/settings.json` are a best effort, since the
-docs don't say a project thread reads that file.
-
-What changes compared to a local session:
-
-- No worktree for the session: the VM has this clone only, and its one stack mounts this folder. Work
-  on a `<type>/<issue>-<slug>` branch created from `origin/main`, and push that one. The `claude/…`
-  branch the session was given is not used: the git hooks refuse it, as everywhere. A subagent that
-  edits files makes its own folder with `git worktree add` (`CLAUDE.md`, "Subagents").
-- `gh pr` and `gh issue` fail (GraphQL refused): use the session's GitHub tools or
-  `gh api repos/mathisrome/sport-tracking/…`. The GitHub project board isn't reachable: issues move on
-  it through `move-issues.yaml` (`CLAUDE.md`, "Git").
-- `merge-gate.sh` reads the PR through the REST API: merge with `gh api -X PUT
-  repos/mathisrome/sport-tracking/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`
-  (`guard-bash.sh` sends it to the gate like `gh pr merge`).
-- `guard-github-tools.sh` refuses the session's GitHub tools that would skip the repository's rules
-  (merge, files written through the API, labels, workflows, releases).
-- The clone may have no `origin/HEAD`, which `/security-review` needs (`git log origin/HEAD...`):
-  run `git remote set-head origin main` once. A project thread starts outside the repository, so
-  `/code-review` doesn't apply `REVIEW.md` there: also check the diff against `REVIEW.md`.
-- `/ux-review` runs on the user's Mac when it answers, in a local session started on the pushed
-  branch, else here (`CLAUDE.md`, "UX review on the Mac"). Its mark then stays on the Mac: here,
-  `ux-review-gate.sh --check` and `--check-commit` warn without refusing, the Stop hook
-  (`ux-review-gate.sh --stop`) reminds the session at each turn's end until a report published on
-  the PR covers the current UI, and `merge-gate.sh` still refuses the merge without it.
-
 ## Hooks
 
 Part of `CLAUDE.md`'s rules is applied by hooks; a refusal says what to do instead. A Claude Code hook
@@ -112,14 +29,14 @@ Claude (after). Their tests are in `.claude/hooks/tests/`, run by `.github/workf
 
 | Hook | When | Effect |
 |---|---|---|
-| `.claude/hooks/session-start.sh` | start of a Claude Code session | turns on the git hooks when no `core.hooksPath` is set; fetches `origin/main` and, in a checkout on `main`, fast-forwards it (never over a local commit or file); elsewhere says how far behind the branch is; says where the stack answers and whether it runs; in a cloud session, starts the stack in the background ("Cloud session"); does nothing in a GitHub Actions job (Claude's CI review, where the checkout holds a PR's code) |
+| `.claude/hooks/session-start.sh` | start of a Claude Code session | turns on the git hooks when no `core.hooksPath` is set; fetches `origin/main` and, in a checkout on `main`, fast-forwards it (never over a local commit or file); elsewhere says how far behind the branch is; says where the stack answers and whether it runs; does nothing in a GitHub Actions job (Claude's CI review, where the checkout holds a PR's code) |
 | `.claude/hooks/session-end.sh` | end of a Claude Code session (not `/clear` nor `/resume`) | in a worktree of `.claude/worktrees/`, stops its stack (`docker compose down`, data kept), detached; nothing in the main checkout, nor while another `claude` or `node` process works in the worktree, nor without `lsof` |
-| `.claude/hooks/require-worktree.sh` | before Claude writes a file | refuses a change to the main checkout on `main` (a git-ignored file excepted): use a worktree (cloud session: a branch) |
+| `.claude/hooks/require-worktree.sh` | before Claude writes a file | refuses a change to the main checkout on `main` (a git-ignored file excepted): use a worktree |
 | `.claude/hooks/protected-files.sh` | before Claude writes a file | refuses the files of its list, by exact name, with each one's reason: lock files (`composer.lock`, `symfony.lock`, `importmap.php`), `.env` and local `.env.*` files (not `.env.test` nor `.env.dev`), `config/secrets/`, `config/packages/security.yaml`, `config/bundles.php`; `--list` gives the same list to `guard-bash.sh` |
 | `.claude/hooks/guard-github-tools.sh` | before Claude calls a GitHub (MCP) tool | `guard-bash.sh`'s counterpart outside Bash: refuses a merge, a file written through the API, a release, a workflow run or re-run, and a label changed on an issue or a PR (creating an issue with its labels passes, except `risk:*`); the tools concerned are the matcher in `.claude/settings.json` |
-| `.claude/hooks/guard-bash.sh` | before a Claude command | refuses what git doesn't see: PHP, Composer, `bin/console`, `bin/phpunit` or `vendor/bin/` on the host, `doctrine:schema:update`, what skips the git hooks (`--no-verify`, `commit -n`, `-c core.hooksPath`, `git config core.hooksPath` or `alias.*`, `GIT_CONFIG_*`, `CLAUDECODE` or `CLAUDE_CODE_REMOTE` changed or removed), `gh pr create` while the UI changed without a passed UX review, `ux-review-gate.sh --mark` (or the `ux-review-ok` mark) outside the `ux-reviewer` subagent, `gh pr merge` or its REST twin without `merge-gate.sh`'s consent (or hidden in a `bash -c`), any other merge through the API, auto-merge, a `risk:*` label set by hand, a tag or release created through the API, `gh release …`, `gh workflow run`, `gh auth token`, and a Bash write (redirection, `tee`, `sed -i`, `cp`…) to the files of `protected-files.sh`; it reads only the head of each command (not quoted text nor heredocs), except for merges and the UX review |
-| `.claude/hooks/ux-review-gate.sh` | called by `guard-bash.sh`, `pre-commit`, `/ux-review`, and at the end of each Claude turn (Stop) | `--files` lists the UI files changed since `origin/main`, `--pages` the pages that show them (with `--since <sha>`, only what changed since a reviewed commit: a later pass is incremental), `--last-report` the commit of the PR's latest UX report, `--mark` records the passed review (only from the `ux-reviewer` subagent of `/ux-review`), `--check` and `--check-commit` refuse without it (in a cloud session they only warn); also refuses without Docker (no review possible), opens without `origin/main`; `--stop` reminds Claude, once per turn, while the UI changed and neither a recorded review nor a `<!-- local-review:ux -->` report on the branch's open PR covers its current state |
-| `.claude/hooks/merge-gate.sh` | called by `guard-bash.sh` before `gh pr merge` or its REST twin | refuses the merge unless it is `gh pr merge <n> --squash --match-head-commit <sha>` (no `--admin` nor `--auto`) of an open PR to `main` whose head is `<sha>`, with every check green (`checks`, `tests` and `review` included), Claude's review summary of that commit, one `risk:low` or `risk:medium` label, no sensitive path (list read on `main`), not behind `main`, `main`'s CI green and the local review reports published (`docs/pr-workflow.md`); reads GitHub through the REST API only and closes when it can't read it; only a sensitive or missing label, a sensitive path or a base other than `main` hand the PR to a human |
+| `.claude/hooks/guard-bash.sh` | before a Claude command | refuses what git doesn't see: PHP, Composer, `bin/console`, `bin/phpunit` or `vendor/bin/` on the host, `doctrine:schema:update`, what skips the git hooks (`--no-verify`, `commit -n`, `-c core.hooksPath`, `git config core.hooksPath` or `alias.*`, `GIT_CONFIG_*`, `CLAUDECODE` changed or removed), `gh pr create` while the UI changed without a passed UX review, `ux-review-gate.sh --mark` (or the `ux-review-ok` mark) outside the `ux-reviewer` subagent, `gh pr merge` without `merge-gate.sh`'s consent (or hidden in a `bash -c`), any merge through the API, auto-merge, a `risk:*` label set by hand, a tag or release created through the API, `gh release …`, `gh workflow run`, `gh auth token`, and a Bash write (redirection, `tee`, `sed -i`, `cp`…) to the files of `protected-files.sh`; it reads only the head of each command (not quoted text nor heredocs), except for merges and the UX review |
+| `.claude/hooks/ux-review-gate.sh` | called by `guard-bash.sh`, `pre-commit`, `/ux-review`, and at the end of each Claude turn (Stop) | `--files` lists the UI files changed since `origin/main`, `--pages` the pages that show them (with `--since <sha>`, only what changed since a reviewed commit: a later pass is incremental), `--last-report` the commit of the PR's latest UX report, `--mark` records the passed review (only from the `ux-reviewer` subagent of `/ux-review`), `--check` and `--check-commit` refuse without it; also refuses without Docker (no review possible), opens without `origin/main`; `--stop` reminds Claude, once per turn, while the UI changed and neither a recorded review nor a `<!-- local-review:ux -->` report on the branch's open PR covers its current state |
+| `.claude/hooks/merge-gate.sh` | called by `guard-bash.sh` before `gh pr merge` | refuses the merge unless it is `gh pr merge <n> --squash --match-head-commit <sha>` (no `--admin` nor `--auto`) of an open PR to `main` whose head is `<sha>`, with every check green (`checks`, `tests` and `review` included), Claude's review summary of that commit, one `risk:low` or `risk:medium` label, no sensitive path (list read on `main`), not behind `main`, `main`'s CI green and the local review reports published (`docs/pr-workflow.md`); reads GitHub through the REST API only and closes when it can't read it; only a sensitive or missing label, a sensitive path or a base other than `main` hand the PR to a human |
 | `.claude/hooks/php-cs-fixer.sh` | after Claude writes a file | formats the PHP file in the php container |
 | `.claude/hooks/french-typography.sh` | after Claude writes a file | flags dashes, arrows, `...` and emoji in added French text (`translations/*.fr.yaml`, the French docs it lists, `*.fr.md`; `docs/writing-fr.md`); `--diff origin/main` reviews a branch |
 | `.claude/hooks/icons-lock.sh` | after Claude writes a file | flags a Lucide icon missing from `assets/icons/` (`ux:icons:import`) |
@@ -131,7 +48,7 @@ Claude (after). Their tests are in `.claude/hooks/tests/`, run by `.github/workf
 ## Page walk in the browser (Playwright)
 
 The CI's `browser` job (`docs/pr-workflow.md`) opens every page with each role and in both languages
-(`tests/Browser/pages.spec.mjs`). To run it locally, stack running (in a cloud session too):
+(`tests/Browser/pages.spec.mjs`). To run it locally, stack running:
 
 ```bash
 docker compose exec -T php bin/console doctrine:fixtures:load --group=browser --append -n

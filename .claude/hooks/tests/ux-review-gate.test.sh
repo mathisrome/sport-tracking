@@ -2,15 +2,14 @@
 # Tests of ux-review-gate.sh, on a small temporary repository: a changed component leads, step by
 # step, to the pages that show it and to the PHP code that renders them (--pages); --files lists the
 # UI files only; --mark, --check and --check-commit open once the review is recorded, and close
-# again when a UI file changes; in a cloud session they only warn; --stop reminds the session until a
+# again when a UI file changes; --stop reminds the session until a
 # review recorded here or a report on the PR covers the UI; --since narrows --files and --pages to what
 # changed since a reviewed commit; --last-report finds that commit on the PR. docker and gh are
 # replaced by fakes.
 #
 #   sh .claude/hooks/tests/ux-review-gate.test.sh
 set -u
-# The cloud-session cases set it themselves.
-unset CLAUDE_CODE_REMOTE GITHUB_ACTIONS
+unset GITHUB_ACTIONS
 
 here=$(cd "$(dirname "$0")" && pwd)
 gate="$here/../ux-review-gate.sh"
@@ -287,14 +286,6 @@ expect_status "UI file changed after the review: --check refuses again" 2 --chec
 printf '#!/bin/sh\nexit 1\n' > "$bin/docker"
 PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
 expect_status "no Docker: --check refuses even with a recorded review" 2 --check
-
-# Cloud session: --check and --check-commit warn without refusing (the review may run on the Mac).
-printf '#!/bin/sh\nexit 0\n' > "$bin/docker"
-cloud_status() { CLAUDE_CODE_REMOTE=true PATH="$bin:$PATH" "$gate" "$@" "$repo" >/dev/null 2>&1; echo $?; }
-got=$(cloud_status --check)
-if [ "$got" = 0 ]; then echo "ok: cloud session, no review: --check lets it through"; else fail "cloud --check (code $got)" ""; fi
-got=$(cloud_status --check-commit)
-if [ "$got" = 0 ]; then echo "ok: cloud session, no review: --check-commit lets it through"; else fail "cloud --check-commit (code $got)" ""; fi
 
 # --stop: the Stop hook. gh is a fake: the open PR is #7, its comments are in $bin/comments.json.
 git remote add origin https://github.com/acme/app.git

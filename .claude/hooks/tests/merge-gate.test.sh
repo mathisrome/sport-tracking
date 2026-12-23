@@ -61,6 +61,8 @@ reset() {
         {"name": "review", "status": "completed", "conclusion": "success"},
         {"name": "tests", "status": "completed", "conclusion": "success"},
         {"name": "reuse", "status": "completed", "conclusion": "skipped"}]'
+    # Reset too: in macOS's sh, `FAKE_RUNS_FAIL=1 merge …` outlives the call.
+    FAKE_RUNS_FAIL=''
     FAKE_STATUSES='[]'
     FAKE_COMMENTS=$(jq -n --arg sha "$SHA" '[
         {body: "<!-- local-review:code -->\nCode review: no finding."},

@@ -1,5 +1,4 @@
-# Moves an issue along the project board as its work goes, so no session has to (a cloud session can't
-# reach the board):
+# Moves an issue along the project board as its work goes, so nobody has to:
 #   - a branch `<type>/<issue>-<slug>` is pushed       -> the issue goes to "In progress";
 #   - a pull request that closes it (`Closes #n`) is opened, reopened or marked ready (not a draft)
 #                                                       -> "In review";
