@@ -19,7 +19,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * A4 · A session, one block at a time (§5.6): progression ("3/11"), the block's exercises (children
- * SessionExerciseCard, keyed by exercise), previous / next block, and "Fin de séance" on the last block
+ * SessionExerciseCard, keyed by exercise, then SessionBlockRounds when they are several), previous / next block, and "Fin de séance" on the last block
  * (a classic POST form, WorkoutSessionController::finish()). The block on screen is stored on each
  * move, so that a paused session resumes there.
  *
@@ -81,6 +81,14 @@ final class WorkoutPlayer extends AbstractController
     public function getExercises(): array
     {
         return $this->session->getBlocks()[$this->getBlockNumber() - 1] ?? [];
+    }
+
+    /**
+     * Several exercises performed in alternation (Bi Set, Superset…): their sets are entered round by round.
+     */
+    public function isGrouped(): bool
+    {
+        return \count($this->getExercises()) > 1;
     }
 
     public function isFirst(): bool

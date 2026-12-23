@@ -3,6 +3,7 @@
     {%- set number = this.blockNumber -%}
     {%- set count = this.blockCount -%}
     {%- set exercises = this.exercises -%}
+    {%- set grouped = this.grouped -%}
     {%- set can_finish = this.canFinish -%}
     {%- set session_id = this.session.id -%}
 
@@ -16,10 +17,13 @@
     {#- Inert while another block loads: a set typed meanwhile would go to the block being left. -#}
     <div class="flex flex-col gap-4" data-loading="action(previous)|addAttribute(inert) action(next)|addAttribute(inert) action(previous)|addClass(opacity-50) action(next)|addClass(opacity-50)">
         {% for exercise in exercises %}
-            <twig:SessionExerciseCard :exercise="exercise" key="session-exercise-{{ exercise.id }}" />
+            <twig:SessionExerciseCard :exercise="exercise" :grouped="grouped" key="session-exercise-{{ exercise.id }}" />
         {% else %}
             <p class="rounded-lg border border-dashed p-6 text-sm text-muted-foreground" data-test="workout-empty">{{ 'workout.empty'|trans }}</p>
         {% endfor %}
+        {% if grouped %}
+            <twig:SessionBlockRounds :session="this.session" :blockNumber="number" key="session-rounds-{{ session_id }}-{{ number }}" />
+        {% endif %}
     </div>
 
     {% if count > 1 or can_finish %}

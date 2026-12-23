@@ -28,7 +28,14 @@ const PASSWORD = 'password';
 // visited: the `unreached routes` test says so.
 const ROLES = [
     { label: 'admin', email: 'browser.admin@sport-tracking.test', areas: ['/admin', '/exercises', '/profile', '/'] },
-    { label: 'coach', email: 'browser.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/sessions', '/progress', '/profile', '/'] },
+    {
+        label: 'coach',
+        email: 'browser.coach@sport-tracking.test',
+        areas: ['/coaching', '/exercises', '/programs', '/sessions', '/progress', '/profile', '/'],
+        without: [
+            { name: /^app_workout_session_check_in$/, reason: 'filled by the session\'s athlete only, who walks it: a coach is sent to the session' },
+        ],
+    },
     {
         label: 'athlete',
         email: 'browser.sportif@sport-tracking.test',

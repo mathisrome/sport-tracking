@@ -203,7 +203,8 @@ final class HomeControllerTest extends WebTestCase
 
         $client->submit($crawler->filter(\sprintf('[data-test="workout-day-%d"] form', $push->getId()))->form());
         self::assertResponseRedirects();
-        $client->followRedirect();
+        // Its check-in first (A3), skipped.
+        $client->click($client->followRedirect()->filter('a[data-test="wellness-skip"]')->link());
         self::assertSelectorTextSame('h1[data-test="workout-day"]', 'Push');
     }
 

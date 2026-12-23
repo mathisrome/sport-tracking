@@ -507,11 +507,20 @@ workout:
         navigation: Session blocks
         previous: Previous block
         next: Next block
+    round:
+        title: Alternating sets
+        number: Round %number%
+        rest: "Rest: %duration%"
+        chain: Straight to %letter%
+        add_set: Set %letter%
+        add_set_label: "Set %letter%: add one to %name%"
+        empty: Every exercise of this block is skipped.
     action:
         pause: Pause the session
         pause_short: Pause
         close: Close
         add_warmup: Warm-up
+        add_warmup_long: Add a warm-up set
         add_set: Set
         skip: Skip
         unskip: Don't skip
@@ -655,6 +664,43 @@ weekday:
     5: Friday
     6: Saturday
     7: Sunday
+
+wellness:
+    title: How I feel today
+    description: "From 1 (very bad) to 5 (very good). For soreness and stress, 5 means none at all. Everything is optional."
+    criterion:
+        mood: Mood
+        sleep: Sleep
+        energy: Energy
+        soreness_upper: Soreness (upper body)
+        soreness_lower: Soreness (lower body)
+        nutrition: Nutrition
+        stress: Stress
+        motivation: Motivation
+    rating:
+        none: Not set
+        summary: "%value%/5, %label%"
+        1: very bad
+        2: bad
+        3: average
+        4: good
+        5: very good
+    field:
+        note: Note
+        note_placeholder: Pain, short night, skipped meal…
+    action:
+        open: Say how I feel
+        edit: Change how I feel
+        save: Confirm
+        skip: Skip
+        cancel: Cancel
+    flash:
+        saved: How you feel today is saved.
+        removed: How you feel today is cleared.
+    review:
+        title: How they felt before the session
+        scale: "From 1 (very bad) to 5 (very good). For soreness and stress, 5 means none at all."
+        none: The athlete did not say how they felt before this session.
 
 coach_athlete:
     status:

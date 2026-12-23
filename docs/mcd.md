@@ -290,7 +290,9 @@ progression par exercice (A7).
 6. **Préférences de notification** en JSON sur `user` plutôt qu'une table dédiée : peu
    d'événements, jamais requêtées en SQL.
 7. **Suppression** : `ProgramWeek`, `ProgramDay`, `ProgramExercise`, `SessionExercise`,
-   `SetLog`, `WellnessCheckIn`, `RestTimer` en cascade (`orphanRemoval`) depuis leur parent ;
+   `SetLog`, `RestTimer` en cascade (`orphanRemoval`) depuis leur parent ; `WellnessCheckIn` par
+   la base seule (`ON DELETE CASCADE`), car la séance ne le connaît pas (Doctrine le relirait à chaque
+   séance d'une liste) ;
    `Exercise` en `NO ACTION` (suppression interdite si utilisé, §6.3 C5 ; supprimer un coach
    dont les exercices privés servent dans ses propres programmes passe quand même la cascade,
    vérifié par `ProgramTest::testDeletingTheAthleteDeletesTheirPrograms`) ;

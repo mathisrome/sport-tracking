@@ -2,44 +2,63 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * Asks before leaving the sets on screen with values typed but not validated (§8: nothing lost): a set
- * row form changed since its last "Validate" is dirty. Elements that leave the block carry
+ * row form changed is dirty until its set is stored, which takes its fields away: a "Validate" refused (an
+ * invalid value) leaves it dirty. While its answer is awaited, nothing is asked. Elements that leave the block carry
  * `data-workout-leave` (previous / next block, "Pause"); their click is held in the capture phase, before the
- * Live action or the link runs.
+ * Live action or the link runs. All the rows are lost, or only those whose name starts with
+ * `data-workout-leave-rows` ("Skip" in a grouped block takes the exercise's work sets out of the rounds:
+ * `set_12_work_`).
  */
 export default class extends Controller {
     static values = { message: String };
 
     connect() {
         this.dirty = new Set();
+        this.submitted = new Set();
         this.onInput = (event) => {
             const form = event.target.closest('form[name^="set_"]');
             if (form) {
                 this.dirty.add(form.getAttribute('name'));
+                this.submitted.delete(form.getAttribute('name'));
             }
         };
         this.onSubmit = (event) => {
-            this.dirty.delete(event.target.getAttribute('name'));
+            this.submitted.add(event.target.getAttribute('name'));
         };
         this.onClick = (event) => {
-            if (!event.target.closest('[data-workout-leave]')) {
-                return;
-            }
-            // Rows of the block on screen only: a block left already took its rows with it.
+            // Only the rows whose fields are on screen: a set stored since, or a block left, took them away. On
+            // every click, so that "Edit" opens a stored set clean.
             for (const name of this.dirty) {
-                if (!this.element.querySelector(`form[name="${CSS.escape(name)}"]`)) {
+                if (!this.form(name)) {
                     this.dirty.delete(name);
                 }
             }
-            if (this.dirty.size > 0 && !window.confirm(this.messageValue)) {
+            const leave = event.target.closest('[data-workout-leave]');
+            if (!leave) {
+                return;
+            }
+            const lost = [...this.dirty].filter((name) => name.startsWith(leave.dataset.workoutLeaveRows ?? '') && !this.isBeingSaved(name));
+            if (lost.length > 0 && !window.confirm(this.messageValue)) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
             } else {
-                this.dirty.clear();
+                lost.forEach((name) => this.dirty.delete(name));
             }
         };
         this.element.addEventListener('input', this.onInput);
         this.element.addEventListener('submit', this.onSubmit, true);
         this.element.addEventListener('click', this.onClick, true);
+    }
+
+    form(name) {
+        return this.element.querySelector(`form[name="${CSS.escape(name)}"]`);
+    }
+
+    /**
+     * "Validate" was pressed and its request has not answered yet: Live marks the row as busy.
+     */
+    isBeingSaved(name) {
+        return this.submitted.has(name) && null !== this.form(name).closest('[data-controller~="live"][aria-busy="true"]');
     }
 
     disconnect() {

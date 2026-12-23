@@ -15,12 +15,15 @@ use App\Entity\ProgramWeek;
 use App\Entity\SessionExercise;
 use App\Entity\SetLog;
 use App\Entity\User;
+use App\Entity\WellnessCheckIn;
 use App\Entity\WorkoutSession;
 use App\Enum\NotificationEvent;
 use App\Enum\SetType;
+use App\Enum\WellnessCriterion;
 use App\Repository\CoachAthleteRepository;
 use App\Repository\ExerciseRepository;
 use App\Repository\ProgramRepository;
+use App\Repository\WellnessCheckInRepository;
 use App\Repository\WorkoutSessionRepository;
 use App\ValueObject\Tempo;
 use Symfony\Component\Serializer\Encoder\JsonEncode;
@@ -33,7 +36,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  * from their profile.
  *
  * One top-level section per kind of data, each built by its own method from the user's point of view:
- * a new kind of data (wellness check-ins, body weight…) is one more section, and FORMAT_VERSION goes
+ * a new kind of data (body weight, photos…) is one more section, and FORMAT_VERSION goes
  * up when an existing section changes shape. Dates are ISO 8601, enums their stored value; free text
  * (notes, names) is exported as typed. Secrets (password hash, invitation tokens) are left out.
  */
@@ -45,6 +48,7 @@ final readonly class PersonalDataExporter
         private SerializerInterface $serializer,
         private ProgramRepository $programRepository,
         private WorkoutSessionRepository $workoutSessionRepository,
+        private WellnessCheckInRepository $wellnessCheckInRepository,
         private CoachAthleteRepository $coachAthleteRepository,
         private ExerciseRepository $exerciseRepository,
         private AvatarStorage $avatarStorage,
@@ -72,6 +76,7 @@ final readonly class PersonalDataExporter
             'privateExercises' => array_map($this->exercise(...), $this->exerciseRepository->findBy(['owner' => $user], ['id' => 'ASC'])),
             'programs' => array_map(fn (Program $program): array => $this->program($program, $user), $this->programRepository->findForUser($user, new ProgramFilter())),
             'workoutSessions' => array_map($this->session(...), $this->workoutSessionRepository->findForAthlete($user)),
+            'wellnessCheckIns' => array_map($this->wellnessCheckIn(...), $this->wellnessCheckInRepository->findForAthlete($user)),
         ];
     }
 
@@ -210,6 +215,26 @@ final readonly class PersonalDataExporter
                     'loggedAt' => $set->getLoggedAt(),
                 ], array_merge(...array_map($line->getSetLogs(...), SetType::cases()))),
             ], $session->getExercises()),
+        ];
+    }
+
+    /**
+     * How the user felt before a session, matched to it by its start: each rating from 1 to 5.
+     *
+     * @return array<string, mixed>
+     */
+    private function wellnessCheckIn(WellnessCheckIn $checkIn): array
+    {
+        $ratings = [];
+        foreach (WellnessCriterion::cases() as $criterion) {
+            $ratings[$criterion->value] = $checkIn->getRating($criterion);
+        }
+
+        return [
+            'day' => $checkIn->getSession()->getProgramDay()->getName(),
+            'sessionStartedAt' => $checkIn->getSession()->getStartedAt(),
+            ...$ratings,
+            'note' => $checkIn->getNote(),
         ];
     }
 

@@ -13,6 +13,7 @@ use App\Security\Voter\ProgramVoter;
 use App\Security\Voter\WorkoutSessionVoter;
 use App\Service\SessionRecapProvider;
 use App\Service\SessionReviewProvider;
+use App\Service\WellnessCheckInRecorder;
 use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -25,6 +26,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
+ * A3 · Before a session just launched, how its athlete feels (WellnessCheckInForm), which they may skip.
  * A4 · Playing a program day (§4 journey 2, §5.5). The session page renders the WorkoutPlayer Live
  * Component, which stores each set, skip, note and move through its own requests. "Fin de séance", on the
  * last block, ends it and leads to its summary (A5), where the SessionFeedbackForm Live Component stores
@@ -42,11 +44,13 @@ final class WorkoutSessionController extends AbstractController
         private readonly WorkoutSessionRecorder $recorder,
         private readonly SessionRecapProvider $recapProvider,
         private readonly SessionReviewProvider $reviewProvider,
+        private readonly WellnessCheckInRecorder $checkInRecorder,
     ) {
     }
 
     /**
-     * Launches the day, or resumes the session already in progress (one at a time).
+     * Launches the day, or resumes the session already in progress (one at a time). The check-in comes first
+     * while it is still "before the session" (WellnessCheckInRecorder::isOffered()).
      */
     #[Route('/start/{id<\d+>}', name: 'start', methods: ['POST'])]
     #[IsCsrfTokenValid(self::START_TOKEN_ID)]
@@ -56,9 +60,25 @@ final class WorkoutSessionController extends AbstractController
         $session = $this->recorder->start($day);
         if ($session->getProgramDay() !== $day) {
             $this->addFlash(FlashType::Info->value, 'workout.flash.other_in_progress');
+        } elseif ($this->checkInRecorder->isOffered($session)) {
+            return $this->redirectToRoute('app_workout_session_check_in', ['id' => $session->getId()], Response::HTTP_SEE_OTHER);
         }
 
         return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * A3 · How the athlete feels, before their session. Not theirs to fill (their coach), or over: the session.
+     */
+    #[Route('/{id<\d+>}/check-in', name: 'check_in', methods: ['GET'])]
+    #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
+    public function checkIn(WorkoutSession $session): Response
+    {
+        if (!$this->isGranted(WorkoutSessionVoter::LOG, $session)) {
+            return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()]);
+        }
+
+        return $this->render('workout_session/check_in.html.twig', ['session' => $session]);
     }
 
     /**
@@ -68,10 +88,14 @@ final class WorkoutSessionController extends AbstractController
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
     public function show(WorkoutSession $session): Response
     {
+        $canLog = $this->isGranted(WorkoutSessionVoter::LOG, $session);
+
         return $this->render('workout_session/show.html.twig', [
             'session' => $session,
             // Played by its athlete: full screen (data-focus-mode hides the app bar, app.css).
-            'focus_mode' => $this->isGranted(WorkoutSessionVoter::LOG, $session),
+            'focus_mode' => $canLog,
+            // Skipped or mistaken: given or corrected as long as the session is in progress.
+            'check_in_given' => $canLog && $this->checkInRecorder->isGiven($session),
             'reviewed' => $this->isReviewedByCoach($session),
             'back' => $this->backLink($session),
         ]);
