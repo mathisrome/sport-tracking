@@ -60,7 +60,7 @@
     {% endif %}
 
     {% if selected is null %}
-        <p class="rounded-lg border border-dashed p-6 text-sm text-muted-foreground" data-test="days-empty">
+        <p class="rounded-xl bg-card p-4 text-sm text-muted-foreground" data-test="days-empty">
             {{ (editable ? 'program.day.empty_editable' : 'program.day.empty')|trans }}
         </p>
     {% else %}

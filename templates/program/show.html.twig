@@ -59,6 +59,6 @@
             <twig:ProgramDays :week="week" />
         </section>
     {% else %}
-        <p class="text-sm text-muted-foreground" data-test="no-published-week">{{ 'program.week.none_published'|trans }}</p>
+        <p class="rounded-xl bg-card p-4 text-sm text-muted-foreground" data-test="no-published-week">{{ 'program.week.none_published'|trans }}</p>
     {% endif %}
 {% endblock %}

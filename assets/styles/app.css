@@ -88,25 +88,27 @@
     --popover-foreground: oklch(0.145 0 0);
     --primary: oklch(0.205 0 0);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
+    /* A fill, a selected or a hovered control: it shows on a white block and on --grouped (the kit's 0.97 vanishes there). */
+    --secondary: oklch(0.94 0 0);
     --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
+    --muted: oklch(0.94 0 0);
     /* 4.5:1 on --muted and on --grouped too, not only on white. */
     --muted-foreground: oklch(0.52 0 0);
-    --accent: oklch(0.97 0 0);
+    --accent: oklch(0.94 0 0);
     --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
+    /* An error's text: 4.5:1 on --grouped too, where a field out of a block shows its own. */
+    --destructive: oklch(0.55 0.245 27.325);
     /* Text on a solid destructive button (a confirmation's): 4.5:1 on --destructive. */
     --destructive-foreground: oklch(1 0 0);
-    /* What went well, what is worth knowing, what needs care: 4.5:1 on the page and on their own 10 % tint. */
-    --success: oklch(0.5 0.13 150);
-    --info: oklch(0.52 0.17 255);
-    --warning: oklch(0.53 0.12 65);
-    /* The page behind grouped lists (iOS's systemGroupedBackground); the groups are --card. */
+    /* What went well, what is worth knowing, what needs care: 4.5:1 on the page (--grouped too) and on their own 10 % tint over it. */
+    --success: oklch(0.49 0.13 150);
+    --info: oklch(0.51 0.17 255);
+    --warning: oklch(0.51 0.12 65);
+    /* The signed-in pages (iOS's systemGroupedBackground), their content on --card blocks; theme_color in layout/app.html.twig follows it. */
     --grouped: oklch(0.965 0 0);
     --border: oklch(0.922 0 0);
-    /* A field's outline: 3:1 against the page (WCAG 1.4.11), so an empty field still reads as one. */
-    --input: oklch(0.65 0 0);
+    /* A field's outline: 3:1 against the page, --grouped too (WCAG 1.4.11), so an empty field still reads as one. */
+    --input: oklch(0.64 0 0);
     --ring: oklch(0.708 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -227,11 +229,10 @@ body:has([data-focus-mode]) [data-slot='tab-bar'] {
 }
 
 /*
- * A page of grouped lists (Item:Group) takes the grouped background, its pinned header included, so the
- * groups stand out without an outline, as in iOS's Settings. Outside any layer, to win over `bg-background`.
+ * The signed-in pages are on the grouped background (layout/app.html.twig): the window's own follows, which
+ * Safari shows when a page is pulled past its end.
  */
-[data-slot='sidebar-inset']:has([data-slot='item-group']),
-[data-slot='sidebar-inset']:has([data-slot='item-group']) > header {
+body:has([data-slot='sidebar-inset']) {
     background-color: var(--grouped);
 }
 

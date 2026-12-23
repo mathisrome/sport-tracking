@@ -41,7 +41,7 @@
             {% endfor %}
         </nav>
     {% else %}
-        <h2 class="text-lg font-semibold">{{ 'program.week.title'|trans({'%number%': week.number}) }}</h2>
+        <twig:SectionTitle class="pe-0">{{ 'program.week.title'|trans({'%number%': week.number}) }}</twig:SectionTitle>
         <twig:Badge variant="{{ week.published ? 'default' : 'outline' }}" data-test="week-status">
             {{- ('program.week.' ~ (week.published ? 'published' : 'draft'))|trans|capitalize -}}
         </twig:Badge>

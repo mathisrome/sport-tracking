@@ -9,7 +9,7 @@
         down: {name: 'lucide:arrow-down', class: 'text-warning'},
         equal: {name: 'lucide:equal', class: 'text-muted-foreground'},
     } -%}
-    <div class="mx-auto flex w-full max-w-2xl flex-col gap-4" data-test="workout-review">
+    <div class="flex w-full max-w-3xl flex-col gap-4" data-test="workout-review">
         {% embed 'workout_session/_heading.html.twig' %}
             {% block heading_title %}<twig:PageTitle>{{ 'workout.review.title'|trans }}</twig:PageTitle>{% endblock %}
         {% endembed %}
@@ -39,7 +39,7 @@
         </dl>
 
         <section class="flex flex-col gap-2" data-test="workout-review-check-in">
-            <h2 id="workout-review-check-in-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'wellness.review.title'|trans }}</h2>
+            <twig:SectionTitle id="workout-review-check-in-title">{{ 'wellness.review.title'|trans }}</twig:SectionTitle>
             <twig:Item:Group role="group" aria-labelledby="workout-review-check-in-title">
                 <twig:Item>
                     <twig:Item:Content class="@container">
@@ -70,7 +70,7 @@
         </section>
 
         <section class="flex flex-col gap-2">
-            <h2 id="workout-review-feedback-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.feedback.athlete_title'|trans }}</h2>
+            <twig:SectionTitle id="workout-review-feedback-title">{{ 'workout.recap.feedback.athlete_title'|trans }}</twig:SectionTitle>
             <twig:Item:Group role="group" aria-labelledby="workout-review-feedback-title">
                 <twig:Item>
                     <twig:Item:Content>
@@ -81,12 +81,12 @@
         </section>
 
         <section class="flex flex-col gap-2">
-            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.exercises'|trans }}</h2>
+            <twig:SectionTitle>{{ 'workout.recap.exercises'|trans }}</twig:SectionTitle>
             <div class="flex flex-col gap-6">
                 {% for row in review.rows %}
                     {%- set exercise = row.exercise -%}
                     {%- set technique = exercise.technique -%}
-                    <twig:Card class="ring-0!" data-test="workout-review-exercise-{{ exercise.id }}">
+                    <twig:Card data-test="workout-review-exercise-{{ exercise.id }}">
                         <twig:Card:Header>
                             <div class="flex flex-wrap items-center gap-2">
                                 <h3 class="min-w-0 text-base font-medium break-words" data-test="workout-review-name"><span class="text-muted-foreground">{{ exercise.letter }}</span> {{ exercise.name }}</h3>
@@ -155,7 +155,7 @@
                         </twig:Card:Content>
                     </twig:Card>
                 {% else %}
-                    <p class="px-4 text-sm text-muted-foreground">{{ 'workout.empty'|trans }}</p>
+                    <p class="rounded-xl bg-card p-4 text-sm text-muted-foreground">{{ 'workout.empty'|trans }}</p>
                 {% endfor %}
             </div>
         </section>

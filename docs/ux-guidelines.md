@@ -71,9 +71,9 @@ points; on the web, 1 pt is 1 CSS px.
   | `text-3xl` | Large Title | 34 / 41 | a page's title, through `<twig:PageTitle>` only |
   | `text-2xl` | Title 1 | 28 / 34 | the same title from 1024 px, the login page's |
   | `text-xl` | Title 2 | 22 / 28 | a title inside a card, a played session's compact title |
-  | `text-lg` | Title 3 | 20 / 25 | a section's title, a figure |
+  | `text-lg` | Title 3 | 20 / 25 | a figure |
   | `text-base` | Body, Headline | 17 / 22 | a card's or a sheet's title, a field on a phone |
-  | `text-sm` | Subheadline | 15 / 20 | the text of the app: rows, labels, buttons, help |
+  | `text-sm` | Subheadline | 15 / 20 | the text of the app: rows, labels, buttons, help, a section's title (`<twig:SectionTitle>`) |
   | `text-xs` | Caption 1 | 12 / 16 | a badge, a row's summary line, a tab's label |
 - **Colours**: semantic tokens only (`bg-background`, `text-foreground`, `text-muted-foreground`,
   `bg-destructive/10`, `border-input`…), defined once in `assets/styles/app.css` for the light and the
@@ -109,7 +109,8 @@ points; on the web, 1 pt is 1 CSS px.
 | Rule | Where | When |
 |---|---|---|
 | semantic colours, type scale, system font in classes and stylesheets | `tests/Architecture/DesignTokensTest.php` | after Claude writes a template, a controller or a stylesheet (`.claude/hooks/design-tokens.sh`), at each commit that stages one (`.githooks/pre-commit`), in the CI |
-| type scale at iOS's sizes, a dark value for each colour token, a large title on each signed-in page | the same test | the same |
+| type scale at iOS's sizes, a dark value for each colour token, a large title on each signed-in page, `<twig:SectionTitle>` for each section's title, no outlined empty state | the same test | the same |
+| the grouped background on every signed-in page, its header included | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
 | 8 px grid | `tests/Architecture/SpacingScaleTest.php` | the same |
 | system font and no text under 11 px as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
 | 44 × 44 px targets, 16 px fields, no table scrolling sideways | the same, on the 375 px and 768 px touch walks | in the CI |
@@ -131,11 +132,21 @@ An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with
 - The page's primary action is a `<twig:Button>` with an icon at the top right of the header
   (`flex flex-wrap items-center justify-between gap-2`, so it wraps under the title on a phone); one
   primary action per page.
+- Every signed-in page is on the grouped background (`--grouped`, light grey, set once by
+  `layout/app.html.twig`, its pinned header and a session's pinned bar included), with or without data. Its content sits on white blocks
+  (`bg-card`, `rounded-xl`) without an outline: a grouped list, a table, a form on a page of its own
+  (`<twig:Card>`), a chart, an empty state. On the grey itself: titles, help, the filters and sort of a list, the tabs, the
+  one-line day form of the program editor; a field is white wherever it is. The pages reached without
+  an account stay on the plain background (`--background`).
 - Settings, a menu of links and a read-only summary are grouped lists, as in iOS's Settings
   (the kit's `<twig:Item:Group>`, an `Item` per row and an `Item:Separator` between two): a title
-  (`<h2>`) above the group, its explanation below, rows of 44 px at least split by an inset separator, on the grouped background
-  (`--grouped`), which the page takes by itself. No outline, no card around a group. A list the user
-  filters or sorts stays a table ("3. Lists").
+  above the group, its explanation below, rows of 44 px at least split by an inset separator. No card
+  around a group. A list the user filters or sorts stays a table ("3. Lists").
+- A section's title is `<twig:SectionTitle>` (an `<h2>`, small and grey, starting where the text of the
+  block under it does), the one style on every page.
+- From 768 px, a page starts at the left, beside the sidebar: lists and dashboards take the whole width, the
+  others stop at `max-w-3xl` (768 px). Only a focus page (a session played, the check-in before it) is
+  a centred `max-w-xl` column.
 - Text is aligned to the start (left in French and English), at every width: a title, a paragraph,
   a list, a dialog, an empty state. Only a button's label is centred. A kit component that centres its
   text is fixed locally (`docs/live-components.md`). A list keeps its bullets inside the text's margin.
@@ -161,7 +172,7 @@ siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
   between two fields side by side (`gap-2` in the editor's one-line day form, a dense editor part).
 - `gap-6` between the rows of a form and between stacked cards; `gap-4` between a field and an option
   that belongs to it (the avatar and "remove the photo").
-- Table-like rows (list tables): `px-2 py-2`, one 15 px line, about 44 px high with a mouse,
+- Table-like rows (list tables): `px-2 py-2` (16 px at both ends of the row, on the block's edge), one 15 px line, about 44 px high with a mouse,
   columns `gap-x-2`.
 - An inner level is never more spaced than its container. The 44 px touch targets (Apple's 44 pt)
   go under `pointer-coarse:` only, and the page keeps a 16 px margin on a phone.
@@ -188,7 +199,7 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
 
 - Filters and sort as in `docs/live-components.md`; their state is in the URL, so back, reload and
   sharing a link keep it, and so does coming back from a form (save, delete or cancel).
-- An empty list shows `<twig:Empty>` with an icon and a title, and tells **"nothing yet"** apart from
+- An empty list shows `<twig:Empty>` (a white block as high as its text, not stretched to the bottom of the page) with an icon and a title, and tells **"nothing yet"** apart from
   **"nothing matches the filters"** (`ProgramList`, `AthleteList`). When the user can fix it, add the
   action (create the first one, clear the filters).
 - Row actions sit in the last column, right-aligned, as icon buttons with an `aria-label`.

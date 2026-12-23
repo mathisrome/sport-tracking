@@ -10,8 +10,8 @@
     </div>
 
     {% if show_coaching %}
-        <section class="flex w-full max-w-xl flex-col gap-2" data-test="home-coaching">
-            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.coaching.title'|trans }}</h2>
+        <section class="flex w-full max-w-3xl flex-col gap-2" data-test="home-coaching">
+            <twig:SectionTitle>{{ 'home.coaching.title'|trans }}</twig:SectionTitle>
             <twig:Item:Group>
                 <div role="listitem">
                     <twig:Item as="a" href="{{ path('app_coaching_dashboard') }}" data-test="home-coaching-dashboard">
@@ -42,8 +42,8 @@
     {% endif %}
 
     {% if show_admin %}
-        <section class="flex w-full max-w-xl flex-col gap-2" data-test="home-admin">
-            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.admin.title'|trans }}</h2>
+        <section class="flex w-full max-w-3xl flex-col gap-2" data-test="home-admin">
+            <twig:SectionTitle>{{ 'home.admin.title'|trans }}</twig:SectionTitle>
             <twig:Item:Group>
                 <div role="listitem">
                     <twig:Item as="a" href="{{ path('app_admin_user_index') }}" data-test="home-admin-users">
@@ -70,9 +70,9 @@
         {%- set suggested = today.suggested -%}
         {%- set week_progress = today.progress -%}
         {%- set last_session = today.lastSession -%}
-        <div class="flex w-full max-w-xl flex-col gap-4" data-test="today-workout">
+        <div class="flex w-full max-w-3xl flex-col gap-4" data-test="today-workout">
             <section class="flex flex-col gap-2">
-                <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.title'|trans }}</h2>
+                <twig:SectionTitle>{{ 'home.workout.title'|trans }}</twig:SectionTitle>
                 <twig:Item:Group>
                     {% if session %}
                         <twig:Item role="listitem">
@@ -120,7 +120,7 @@
 
             {% if week_progress %}
                 <section class="flex flex-col gap-2" data-test="workout-week">
-                    <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.week_title'|trans }}</h2>
+                    <twig:SectionTitle>{{ 'home.workout.week_title'|trans }}</twig:SectionTitle>
                     <twig:Item:Group>
                         <twig:Item role="listitem">
                             <twig:Item:Content>
@@ -162,7 +162,7 @@
 
             {% if last_session %}
                 <section class="flex flex-col gap-2" data-test="last-session">
-                    <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'home.workout.last_title'|trans }}</h2>
+                    <twig:SectionTitle>{{ 'home.workout.last_title'|trans }}</twig:SectionTitle>
                     <twig:Item:Group>
                         <div role="listitem">
                             <twig:Item as="a" href="{{ path('app_workout_session_recap', {id: last_session.id}) }}" data-test="last-session-recap">

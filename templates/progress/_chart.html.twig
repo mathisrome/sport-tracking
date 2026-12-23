@@ -4,7 +4,7 @@
     (progress_chart_controller.js); the last week to begin with.
     The id changes with the exercise: a Live re-render then puts a new chart in, back on its last week. -#}
 {%- set last = chart.lastWeek -%}
-<section id="progress-chart-{{ exercise.id }}" class="rounded-xl border bg-card p-4" data-controller="progress-chart" data-test="progress-chart">
+<section id="progress-chart-{{ exercise.id }}" class="rounded-xl bg-card p-4" data-controller="progress-chart" data-test="progress-chart">
     <div class="flex flex-col gap-4">
         <div class="flex flex-col gap-2" data-test="progress-readout">
             <p class="text-sm text-muted-foreground" data-progress-chart-target="date">{{ 'progress.chart.week'|trans({'%date%': last.monday|format_date('long')}) }}</p>

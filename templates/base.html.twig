@@ -10,9 +10,10 @@
         <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <link rel="manifest" href="/manifest.webmanifest">
-        {#- Light and dark (app.css follows the system's appearance): Safari tints its bars to match. -#}
+        {#- Light and dark (app.css follows the system's appearance): Safari tints its bars to match
+            (layout/app.html.twig: --grouped, the signed-in pages' background). -#}
         <meta name="color-scheme" content="light dark">
-        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="{% block theme_color %}#ffffff{% endblock %}" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
         {% block meta %}
         {% endblock %}

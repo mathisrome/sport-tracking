@@ -8,7 +8,7 @@
 
     {#- The user's data (GDPR): download them, delete the account (ProfileController::export / delete). -#}
     <section class="mt-2 flex w-full max-w-3xl flex-col gap-2" data-test="profile-data">
-        <h2 id="profile-data-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'profile.section.data'|trans }}</h2>
+        <twig:SectionTitle id="profile-data-title">{{ 'profile.section.data'|trans }}</twig:SectionTitle>
         <twig:Item:Group role="group" aria-labelledby="profile-data-title">
             <twig:Item class="flex-col items-stretch gap-4 sm:flex-row sm:items-center">
                 <twig:Item:Content>
