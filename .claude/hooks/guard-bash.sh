@@ -56,13 +56,16 @@ $cmd =~ s/(<<-?\s*(['"]?)(\w+)\2[^\n]*\n).*?^[ \t]*\3[ \t]*$/$1/gms;
 my $merge_anywhere = () = $cmd =~ m{\bpr['"\s]+merge\b}g;
 my $merge_seen = 0;
 # A merge through the API, which the gate wouldn't see: a PR's (pulls/<n>/merge) or a branch's
-# (/merges). Quotes are dropped first (pulls/"42"/merge), and the number may be a variable.
+# (/merges). Read as written (a \n may follow in a string) and with the quotes dropped
+# (pulls/"42"/merge); the number may be a variable.
 (my $plain = $cmd) =~ s/['"\\]//g;
-deny("no merge through the API: a merge goes through gh pr merge, checked by merge-gate.sh "
-     . "(a commit message that quotes it is written in a heredoc).", $rule)
-    if $plain =~ m{pulls/[^/\n]+/merge\b}
-       || ($plain =~ m{\bgh\b.*\bapi\b.*/merges?(?:[\s?;&|)]|$)}s
-           && $plain =~ m{\s(?:-[XfF]\S*|--(?:method|field|raw-field|input)\b)});
+for my $text ($cmd, $plain) {
+    deny("no merge through the API: a merge goes through gh pr merge, checked by merge-gate.sh "
+         . "(a commit message that quotes it is written in a heredoc).", $rule)
+        if $text =~ m{pulls/[^/\n]+/merge\b}
+           || ($text =~ m{\bgh\b.*\bapi\b.*/merges?(?:[\s?;&|)'"\\]|$)}s
+               && $text =~ m{\s(?:-[XfF]\S*|--(?:method|field|raw-field|input)\b)});
+}
 # Auto-merge (GraphQL or REST) and a GraphQL merge, wherever they are: the gate wouldn't see the PR
 # again at merge time.
 deny("a merge goes through gh pr merge, checked by merge-gate.sh; never auto-merge.", $rule)

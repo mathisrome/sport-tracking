@@ -69,6 +69,10 @@ reason 'through the API' 'gh api -X PUT "repos/o/r/pulls/${n}/merge"'
 reason 'through the API' 'P=repos/o/r/pulls/42; gh api -X PUT $P/merge'
 reason 'through the API' 'gh api -X POST repos/o/r/merges -f base=main -f head=feat/x'
 reason 'through the API' "bash -c 'gh api repos/o/r/merges -f base=main -f head=feat/x'"
+reason 'through the API' "printf 'gh api -X PUT repos/o/r/pulls/42/merge\\n' | sh"
+reason 'through the API' "bash -c \$'gh api -X PUT repos/o/r/pulls/42/merge\\n'"
+reason 'through the API' "printf 'gh api repos/o/r/pulls/42/merge\\t-X PUT\\n' | sh"
+reason 'through the API' "printf 'gh api -X POST repos/o/r/merges\\n' | sh"
 check 0 "gh api $R/compare/main...feat/merge --jq .status"
 check 0 'git log --oneline --merges'
 reason 'cannot read the repository' "gh pr merge 42 --squash --match-head-commit $S"
