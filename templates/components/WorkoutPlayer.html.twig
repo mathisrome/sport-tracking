@@ -5,6 +5,7 @@
     {%- set exercises = this.exercises -%}
     {%- set grouped = this.grouped -%}
     {%- set can_finish = this.canFinish -%}
+    {%- set can_play = this.canPlay -%}
     {%- set session_id = this.session.id -%}
 
     <div class="flex flex-col gap-2">
@@ -28,45 +29,50 @@
 
     {% if count > 1 or can_finish %}
         {#- Pinned to the bottom: moving on stays one tap away however long the block is. -#}
-        <nav data-workout-nav class="sticky bottom-0 z-10 -mx-4 grid grid-cols-2 gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" aria-label="{{ 'workout.block.navigation'|trans }}">
-            {#- No :disabled with data-loading: addAttribute(disabled) removes the attribute once the request ends. -#}
-            {% if this.first %}
-                <span></span>
-            {% else %}
-                <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="previous" data-workout-leave data-loading="action(previous)|action(next)|addAttribute(disabled)" data-test="workout-previous">
-                    <twig:ux:icon name="lucide:chevron-left" data-icon="inline-start" />
-                    {{ 'workout.block.previous'|trans }}
-                </twig:Button>
+        <div data-workout-nav data-controller="tab-bar" data-action="focusin@document->tab-bar#reveal" class="sticky bottom-0 z-10 -mx-4 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {% if can_play %}
+                <twig:RestTimerBar :session="this.session" key="rest-{{ session_id }}" />
             {% endif %}
-            {% if not this.last %}
-                <twig:Button type="button" size="lg" class="h-11" data-action="live#action" data-live-action-param="next" data-workout-leave data-loading="action(previous)|action(next)|addAttribute(disabled)" data-test="workout-next">
-                    {{ 'workout.block.next'|trans }}
-                    <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
-                </twig:Button>
-            {% elseif can_finish %}
-                {#- The only way to end the session (§4 journey 2); confirmed: what follows is a correction, marked as such, for 24 h only (A6). data-workout-leave: sets typed but not validated are asked about first. -#}
-                <twig:AlertDialog id="workout-finish-{{ session_id }}">
-                    <twig:AlertDialog:Trigger>
-                        <twig:Button type="button" size="lg" class="h-11 w-full" data-workout-leave data-test="workout-finish" {{ ...alert_dialog_trigger_attrs }}>
-                            <twig:ux:icon name="lucide:circle-check" data-icon="inline-start" />
-                            {{ 'workout.finish.action'|trans }}
-                        </twig:Button>
-                    </twig:AlertDialog:Trigger>
-                    <twig:AlertDialog:Content class="text-start" data-test="workout-finish-dialog">
-                        <twig:AlertDialog:Header>
-                            <twig:AlertDialog:Title>{{ 'workout.finish.title'|trans }}</twig:AlertDialog:Title>
-                            <twig:AlertDialog:Description>{{ 'workout.finish.description'|trans }}</twig:AlertDialog:Description>
-                        </twig:AlertDialog:Header>
-                        <form method="post" action="{{ path('app_workout_session_finish', {id: session_id}) }}" data-test="workout-finish-form">
-                            <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\WorkoutSessionController::FINISH_TOKEN_ID')) }}">
-                            <twig:AlertDialog:Footer>
-                                <twig:AlertDialog:Cancel type="button">{{ 'workout.finish.cancel'|trans }}</twig:AlertDialog:Cancel>
-                                <twig:AlertDialog:Action type="submit" data-test="workout-finish-confirm">{{ 'workout.finish.confirm'|trans }}</twig:AlertDialog:Action>
-                            </twig:AlertDialog:Footer>
-                        </form>
-                    </twig:AlertDialog:Content>
-                </twig:AlertDialog>
-            {% endif %}
-        </nav>
+            <nav class="grid grid-cols-2 gap-2" aria-label="{{ 'workout.block.navigation'|trans }}">
+                {#- No :disabled with data-loading: addAttribute(disabled) removes the attribute once the request ends. -#}
+                {% if this.first %}
+                    <span></span>
+                {% else %}
+                    <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="previous" data-workout-leave data-loading="action(previous)|action(next)|addAttribute(disabled)" data-test="workout-previous">
+                        <twig:ux:icon name="lucide:chevron-left" data-icon="inline-start" />
+                        {{ 'workout.block.previous'|trans }}
+                    </twig:Button>
+                {% endif %}
+                {% if not this.last %}
+                    <twig:Button type="button" size="lg" class="h-11" data-action="live#action" data-live-action-param="next" data-workout-leave data-loading="action(previous)|action(next)|addAttribute(disabled)" data-test="workout-next">
+                        {{ 'workout.block.next'|trans }}
+                        <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
+                    </twig:Button>
+                {% elseif can_finish %}
+                    {#- The only way to end the session (§4 journey 2); confirmed: what follows is a correction, marked as such, for 24 h only (A6). data-workout-leave: sets typed but not validated are asked about first. -#}
+                    <twig:AlertDialog id="workout-finish-{{ session_id }}">
+                        <twig:AlertDialog:Trigger>
+                            <twig:Button type="button" size="lg" class="h-11 w-full" data-workout-leave data-test="workout-finish" {{ ...alert_dialog_trigger_attrs }}>
+                                <twig:ux:icon name="lucide:circle-check" data-icon="inline-start" />
+                                {{ 'workout.finish.action'|trans }}
+                            </twig:Button>
+                        </twig:AlertDialog:Trigger>
+                        <twig:AlertDialog:Content class="text-start" data-test="workout-finish-dialog">
+                            <twig:AlertDialog:Header>
+                                <twig:AlertDialog:Title>{{ 'workout.finish.title'|trans }}</twig:AlertDialog:Title>
+                                <twig:AlertDialog:Description>{{ 'workout.finish.description'|trans }}</twig:AlertDialog:Description>
+                            </twig:AlertDialog:Header>
+                            <form method="post" action="{{ path('app_workout_session_finish', {id: session_id}) }}" data-test="workout-finish-form">
+                                <input type="hidden" name="_token" value="{{ csrf_token(constant('App\\Controller\\WorkoutSessionController::FINISH_TOKEN_ID')) }}">
+                                <twig:AlertDialog:Footer>
+                                    <twig:AlertDialog:Cancel type="button">{{ 'workout.finish.cancel'|trans }}</twig:AlertDialog:Cancel>
+                                    <twig:AlertDialog:Action type="submit" data-test="workout-finish-confirm">{{ 'workout.finish.confirm'|trans }}</twig:AlertDialog:Action>
+                                </twig:AlertDialog:Footer>
+                            </form>
+                        </twig:AlertDialog:Content>
+                    </twig:AlertDialog>
+                {% endif %}
+            </nav>
+        </div>
     {% endif %}
 </div>

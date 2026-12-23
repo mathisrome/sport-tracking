@@ -22,7 +22,7 @@
 
         {#- Pinned to the bottom, like the session's own bar: skipping or going on stays one tap away. -#}
         <div data-workout-nav class="sticky bottom-0 z-10 -mx-4 grid grid-cols-2 gap-2 border-t bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <twig:Button as="a" href="{{ path('app_workout_session_show', {id: this.session.id}) }}" variant="outline" size="lg" class="h-11" data-test="wellness-skip">{{ (given ? 'wellness.action.cancel' : 'wellness.action.skip')|trans }}</twig:Button>
+            <twig:Button as="a" href="{{ path('app_workout_session_show', {id: this.session.id}) }}" data-turbo-prefetch="false" variant="outline" size="lg" class="h-11" data-test="wellness-skip">{{ (given ? 'wellness.action.cancel' : 'wellness.action.skip')|trans }}</twig:Button>
             <twig:Button type="submit" size="lg" class="h-11" data-loading="action(save)|addAttribute(disabled)" data-test="wellness-save">{{ 'wellness.action.save'|trans }}</twig:Button>
         </div>
     {{ form_end(form) }}

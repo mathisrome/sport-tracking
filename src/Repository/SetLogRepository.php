@@ -25,6 +25,24 @@ class SetLogRepository extends ServiceEntityRepository
     }
 
     /**
+     * The work set of $session logged last: the latest created, since a correction changes loggedAt.
+     */
+    public function findLastWorkSet(WorkoutSession $session): ?SetLog
+    {
+        /* @var ?SetLog */
+        return $this->createQueryBuilder('l')
+            ->join('l.sessionExercise', 'se')
+            ->where('se.session = :session')
+            ->andWhere('l.type = :work')
+            ->setParameter('session', $session)
+            ->setParameter('work', SetType::Work)
+            ->orderBy('l.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
      * The heaviest numeric work-set load of each of $exercises in the completed sessions of $session's
      * athlete launched before it (the bar a record of $session has to beat), by exercise id and unit:
      * loads are stored as typed (MCD §4.3), the caller converts them to compare.

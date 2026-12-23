@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Service;
 
 use App\Entity\Program;
+use App\Entity\RestTimer;
 use App\Entity\User;
 use App\Entity\WellnessCheckIn;
 use App\Entity\WorkoutSession;
+use App\Enum\RestTimerStatus;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Enum\WellnessCriterion;
@@ -57,7 +59,10 @@ final class PersonalDataExporterTest extends KernelTestCase
         $em->persist(new WellnessCheckIn($session)->rate(WellnessCriterion::Sleep, WellnessRating::Bad)->setNote('Short night'));
         $line = $session->getExercises()[0];
         $line->logSet(SetType::Warmup, 1, 10, Load::fromInput('40', WeightUnit::Kg), null, null, new \DateTimeImmutable('-1 day'));
-        $line->logSet(SetType::Work, 1, 5, Load::fromInput('82.5', WeightUnit::Kg), null, '8', new \DateTimeImmutable('-1 day'));
+        $set = $line->logSet(SetType::Work, 1, 5, Load::fromInput('82.5', WeightUnit::Kg), null, '8', new \DateTimeImmutable('-1 day'));
+        $rest = new RestTimer($set, 120, new \DateTimeImmutable('-1 day'));
+        $rest->stop(new \DateTimeImmutable());
+        $em->persist($rest);
         $em->flush();
     }
 
@@ -88,6 +93,8 @@ final class PersonalDataExporterTest extends KernelTestCase
         self::assertSame(['Upper', WellnessRating::Bad, null, 'Short night'], [$checkIn['day'], $checkIn['sleep'], $checkIn['mood'], $checkIn['note']]);
         self::assertSame($session['startedAt'], $checkIn['sessionStartedAt']);
 
+        self::assertSame([[$session['startedAt'], RestTimerStatus::Finished, 120]], array_map(static fn (array $rest): array => [$rest['sessionStartedAt'], $rest['status'], $rest['endsAt']->getTimestamp() - $rest['startedAt']->getTimestamp()], $data['restTimers']));
+
         self::assertSame([['role' => 'athlete', 'coach' => $this->coach->getDisplayName()]], array_map(static fn (array $link): array => ['role' => $link['role'], 'coach' => $link['coach']], $data['coaching']));
 
         $json = $exporter->export($this->athlete);
@@ -105,6 +112,7 @@ final class PersonalDataExporterTest extends KernelTestCase
         self::assertSame([1, 2], array_column($data['programs'][0]['weeks'], 'number'));
         self::assertSame([], $data['workoutSessions']);
         self::assertSame([], $data['wellnessCheckIns']);
+        self::assertSame([], $data['restTimers']);
         self::assertSame(['Exporter Press'], array_column($data['privateExercises'], 'nameEn'));
         self::assertSame('coach', $data['coaching'][0]['role']);
     }

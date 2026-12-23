@@ -78,7 +78,7 @@
                         <twig:Item role="listitem">
                             <twig:Item:Content class="gap-4">
                                 <p class="break-words">{{ 'home.workout.paused'|trans({'%day%': session.programDay.name, '%program%': session.program.name}) }}</p>
-                                <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" size="lg" class="h-11 w-full" data-test="workout-resume">
+                                <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" data-turbo-prefetch="false" size="lg" class="h-11 w-full" data-test="workout-resume">
                                     <twig:ux:icon name="lucide:play" data-icon="inline-start" />
                                     {{ 'home.workout.resume'|trans }}
                                 </twig:Button>

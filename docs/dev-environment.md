@@ -141,10 +141,10 @@ docker run --rm --ipc=host --network "$(basename "$PWD" | tr A-Z a-z)_default" -
   sh -c 'npm ci --no-audit --no-fund && npx playwright test'
 ```
 
-- The walk has its own accounts, `browser.{admin,coach,sportif,superset}@sport-tracking.test`
+- The walk has its own accounts, `browser.{admin,coach,sportif,superset,rest}@sport-tracking.test`
   (`src/DataFixtures/BrowserWalkFixtures.php`): browser.coach coaches browser.sportif, who follows a
   published program with two completed sessions and a started one; browser.coach also trains, on a published
-  program of their own; browser.superset has a session started on a superset. A new dev database gets them with the other fixtures;
+  program of their own; browser.superset has a session started on a superset, browser.rest one on an exercise with a rest, after a completed one of two blocks. A new dev database gets them with the other fixtures;
   the first command adds them to an existing one without purging it, and does nothing once they are
   there (delete them first to get data added since). The `claude.*` accounts stay untouched.
 - Without node on the host, read the version in `tests/Browser/package.json`. The network is
@@ -153,11 +153,17 @@ docker run --rm --ipc=host --network "$(basename "$PWD" | tr A-Z a-z)_default" -
   (git-ignored). FrankenPHP's hot reload and YouTube's player are replaced by empty answers: they
   aren't the app.
 
+## Messenger worker
+
+The `worker` compose service consumes the `async` transport (Doctrine) without a break and restarts by
+itself: the mails below, and the end of a rest between two sets (`RestTimerElapsed`, sent with a
+`DelayStamp` and handled within about a second of its time). Follow it with `docker compose logs -f worker`; after
+changing a message or its handler, `docker compose restart worker`.
+
 ## Mail
 
 Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to
-Mailpit (`http://mail.<project>.localhost`); after changing a message handler,
-`docker compose restart worker`. In tests the transport is `in-memory://`: read mails with
+Mailpit (`http://mail.<project>.localhost`). In tests the transport is `in-memory://`: read mails with
 `assertQueuedEmailCount()` / `getMailerMessage()`.
 
 ## Databases and fixtures

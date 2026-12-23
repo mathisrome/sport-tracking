@@ -161,7 +161,7 @@
         </section>
 
         {#- The session block by block, its warm-ups included. -#}
-        <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" variant="outline" class="self-start" data-test="workout-recap-detail">
+        <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}) }}" data-turbo-prefetch="false" variant="outline" class="self-start" data-test="workout-recap-detail">
             {{ 'workout.recap.detail'|trans }}
             <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
         </twig:Button>

@@ -86,7 +86,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // Played full screen: the day's name shows once, in the page's heading, and moving on is pinned to the bottom.
         self::assertSelectorExists('[data-slot="sidebar-inset"] [data-focus-mode]');
         self::assertSelectorTextContains('h1[data-test="workout-day"]', 'Haut du corps');
-        self::assertSelectorExists('nav.sticky.bottom-0 [data-test="workout-next"]');
+        self::assertSelectorExists('.sticky.bottom-0 nav [data-test="workout-next"]');
         $card = \sprintf('[data-test="session-exercise-%d"]', $session->getExercises()[0]->getId());
         self::assertSelectorTextContains($card.' [data-test="exercise-letter"]', 'A');
         self::assertSelectorTextContains($card.' [data-test="exercise-name"]', 'Développé machine');

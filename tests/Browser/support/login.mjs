@@ -7,6 +7,7 @@ export const ACCOUNTS = {
     admin: 'browser.admin@sport-tracking.test',
     coach: 'browser.coach@sport-tracking.test',
     athlete: 'browser.sportif@sport-tracking.test',
+    rest: 'browser.rest@sport-tracking.test',
     superset: 'browser.superset@sport-tracking.test',
 };
 

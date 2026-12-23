@@ -32,6 +32,7 @@ final readonly class WorkoutSessionRecorder
         private ProgramSchedule $schedule,
         private ClockInterface $clock,
         private LockFactory $lockFactory,
+        private RestTimerManager $restTimerManager,
     ) {
     }
 
@@ -85,24 +86,33 @@ final readonly class WorkoutSessionRecorder
 
     /**
      * Logs set $number of $type (or corrects it), the load in $unit (the athlete's profile unit).
+     * A new work set ends the rest before it, and may start its own (RestTimerManager); a correction does neither.
      */
     public function logSet(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit): SetLog
     {
-        $before = $exercise->getSetLog($type, $number)?->getPerformance($unit);
-        // Logging a set un-skips its exercise: a change by itself.
-        $wasSkipped = $exercise->isSkipped();
-        $set = $exercise->logSet(
-            $type,
-            $number,
-            (int) $data->reps,
-            $data->toLoad($unit),
-            $data->loadLabel(),
-            $data->rpeValue(),
-            $this->clock->now(),
-        );
-        $this->flushChange($exercise->getSession(), $wasSkipped || $set->getPerformance($unit) !== $before);
+        // Together: a set stored without its rest would pass for a correction at the next try.
+        return $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit): SetLog {
+            $session = $exercise->getSession();
+            $before = $exercise->getSetLog($type, $number)?->getPerformance($unit);
+            // Logging a set un-skips its exercise: a change by itself.
+            $wasSkipped = $exercise->isSkipped();
+            $set = $exercise->logSet(
+                $type,
+                $number,
+                (int) $data->reps,
+                $data->toLoad($unit),
+                $data->loadLabel(),
+                $data->rpeValue(),
+                $this->clock->now(),
+            );
+            $this->flushChange($session, $wasSkipped || $set->getPerformance($unit) !== $before);
+            // A set added once the session is over corrects it: nobody rests after it.
+            if (null === $before && SetType::Work === $type && $session->isInProgress()) {
+                $this->restTimerManager->onSetLogged($set);
+            }
 
-        return $set;
+            return $set;
+        });
     }
 
     public function removeSet(SessionExercise $exercise, SetType $type, int $number): void
@@ -137,7 +147,7 @@ final readonly class WorkoutSessionRecorder
 
     /**
      * "Fin de séance" on the last block: the session is completed, now. Ending it twice keeps the first end.
-     * Under the athlete's lock, read again: a session start() abandoned meanwhile stays abandoned.
+     * The running rest ends with it. Under the athlete's lock, read again: a session start() abandoned meanwhile stays abandoned.
      */
     public function finish(WorkoutSession $session): void
     {
@@ -146,8 +156,10 @@ final readonly class WorkoutSessionRecorder
 
         try {
             $this->entityManager->refresh($session);
-            $session->finish($this->clock->now());
-            $this->entityManager->flush();
+            $this->entityManager->wrapInTransaction(function () use ($session): void {
+                $session->finish($this->clock->now());
+                $this->restTimerManager->skip($session);
+            });
         } finally {
             $lock->release();
         }

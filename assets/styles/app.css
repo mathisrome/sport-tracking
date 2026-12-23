@@ -246,6 +246,22 @@ body:has([data-focus-mode]) [data-slot='tab-bar'] {
 }
 
 /*
+ * The same above a session's pinned bar (12 px, its 44 px buttons, 12 px or the home indicator, and its
+ * border), 56 px taller while it shows a rest (RestTimerBar), and above a phone's tab bar outside focus mode.
+ */
+html:has([data-workout-nav]) {
+    scroll-padding-bottom: calc(4rem + 1px + max(0.75rem, env(safe-area-inset-bottom)));
+}
+html:has([data-workout-nav] [data-rest-shown]) {
+    scroll-padding-bottom: calc(7.5rem + 1px + max(0.75rem, env(safe-area-inset-bottom)));
+}
+@media (width < 48rem) {
+    html:has([data-workout-nav]):not(:has([data-focus-mode])) {
+        scroll-padding-bottom: calc(8.25rem + 2px + env(safe-area-inset-bottom));
+    }
+}
+
+/*
  * A session read outside focus mode (its coach, or a session over) keeps the phone's tab bar: the
  * player's pinned block bar sits above it, not under it (AppTabBar: 56 px and its border, plus the
  * home indicator).

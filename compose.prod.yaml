@@ -31,7 +31,7 @@ services:
     networks:
       - axignis-reverse-proxy
 
-  # Sends the mails of the "async" Messenger transport. Restarts every hour to release memory.
+  # Consumes the "async" Messenger transport: mails, ends of rests between sets. Restarts every hour to release memory.
   worker:
     image: ghcr.io/mathisrome/sport-tracking/php:${TAG:-latest}
     # Bypass the app entrypoint: php has already migrated the database.

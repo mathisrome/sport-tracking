@@ -22,6 +22,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
@@ -101,8 +102,11 @@ final class WorkoutSessionController extends AbstractController
     /**
      * The session, played by its athlete, or corrected by them for 24 h after its end (A6); read-only for their
      * coach, or afterwards.
+     * Never shown again from the browser's cache: an old copy would count a rest from the time it was loaded.
+     * For the same reason, the links to it turn off Turbo's prefetch (`data-turbo-prefetch="false"`).
      */
     #[Route('/{id<\d+>}', name: 'show', methods: ['GET'])]
+    #[Cache(noStore: true)]
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
     public function show(
         WorkoutSession $session,

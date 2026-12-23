@@ -1,0 +1,50 @@
+{#- A4 · The rest between two sets (App\Twig\Components\RestTimerBar): its start, its countdown, or its end. Empty otherwise, without a height. -#}
+<div {{ attributes.defaults({'data-test': 'rest-bar'}) }}>
+    {%- set rest = this.rest -%}
+    {%- set running = rest.running -%}
+    {#- Read before the button: inside its content, `this` is the kit component. -#}
+    {%- set duration = this.offeredDuration -%}
+    {%- set focus_target = this.focusTarget -%}
+    {%- set announcement = this.announcement -%}
+    <div data-controller="focus-after-render">
+        <div role="group" tabindex="-1" class="outline-none" aria-label="{{ 'workout.rest.label'|trans }}" {{ focus_target == 'bar' ? 'data-focus-after-render' : '' }} {{ running or duration or rest.over ? 'data-rest-shown' : '' }}>
+            {% if running %}
+                {#- One element by rest (id): the countdown starts afresh for the next one. -#}
+                <div
+                    id="rest-timer-{{ running.id }}"
+                    class="flex h-14 items-center gap-2 pb-3"
+                    data-controller="rest-countdown"
+                    data-rest-countdown-ends-at-value="{{ running.endsAt.timestamp * 1000 }}"
+                    data-rest-countdown-now-value="{{ this.now }}"
+                    data-rest-countdown-running-label-value="{{ 'workout.rest.label'|trans }}"
+                    data-rest-countdown-over-label-value="{{ 'workout.rest.over'|trans }}"
+                    data-test="rest-running"
+                >
+                    <twig:ux:icon name="lucide:timer" class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span class="text-sm font-medium" role="status" data-rest-countdown-target="label" data-test="rest-label">{{ 'workout.rest.label'|trans }}</span>
+                    <span class="flex-1 text-lg font-semibold tabular-nums" role="timer" data-rest-countdown-target="whileRunning" data-test="rest-time">{{ this.countdown }}</span>
+                    {#- No data-loading: each tap adds 15 s. -#}
+                    <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="extend" aria-label="{{ 'workout.rest.extend_label'|trans }}" data-rest-countdown-target="whileRunning" data-test="rest-extend" {{ ...(focus_target == 'extend' ? {'data-focus-after-render': 'true'} : {}) }}>
+                        {{ 'workout.rest.extend'|trans }}
+                    </twig:Button>
+                    <twig:Button type="button" variant="ghost" size="lg" class="h-11" data-action="live#action" data-live-action-param="skip" data-loading="action(skip)|addAttribute(disabled)" aria-label="{{ 'workout.rest.skip_label'|trans }}" data-rest-countdown-target="whileRunning" data-test="rest-skip">
+                        {{ 'workout.rest.skip'|trans }}
+                    </twig:Button>
+                </div>
+            {% elseif rest.offered %}
+                <div class="pb-3">
+                    <twig:Button type="button" variant="secondary" size="lg" class="h-11 w-full" data-action="live#action" data-live-action-param="start" data-loading="action(start)|addAttribute(disabled)" data-test="rest-start">
+                        <twig:ux:icon name="lucide:timer" data-icon="inline-start" />
+                        {{ 'workout.rest.start'|trans({'%duration%': duration}) }}
+                    </twig:Button>
+                </div>
+            {% elseif rest.over %}
+                <p class="flex h-14 items-center gap-2 pb-3 text-lg font-semibold" data-test="rest-over">
+                    <twig:ux:icon name="lucide:timer" class="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    {{ 'workout.rest.over'|trans }}
+                </p>
+            {% endif %}
+        </div>
+        <p class="sr-only" aria-live="polite" data-test="rest-announcement">{{ announcement ? announcement|trans({'%time%': this.countdown}) : '' }}</p>
+    </div>
+</div>
