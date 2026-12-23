@@ -98,7 +98,7 @@ jobs:
         # goes through AssetMapper (importmap.php), without package.json.
         run: docker compose exec -T php composer validate --strict --no-check-publish
 
-      # The two audits block a pull request only. An advisory is published at any time, on code that
+      # The three audits block a pull request only. An advisory is published at any time, on code that
       # hasn't changed: elsewhere it shows as an error on the run without failing it, or it would stop a
       # deployment or a rollback (deploy.yaml runs this workflow on the tag), and turn main red, which
       # makes the merge gate refuse the very pull request that fixes it.
@@ -108,6 +108,17 @@ jobs:
         # Fails on any published security advisory for a locked package, dev ones included. An abandoned
         # package is only reported: it is not a vulnerability.
         run: docker compose exec -T php composer audit --locked --abandoned=report
+
+      - name: Known vulnerabilities (Symfony security checker)
+        if: ${{ !cancelled() }}
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        # `symfony security:check`: the same lock file against the FriendsOfPHP/security-advisories database,
+        # dev packages included. It is the image symfonycorp/security-checker-action runs, called directly: an
+        # action's image is pulled before the first step, where a registry failure would escape
+        # continue-on-error and stop a deployment, and the action mounts the whole checkout, token included.
+        run: |
+          docker run --rm -v "$PWD/composer.lock:/app/composer.lock:ro" -w /app \
+            ghcr.io/symfony-cli/symfony-cli:v5 security:check
 
       - name: Known vulnerabilities (importmap)
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
