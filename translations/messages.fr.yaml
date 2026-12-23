@@ -418,6 +418,7 @@ program:
         rest_none: Sans repos
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
+        rest_minutes_seconds: "%minutes% min %seconds%"
         rpe: "RPE %rpe%"
         warmup: "Échauffement %warmup%"
         removed: "« %name% » supprimé."
@@ -521,6 +522,17 @@ workout:
         add_set: Série %letter%
         add_set_label: "Série %letter% : en ajouter une à %name%"
         empty: Tous les exercices de ce bloc sont ignorés.
+    rest:
+        label: "Repos"
+        start: "Lancer le repos : %duration%"
+        extend: "+15 s"
+        extend_label: "+15 s de repos"
+        skip: "Passer"
+        skip_label: "Passer le repos"
+        running: "Repos lancé"
+        extended: "15 s ajoutées, reste %time%"
+        skipped: "Repos passé"
+        over: "Repos terminé"
     action:
         pause: Mettre la séance en pause
         pause_short: Pause

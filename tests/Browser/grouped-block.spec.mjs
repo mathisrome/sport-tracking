@@ -31,7 +31,7 @@ test('athlete: a superset is entered round by round', async ({ page }) => {
     const step = (position, number) => page.locator(`[data-test="round-step-${position}-${number}"]`);
     await expect(letters).toHaveText(['A', 'B', 'A', 'B', 'A']);
     await expect(step(1, 1).locator('[data-test="round-step-transition"]')).toHaveText('Enchaîner avec B');
-    await expect(step(2, 1).locator('[data-test="round-step-transition"]')).toHaveText('Repos : 90 s');
+    await expect(step(2, 1).locator('[data-test="round-step-transition"]')).toHaveText('Repos : 1 min 30');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     // Touch targets of 44 px (docs/ux-guidelines.md).
     for (const button of await page.locator('[data-test="session-rounds"] button:visible, [data-test="exercise-menu"]').all()) {

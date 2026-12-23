@@ -34,7 +34,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * with no check-in yet, so that their home page offers to resume it and the session links to the check-in.
  * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
  * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
- * (tests/Browser/grouped-block.spec.mjs, which logs sets on it). The programs are built by ProgramEditor and the sessions by
+ * (tests/Browser/grouped-block.spec.mjs, which logs sets on it), browser.rest one on an exercise with a 90 s
+ * rest (tests/Browser/rest-timer.spec.mjs), after a completed one of two blocks (tests/Browser/tab-bar-focus.spec.mjs). The programs are built by ProgramEditor and the sessions by
  * WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
@@ -45,6 +46,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
     public const string ADMIN = 'browser.admin@sport-tracking.test';
     public const string COACH = 'browser.coach@sport-tracking.test';
     public const string SUPERSET = 'browser.superset@sport-tracking.test';
+    public const string REST = 'browser.rest@sport-tracking.test';
     public const string ATHLETE = 'browser.sportif@sport-tracking.test';
 
     public function __construct(
@@ -86,6 +88,27 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
         $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
         $this->startSuperset($manager);
+        $this->startWithRest($manager);
+    }
+
+    /**
+     * browser.rest's session in progress: an exercise with 90 s of rest after each set. Before it, one of two blocks
+     * just completed, still open to corrections (A6).
+     */
+    private function startWithRest(ObjectManager $manager): void
+    {
+        $athlete = $this->user($manager, self::REST, User::ROLE_COACH, 'Repos');
+        $row = new Exercise($athlete, Muscle::Back)->setNameEn('Seated row')->setNameFr('Tirage assis');
+        $manager->persist($row);
+        $manager->flush();
+
+        $days = $this->publishedDays($athlete, $athlete, 'Browser check (rest)', $row, 2);
+        $day = $days[0];
+        $completed = $days[1] ?? throw new \LogicException('Two days were asked for.');
+        $day->getOrderedExercises()[0]->getPrescription()->setSets(3)->setRestSeconds(90);
+        $this->programEditor->addExercise($completed, $row);
+        $this->complete($completed, [[10, '40', '8']]);
+        $this->workoutSessionRecorder->start($day);
     }
 
     /**

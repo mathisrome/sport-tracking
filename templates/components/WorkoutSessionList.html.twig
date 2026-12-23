@@ -41,6 +41,7 @@
                         <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
                             <a
                                 href="{{ session_url }}"
+                                data-turbo-prefetch="false"
                                 class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
                                 data-row-link
                                 data-test="session-open"
@@ -70,6 +71,7 @@
                             <twig:Button
                                 as="a"
                                 href="{{ session_url }}"
+                                data-turbo-prefetch="false"
                                 variant="outline"
                                 size="sm"
                                 tabindex="-1"

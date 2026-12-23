@@ -12,6 +12,7 @@ use App\Entity\Program;
 use App\Entity\ProgramDay;
 use App\Entity\ProgramExercise;
 use App\Entity\ProgramWeek;
+use App\Entity\RestTimer;
 use App\Entity\SessionExercise;
 use App\Entity\SetLog;
 use App\Entity\User;
@@ -23,6 +24,7 @@ use App\Enum\WellnessCriterion;
 use App\Repository\CoachAthleteRepository;
 use App\Repository\ExerciseRepository;
 use App\Repository\ProgramRepository;
+use App\Repository\RestTimerRepository;
 use App\Repository\WellnessCheckInRepository;
 use App\Repository\WorkoutSessionRepository;
 use App\ValueObject\Tempo;
@@ -49,6 +51,7 @@ final readonly class PersonalDataExporter
         private ProgramRepository $programRepository,
         private WorkoutSessionRepository $workoutSessionRepository,
         private WellnessCheckInRepository $wellnessCheckInRepository,
+        private RestTimerRepository $restTimerRepository,
         private CoachAthleteRepository $coachAthleteRepository,
         private ExerciseRepository $exerciseRepository,
         private AvatarStorage $avatarStorage,
@@ -77,6 +80,7 @@ final readonly class PersonalDataExporter
             'programs' => array_map(fn (Program $program): array => $this->program($program, $user), $this->programRepository->findForUser($user, new ProgramFilter())),
             'workoutSessions' => array_map($this->session(...), $this->workoutSessionRepository->findForAthlete($user)),
             'wellnessCheckIns' => array_map($this->wellnessCheckIn(...), $this->wellnessCheckInRepository->findForAthlete($user)),
+            'restTimers' => array_map($this->restTimer(...), $this->restTimerRepository->findForAthlete($user)),
         ];
     }
 
@@ -236,6 +240,22 @@ final readonly class PersonalDataExporter
             'sessionStartedAt' => $checkIn->getSession()->getStartedAt(),
             ...$ratings,
             'note' => $checkIn->getNote(),
+        ];
+    }
+
+    /**
+     * A rest the user took between two sets, matched to its session by its start.
+     *
+     * @return array<string, mixed>
+     */
+    private function restTimer(RestTimer $timer): array
+    {
+        return [
+            'day' => $timer->getSession()->getProgramDay()->getName(),
+            'sessionStartedAt' => $timer->getSession()->getStartedAt(),
+            'startedAt' => $timer->getStartedAt(),
+            'endsAt' => $timer->getEndsAt(),
+            'status' => $timer->getStatus(),
         ];
     }
 

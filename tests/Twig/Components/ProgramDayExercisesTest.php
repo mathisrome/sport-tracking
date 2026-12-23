@@ -90,7 +90,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSelectorExists('[data-test="exercise-panel"] input[name="prescription[sets]"][autofocus][value="3"]');
         self::assertSelectorExists('select[name="prescription[targetMuscle]"] option[value="chest"][selected]');
         self::assertSelectorTextContains(\sprintf('#program-exercise-%d [data-test="exercise-sets-reps"]', $press->getId()), '3 × 8–12');
-        self::assertSelectorTextContains(\sprintf('#program-exercise-%d [data-test="exercise-rest"]', $press->getId()), '90 s');
+        self::assertSelectorTextContains(\sprintf('#program-exercise-%d [data-test="exercise-rest"]', $press->getId()), '1 min 30');
 
         // Closed: the list closes its panel.
         $exercises->emit('exercise:closed');

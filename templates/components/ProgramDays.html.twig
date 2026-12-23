@@ -147,7 +147,7 @@
                             {% if resumable %}
                                 {#- One session at a time: the paused one is resumed, whatever the day shown. -#}
                                 <div class="flex w-full flex-col items-stretch gap-2 sm:ms-auto sm:w-auto sm:items-end">
-                                    <twig:Button as="a" href="{{ path('app_workout_session_show', {id: resumable.id}) }}" size="lg" class="h-11 w-full sm:w-auto" data-test="day-resume">
+                                    <twig:Button as="a" href="{{ path('app_workout_session_show', {id: resumable.id}) }}" data-turbo-prefetch="false" size="lg" class="h-11 w-full sm:w-auto" data-test="day-resume">
                                         <twig:ux:icon name="lucide:play" data-icon="inline-start" />
                                         {{ 'home.workout.resume'|trans }}
                                     </twig:Button>

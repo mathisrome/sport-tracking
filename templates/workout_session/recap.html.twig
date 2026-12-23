@@ -104,7 +104,7 @@
 
         {#- The session block by block: corrected there for 24 h after its end (A6), only read afterwards. -#}
         <div class="flex flex-col gap-2">
-            <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}|merge(list_query)) }}" variant="outline" class="self-start" data-test="workout-recap-detail">
+            <twig:Button as="a" href="{{ path('app_workout_session_show', {id: session.id}|merge(list_query)) }}" data-turbo-prefetch="false" variant="outline" class="self-start" data-test="workout-recap-detail">
                 {% if correction_left %}
                     <twig:ux:icon name="lucide:pencil" data-icon="inline-start" />
                     {{ 'workout.correction.action'|trans }}

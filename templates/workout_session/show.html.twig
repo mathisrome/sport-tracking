@@ -5,6 +5,11 @@
 
 {% block title %}{{ session.programDay.name }}{% endblock %}
 
+{% block meta %}
+    {#- Opened again, no preview of Turbo's copy: what is typed, or a rest extended, on it would be lost when the page arrives. -#}
+    <meta name="turbo-cache-control" content="no-preview">
+{% endblock %}
+
 {% block main %}
     {#- Outside the Live Component: its re-renders never release the screen lock nor forget the rows typed but not validated. -#}
     <div class="mx-auto flex w-full max-w-xl flex-col gap-4" {% if focus_mode %}data-focus-mode{% endif %} {% if session.inProgress or correction_left %}data-controller="{{ session.inProgress ? 'wake-lock ' }}unsaved-sets" data-unsaved-sets-message-value="{{ 'workout.unsaved_sets'|trans }}"{% endif %}>

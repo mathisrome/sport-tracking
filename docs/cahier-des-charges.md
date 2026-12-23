@@ -213,8 +213,8 @@ serveur.
    prescrite. **Démarrage manuel par défaut** ; une préférence du profil (« Lancer le repos
    automatiquement après chaque série », désactivée par défaut) le démarre dès la
    validation.
-2. `POST /seance/{id}/repos` crée un `RestTimer` (`endsAt = now + durée`) et envoie un
-   message Messenger `RestTimerElapsed` avec un `DelayStamp` de la durée.
+2. L'action `start` du Live Component `RestTimerBar` (comme toute la saisie de la séance, pas de route
+   dédiée) crée un `RestTimer` (`endsAt = now + durée`) et envoie un message Messenger `RestTimerElapsed` avec un `DelayStamp` de la durée.
 3. L'écran affiche le compte à rebours calculé depuis `endsAt` (heure serveur), donc il
    reste juste après un retour dans l'appli ou un rechargement de la page.
 4. +15 s / Passer modifient `endsAt` ou le statut. Le handler vérifie à l'exécution que le

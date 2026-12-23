@@ -418,6 +418,7 @@ program:
         rest_none: No rest
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
+        rest_minutes_seconds: "%minutes% min %seconds% s"
         rpe: "RPE %rpe%"
         warmup: "Warm-up %warmup%"
         removed: "“%name%” removed."
@@ -521,6 +522,17 @@ workout:
         add_set: Set %letter%
         add_set_label: "Set %letter%: add one to %name%"
         empty: Every exercise of this block is skipped.
+    rest:
+        label: "Rest"
+        start: "Start the rest: %duration%"
+        extend: "+15 s"
+        extend_label: "+15 s of rest"
+        skip: "Skip"
+        skip_label: "Skip the rest"
+        running: "Rest started"
+        extended: "15 s added, %time% left"
+        skipped: "Rest skipped"
+        over: "Rest over"
     action:
         pause: Pause the session
         pause_short: Pause

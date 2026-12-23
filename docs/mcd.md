@@ -191,7 +191,8 @@ erDiagram
     REST_TIMER {
         int id PK
         int session_id FK
-        int trigger_set_log_id FK "nullable"
+        int running_session_id FK,UK "la séance tant qu'il court, sinon NULL"
+        int trigger_set_log_id FK "nullable, SET NULL"
         datetime started_at
         datetime ends_at "+15 s repousse cette date"
         string status "running | skipped | finished"
@@ -292,9 +293,10 @@ progression par exercice (A7).
 6. **Préférences de notification** en JSON sur `user` plutôt qu'une table dédiée : peu
    d'événements, jamais requêtées en SQL.
 7. **Suppression** : `ProgramWeek`, `ProgramDay`, `ProgramExercise`, `SessionExercise`,
-   `SetLog`, `RestTimer` en cascade (`orphanRemoval`) depuis leur parent ; `WellnessCheckIn` par
-   la base seule (`ON DELETE CASCADE`), car la séance ne le connaît pas (Doctrine le relirait à chaque
-   séance d'une liste) ;
+   `SetLog` en cascade (`orphanRemoval`) depuis leur parent ; `WellnessCheckIn` et `RestTimer` par
+   la base seule (`ON DELETE CASCADE`), car la séance ne les connaît pas (Doctrine relirait le check-in à
+   chaque séance d'une liste) ; `rest_timer.trigger_set_log_id` en `SET NULL` : supprimer une série n'arrête
+   pas le repos en cours ;
    `Exercise` en `NO ACTION` (suppression interdite si utilisé, §6.3 C5 ; supprimer un coach
    dont les exercices privés servent dans ses propres programmes passe quand même la cascade,
    vérifié par `ProgramTest::testDeletingTheAthleteDeletesTheirPrograms`) ;

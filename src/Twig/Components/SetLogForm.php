@@ -86,6 +86,7 @@ final class SetLogForm extends AbstractController
         /** @var SetLogData $data */
         $data = $this->getForm()->getData();
         $wasSkipped = $this->exercise->isSkipped();
+        $isNew = !$this->getSetLog() instanceof SetLog;
         $this->recorder->logSet($this->exercise, $this->type, $this->number, $data, $this->viewer()->getWeightUnit());
         $this->saved = true;
         $this->editing = false;
@@ -96,6 +97,9 @@ final class SetLogForm extends AbstractController
         if ($wasSkipped) {
             // Logging un-skips the exercise: its card shows it, and so do the rounds of its block, which are not its parent.
             $this->emit('exercise:skip-changed');
+        }
+        if ($isNew) {
+            $this->refreshRest(true);
         }
     }
 
@@ -120,6 +124,7 @@ final class SetLogForm extends AbstractController
         $this->saved = false;
         $this->resetForm();
         $this->emitUp('set:removed', ['type' => $this->type->value, 'number' => $this->number, 'position' => $this->exercise->getPosition()]);
+        $this->refreshRest(false);
     }
 
     /**
@@ -182,6 +187,16 @@ final class SetLogForm extends AbstractController
         }
 
         return str_replace('.', $this->decimalSeparator(), rtrim(rtrim($rpe, '0'), '.'));
+    }
+
+    /**
+     * The rest bar follows the last work set: one was logged, or deleted.
+     */
+    private function refreshRest(bool $logged): void
+    {
+        if (SetType::Work === $this->type) {
+            $this->emit(RestTimerBar::CHANGED, ['logged' => $logged], 'RestTimerBar');
+        }
     }
 
     /**
