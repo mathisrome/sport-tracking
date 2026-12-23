@@ -627,6 +627,43 @@ weekday:
     6: Samedi
     7: Dimanche
 
+wellness:
+    title: Ma forme du jour
+    description: "De 1 (très mauvais) à 5 (très bon). Pour les courbatures et le stress, 5 veut dire aucune gêne. Tout est facultatif."
+    criterion:
+        mood: Humeur
+        sleep: Sommeil
+        energy: Énergie
+        soreness_upper: Courbatures (haut du corps)
+        soreness_lower: Courbatures (bas du corps)
+        nutrition: Nutrition
+        stress: Stress
+        motivation: Motivation
+    rating:
+        none: Non renseigné
+        summary: "%value%/5, %label%"
+        1: très mauvais
+        2: mauvais
+        3: moyen
+        4: bon
+        5: très bon
+    field:
+        note: Note
+        note_placeholder: Douleur, nuit courte, repas sauté…
+    action:
+        open: Indiquer ma forme
+        edit: Modifier ma forme
+        save: Valider
+        skip: Passer
+        cancel: Annuler
+    flash:
+        saved: Forme du jour enregistrée.
+        removed: Forme du jour effacée.
+    review:
+        title: Forme avant la séance
+        scale: "De 1 (très mauvais) à 5 (très bon). Pour les courbatures et le stress, 5 veut dire aucune gêne."
+        none: "L'athlète n'a pas indiqué sa forme avant cette séance."
+
 coach_athlete:
     status:
         pending: Invitation envoyée

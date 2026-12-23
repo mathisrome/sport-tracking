@@ -113,3 +113,19 @@
     {%- if value is defined -%}{%- set widget_attrs = widget_attrs|merge({value: value}) -%}{%- endif -%}
     <twig:Checkbox {{ ...widget_attrs }} />
 {%- endblock checkbox_widget -%}
+
+{#- App\Form\WellnessRatingType: its name and what its position says on one line, then the slider, whose first
+    position is "not set". The slider is named by aria-label (its thumb is a <span>, which a <label> can't name). -#}
+{%- block wellness_rating_row -%}
+    {%- set texts = position_labels|map(text => text|trans) -%}
+    {%- set name = label|trans -%}
+    <div class="group/field grid gap-2 pointer-coarse:gap-0" data-slot="field" data-invalid="{{ errors|length > 0 ? 'true' : 'false' }}" data-controller="rating" data-rating-texts-value="{{ texts|json_encode }}" data-test="rating-{{ form.vars.name }}">
+        <div class="flex items-baseline justify-between gap-2 text-sm">
+            <span class="font-medium">{{ name }}</span>
+            <span class="text-muted-foreground" aria-hidden="true" data-rating-target="output">{{ texts[value] ?? '' }}</span>
+        </div>
+        <twig:Slider name="{{ full_name }}" :min="0" :max="texts|length - 1" :value="value" :labels="[name]" data-action="change->rating#update" />
+        {{- form_errors(form) -}}
+    </div>
+    {%- do form.setRendered() -%}
+{%- endblock wellness_rating_row -%}

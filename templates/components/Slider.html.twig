@@ -38,8 +38,8 @@
 {%- else -%}
     {%- set _labels = labels|split(',') -%}
 {%- endif -%}
-{%- set _classes = 'group/slider relative flex touch-none select-none items-center '
-    ~ (_is_vertical ? 'h-40 min-h-40 w-auto flex-col justify-center ' : 'w-full h-4 ')
+{%- set _classes = 'group/slider relative flex select-none items-center '
+    ~ (_is_vertical ? 'h-40 min-h-40 w-auto touch-none flex-col justify-center ' : 'w-full h-4 touch-pan-y pointer-coarse:h-11 ')
     ~ (disabled ? 'opacity-50 pointer-events-none ' : '') -%}
 <div
     data-slot="slider"
@@ -54,7 +54,7 @@
     }) }}
 >
     <div
-        class="relative {{ _is_vertical ? 'h-full w-1' : 'h-1 w-full' }} grow overflow-hidden rounded-full bg-muted"
+        class="relative {{ _is_vertical ? 'h-full w-1' : 'h-1 w-full' }} grow overflow-hidden rounded-full bg-input"
         data-slot="slider-track"
         data-slider-target="track"
     >
@@ -80,7 +80,7 @@
             aria-orientation="{{ orientation }}"
             aria-label="{{ _label }}"
             {% if disabled %}aria-disabled="true"{% endif %}
-            class="absolute block size-3 shrink-0 select-none rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] outline-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 {{ _is_vertical ? '-translate-x-1/2 translate-y-1/2 left-1/2' : '-translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 top-1/2' }}"
+            class="absolute block size-3 pointer-coarse:size-6 shrink-0 select-none rounded-full border border-ring bg-white ring-ring/50 transition-[color,box-shadow] outline-none after:absolute after:-inset-2 hover:ring-3 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 {{ _is_vertical ? '-translate-x-1/2 translate-y-1/2 left-1/2' : '-translate-x-1/2 rtl:translate-x-1/2 -translate-y-1/2 top-1/2' }}"
             style="{% if _is_vertical %}bottom: {{ _percent }}%{% else %}inset-inline-start: {{ _percent }}%{% endif %};"
             data-slot="slider-thumb"
             data-slider-target="thumb"

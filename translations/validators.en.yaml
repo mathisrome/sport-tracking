@@ -50,6 +50,9 @@ session_feedback:
     rpe_range: The session RPE goes from {{ min }} to {{ max }}.
     duration_range: "Enter a duration from {{ min }} to {{ max }} minutes."
 
+wellness:
+    rating_range: Choose a rating from 1 to 5.
+
 set_log:
     reps_required: Enter the reps.
     reps_range: Enter {{ min }} to {{ max }} reps.

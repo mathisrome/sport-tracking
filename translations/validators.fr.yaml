@@ -50,6 +50,9 @@ session_feedback:
     rpe_range: Le RPE de la séance va de {{ min }} à {{ max }}.
     duration_range: "Indiquez une durée de {{ min }} à {{ max }} minutes."
 
+wellness:
+    rating_range: Choisissez une note de 1 à 5.
+
 set_log:
     reps_required: Indiquez les répétitions.
     reps_range: Indiquez de {{ min }} à {{ max }} répétitions.

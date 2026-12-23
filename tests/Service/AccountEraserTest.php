@@ -7,8 +7,11 @@ namespace App\Tests\Service;
 use App\Entity\Exercise;
 use App\Entity\Program;
 use App\Entity\User;
+use App\Entity\WellnessCheckIn;
 use App\Entity\WorkoutSession;
 use App\Enum\Muscle;
+use App\Enum\WellnessCriterion;
+use App\Enum\WellnessRating;
 use App\Repository\CoachAthleteRepository;
 use App\Repository\UserRepository;
 use App\Service\AccountEraser;
@@ -76,14 +79,17 @@ final class AccountEraserTest extends KernelTestCase
         $program = $this->program($this->athlete);
         $session = WorkoutSession::start($program->getWeek(1)?->getOrderedDays()[0] ?? self::fail('No day.'), 1, new \DateTimeImmutable('-1 day'));
         $this->em->persist($session);
+        $checkIn = new WellnessCheckIn($session)->rate(WellnessCriterion::Mood, WellnessRating::Good);
+        $this->em->persist($checkIn);
         $this->em->flush();
-        [$programId, $sessionId, $pressId] = [$program->getId(), $session->getId(), $this->press->getId()];
+        [$programId, $sessionId, $checkInId, $pressId] = [$program->getId(), $session->getId(), $checkIn->getId(), $this->press->getId()];
 
         self::getContainer()->get(AccountEraser::class)->erase($this->athlete);
         $this->em->clear();
 
         self::assertNull($this->em->find(Program::class, $programId));
         self::assertNull($this->em->find(WorkoutSession::class, $sessionId));
+        self::assertNull($this->em->find(WellnessCheckIn::class, $checkInId), 'Health data goes with the account.');
         self::assertNotNull($this->em->find(Exercise::class, $pressId), 'The coach keeps their exercise.');
     }
 

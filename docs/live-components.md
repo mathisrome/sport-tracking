@@ -58,6 +58,11 @@ Read this before building or changing a form, a list, or a kit component.
   instead of rem values, and a small `Card` spaces at `--spacing(2)`. `Sonner`'s controller builds its toasts the same
   way. `DropdownMenu/SubContent` takes `mx-2` (8 px from its menu on either side, when it
   flips), and `Sonner`'s controller centres the toast icon on the title's line with an `h-5` box. `SpacingScaleTest` lists the classes a `ux:install` brings back, not `Card`'s `--spacing()` values.
+  `Slider` can be used with a finger: 44 px high with a 24 px thumb under `pointer-coarse:`, pressed on its
+  whole height (the kit listens to its 4 px track only), and it lets the page scroll (`touch-pan-y`, the kit's
+  `touch-none`): its value then waits for a tap or a sideways move. Its track is in `bg-input`, a control's 3:1
+  contrast (the kit's `bg-muted` hardly shows on a card). It always has a value: a form that needs
+  "not set" gives it a first position of its own (`WellnessRatingType`, `rating_controller.js`).
 - Inside nested `<twig:...>` content blocks, `this` is the inner component and `loop` is out of
   scope: read them into a variable before the component tag.
 - Pass translated `label` props to kit components whose defaults are English.
