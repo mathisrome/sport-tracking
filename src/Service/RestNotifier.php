@@ -79,6 +79,6 @@ final readonly class RestNotifier
 
     private function locale(RestTimer $timer): Locale
     {
-        return $timer->getSession()->getAthlete()->getLocale() ?? Locale::Fr;
+        return Locale::ofProfile($timer->getSession()->getAthlete()->getLocale());
     }
 }
