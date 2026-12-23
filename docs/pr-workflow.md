@@ -67,7 +67,9 @@ risk label; auto-merge, `--admin`, tags and releases are refused.
   complete `src/DataFixtures/BrowserWalkFixtures.php`, add its path to a role's areas in `ROLES`, or leave it out in
   `EXCLUDED` with its reason;
 - on a push to `main`, `tests` and `browser` are skipped when the commit has the same content as a PR
-  whose CI passed (`.github/ci/reuse.sh`).
+  whose CI passed (`.github/ci/reuse.sh`);
+- on a version tag (`deploy.yaml` runs this workflow), all three are skipped when `main`'s CI passed on
+  the tagged commit. When in doubt (no run, one failed, cancelled or still running), everything runs.
 
 An audit can fail on a PR that touches no dependency: an advisory was published since. Update the
 package in its own PR (`composer update <package> --with-dependencies`,

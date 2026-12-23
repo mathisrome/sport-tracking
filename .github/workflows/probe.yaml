@@ -1,0 +1,23 @@
+name: Probe
+on:
+  push:
+    branches: [ci/reuse-main-run-on-tag]
+permissions: {}
+jobs:
+  on-main:
+    runs-on: ubuntu-latest
+    steps:
+      - run: 'true'
+  ci:
+    needs: on-main
+    uses: ./.github/workflows/probe-called.yaml
+  build:
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo build
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo deploy

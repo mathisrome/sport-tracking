@@ -1,7 +1,8 @@
 # Deploys production on every pushed tag (`git tag v0.1.0 && git push origin v0.1.0`), modelled on
 # Axignis App's deploy workflow:
 # 1. the tagged commit must be on main (merged through a pull request), else nothing is deployed;
-# 2. the CI runs on the tag (ci.yaml);
+# 2. the CI runs on the tag (ci.yaml), unless main's already passed on this commit
+#    (.github/ci/reuse.sh);
 # 3. the production FrankenPHP image (target frankenphp_prod of the Dockerfile) is built and pushed to
 #    GHCR, tagged with the git tag and `latest`;
 # 4. on the server, over SSH: compose.prod.yaml becomes compose.yaml, then .github/deploy/deploy.sh
