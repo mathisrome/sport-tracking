@@ -27,7 +27,7 @@ use Symfony\Component\Yaml\Yaml;
  *
  * The sheets hold no session date: the days in the file are estimated (one week after the other), each session
  * lasting an hour from 18:15. A set is [reps, load, RPE], the RPE null when it was left blank; what an app set can't
- * hold (a time, a drop, half a rep, a set without a load) is in the athlete's note.
+ * hold (a time, a drop, half a rep) is in the athlete's note.
  *
  * @phpstan-type PrescriptionRow array{exercise: string, muscle: string, technique: string, warmup?: string, sets: int, reps: int|string, tempo?: string, rest: int, rpe?: int}
  * @phpstan-type ExerciseRow array{prescription: PrescriptionRow, coachNotes?: string, done?: list<array{int, string, ?numeric-string}>, athleteNote?: string}

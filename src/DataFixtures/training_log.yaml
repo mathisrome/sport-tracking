@@ -95,10 +95,9 @@
             done: [[10, '30', '8.5']]
           - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 2, reps: '15-20', tempo: 'control', rest: 120 }
             done: [[15, '25', '9.5'], [12, '20', '10'], [12, '15', '8.5']]
-          - prescription: { exercise: 'Machine Belt Squat', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
             done: [[20, '20', ~], [15, '30', ~], [10, '35', ~], [10, '40', ~]]
-            athleteNote: 'Leg extension'
-          - prescription: { exercise: 'Machine Belt Squat', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
           - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
             coachNotes: 'Prendre la machine GymLeco'
             done: [[12, '12.5', '8'], [12, '15', '8.5'], [10, '15', '8.5']]
@@ -156,10 +155,9 @@
             done: [[14, '30', '9']]
           - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 2, reps: '15-20', tempo: 'control', rest: 120 }
             done: [[13, '25', '9.5'], [13, '25', '9.5']]
-          - prescription: { exercise: 'Machine Belt Squat', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
             done: [[11, '40', '9.5']]
-            athleteNote: 'Leg extension'
-          - prescription: { exercise: 'Machine Belt Squat', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
             done: [[13, '35', '9'], [13, '35', '9.5']]
           - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
             coachNotes: 'Prendre la machine GymLeco'
@@ -818,8 +816,7 @@
             done: [[16, '30', '10'], [13, '30', '10'], [15, '30', '10']]
           - prescription: { exercise: 'Overhead Cable Extension', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60, rpe: 10 }
             coachNotes: '1s de pause en étirement'
-            done: [[14, '15', '10'], [14, '15', '10']]
-            athleteNote: 'Série 3 : 71'
+            done: [[14, '15', '10'], [14, '15', '10'], [11, '15', '10']]
           - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120, rpe: 10 }
             coachNotes: 'Faire 1 drop - 15/20% directement'
             done: [[14, '40', '10'], [10, '45', ~]]
@@ -855,8 +852,7 @@
             athleteNote: 'J''ai réduit les fentes + hiptrust ma lessive'
           - prescription: { exercise: 'D Handle Lat Pull Down', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-14', tempo: 'control', rest: 120, rpe: 10 }
             coachNotes: 'Prise neutre noire'
-            done: [[15, '45', '10']]
-            athleteNote: 'Série 2 : 50'
+            done: [[15, '45', '10'], [10, '50', '10']]
           - prescription: { exercise: 'Machine Fly', muscle: 'chest', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '14-20', tempo: 'control', rest: 120, rpe: 10 }
             coachNotes: "Cran du fond (au niveau des 3 crans)\n+ coudes quasi hauteur épaule\nFaire 1 drop sur la dernière série."
             done: [[17, '25', '8.5'], [15, '25', ~]]
@@ -936,8 +932,7 @@
             done: [[14, '5', ~]]
           - prescription: { exercise: 'Rollers Fly', muscle: 'chest', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-15', tempo: 'control', rest: 120, rpe: 8 }
             coachNotes: 'Poulie Watson'
-            done: [[15, '15.5', '10']]
-            athleteNote: 'Série 2 : 21'
+            done: [[15, '15.5', '10'], [12, '15.5', '10']]
           - prescription: { exercise: 'Cross Over Cable Triceps Extension', muscle: 'triceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120, rpe: 8 }
             coachNotes: '1s de pause en contraction'
             done: [[15, '2*1,85', ~]]
