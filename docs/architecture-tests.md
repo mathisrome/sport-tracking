@@ -1,7 +1,7 @@
 # Architecture tests
 
-The rules of `CLAUDE.md` that code can check, in `tests/Architecture/`. A new check is added to this
-list.
+The rules of `CLAUDE.md`, `.claude/rules/` and `docs/` that code can check, in `tests/Architecture/`.
+A new check is added to this list.
 
 - `ArchitectureRules.php` (phpat, run by PHPStan): controllers extend `AbstractController`, nothing
   outside `Service/`, `Repository/` and `DataFixtures/` touches the EntityManager,
@@ -20,6 +20,10 @@ list.
   `SpacingScaleTest` as soon as a template, a controller or a stylesheet changes.
 - `LiveLoadingTest.php` (PHPUnit): `data-loading` disables a button during named actions only, never
   during any request (`docs/live-components.md`, "Forms").
+- `UiTextArchitectureTest.php` (PHPUnit): no middle dot or decorative symbol in the text of the
+  templates and the translations (`.claude/rules/writing-fr.md`).
+- `ValidationMessageArchitectureTest.php` (PHPUnit): a constraint on a typed field carries its own
+  message (`docs/ux-guidelines.md`, "Forms").
 - `SymfonyVersionTest.php` (PHPUnit): every Symfony component stays on the minor of
   `extra.symfony.require`, the indirect ones held by a line in `conflict` (`composer.json`), since
   Dependabot runs Composer without Flex.
