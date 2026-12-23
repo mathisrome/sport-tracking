@@ -11,6 +11,7 @@ use App\Entity\Exercise;
 use App\Entity\ProgramDay;
 use App\Entity\User;
 use App\Enum\Muscle;
+use App\Enum\SetTechnique;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Enum\WellnessRating;
@@ -28,8 +29,10 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
  * private library, with a video and French instructions), with two sessions completed on it (the coach's
  * review, C4, compares the second with the first and shows the check-in given before it, A3) and one started,
- * with no check-in yet, so that their home page offers to resume it and the session links to the check-in. browser.coach also trains, on a published program of their own (two days, nothing played
- * yet): their home page suggests a day. The programs are built by ProgramEditor and the sessions by
+ * with no check-in yet, so that their home page offers to resume it and the session links to the check-in.
+ * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
+ * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
+ * (tests/Browser/grouped-block.spec.mjs, which logs sets on it). The programs are built by ProgramEditor and the sessions by
  * WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
@@ -39,6 +42,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
 {
     public const string ADMIN = 'browser.admin@sport-tracking.test';
     public const string COACH = 'browser.coach@sport-tracking.test';
+    public const string SUPERSET = 'browser.superset@sport-tracking.test';
     public const string ATHLETE = 'browser.sportif@sport-tracking.test';
 
     public function __construct(
@@ -77,6 +81,30 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $this->workoutSessionRecorder->start($day);
         // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
         $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
+        $this->startSuperset($manager);
+    }
+
+    /**
+     * browser.superset's session in progress: a block of two exercises, 3 sets straight to 2 sets, then a rest, and a
+     * block of one.
+     */
+    private function startSuperset(ObjectManager $manager): void
+    {
+        $athlete = $this->user($manager, self::SUPERSET, User::ROLE_COACH, 'Superset');
+        $curl = new Exercise($athlete, Muscle::Biceps)->setNameEn('Hammer curl')->setNameFr('Curl marteau');
+        $extension = new Exercise($athlete, Muscle::Triceps)->setNameEn('Overhead extension')->setNameFr('Extension au-dessus de la tête');
+        $manager->persist($curl);
+        $manager->persist($extension);
+        $manager->flush();
+
+        [$day] = $this->publishedDays($athlete, $athlete, 'Browser check (superset)', $curl, 1);
+        $first = $day->getOrderedExercises()[0];
+        $second = $this->programEditor->addExercise($day, $extension);
+        $this->programEditor->addExercise($day, $curl);
+        $first->getPrescription()->setSets(3)->setRestSeconds(0);
+        $second->getPrescription()->setSets(2)->setRestSeconds(90);
+        $this->programEditor->groupExercises($day, [$first, $second], SetTechnique::Superset);
+        $this->workoutSessionRecorder->start($day);
     }
 
     /**

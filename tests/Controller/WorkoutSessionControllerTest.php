@@ -209,7 +209,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 1);
         $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '8']], 'save');
         self::assertFalse($this->reloadExercise($press)->isSkipped());
-        $this->assertComponentEmitEvent($row, 'set:logged');
+        $this->assertComponentEmitEvent($row, 'exercise:skip-changed');
 
         $card = $this->card($press);
         $card->set('note', '  Siège trop bas  ');
@@ -219,6 +219,121 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('saveNote');
         $capped = $this->reloadExercise($press);
         self::assertSame(SessionExercise::NOTE_MAX_LENGTH, mb_strlen((string) $capped->getAthleteNote()), 'Capped on the server.');
+    }
+
+    public function testAGroupedBlockIsEnteredRoundByRound(): void
+    {
+        $this->groupSquatAndCurl();
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        [, $squat, $curl] = $session->getExercises();
+
+        // An exercise alone keeps its sets on its card.
+        $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertCount(0, $crawler->filter('[data-test="session-rounds"]'));
+
+        $this->player($session)->call('next');
+        $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 2/2');
+        // One compact card per exercise, without its work sets.
+        self::assertCount(2, $crawler->filter('[data-test^="session-exercise-"]'));
+        self::assertCount(0, $crawler->filter('[data-test^="session-exercise-"] [data-test^="set-work-"]'));
+        self::assertSame('Superset', $crawler->filter('[data-test="exercise-technique"]')->first()->text());
+        // B S1, C S1, B S2, C S2, then B alone: C only has two sets.
+        self::assertSame(
+            ['Tour 1' => ['B Squat', 'C Curl'], 'Tour 2' => ['B Squat', 'C Curl'], 'Tour 3' => ['B Squat'], 'Tour 4' => ['B Squat']],
+            $this->rounds($crawler),
+        );
+        self::assertCount(1, $crawler->filter('[data-test="round-step-2-4"] [data-test="set-work-4"]'));
+        // The rest after each exercise: none after the squat, a minute after the curl.
+        self::assertSame(
+            ['Enchaîner avec C', 'Repos : 1 min', 'Enchaîner avec C', 'Repos : 1 min'],
+            $crawler->filter('[data-test="round-step-transition"]')->each(static fn (Crawler $text): string => $text->text()),
+        );
+
+        // A set of the round is stored on its own exercise.
+        $this->setRow($curl, SetType::Work, 1)->submitForm([$this->formName($curl, SetType::Work, 1) => ['reps' => '10', 'load' => '15', 'rpe' => '8']], 'save');
+        self::assertSame(10, $this->reloadExercise($curl)->getSetLog(SetType::Work, 1)?->getReps());
+        self::assertNull($this->reloadExercise($squat)->getSetLog(SetType::Work, 1));
+
+        // The coach reads the same rounds, without any action.
+        $this->client->loginUser($this->coach);
+        $view = $this->roundsOf($session)->render()->crawler();
+        self::assertCount(4, $view->filter('section'));
+        self::assertCount(0, $view->filter('input, button'));
+        self::assertSame(403, $this->roundsOf($session)->call('addSet', ['position' => 2])->response()->getStatusCode());
+        $this->client->loginUser($this->otherCoach);
+        self::assertSame(403, $this->roundsOf($session)->response()->getStatusCode());
+    }
+
+    public function testASetIsAddedToOrRemovedFromTheRounds(): void
+    {
+        $this->groupSquatAndCurl();
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $curl = $session->getExercises()[2];
+
+        $rounds = $this->roundsOf($session);
+        self::assertCount(0, $rounds->render()->crawler()->filter('[data-test^="round-remove-"]'));
+        $rounds->call('addSet', ['position' => 3])->call('addSet', ['position' => 3]);
+        self::assertSelectorExists('[data-test="round-4"] [data-test="round-step-3-4"]');
+        self::assertSelectorExists('[data-test="round-remove-3-4"][aria-label="Supprimer la série 4"]');
+        self::assertSelectorNotExists('[data-test="round-remove-3-3"]');
+        self::assertSelectorNotExists('[data-focus-after-render]');
+        // Only the last empty added row goes, the focus following.
+        $rounds->call('removeRow', ['position' => 3, 'number' => 2])->call('removeRow', ['position' => 1, 'number' => 3]);
+        self::assertSelectorExists('[data-test="round-step-3-4"]');
+        $rounds->call('removeRow', ['position' => 3, 'number' => 4]);
+        self::assertSelectorNotExists('[data-test="round-step-3-4"]');
+        self::assertSelectorExists('[data-test="round-remove-3-3"][data-focus-after-render]');
+        $rounds->call('removeRow', ['position' => 3, 'number' => 3]);
+        self::assertSelectorNotExists('[data-test="round-step-3-3"]');
+        self::assertSelectorExists('[data-test="round-add-3"][data-focus-after-render]');
+        // An exercise of another block is not added to.
+        $rounds->call('addSet', ['position' => 1]);
+        self::assertSelectorNotExists('[data-test^="round-step-1-"]');
+
+        // Logged, the added set is only erased by its own row, which tells the rounds.
+        $this->setRow($curl, SetType::Work, 3)->submitForm([$this->formName($curl, SetType::Work, 3) => ['reps' => '10', 'load' => '15', 'rpe' => '8']], 'save');
+        $rounds = $this->roundsOf($session, [3 => 3]);
+        $rounds->call('removeRow', ['position' => 3, 'number' => 3]);
+        self::assertSelectorExists('[data-test="round-step-3-3"]');
+        self::assertSelectorNotExists('[data-test="round-remove-3-3"]');
+        $row = $this->setRow($curl, SetType::Work, 3);
+        $row->call('edit');
+        $row->call('remove');
+        $this->assertComponentEmitEvent($row, 'set:removed')->withData(['type' => 'work', 'number' => 3, 'position' => 3]);
+        $this->roundsOf($session, [3 => 3])->call('onSetRemoved', ['type' => 'work', 'number' => 3, 'position' => 3]);
+        self::assertSelectorNotExists('[data-test="round-step-3-3"]');
+    }
+
+    public function testASkippedExerciseLeavesTheRoundsAndItsWarmupStaysOnItsCard(): void
+    {
+        $this->groupSquatAndCurl();
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $squat = $session->getExercises()[1];
+
+        $card = $this->groupedCard($squat);
+        self::assertCount(1, $card->render()->crawler()->filter('[role="menuitem"][data-test="exercise-skip"]'));
+        $card->call('addWarmup');
+        self::assertSelectorExists('[data-test="set-warmup-1"]');
+        self::assertSelectorNotExists('[data-test^="set-work-"]');
+        $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
+        self::assertSelectorExists('[data-test="exercise-menu"][data-focus-after-render]');
+
+        $card->call('skip');
+        $this->assertComponentEmitEvent($card, 'exercise:skip-changed');
+        self::assertSelectorExists('[data-test="exercise-unskip"]');
+        $rounds = $this->roundsOf($session);
+        self::assertSame(['Tour 1' => ['C Curl'], 'Tour 2' => ['C Curl']], $this->rounds($rounds->render()->crawler()));
+        self::assertCount(0, $rounds->render()->crawler()->filter('[data-test="round-add-2"]'));
+
+        $this->groupedCard($session->getExercises()[2])->call('skip');
+        self::assertSame('Tous les exercices de ce bloc sont ignorés.', $this->roundsOf($session)->render()->crawler()->filter('[data-test="rounds-empty"]')->text());
+
+        $this->groupedCard($squat)->call('unskip');
+        self::assertCount(4, $this->rounds($this->roundsOf($session)->render()->crawler()));
     }
 
     public function testTheVideoAndInstructionsOpenInADrawerThePlayerOnlyOnceOpened(): void
@@ -314,7 +429,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 4);
         $row->call('edit');
         $row->call('remove');
-        $this->assertComponentEmitEvent($row, 'set:removed')->withData(['type' => 'work', 'number' => 4]);
+        $this->assertComponentEmitEvent($row, 'set:removed')->withData(['type' => 'work', 'number' => 4, 'position' => 1]);
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 4));
         // The card hears it and drops the row.
         $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'workRows' => 4], $this->client);
@@ -957,6 +1072,49 @@ final class WorkoutSessionControllerTest extends WebTestCase
     private function card(SessionExercise $exercise): TestLiveComponent
     {
         $component = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($exercise)], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    /**
+     * The day's second and third exercises (B, C) in a superset: 4 squats straight to 2 curls, then a minute.
+     */
+    private function groupSquatAndCurl(): void
+    {
+        [, $squat, $curl] = $this->day->getOrderedExercises();
+        $squat->getPrescription()->setRestSeconds(0);
+        $this->day->groupExercises([$squat, $curl], SetTechnique::Superset);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    /**
+     * @return array<string, list<string>> letter and name of each step, by round title
+     */
+    private function rounds(Crawler $crawler): array
+    {
+        $rounds = [];
+        $crawler->filter('[data-test="session-rounds"] section')->each(static function (Crawler $round) use (&$rounds): void {
+            $rounds[$round->filter('h2')->text()] = $round->filter('[role="group"] > p[id$="-name"]')->each(static fn (Crawler $name): string => $name->text());
+        });
+
+        return $rounds;
+    }
+
+    /**
+     * @param array<int, int> $workRows
+     */
+    private function roundsOf(WorkoutSession $session, array $workRows = []): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('SessionBlockRounds', ['session' => $this->reloadSession($session), 'blockNumber' => 2, 'workRows' => $workRows], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function groupedCard(SessionExercise $exercise): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($exercise), 'grouped' => true], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;
