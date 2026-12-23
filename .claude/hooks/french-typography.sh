@@ -1,5 +1,5 @@
 #!/bin/sh
-# Flags, in French text, the signs that docs/writing-fr.md rules out: an em or en dash between two
+# Flags, in French text, the signs that .claude/rules/writing-fr.md rules out: an em or en dash between two
 # words, an arrow, three dots stuck to a word instead of "…", an emoji. Code is skipped (``` or ~~~
 # blocks and inline `code`).
 #
@@ -16,7 +16,7 @@ set -u
 # The Markdown files written in French. A new French document goes here (or is named *.fr.md).
 french_markdown() {
     case "$1" in
-        docs/writing-fr.md|*/docs/writing-fr.md) ;;
+        .claude/rules/writing-fr.md|*/.claude/rules/writing-fr.md) ;;
         docs/cahier-des-charges.md|*/docs/cahier-des-charges.md) ;;
         docs/mcd.md|*/docs/mcd.md) ;;
         .claude/skills/besoin/*.md|*/.claude/skills/besoin/*.md) ;;
@@ -86,7 +86,7 @@ found=$(printf '%s' "$input" \
 
 [ -n "$found" ] || exit 0
 {
-    echo "French typography to fix in $file (docs/writing-fr.md):"
+    echo "French typography to fix in $file (.claude/rules/writing-fr.md):"
     echo "$found"
     advice
 } >&2

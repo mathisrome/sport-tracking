@@ -95,7 +95,7 @@ final class ArchitectureRules
         return PHPat::rule()
             ->classes(Selector::inNamespace('App\ValueObject'))
             ->should()->beReadonly()
-            ->because('value objects are immutable (CLAUDE.md, "Conventions": readonly for DTOs and value objects).');
+            ->because('value objects are immutable (.claude/rules/php.md: readonly for DTOs and value objects).');
     }
 
     public function testEntitiesDoNotDependOnUpperLayers(): Rule
