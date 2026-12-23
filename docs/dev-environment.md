@@ -94,6 +94,9 @@ Mailpit (`http://mail.<project>.localhost`). In tests the transport is `in-memor
 
 - `doctrine:fixtures:load -n` purges the dev DB. Test accounts
   `claude.{admin,coach,sportif}@sport-tracking.test`, password `UserFixtures::PASSWORD`.
+- `sportif@sportif.com`, coached by `coach@coach.com` (same password), has a real training log: three programs
+  over 14 weeks and 29 sessions, in `src/DataFixtures/training_log.yaml`, loaded by `TrainingLogFixtures`. Its
+  dates are fixed: the active program's current week moves on with the calendar.
 - Missing `app_test` DB: `bin/console --env=test doctrine:database:create`, then
   `--env=test doctrine:migrations:migrate -n`. Tests failing on `Undefined column` = the test DB
   lags behind the migrations: run that migrate again (it is not migrated with the dev DB).
