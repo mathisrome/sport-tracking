@@ -17,12 +17,14 @@ use App\Entity\ProgramExercise;
 use App\Entity\ProgramWeek;
 use App\Entity\User;
 use App\Enum\SetTechnique;
+use App\Message\PublicationNotice;
 use App\Repository\CoachAthleteRepository;
 use App\Repository\ProgramRepository;
 use App\Repository\WorkoutSessionRepository;
 use App\Security\Voter\ProgramVoter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -45,6 +47,7 @@ final readonly class ProgramEditor
         private TranslatorInterface $translator,
         private WorkoutSessionRepository $workoutSessionRepository,
         private LockFactory $lockFactory,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -150,7 +153,7 @@ final readonly class ProgramEditor
     }
 
     /**
-     * Publishes the program (Draft → Active): its athlete follows it from then on.
+     * Publishes the program (Draft → Active): its athlete follows it from then on, and is told so.
      *
      * @throws \DomainException when no week is published yet (key program.publish.no_published_week), or
      *                          the athlete already follows another program (program.publish.other_active)
@@ -165,8 +168,15 @@ final readonly class ProgramEditor
             throw new \DomainException('program.publish.other_active');
         }
 
-        $program->activate();
-        $this->entityManager->flush();
+        $wasActive = $program->isActive();
+        // Saved together: a publication whose notice was lost could not be published again.
+        $this->entityManager->wrapInTransaction(function () use ($program, $wasActive): void {
+            $program->activate();
+            $this->entityManager->flush();
+            if (!$wasActive) {
+                $this->tellAthlete($program);
+            }
+        });
     }
 
     /**
@@ -181,12 +191,20 @@ final readonly class ProgramEditor
     }
 
     /**
-     * Shows the week to the athlete; publishing it again changes nothing.
+     * Shows the week to the athlete, who is told so once they follow the program: before, the publication of
+     * the program tells them. Publishing it again changes nothing.
      */
     public function publishWeek(ProgramWeek $week): void
     {
-        $week->publish();
-        $this->entityManager->flush();
+        $wasPublished = $week->isPublished();
+        // Saved together, as in publish().
+        $this->entityManager->wrapInTransaction(function () use ($week, $wasPublished): void {
+            $week->publish();
+            $this->entityManager->flush();
+            if (!$wasPublished && $week->getProgram()->isActive()) {
+                $this->tellAthlete($week->getProgram(), $week->getNumber());
+            }
+        });
     }
 
     /**
@@ -359,5 +377,15 @@ final readonly class ProgramEditor
         $this->entityManager->flush();
 
         return $programExercise;
+    }
+
+    /**
+     * Not whoever writes their own program: they have just published it.
+     */
+    private function tellAthlete(Program $program, ?int $weekNumber = null): void
+    {
+        if (!$program->isAuthoredBy($program->getAthlete())) {
+            $this->messageBus->dispatch(new PublicationNotice((int) $program->getId(), $weekNumber));
+        }
     }
 }

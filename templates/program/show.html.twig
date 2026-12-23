@@ -5,6 +5,8 @@
 {% block title %}{{ program.name }}{% endblock %}
 
 {% block main %}
+    <twig:BackLink href="{{ back.url }}" label="{{ back.athlete ? back.athlete.displayName : 'program.index.title'|trans }}" data-test="program-back" />
+
     <header class="flex flex-wrap items-start justify-between gap-2" data-test="program-header">
         <div class="flex min-w-0 flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -32,7 +34,7 @@
                 />
             {% endif %}
             {% if can_edit %}
-                <twig:Button as="a" href="{{ path('app_program_edit', {id: program.id}) }}" variant="outline" size="sm" class="ms-2" data-test="program-edit">
+                <twig:Button as="a" href="{{ path('app_program_edit', back.query|merge({id: program.id})) }}" variant="outline" size="sm" class="ms-2" data-test="program-edit">
                     <twig:ux:icon name="lucide:pencil" />
                     {{ 'program.action.edit'|trans }}
                 </twig:Button>
@@ -55,7 +57,7 @@
 
     {% if week %}
         <section class="flex flex-col gap-4">
-            <twig:ProgramWeekBar :program="program" :weeks="weeks" :week="week" :playedWeek="played_week" />
+            <twig:ProgramWeekBar :program="program" :weeks="weeks" :week="week" :playedWeek="played_week" :backQuery="back.query" />
             <twig:ProgramDays :week="week" />
         </section>
     {% else %}

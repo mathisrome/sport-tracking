@@ -87,8 +87,8 @@
                                         {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
                                     </div>
                                 </twig:Table:Cell>
-                                <twig:Table:Cell class="w-8 text-end">
-                                    <twig:ux:icon name="lucide:chevron-right" class="ms-auto size-4 text-muted-foreground" aria-hidden="true" />
+                                <twig:Table:Cell class="w-8">
+                                    <twig:RowChevron />
                                 </twig:Table:Cell>
                             </twig:Table:Row>
                         {% endfor %}

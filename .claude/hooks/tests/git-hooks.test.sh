@@ -49,14 +49,12 @@ check "pre-push: branch off the format refused" code 1 push 1 refs/heads/my-bran
 check "pre-push: claude/ branch refused" code 1 push 1 refs/heads/claude/x refs/heads/claude/x
 check "pre-push: by hand, nothing checked" code 0 push '' refs/tags/v1.0 refs/tags/v1.0
 
-# pre-commit in a Claude Code session: branch rules, then the UX review gate (docker fails: no review
-# possible, a UI file is refused).
+# pre-commit in a Claude Code session: branch rules (docker fails: the other checks are left to the CI).
 repo="$tmp/repo"
-mkdir -p "$repo/.claude/hooks" "$repo/templates" "$tmp/nodocker"
+mkdir -p "$repo/templates" "$tmp/nodocker"
 git -C "$repo" init -q -b main
 git -C "$repo" -c user.email=t@example.com -c user.name=t commit -q --allow-empty -m init
 git -C "$repo" update-ref refs/remotes/origin/main HEAD
-cp "$(dirname "$0")/../ux-review-gate.sh" "$repo/.claude/hooks/"
 printf '#!/bin/sh\nexit 1\n' > "$tmp/nodocker/docker"
 chmod +x "$tmp/nodocker/docker"
 commit() { (cd "$repo" && PATH="$tmp/nodocker:$PATH" CLAUDECODE=$1 sh "$githooks/pre-commit"); }
@@ -70,7 +68,7 @@ check "pre-commit: claude/ branch refused" code 1 commit 1
 git -C "$repo" branch -q -m feat/1-x
 check "pre-commit: good branch, no UI file, no PHP: passes" code 0 commit 1
 echo '<p>x</p>' > "$repo/templates/a.html.twig"; git -C "$repo" add templates
-check "pre-commit: UI file without Docker refused" code 1 commit 1
+check "pre-commit: UI file with no UX review yet: passes (the merge waits for it)" code 0 commit 1
 git -C "$repo" reset -q
 echo '<?php' > "$repo/a.php"; git -C "$repo" add a.php
 check "pre-commit: PHP without Docker left to the CI" code 0 commit 1

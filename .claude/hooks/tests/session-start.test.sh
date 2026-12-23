@@ -128,7 +128,7 @@ check "silent origin and Docker: gives up before 15 s ($elapsed s)" [ "$elapsed"
 check "silent origin and Docker: wait exercised" [ "$elapsed" -ge 7 ]
 check "silent origin: says so" says "couldn't be updated"
 check "silent Docker: says so" says "Docker doesn't answer"
-check "silent Docker: a UI commit will be refused" says "touching the UI will be refused"
+check "silent Docker: a UI merge will be refused" says "touching the UI will be refused"
 check "silent Docker: says what to run" says "docker compose up -d"
 
 # Docker answers, but not docker compose: the stack's state is unknown, not "stopped".

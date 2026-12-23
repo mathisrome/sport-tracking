@@ -17,6 +17,10 @@ green CI: after opening and after each push, once the new commit's checks show u
 `gh pr checks <n> --watch` in the background. When it ends, read the PR's state again: all green, go to the
 merge conditions below; otherwise fix, without handling twice a failure Auto-fix already reported.
 
+When the checks are green and the PR changes the UI, run `/ux-review`: once, then a second time on its
+fixes only, pushed together (`CLAUDE.md`, "Before saying it's done"). An important finding left after
+the second pass goes to the user. Running it earlier would review a UI the CI's findings may still change.
+
 Publish each local review's report as a PR comment, each starting with its marker on the first line:
 `<!-- local-review:code -->` (`/code-review`), `<!-- local-review:security -->`
 (`/security-review`) and, when the UI changes, `<!-- local-review:ux -->` (`/ux-review`). The UX report
@@ -32,6 +36,8 @@ Merge the PR yourself, without asking, only when everything holds on the current
 - each finding of the local reviews, the CI review and the comments is fixed or answered with a reason
   (an **important** finding closed by an answer alone, with no commit fixing it, makes the PR
   `risk:sensitive`: it goes to a human, `REVIEW.md`, "Review rounds");
+- when the UI changes, the UX review passed on its current state, recorded in this checkout
+  (run the merge from the PR's worktree, on its head commit);
 - the branch contains `main` and `main`'s CI is green;
 - the label, read after that run, is `risk:low` or `risk:medium`.
 

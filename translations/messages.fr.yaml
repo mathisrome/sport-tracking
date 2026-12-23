@@ -154,8 +154,6 @@ coaching:
                 program: Programme
                 status: Statut
                 actions: Actions
-            action:
-                view: Voir
 
 form_sheet:
     close: Fermer
@@ -185,10 +183,8 @@ invitation:
         accepted: Invitation acceptée, vous êtes maintenant suivi par votre coach.
     email:
         subject: "%coach% vous invite sur Sport Tracking"
-        greeting: Bonjour,
         body: "%coach% vous invite à rejoindre son suivi sur Sport Tracking : il pourra vous construire des programmes et suivre vos séances."
         cta: Voir l'invitation
-        link_fallback: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :"
         ignore: Si vous ne connaissez pas cette personne, ignorez simplement ce message.
 
 registration:
@@ -315,6 +311,8 @@ program:
     new:
         title: Nouveau programme
         intro: "La semaine 1 est créée avec le programme : vous y ajouterez ensuite les jours."
+    edit:
+        back: Voir le programme
     show:
         athlete: "Athlète : %name%"
         coach: "Coach : %name%"
@@ -338,17 +336,14 @@ program:
     action:
         new: Nouveau programme
         edit: Modifier
-        view: Voir
-        view_as_athlete: Voir le programme
         create: Créer le programme
         save: Enregistrer
         cancel: Annuler
-        back: Retour aux programmes
         archive: Archiver
         duplicate: Dupliquer
         publish: Publier le programme
     archive:
-        title: "Archiver « %name% » ?"
+        title: "Archiver « %name% » ?"
         description: "Il ne pourra plus être modifié ni suivi. Vous pourrez toujours le consulter ou le dupliquer."
     duplicate:
         name: "%name% (copie)"
@@ -402,7 +397,7 @@ program:
             duplicate: Dupliquer le jour
             remove: Supprimer le jour
         remove:
-            title: "Supprimer « %name% » ?"
+            title: "Supprimer « %name% » ?"
             description: '{0}Ce jour ne contient aucun exercice.|{1}Son exercice sera supprimé aussi.|]1,Inf[Ses %count% exercices seront supprimés aussi.'
             played: "Ce jour a déjà été joué en séance : il ne peut plus être supprimé."
     exercise:
@@ -421,7 +416,7 @@ program:
         rest_minutes_seconds: "%minutes% min %seconds%"
         rpe: "RPE %rpe%"
         warmup: "Échauffement %warmup%"
-        removed: "« %name% » supprimé."
+        removed: "« %name% » supprimé."
         column:
             exercise: Exercice
             sets_reps: Séries × reps
@@ -445,7 +440,7 @@ program:
             type: "Type de bloc"
             alternating: "séries en alternance"
             hint: "Enchaînés en alternance : série 1 de chaque exercice, puis série 2…"
-            help: "Superset, bi-set, giant set, APS : menu d'actions d'un exercice, puis « Enchaîner avec… »."
+            help: "Superset, bi-set, giant set, APS : menu d'actions d'un exercice, puis « Enchaîner avec… »."
         panel:
             reps:
                 label: Répétitions
@@ -584,7 +579,7 @@ workout:
         remove_short: Supprimer
         saved_warmup: Échauffement %number% enregistré
         saved_work: Série %number% enregistrée
-        load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
+        load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
         load_keyboard_letters: ABC
         load_keyboard_numbers: "123"
         column:
@@ -709,7 +704,6 @@ progress:
             load: Charge max
             volume: Volume
             actions: Actions
-        view: Voir
 
 weekday:
     1: Lundi
@@ -774,7 +768,7 @@ exercise:
     edit:
         title: Modifier l'exercice
     delete:
-        title: Supprimer « %name% » ?
+        title: Supprimer « %name% » ?
         description: L'exercice sera retiré de votre bibliothèque. Cette action est irréversible.
     field:
         name: Nom
@@ -812,8 +806,23 @@ exercise:
         updated: Exercice modifié.
         deleted: Exercice supprimé.
 
+email:
+    greeting: Bonjour,
+    link_fallback: "Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :"
+
+publication:
+    program:
+        title: "Votre programme est publié"
+        body: "%coach% a publié votre programme « %program% »."
+    week:
+        title: "Semaine %number% publiée"
+        body: "%coach% a publié la semaine %number% de votre programme « %program% »."
+    email:
+        cta: Voir le programme
+        preferences: "Pour choisir comment être prévenu, ou ne plus l'être, ouvrez votre profil :"
+
 notification_event:
-    week_published: Nouvelle semaine publiée
+    week_published: Semaine ou programme publié
     coach_comment: Commentaire du coach
 
 notification_channel:
@@ -836,9 +845,9 @@ push:
         title: Cet appareil
         enabled: Notifications sur cet appareil
         sound: Son et vibration
-        help: "Pour la fin des repos entre les séries : le son et la vibration quand la séance est à l'écran, une notification sinon."
+        help: "Pour la fin des repos entre les séries : le son et la vibration quand la séance est à l'écran, une notification sinon. Et pour les événements où « Notification push » est coché."
     state:
-        install: "Sur iPhone et iPad, ajoutez d'abord l'application à l'écran d'accueil : dans Safari, touchez Partager, puis « Sur l'écran d'accueil ». Ouvrez-la ensuite depuis son icône pour activer les notifications."
+        install: "Sur iPhone et iPad, ajoutez d'abord l'application à l'écran d'accueil : dans Safari, touchez Partager, puis « Sur l'écran d'accueil ». Ouvrez-la ensuite depuis son icône pour activer les notifications."
         blocked: "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur ou du téléphone, puis rechargez la page."
         unsupported: "Ce navigateur ne prend pas en charge les notifications."
     error: "Le réglage n'a pas pu être enregistré. Vérifiez votre connexion, puis réessayez."
@@ -889,7 +898,7 @@ profile:
             coach: votre lien avec votre coach
             training: les programmes que vous suivez et toutes vos séances
             exercises: vos exercices privés
-        kept: "Vos athlètes gardent les programmes que vous leur avez écrits, avec « Compte supprimé » comme coach, et une copie des exercices privés qu'ils contiennent. Ils peuvent les archiver."
+        kept: "Vos athlètes gardent les programmes que vous leur avez écrits, avec « Compte supprimé » comme coach, et une copie des exercices privés qu'ils contiennent. Ils peuvent les archiver."
         export_first: Pour en garder une copie, téléchargez d'abord vos données.
         password: Votre mot de passe, pour confirmer
         last_admin: Vous êtes le seul administrateur. Nommez un autre compte administrateur avant de supprimer le vôtre.

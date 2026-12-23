@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Dto\PushNotification;
 use App\Entity\PushSubscription;
 use App\Entity\User;
+use App\Message\PushRetry;
 use App\Repository\PushSubscriptionRepository;
 use Minishlink\WebPush\ContentEncoding;
 use Minishlink\WebPush\Subscription;
@@ -17,6 +18,8 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface as HttpResponse;
@@ -26,12 +29,16 @@ use Symfony\Contracts\HttpClient\ResponseInterface as HttpResponse;
  * Symfony Notifier has no Web Push bridge: minishlink/web-push signs and encrypts.
  *
  * Called by the worker, never while a page waits. The devices are reached all at once. One that can't be reached
- * doesn't stop the others and isn't tried again: a notification is out of date in seconds.
+ * doesn't stop the others, and is tried again later while the notification is still in date: never for the end of a
+ * rest, out of date in seconds.
  */
 final readonly class PushNotifier
 {
     /** For all the devices together: the worker also ends the rests of the others. */
     private const int TIMEOUT_SECONDS = 3;
+
+    /** Before each retry, when the push service is down or doesn't answer. */
+    private const array RETRY_DELAYS_SECONDS = [60, 600, 3600];
 
     public function __construct(
         private VapidKeys $vapidKeys,
@@ -39,13 +46,30 @@ final readonly class PushNotifier
         private PushDevices $pushDevices,
         private HttpClientInterface $httpClient,
         private LoggerInterface $logger,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
     public function send(User $user, PushNotification $notification): void
     {
+        $this->deliver($this->pushSubscriptionRepository->findForUser($user), $notification);
+    }
+
+    public function retry(PushRetry $retry): void
+    {
+        $device = $this->pushSubscriptionRepository->find($retry->deviceId);
+        if ($device instanceof PushSubscription && $device->getUser()->getId() === $retry->userId) {
+            $this->deliver([$device], $retry->notification, $retry->attempt);
+        }
+    }
+
+    /**
+     * @param list<PushSubscription> $devices
+     * @param int                    $retries how many times it was tried again already
+     */
+    private function deliver(array $devices, PushNotification $notification, int $retries = 0): void
+    {
         $keys = $this->vapidKeys->get();
-        $devices = $this->pushSubscriptionRepository->findForUser($user);
         if (null === $keys || [] === $devices) {
             return;
         }
@@ -80,7 +104,18 @@ final readonly class PushNotifier
             } elseif (null === $status || $status >= 300) {
                 // Not the endpoint: whoever knows it is halfway to the device.
                 $this->logger->warning('A notification was refused for device {device}: {status} {reason}', ['device' => $devices[$index]->getId(), 'status' => $status ?? 'no answer', 'reason' => null === $status ? '' : $this->reason($response, $devices[$index])]);
+                if (null === $status || Response::HTTP_TOO_MANY_REQUESTS === $status || $status >= 500) {
+                    $this->tryLater($devices[$index], $notification, $retries);
+                }
             }
+        }
+    }
+
+    private function tryLater(PushSubscription $device, PushNotification $notification, int $retries): void
+    {
+        $delay = self::RETRY_DELAYS_SECONDS[$retries] ?? null;
+        if (null !== $delay && $delay < $notification->ttl) {
+            $this->messageBus->dispatch(new PushRetry((int) $device->getId(), (int) $device->getUser()->getId(), $notification, $retries + 1), [new DelayStamp($delay * 1000)]);
         }
     }
 

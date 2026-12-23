@@ -31,6 +31,14 @@ enum Locale: string
     }
 
     /**
+     * What to write to a user in when no page tells: the language of their profile, French until they choose one.
+     */
+    public static function ofProfile(?self $chosen): self
+    {
+        return $chosen ?? self::Fr;
+    }
+
+    /**
      * @return list<string>
      */
     public static function values(): array

@@ -86,6 +86,24 @@ final class ExerciseListTest extends WebTestCase
         self::assertStringContainsString('Back', $crawler->filter(\sprintf('[data-test="exercise-row-%d"] [data-test="exercise-summary"]', $this->ids['Exlist Bravo']))->text());
     }
 
+    public function testMusclesAreTextNotBadges(): void
+    {
+        $row = $this->liveList('ExerciseList')->set('q', 'Exlist')->render()->crawler()->filter(\sprintf('[data-test="exercise-row-%d"]', $this->ids['Exlist Bravo']));
+
+        self::assertSame('Back', $row->filter('[data-test="exercise-primary-muscle"]')->text());
+        self::assertSame('Back, Private', $row->filter('[data-test="exercise-summary"]')->text());
+        self::assertCount(0, $row->filter('[data-slot="badge"]'));
+    }
+
+    public function testTheFormsLeadBackToTheFilteredList(): void
+    {
+        foreach (['/exercises/new', '/exercises/'.$this->ids['Exlist Bravo'].'/edit'] as $url) {
+            $back = $this->client->request('GET', $url.'?q=exlist')->filter('[data-test="exercise-back"]');
+            self::assertSame('/exercises?q=exlist', $back->attr('href'));
+            self::assertSame('Exercise library', trim($back->text()));
+        }
+    }
+
     public function testAnAthleteCannotDriveIt(): void
     {
         $this->client->loginUser(self::createUser('athlete@exercise-list.test', [User::ROLE_ATHLETE]));

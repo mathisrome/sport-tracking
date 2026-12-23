@@ -1,0 +1,19 @@
+{#- Shared by the HTML mails: a greeting, the blocks of the mail, a button and its link in full. -#}
+<!DOCTYPE html>
+<html lang="{{ app.locale }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #18181b; line-height: 1.5; overflow-wrap: anywhere;">
+    <p>{{ 'email.greeting'|trans }}</p>
+    <p>{% block body %}{% endblock %}</p>
+    <p>
+        <a href="{{ block('url') }}" style="display: inline-block; padding: 10px 16px; border-radius: 6px; background: #18181b; color: #ffffff; text-decoration: none;">
+            {% block cta %}{% endblock %}
+        </a>
+    </p>
+    <p style="font-size: 13px; color: #71717a;">{{ 'email.link_fallback'|trans }}<br><a href="{{ block('url') }}">{% block url %}{% endblock %}</a></p>
+    <p style="font-size: 13px; color: #71717a;">{% block footer %}{% endblock %}</p>
+</body>
+</html>

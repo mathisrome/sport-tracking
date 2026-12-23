@@ -216,17 +216,20 @@ async function checkDarkAppearance(page, stats) {
 // The design rules of docs/ux-guidelines.md ("Apple's Human Interface Guidelines") a browser sees:
 // - the system font (San Francisco on Apple devices: the theme's `ui-sans-serif, system-ui`), or the
 //   system's monospace for code and keyboard keys: the first family of any visible text's font-family;
-// - no text under 11 px, iOS's smallest size (Caption 2).
+// - no text under 11 px, iOS's smallest size (Caption 2);
+// - in the page itself, the type scale's sizes only: a text without a size class falls back to the
+//   browser's 16 px, off the scale.
 // DesignTokensTest checks the classes; this checks what they end up as, the kit's styles and the
 // browser's own included.
 const DESIGN = {
     fonts: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont'],
     monospace: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
     minFontSize: 11,
+    scale: [11, 12, 15, 17, 20, 22, 28, 34], // DesignTokensTest::TEXT_SIZES, and Caption 2
 };
 
 async function checkDesign(page) {
-    return page.evaluate(({ fonts, monospace, minFontSize }) => {
+    return page.evaluate(({ fonts, monospace, minFontSize, scale }) => {
         const visible = (el) => {
             const rect = el.getBoundingClientRect();
             return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({ opacityProperty: true });
@@ -244,7 +247,13 @@ async function checkDesign(page) {
         const tiny = texts.filter((el) => parseFloat(getComputedStyle(el).fontSize) < minFontSize)
             .map((el) => `${describe(el)} (${getComputedStyle(el).fontSize})`);
 
+        const offScale = texts.filter((el) => el.closest('main') && !scale.includes(parseFloat(getComputedStyle(el).fontSize)))
+            .map((el) => `${describe(el)} (${getComputedStyle(el).fontSize})`);
+
         const problems = [];
+        if (offScale.length > 0) {
+            problems.push(`text off the type scale, add its text-* class (${offScale.length}): ${offScale.slice(0, 3).join(' ; ')}`);
+        }
         if (otherFonts.length > 0) {
             problems.push(`text outside the system font (${otherFonts.length}): ${otherFonts.slice(0, 3).join(' ; ')}`);
         }

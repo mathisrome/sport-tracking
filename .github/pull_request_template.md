@@ -22,8 +22,8 @@ changed page or Live Component. See "Before saying it's done" in CLAUDE.md. -->
 
 - [ ] `/code-review` and `/security-review` run, every finding fixed or answered, their reports
   published as comments (`<!-- local-review:code -->`, `<!-- local-review:security -->`)
-- [ ] `/ux-review` run (375 px, tablet and desktop, FR and EN), screenshots above, or its "No UI
-  change"; report published as a comment (`<!-- local-review:ux -->`)
+- [ ] Once the CI is green: `/ux-review` run (375 px, tablet and desktop, FR and EN), report published
+  as a comment (`<!-- local-review:ux -->`), or no UI file nor shared class changed
 
 ## Data model
 

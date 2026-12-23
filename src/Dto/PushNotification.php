@@ -12,7 +12,10 @@ final readonly class PushNotification
     public function __construct(
         public string $title,
         public string $body,
-        /** The path of the page it opens; a page already on screen at that path stands in for the notification. */
+        /**
+         * The path of the page it opens. A session already on screen at that path stands in for the notification;
+         * with a query, the notification is always shown, and its page loaded anew (push_sync_controller.js).
+         */
         public string $path,
         /** It replaces the one shown, or still waiting for the device, with the same tag: 32 characters at most, [A-Za-z0-9_-]. */
         public string $tag,

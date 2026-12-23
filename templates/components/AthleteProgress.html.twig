@@ -46,7 +46,7 @@
                             <twig:Table:Head class="hidden @3xl:table-cell">{{ 'progress.sessions.field.sets'|trans }}</twig:Table:Head>
                             <twig:Table:Head class="hidden text-end @3xl:table-cell">{{ 'progress.sessions.field.load'|trans }}</twig:Table:Head>
                             <twig:Table:Head class="hidden text-end @3xl:table-cell">{{ 'progress.sessions.field.volume'|trans }}</twig:Table:Head>
-                            <twig:Table:Head class="text-end">{{ 'progress.sessions.field.actions'|trans }}</twig:Table:Head>
+                            <twig:Table:Head><span class="sr-only">{{ 'progress.sessions.field.actions'|trans }}</span></twig:Table:Head>
                         </twig:Table:Row>
                     </twig:Table:Header>
                     <twig:Table:Body>
@@ -83,12 +83,8 @@
                                 </twig:Table:Cell>
                                 <twig:Table:Cell class="hidden text-end tabular-nums @3xl:table-cell" data-test="progress-session-load">{{ load }}</twig:Table:Cell>
                                 <twig:Table:Cell class="hidden text-end tabular-nums @3xl:table-cell" data-test="progress-session-volume">{{ volume }}</twig:Table:Cell>
-                                <twig:Table:Cell class="text-end">
-                                    {#- Says what a click on the row does; out of the tab order (the date's link is the row's link). -#}
-                                    <twig:Button as="a" href="{{ recap_url }}" variant="outline" size="sm" tabindex="-1" aria-hidden="true">
-                                        <span class="hidden @3xl:inline">{{ 'progress.sessions.view'|trans }}</span>
-                                        <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
-                                    </twig:Button>
+                                <twig:Table:Cell class="w-8">
+                                    <twig:RowChevron />
                                 </twig:Table:Cell>
                             </twig:Table:Row>
                         {% endfor %}

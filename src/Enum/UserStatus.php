@@ -17,6 +17,17 @@ enum UserStatus: string implements TranslatableInterface
     case Active = 'active';
     case Inactive = 'inactive';
 
+    /**
+     * Variant of the Badge component showing the status (docs/ux-guidelines.md, "Badges").
+     */
+    public function badgeVariant(): string
+    {
+        return match ($this) {
+            self::Active => 'success',
+            self::Inactive => 'destructive',
+        };
+    }
+
     public function label(): TranslatableMessage
     {
         return match ($this) {

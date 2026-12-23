@@ -1,10 +1,5 @@
 {#- The top of a completed session's page, its athlete's summary (A5) or its coach's review (C4): the way back, the title (block `heading_title`, embedded), which session it was, and the coach's `adjust_url`. -#}
-<div>
-    <twig:Button as="a" href="{{ back.url }}" variant="ghost" size="sm" class="-ms-2" data-test="workout-recap-back">
-        <twig:ux:icon name="lucide:arrow-left" data-icon="inline-start" />
-        {{ back.label|trans }}
-    </twig:Button>
-</div>
+<twig:BackLink href="{{ back.url }}" label="{{ back.label|trans }}" data-test="workout-recap-back" />
 <div class="flex flex-wrap items-start justify-between gap-2">
     <div class="min-w-0">
         {% block heading_title %}{% endblock %}

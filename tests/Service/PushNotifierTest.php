@@ -7,6 +7,8 @@ namespace App\Tests\Service;
 use App\Dto\PushNotification;
 use App\Entity\PushSubscription;
 use App\Entity\User;
+use App\Message\PushRetry;
+use App\MessageHandler\PushRetryHandler;
 use App\Repository\PushSubscriptionRepository;
 use App\Service\PushNotifier;
 use App\Tests\Support\CreatesUsers;
@@ -17,6 +19,9 @@ use Symfony\Component\ErrorHandler\BufferingLogger;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * What leaves for the push services (§5.7, #30), whose answers are simulated.
@@ -156,6 +161,67 @@ final class PushNotifierTest extends KernelTestCase
         $this->send();
 
         self::assertSame([self::endpoint('notifier-valid')], array_column($requests, 'url'));
+    }
+
+    public function testAPushServiceThatIsDownIsTriedAgainWhileTheNotificationIsInDate(): void
+    {
+        self::registerDevice($this->user, 'notifier-phone');
+        self::registerDevice($this->user, 'notifier-tablet');
+        $requests = [];
+        self::mockPushServices($requests, [503, 201, 429, 500, 503]);
+
+        self::getContainer()->get(PushNotifier::class)->send($this->user, new PushNotification('Week 2 published', '', '/programs/1?week=2', 'program-1', 604800));
+
+        // Only the device that missed it, 1 min, 10 min then 1 h later.
+        foreach ([60, 600, 3600] as $index => $delay) {
+            $retries = $this->retries();
+            self::assertCount($index + 1, $retries);
+            self::assertSame($delay * 1000, $retries[$index]->last(DelayStamp::class)?->getDelay());
+            $message = $retries[$index]->getMessage();
+            self::assertInstanceOf(PushRetry::class, $message);
+            self::getContainer()->get(PushRetryHandler::class)($message);
+            self::assertCount($index + 3, $requests);
+            self::assertSame($requests[0]['url'], $requests[$index + 2]['url']);
+        }
+        self::assertCount(3, $this->retries(), 'Given up.');
+        self::assertSame('/programs/1?week=2', self::decrypt($requests[4]['body'])['path']);
+    }
+
+    public function testTheEndOfARestAndARefusalAreNotTriedAgain(): void
+    {
+        self::registerDevice($this->user, 'notifier-phone');
+        $requests = [];
+        self::mockPushServices($requests, [503, 403]);
+
+        $this->send();
+        self::getContainer()->get(PushNotifier::class)->send($this->user, new PushNotification('Week 2 published', '', '/', 'program-1', 604800));
+
+        self::assertCount(2, $requests);
+        self::assertSame([], $this->retries());
+    }
+
+    public function testADeviceThatChangedHandsIsLeftAlone(): void
+    {
+        $device = self::registerDevice($this->user, 'notifier-phone');
+        $requests = [];
+        self::mockPushServices($requests);
+        $retry = new PushRetry((int) $device->getId(), (int) $this->user->getId(), new PushNotification('Week 2 published', '', '/', 'program-1', 604800), 1);
+        self::registerDevice(self::createUser('other@push-notifier.test', [User::ROLE_ATHLETE]), 'notifier-phone');
+
+        self::getContainer()->get(PushRetryHandler::class)($retry);
+
+        self::assertSame([], $requests);
+    }
+
+    /**
+     * @return list<Envelope>
+     */
+    private function retries(): array
+    {
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+
+        return array_values(array_filter($transport->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof PushRetry));
     }
 
     public function testNothingIsSentToAUserWithoutADevice(): void

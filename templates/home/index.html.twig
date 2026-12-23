@@ -6,7 +6,7 @@
     {#- The title is the page's name, as in the header and the tab bar; the greeting is its subtitle. -#}
     <div class="flex flex-col gap-0">
         <twig:PageTitle>{{ 'home.title'|trans }}</twig:PageTitle>
-        <p class="text-muted-foreground" data-test="home-greeting">{{ 'home.greeting'|trans({'%name%': app.user.displayName}) }}</p>
+        <p class="text-sm text-muted-foreground" data-test="home-greeting">{{ 'home.greeting'|trans({'%name%': app.user.displayName}) }}</p>
     </div>
 
     {% if show_coaching %}
@@ -136,7 +136,7 @@
                                     <div class="flex flex-wrap items-center gap-2">
                                         <p class="min-w-0 font-medium break-words">{{ day.name }}</p>
                                         {% if week_progress.isDone(day) %}
-                                            <twig:Badge variant="secondary" data-test="workout-day-done">
+                                            <twig:Badge variant="success" data-test="workout-day-done">
                                                 <twig:ux:icon name="lucide:check" data-icon="inline-start" aria-hidden="true" />
                                                 {{ 'home.workout.day_done'|trans }}
                                             </twig:Badge>
