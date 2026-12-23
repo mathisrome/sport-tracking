@@ -139,17 +139,30 @@ test('athlete: asked at the first session, told by a notification, turned off in
     cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => versions.push(...registrations));
     await cdp.send('ServiceWorker.enable');
     await expect.poll(() => versions.length).toBeGreaterThan(0);
-    const push = (title) => cdp.send('ServiceWorker.deliverPushMessage', {
-        origin: ORIGIN,
-        registrationId: versions[0].registrationId,
-        data: JSON.stringify({ title, body: 'A, Curl, série 2', path, tag: 'rest-1' }),
+    // What the worker shows is noted as it does: getNotifications(), called while Chromium displays a notification,
+    // can miss it for good.
+    const worker = context.serviceWorkers().find((candidate) => candidate.url() === `${ORIGIN}/sw.js`);
+    await worker.evaluate(() => {
+        const show = self.registration.showNotification.bind(self.registration);
+        self.registration.showNotification = async (title, options) => {
+            await show(title, options);
+            self.shown.push([title, options.body, options.tag]);
+        };
     });
-    const shown = () => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(({ title, body }) => [title, body]));
+    /** Sends a push; shown() then lists what the worker shows for it. */
+    const push = async (title) => {
+        await worker.evaluate(() => { self.shown = []; });
+        await cdp.send('ServiceWorker.deliverPushMessage', {
+            origin: ORIGIN,
+            registrationId: versions[0].registrationId,
+            data: JSON.stringify({ title, body: 'A, Curl, série 2', path, tag: 'rest-1' }),
+        });
+    };
+    const shown = () => worker.evaluate(() => self.shown);
 
     // Loaded again and not touched since: the page may not play a sound yet, so the notification is shown.
     await push('Plus que 10 s');
-    await expect.poll(shown).toEqual([['Plus que 10 s', 'A, Curl, série 2']]);
-    await page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).forEach((notification) => notification.close()));
+    await expect.poll(shown).toEqual([['Plus que 10 s', 'A, Curl, série 2', 'rest-1']]);
     await page.locator('h1').tap();
     await push('Plus que 10 s');
     await page.waitForTimeout(1000);
@@ -166,14 +179,14 @@ test('athlete: asked at the first session, told by a notification, turned off in
     await page.locator('[data-test="workout-pause"]').tap();
     await page.locator('[data-test="workout-resume"]').waitFor();
     await push('Plus que 10 s');
-    await expect.poll(shown).toEqual([['Plus que 10 s', 'A, Curl, série 2']]);
+    await expect.poll(shown).toEqual([['Plus que 10 s', 'A, Curl, série 2', 'rest-1']]);
 
     await page.goto('/profile');
     await page.waitForLoadState('networkidle');
     await push('Plus que 10 s');
-    await expect.poll(shown).toEqual([['Plus que 10 s', 'A, Curl, série 2']]);
+    await expect.poll(shown).toEqual([['Plus que 10 s', 'A, Curl, série 2', 'rest-1']]);
     await push('Repos terminé, à vous');
-    await expect.poll(shown).toEqual([['Repos terminé, à vous', 'A, Curl, série 2']]);
+    await expect.poll(shown).toEqual([['Repos terminé, à vous', 'A, Curl, série 2', 'rest-1']]);
 
     // Off, and still off on the next page.
     const setting = page.locator('[data-test="push-switch"]');
