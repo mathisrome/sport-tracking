@@ -1,0 +1,7 @@
+{#- A program or a week was published (App\Service\PublicationNotifier), in the athlete's language. -#}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}{{ body }}{% endblock %}
+{% block url %}{{ program_url }}{% endblock %}
+{% block cta %}{{ 'publication.email.cta'|trans }}{% endblock %}
+{% block footer %}{{ 'publication.email.preferences'|trans }} <a href="{{ url('app_profile') }}">{{ url('app_profile') }}</a>{% endblock %}

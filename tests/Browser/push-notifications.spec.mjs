@@ -1,4 +1,4 @@
-// Notifications at the end of a rest (#30), what PHP tests can't see: the question asked at the first session, the
+// Notifications at the end of a rest (#30) and of a publication (#31), what PHP tests can't see: the question asked at the first session, the
 // profile's setting, the service worker (public/sw.js) and the sound of a rest that ends on screen.
 // The push service itself is out of reach: subscribing is stubbed, and the pushes are delivered by Chromium's
 // developer tools. Runs with the page walk (see playwright.config.mjs), on browser.superset's session.
@@ -235,6 +235,41 @@ test('athlete: a refusal says what to do, a failure can be tried again, "later" 
     await page.reload();
     await page.waitForLoadState('networkidle');
     await expect(prompt).toBeHidden();
+});
+
+test('athlete: a publication is shown, then loaded anew, even with the program on screen', async ({ context, page }) => {
+    await context.grantPermissions(['notifications'], { origin: ORIGIN });
+    await logIn(page, ACCOUNTS.superset);
+    // The sound is ready, as after a session: the program's page says nothing by itself for all that.
+    await openSession(page);
+    await page.locator('h1').tap();
+    await page.locator('[data-test="workout-pause"]').tap();
+    await page.locator('[data-test="workout-resume"]').waitFor();
+    await page.evaluate(() => window.Turbo.visit('/programs'));
+    await page.locator('#main a[href^="/programs/"]:not([href*="/new"])').first().tap();
+    await page.waitForURL(/\/programs\/\d+$/);
+    await page.waitForLoadState('networkidle');
+    const { pathname } = new URL(page.url());
+
+    const cdp = await context.newCDPSession(page);
+    const versions = [];
+    cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => versions.push(...registrations));
+    await cdp.send('ServiceWorker.enable');
+    await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready));
+    await expect.poll(() => versions.length).toBeGreaterThan(0);
+    // The address App\Service\PublicationNotifier gives.
+    const path = `${pathname}?week=1`;
+    await cdp.send('ServiceWorker.deliverPushMessage', {
+        origin: ORIGIN,
+        registrationId: versions[0].registrationId,
+        data: JSON.stringify({ title: 'Semaine 1 publiée', body: 'Camille a publié la semaine 1.', path, tag: 'program-1' }),
+    });
+    await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(({ title }) => title))).toEqual(['Semaine 1 publiée']);
+
+    // What the service worker sends to the page once the notification is tapped, which no tool can do here.
+    await page.evaluate((visit) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { visit } })), path);
+    await page.waitForURL((url) => url.pathname + url.search === path);
+    await expect(page.locator('[data-test="program-weeks"]')).toBeVisible();
 });
 
 test('the app can be installed on a home screen', async ({ page }) => {

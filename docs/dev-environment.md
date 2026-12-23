@@ -74,7 +74,9 @@ docker run --rm --ipc=host --network "$(basename "$PWD" | tr A-Z a-z)_default" -
 
 The `worker` compose service consumes the `async` transport (Doctrine) without a break and restarts by
 itself: the mails below, and the end of a rest between two sets (`RestTimerElapsed`, sent with a
-`DelayStamp` and handled within about a second of its time). Follow it with `docker compose logs -f worker`; after
+`DelayStamp` and handled within about a second of its time). The worker also tells an athlete that their coach
+published their program or a week of it (`PublicationNotice`: push and mail, as chosen in their profile;
+a push service that is down is tried again up to three times, `PushRetry`). Follow it with `docker compose logs -f worker`; after
 changing a message or its handler, `docker compose restart worker`.
 
 The worker also sends the notifications of a rest (`RestTimerReminder` 10 s before the end,

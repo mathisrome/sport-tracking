@@ -185,10 +185,8 @@ invitation:
         accepted: Invitation accepted, your coach now follows your training.
     email:
         subject: "%coach% invites you to Sport Tracking"
-        greeting: Hello,
         body: "%coach% invites you to join their coaching on Sport Tracking: they will build your programs and follow your sessions."
         cta: View the invitation
-        link_fallback: "If the button does not work, copy this link into your browser:"
         ignore: If you do not know this person, just ignore this message.
 
 registration:
@@ -809,8 +807,23 @@ exercise:
         updated: Exercise updated.
         deleted: Exercise deleted.
 
+email:
+    greeting: Hello,
+    link_fallback: "If the button does not work, copy this link into your browser:"
+
+publication:
+    program:
+        title: "Your program is published"
+        body: "%coach% published your program “%program%”."
+    week:
+        title: "Week %number% published"
+        body: "%coach% published week %number% of your program “%program%”."
+    email:
+        cta: View the program
+        preferences: "To choose how you are told, or to stop, open your profile:"
+
 notification_event:
-    week_published: New week published
+    week_published: Week or program published
     coach_comment: Coach comment
 
 notification_channel:
@@ -833,7 +846,7 @@ push:
         title: This device
         enabled: Notifications on this device
         sound: Sound and vibration
-        help: "For the end of the rests between sets: the sound and vibration when the session is on screen, a notification otherwise."
+        help: "For the end of the rests between sets: the sound and vibration when the session is on screen, a notification otherwise. And for the events where “Push notification” is ticked."
     state:
         install: "On an iPhone or iPad, first add the app to your Home Screen: in Safari, tap Share, then “Add to Home Screen”. Then open it from its icon to turn on notifications."
         blocked: "Notifications are blocked for this site. Allow them in your browser or phone settings, then reload the page."

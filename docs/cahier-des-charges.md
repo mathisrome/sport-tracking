@@ -254,7 +254,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 - **Profil** : nom, prénom, email, mot de passe, langue (FR/EN), **unité de charge
   (kg/lb)**, photo ; préférences de séance : repos automatique après chaque série (off
   par défaut), notifications activées sur cet appareil ; préférences de notification :
-  push et/ou mail pour « nouvelle semaine publiée » et « commentaire du coach ».
+  push et/ou mail pour « semaine ou programme publié » et « commentaire du coach ».
 - **Acceptation d'invitation coach** (lien mail → création de compte ou liaison).
 
 ### 6.2 Athlète
@@ -330,6 +330,9 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   | Commentaire du coach sur une séance | athlète | push + mail |
   | Séance terminée | coach | dans le tableau de bord (push/mail ❓ V1.1) |
   | Invitation coach | athlète invité | mail |
+  « Semaine publiée » couvre aussi la publication du programme. Une semaine publiée dans un programme encore
+  en brouillon n'est pas annoncée : la publication du programme l'est. Rien n'est envoyé à qui publie son
+  propre programme. Le push passe par `PushNotifier` (§5.7), l'e-mail par Symfony Mailer.
 - **Minuteur de repos côté serveur** + notification Web Push (§5.7) ; l'app est
   installable en PWA.
 - Vidéo via `youtube-nocookie.com` (RGPD), chargée à la demande.
