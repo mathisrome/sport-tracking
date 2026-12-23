@@ -29,7 +29,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 /**
  * A4 · One set row of an exercise (§7 "Série réalisée"): reps, load (profile unit, or a label such as
  * "PDC") and RPE, saved by "Validate" the moment it is done (§8: nothing is lost if the phone sleeps).
- * A logged set is then locked; "Edit" opens it to be corrected while the session is in progress. Read-only values for
+ * A logged set is then locked; "Edit" opens it to be corrected while the session is in progress, or for 24 h after its end (A6). Read-only values for
  * whoever may not log (the coach).
  *
  * Rendered by SessionExerciseCard, or SessionBlockRounds for the work sets of a grouped block, keyed by exercise, type and number. Its requests go to /_components:

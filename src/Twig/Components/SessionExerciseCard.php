@@ -179,12 +179,7 @@ final class SessionExerciseCard extends AbstractController
      */
     public function getRow(): PrescribedExerciseRow
     {
-        return new PrescribedExerciseRow(
-            (int) $this->exercise->getId(),
-            $this->exercise->getLetter(),
-            $this->exercise->getExercise()->getDisplayName(Locale::resolve($this->localeSwitcher->getLocale())),
-            $this->exercise->getPrescription(),
-        );
+        return PrescribedExerciseRow::ofSession($this->exercise, Locale::resolve($this->localeSwitcher->getLocale()));
     }
 
     /**

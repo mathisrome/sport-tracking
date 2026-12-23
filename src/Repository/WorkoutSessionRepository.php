@@ -56,11 +56,12 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
-     * The athlete's sessions, the latest first, with a given status or all of them.
+     * The athlete's sessions, the latest first, with a given status or all of them, of one program (its id)
+     * or of all of theirs.
      *
      * @return list<WorkoutSession>
      */
-    public function findForAthlete(User $athlete, ?WorkoutSessionStatus $status = null): array
+    public function findForAthlete(User $athlete, ?WorkoutSessionStatus $status = null, ?int $program = null): array
     {
         $qb = $this->forAthlete($athlete)
             ->addSelect('d', 'w', 'p')
@@ -69,6 +70,9 @@ class WorkoutSessionRepository extends ServiceEntityRepository
 
         if ($status instanceof WorkoutSessionStatus) {
             $qb->andWhere('s.status = :status')->setParameter('status', $status);
+        }
+        if (null !== $program) {
+            $qb->andWhere('p.id = :program')->setParameter('program', $program);
         }
 
         /* @var list<WorkoutSession> */

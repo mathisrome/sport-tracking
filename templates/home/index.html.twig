@@ -185,6 +185,16 @@
                     </twig:Item:Group>
                 </section>
             {% endif %}
+
+            <twig:Item:Group>
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_workout_session_index') }}" data-test="home-sessions">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:history" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'workout.history.title'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
+            </twig:Item:Group>
         </div>
     {% endif %}
 {% endblock %}

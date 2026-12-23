@@ -86,6 +86,17 @@ class SetLog
         return $this;
     }
 
+    /**
+     * What was performed, the load as shown in $unit, to tell a correction from the same values validated again
+     * (a load shown converted, since the athlete changed their unit, included).
+     *
+     * @return array{?int, ?string, ?string, ?float}
+     */
+    public function getPerformance(WeightUnit $unit): array
+    {
+        return [$this->reps, $this->getLoad()?->in($unit), $this->loadLabel, null === $this->rpe ? null : (float) $this->rpe];
+    }
+
     public function getId(): ?int
     {
         return $this->id;

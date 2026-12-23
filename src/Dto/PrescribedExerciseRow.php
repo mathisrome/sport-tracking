@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Dto;
 
 use App\Entity\Prescription;
+use App\Entity\SessionExercise;
+use App\Enum\Locale;
 use App\Enum\SetTechnique;
 use App\Util\RestDuration;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -31,6 +33,14 @@ final readonly class PrescribedExerciseRow
         public ?string $nextLetter = null,
         public ?SetTechnique $blockTechnique = null,
     ) {
+    }
+
+    /**
+     * An exercise of a session, with the prescription copied at launch.
+     */
+    public static function ofSession(SessionExercise $exercise, Locale $locale): self
+    {
+        return new self((int) $exercise->getId(), $exercise->getLetter(), $exercise->getExercise()->getDisplayName($locale), $exercise->getPrescription());
     }
 
     public function inBlock(): bool

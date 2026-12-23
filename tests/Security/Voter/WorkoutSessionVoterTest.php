@@ -14,6 +14,7 @@ use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesUsers;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
@@ -23,6 +24,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final class WorkoutSessionVoterTest extends KernelTestCase
 {
     use AuthenticatesAs;
+    use ClockSensitiveTrait;
     use CreatesCoachAthleteLinks;
     use CreatesUsers;
 
@@ -73,6 +75,8 @@ final class WorkoutSessionVoterTest extends KernelTestCase
     {
         $session = $this->session($this->day($this->athlete, $this->coach));
 
+        self::assertTrue($this->isGranted($this->athlete, WorkoutSessionVoter::PLAY, $session));
+        self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::PLAY, $session));
         self::assertTrue($this->isGranted($this->athlete, WorkoutSessionVoter::LOG, $session));
         self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::LOG, $session), 'The coach only looks.');
         self::assertFalse($this->isGranted($this->otherCoach, WorkoutSessionVoter::LOG, $session));
@@ -86,9 +90,34 @@ final class WorkoutSessionVoterTest extends KernelTestCase
         $session->finish(new \DateTimeImmutable());
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         self::assertTrue($this->isGranted($this->athlete, WorkoutSessionVoter::FEEDBACK, $session));
-        self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::LOG, $session), 'Nothing more to log.');
+        self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::PLAY, $session), 'Nothing more to play.');
         self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::FEEDBACK, $session), 'The coach only reads it.');
         self::assertFalse($this->isGranted($this->otherCoach, WorkoutSessionVoter::FEEDBACK, $session));
+    }
+
+    public function testTheAthleteCorrectsForTwentyFourHoursAfterTheEndThenTheSessionIsFrozen(): void
+    {
+        $session = $this->session($this->day($this->athlete, $this->coach));
+        $session->finish(new \DateTimeImmutable('2026-12-07 19:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        foreach (['2026-12-08 18:00' => true, '2026-12-08 18:59:59' => true, '2026-12-08 19:00' => false, '2026-12-08 20:00' => false] as $now => $granted) {
+            self::mockTime($now);
+            foreach ([WorkoutSessionVoter::LOG, WorkoutSessionVoter::FEEDBACK] as $attribute) {
+                self::assertSame($granted, $this->isGranted($this->athlete, $attribute, $session), $attribute.' at '.$now);
+                self::assertFalse($this->isGranted($this->coach, $attribute, $session), 'The coach only reads it.');
+            }
+            self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::PLAY, $session));
+        }
+    }
+
+    public function testAnAbandonedSessionIsNotCorrected(): void
+    {
+        $session = $this->session($this->day($this->athlete, $this->coach));
+        $session->abandon(new \DateTimeImmutable());
+
+        self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::LOG, $session));
+        self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::FEEDBACK, $session));
     }
 
     public function testACoachPlaysTheirOwnProgram(): void

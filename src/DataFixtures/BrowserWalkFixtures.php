@@ -10,6 +10,7 @@ use App\Entity\CoachAthlete;
 use App\Entity\Exercise;
 use App\Entity\ProgramDay;
 use App\Entity\User;
+use App\Entity\WorkoutSession;
 use App\Enum\Muscle;
 use App\Enum\SetTechnique;
 use App\Enum\SetType;
@@ -28,7 +29,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * developer and claude.* accounts so that nothing else depends on them: browser.coach coaches
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
  * private library, with a video and French instructions), with two sessions completed on it (the coach's
- * review, C4, compares the second with the first and shows the check-in given before it, A3) and one started,
+ * review, C4, compares the second with the first and shows the check-in given before it, A3;
+ * corrected after its end, A6) and one started,
  * with no check-in yet, so that their home page offers to resume it and the session links to the check-in.
  * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
  * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
@@ -77,7 +79,9 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         [$day] = $this->publishedDays($coach, $athlete, 'Browser check', $exercise, 1);
         // Two sessions completed (the second reviewed against the first, C4), then one in progress (the session screen, A4).
         $this->complete($day, [[8, '80', '8'], [8, '80', '8,5'], [10, 'PDC', '9']]);
-        $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', '9'], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn());
+        $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', '9'], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn());
+        // The second one corrected since: marked for the coach and in the athlete's history (A6).
+        $this->workoutSessionRecorder->saveNote($reviewed->getExercises()[0], 'Épaule un peu raide au début, puis plus rien.');
         $this->workoutSessionRecorder->start($day);
         // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
         $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
@@ -137,7 +141,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
      *
      * @param list<array{int, string, string}> $sets reps, load and RPE of each work set, as typed
      */
-    private function complete(ProgramDay $day, array $sets, ?string $note = null, ?WellnessCheckInData $checkIn = null): void
+    private function complete(ProgramDay $day, array $sets, ?string $note = null, ?WellnessCheckInData $checkIn = null): WorkoutSession
     {
         $session = $this->workoutSessionRecorder->start($day);
         if ($checkIn instanceof WellnessCheckInData) {
@@ -155,6 +159,8 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         }
         $this->workoutSessionRecorder->saveNote($exercise, $note);
         $this->workoutSessionRecorder->finish($session);
+
+        return $session;
     }
 
     private function checkIn(): WellnessCheckInData

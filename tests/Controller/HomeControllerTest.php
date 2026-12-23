@@ -70,6 +70,22 @@ final class HomeControllerTest extends WebTestCase
     }
 
     /**
+     * The tab bar has no room for it either.
+     */
+    public function testACoachReachesTheirOwnSessionsFromHome(): void
+    {
+        $client = self::createFrenchClient();
+        $client->loginUser(self::createUser('home-coach@sport-tracking.test', [User::ROLE_COACH]));
+
+        $link = $client->request('GET', '/')->filter('[data-test="home-sessions"]');
+
+        self::assertSame('Mes séances', $link->text());
+        $client->click($link->link());
+        self::assertResponseIsSuccessful();
+        self::assertRouteSame('app_workout_session_index');
+    }
+
+    /**
      * The tab bar has no room for it: the home page is the only way there on a phone.
      */
     public function testACoachReachesTheirDashboardFromHome(): void

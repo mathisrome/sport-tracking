@@ -7,7 +7,8 @@ import { Controller } from '@hotwired/stimulus';
  * `data-workout-leave` (previous / next block, "Pause"); their click is held in the capture phase, before the
  * Live action or the link runs. All the rows are lost, or only those whose name starts with
  * `data-workout-leave-rows` ("Skip" in a grouped block takes the exercise's work sets out of the rounds:
- * `set_12_work_`).
+ * `set_12_work_`). A link of the app outside the element (tab bar, sidebar, shown while a session is
+ * corrected) is asked about as Turbo is about to follow it.
  */
 export default class extends Controller {
     static values = { message: String };
@@ -26,28 +27,51 @@ export default class extends Controller {
             this.submitted.add(event.target.getAttribute('name'));
         };
         this.onClick = (event) => {
-            // Only the rows whose fields are on screen: a set stored since, or a block left, took them away. On
-            // every click, so that "Edit" opens a stored set clean.
-            for (const name of this.dirty) {
-                if (!this.form(name)) {
-                    this.dirty.delete(name);
-                }
-            }
+            // On every click, so that "Edit" opens a stored set clean.
+            this.forgetRowsGone();
             const leave = event.target.closest('[data-workout-leave]');
             if (!leave) {
                 return;
             }
-            const lost = [...this.dirty].filter((name) => name.startsWith(leave.dataset.workoutLeaveRows ?? '') && !this.isBeingSaved(name));
-            if (lost.length > 0 && !window.confirm(this.messageValue)) {
+            if (!this.confirmLosing(leave.dataset.workoutLeaveRows ?? '')) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-            } else {
-                lost.forEach((name) => this.dirty.delete(name));
+            }
+        };
+        this.onVisit = (event) => {
+            this.forgetRowsGone();
+            if (!this.confirmLosing()) {
+                event.preventDefault();
             }
         };
         this.element.addEventListener('input', this.onInput);
         this.element.addEventListener('submit', this.onSubmit, true);
         this.element.addEventListener('click', this.onClick, true);
+        document.addEventListener('turbo:before-visit', this.onVisit);
+    }
+
+    /**
+     * Only the rows whose fields are on screen: a set stored since, or a block left, took them away.
+     */
+    forgetRowsGone() {
+        for (const name of this.dirty) {
+            if (!this.form(name)) {
+                this.dirty.delete(name);
+            }
+        }
+    }
+
+    /**
+     * Asks once about the values typed in the rows whose name starts with `prefix`; true when they may go.
+     */
+    confirmLosing(prefix = '') {
+        const lost = [...this.dirty].filter((name) => name.startsWith(prefix) && !this.isBeingSaved(name));
+        if (lost.length > 0 && !window.confirm(this.messageValue)) {
+            return false;
+        }
+        lost.forEach((name) => this.dirty.delete(name));
+
+        return true;
     }
 
     form(name) {
@@ -65,5 +89,6 @@ export default class extends Controller {
         this.element.removeEventListener('input', this.onInput);
         this.element.removeEventListener('submit', this.onSubmit, true);
         this.element.removeEventListener('click', this.onClick, true);
+        document.removeEventListener('turbo:before-visit', this.onVisit);
     }
 }

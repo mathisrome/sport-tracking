@@ -16,7 +16,7 @@ use Symfony\Component\Lock\LockFactory;
 
 /**
  * How the athlete feels before a session (§4 journey 2, A3), which they may pass. Rights are checked by
- * the caller (WorkoutSessionVoter::LOG).
+ * the caller (WorkoutSessionVoter::PLAY).
  */
 final readonly class WellnessCheckInRecorder
 {

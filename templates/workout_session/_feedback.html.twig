@@ -1,0 +1,19 @@
+{#- What the athlete felt about a completed session, read-only: for their coach (C4), and for them once it is frozen (A6). `empty_text`: the key of the text shown without any answer. -#}
+{% if session.sessionRpe is null and session.athleteNote is null %}
+    <p class="text-muted-foreground" data-test="workout-recap-feedback-empty">{{ empty_text|trans }}</p>
+{% else %}
+    <dl class="grid gap-4" data-test="workout-recap-feedback">
+        {% if session.sessionRpe is not null %}
+            <div>
+                <dt class="text-muted-foreground">{{ 'workout.recap.field.rpe'|trans }}</dt>
+                <dd class="font-medium">{{ session.sessionRpe|format_number }}</dd>
+            </div>
+        {% endif %}
+        {% if session.athleteNote is not null %}
+            <div>
+                <dt class="text-muted-foreground">{{ 'workout.recap.field.note'|trans }}</dt>
+                <dd class="break-words whitespace-pre-line">{{- session.athleteNote -}}</dd>
+            </div>
+        {% endif %}
+    </dl>
+{% endif %}

@@ -51,6 +51,8 @@ final class PersonalDataExporterTest extends KernelTestCase
         $em->persist($program);
 
         $session = WorkoutSession::start($day, 1, new \DateTimeImmutable('-1 day'));
+        $session->finish(new \DateTimeImmutable('2026-12-07 19:00'));
+        $session->markCorrected(new \DateTimeImmutable('2026-12-08 08:30'));
         $em->persist($session);
         $em->persist(new WellnessCheckIn($session)->rate(WellnessCriterion::Sleep, WellnessRating::Bad)->setNote('Short night'));
         $line = $session->getExercises()[0];
@@ -76,6 +78,7 @@ final class PersonalDataExporterTest extends KernelTestCase
         self::assertCount(1, $data['workoutSessions']);
         $session = $data['workoutSessions'][0];
         self::assertSame(['Export block', 'Upper', 1], [$session['program'], $session['day'], $session['programWeekNumber']]);
+        self::assertEquals(new \DateTimeImmutable('2026-12-08 08:30'), $session['correctedAt']);
         $sets = $session['exercises'][0]['sets'];
         self::assertSame([[SetType::Warmup, 10, '40'], [SetType::Work, 5, '82.5']], array_map(static fn (array $set): array => [$set['type'], $set['reps'], $set['load']], $sets));
         self::assertSame(WeightUnit::Kg, $sets[1]['loadUnit']);

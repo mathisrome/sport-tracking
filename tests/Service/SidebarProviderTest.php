@@ -74,6 +74,17 @@ final class SidebarProviderTest extends KernelTestCase
         }
     }
 
+    public function testTheHistoryIsActiveOnItsPageOnly(): void
+    {
+        $active = fn (string $route): array => array_values(array_map(
+            static fn (SidebarItem $item): string => $item->route,
+            array_filter($this->sectionsFor([User::ROLE_COACH], $route)[0]->items, static fn (SidebarItem $item): bool => $item->active),
+        ));
+
+        self::assertSame(['app_workout_session_index'], $active('app_workout_session_index'));
+        self::assertSame([], $active('app_workout_session_recap'), 'A coach also opens their athletes\' sessions.');
+    }
+
     public function testACoachSeesTheCoachingSectionOpenFromHome(): void
     {
         [$training, $coaching] = $this->sectionsFor([User::ROLE_COACH], 'app_home');

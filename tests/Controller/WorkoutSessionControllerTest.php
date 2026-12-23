@@ -644,7 +644,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="workout-finish"]', 'Fin de séance');
         self::assertSelectorTextSame('[data-test="workout-finish-confirm"]', 'Terminer la séance');
         // Confirmed first: what follows is said, the session can go on.
-        self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Vous ne pourrez plus saisir de série');
+        self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Vous pourrez encore corriger la séance pendant 24 h');
         self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Continuer la séance');
 
         $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
@@ -661,8 +661,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', 'Récap de séance');
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Séance terminée');
-        // Its athlete goes back home from it (a page, not a modal view: no close button).
-        self::assertSelectorTextContains('a[data-test="workout-recap-back"][href="/"]', 'Accueil');
+        // Its athlete goes to their history from it (a page, not a modal view: no close button).
+        self::assertSelectorTextContains('a[data-test="workout-recap-back"][href="/sessions"]', 'Mes séances');
         self::assertSelectorTextContains('[data-test="workout-recap-session"]', 'Haut du corps, Force, semaine 1');
         self::assertSelectorTextContains('[data-test="workout-recap-finished"]', 'Terminée le ');
         self::assertSelectorTextSame('[data-test="workout-recap-sets"]', '2');
@@ -670,17 +670,16 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="workout-recap-record-count"]', '0');
         self::assertSelectorNotExists('[data-test="workout-recap-records"]');
         $row = \sprintf('[data-test="workout-recap-exercise-%d"]', $press->getId());
-        self::assertSame(['8 × 80 kg', '6 × PDC'], $this->client->getCrawler()->filter($row.' [data-test="workout-recap-set"]')->each(static fn ($set): string => trim($set->text())));
+        self::assertSame(['8 × 80 kg (RPE 8)', '6 × PDC (RPE 9)'], $this->client->getCrawler()->filter($row.' [data-test="workout-recap-set"]')->each(static fn ($set): string => trim($set->text())));
         self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-exercise-%d"]', $session->getExercises()[1]->getId()), 'Aucune série enregistrée.');
         // The elapsed time is the duration's placeholder: left empty, it stays.
         self::assertSelectorExists('input#session_feedback_durationMinutes[inputmode="numeric"][placeholder="1"]');
 
-        // Over: nothing more to log, nor to end again.
+        // Over: corrected at most (SessionCorrectionTest), not played nor ended again.
         $this->client->request('GET', '/sessions/'.$session->getId());
         self::assertSelectorNotExists('[data-test="workout-finish"]');
         self::assertSelectorNotExists('[data-controller~="wake-lock"]');
         self::assertSelectorExists(\sprintf('a[data-test="workout-recap-link"][href="/sessions/%d/recap"]', $session->getId()));
-        self::assertSame(403, $this->setRow($press, SetType::Work, 3)->call('save')->response()->getStatusCode());
         // A second tap on "Fin de séance" (or a resent form) lands on the summary, ending nothing again.
         $this->client->request('POST', \sprintf('/sessions/%d/finish', $session->getId()), ['_token' => $finish->get('_token')->getValue()]);
         self::assertResponseRedirects(\sprintf('/sessions/%d/recap', $session->getId()), 303);

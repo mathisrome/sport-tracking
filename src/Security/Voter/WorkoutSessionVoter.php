@@ -7,6 +7,7 @@ namespace App\Security\Voter;
 use App\Entity\ProgramDay;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
@@ -17,8 +18,10 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * - START (subject: a program day): the program's athlete only (a coach trains on their own programs),
  *   while the program is active and the day's week is published;
  * - VIEW: its athlete, and their active coach (another coach, or a former one, sees nothing);
- * - LOG (log sets, skip, note, move between blocks, end it): its athlete, while the session is in progress;
- * - FEEDBACK (session RPE, duration, note on the summary, A5): its athlete, once the session is completed.
+ * - PLAY (move between blocks, check in, end it): its athlete, while the session is in progress;
+ * - LOG (log or correct sets, skip, note): its athlete, while the session is in progress, then for 24 h after
+ *   its end (A6, WorkoutSession::isCorrectable()); it is frozen afterwards;
+ * - FEEDBACK (session RPE, duration, note on the summary, A5): its athlete, for the same 24 h after its end.
  *
  * Usage: #[IsGranted(WorkoutSessionVoter::VIEW, 'session')], is_granted(WorkoutSessionVoter::START, day).
  *
@@ -28,18 +31,20 @@ final class WorkoutSessionVoter extends Voter
 {
     public const string START = 'WORKOUT_SESSION_START';
     public const string VIEW = 'WORKOUT_SESSION_VIEW';
+    public const string PLAY = 'WORKOUT_SESSION_PLAY';
     public const string LOG = 'WORKOUT_SESSION_LOG';
     public const string FEEDBACK = 'WORKOUT_SESSION_FEEDBACK';
 
     public function __construct(
         private readonly AccessDecisionManagerInterface $accessDecisionManager,
+        private readonly ClockInterface $clock,
     ) {
     }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
         return self::START === $attribute && $subject instanceof ProgramDay
-            || \in_array($attribute, [self::VIEW, self::LOG, self::FEEDBACK], true) && $subject instanceof WorkoutSession;
+            || \in_array($attribute, [self::VIEW, self::PLAY, self::LOG, self::FEEDBACK], true) && $subject instanceof WorkoutSession;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
@@ -64,23 +69,20 @@ final class WorkoutSessionVoter extends Voter
             return false;
         }
 
-        if (self::FEEDBACK === $attribute) {
-            if (!$subject->isCompleted()) {
-                $vote?->addReason('The session is not completed.');
-
-                return false;
-            }
-
-            return true;
+        $allowed = match ($attribute) {
+            self::PLAY => $subject->isInProgress(),
+            self::FEEDBACK => $subject->isCorrectable($this->clock->now()),
+            default => $subject->isInProgress() || $subject->isCorrectable($this->clock->now()),
+        };
+        if (!$allowed) {
+            $vote?->addReason(match (true) {
+                $subject->isInProgress() => 'The session is not completed.',
+                self::PLAY === $attribute => 'The session is over.',
+                default => 'The session can no longer be corrected.',
+            });
         }
 
-        if (!$subject->isInProgress()) {
-            $vote?->addReason('The session is over.');
-
-            return false;
-        }
-
-        return true;
+        return $allowed;
     }
 
     private function canStart(User $user, ProgramDay $day, ?Vote $vote): bool

@@ -21,7 +21,8 @@ use Symfony\Component\Lock\LockFactory;
 /**
  * Plays a program day (§4 journey 2, §5.5): launches the session with a copy of the prescription, then
  * stores everything the athlete does as soon as they do it (§8 "séance résiliente"): each set, a skipped
- * exercise, a note, the block on screen. Rights are checked by the caller (WorkoutSessionVoter).
+ * exercise, a note, the block on screen. Once the session is completed, the same changes correct it (A6): it is
+ * then marked as corrected, unless nothing changed. Rights are checked by the caller (WorkoutSessionVoter).
  */
 final readonly class WorkoutSessionRecorder
 {
@@ -87,6 +88,9 @@ final readonly class WorkoutSessionRecorder
      */
     public function logSet(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit): SetLog
     {
+        $before = $exercise->getSetLog($type, $number)?->getPerformance($unit);
+        // Logging a set un-skips its exercise: a change by itself.
+        $wasSkipped = $exercise->isSkipped();
         $set = $exercise->logSet(
             $type,
             $number,
@@ -96,27 +100,30 @@ final readonly class WorkoutSessionRecorder
             $data->rpeValue(),
             $this->clock->now(),
         );
-        $this->entityManager->flush();
+        $this->flushChange($exercise->getSession(), $wasSkipped || $set->getPerformance($unit) !== $before);
 
         return $set;
     }
 
     public function removeSet(SessionExercise $exercise, SetType $type, int $number): void
     {
+        $logged = $exercise->getSetLog($type, $number) instanceof SetLog;
         $exercise->removeSet($type, $number);
-        $this->entityManager->flush();
+        $this->flushChange($exercise->getSession(), $logged);
     }
 
     public function setSkipped(SessionExercise $exercise, bool $skipped): void
     {
+        $changed = $exercise->isSkipped() !== $skipped;
         $exercise->setSkipped($skipped);
-        $this->entityManager->flush();
+        $this->flushChange($exercise->getSession(), $changed);
     }
 
     public function saveNote(SessionExercise $exercise, ?string $note): void
     {
+        $before = $exercise->getAthleteNote();
         $exercise->setAthleteNote($note);
-        $this->entityManager->flush();
+        $this->flushChange($exercise->getSession(), $exercise->getAthleteNote() !== $before);
     }
 
     /**
@@ -147,11 +154,27 @@ final readonly class WorkoutSessionRecorder
     }
 
     /**
-     * What the athlete felt, given on the summary (A5): session RPE, corrected duration, note.
+     * What the athlete felt, given on the summary (A5): session RPE, corrected duration, note. Giving it is
+     * the normal end of a session; changing an answer already given corrects the session.
      */
     public function saveFeedback(WorkoutSession $session, SessionFeedbackData $data): void
     {
+        $before = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
         $session->recordFeedback($data->sessionRpe, $data->durationMinutes, $data->note);
+        $after = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
+
+        $changed = array_any($before, static fn (int|string|null $answer, int $index): bool => null !== $answer && $answer !== $after[$index]);
+        $this->flushChange($session, $changed);
+    }
+
+    /**
+     * Stores a change made to $session; one made after its end marks it as corrected (A6).
+     */
+    private function flushChange(WorkoutSession $session, bool $changed): void
+    {
+        if ($changed) {
+            $session->markCorrected($this->clock->now());
+        }
         $this->entityManager->flush();
     }
 }
