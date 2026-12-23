@@ -73,8 +73,9 @@ reason when it is a false positive. A finding is closed when a later commit fixe
 
 ## UX review
 
-Every pull request also gets `/ux-review`, even when the UI seems unchanged (it stops by itself when
-no UI is touched; the UI files are listed in `.claude/hooks/ux-review-gate.sh`): a real-browser walk
+Every pull request that changes the UI (the files listed in `.claude/hooks/ux-review-gate.sh`) or a
+shared PHP class (`src/Service/`, `src/Dto/`) also gets `/ux-review`, once its CI is green, then once more
+on the fixes: its report may not be there yet when this review runs, which isn't a finding. It is a real-browser walk
 through the changed pages, at 375 px, on a tablet and on desktop, in both languages, against
 `docs/ux-guidelines.md`, in a subagent that doesn't see the conversation. It reports in the format
 below, and its report is published on the PR (`<!-- local-review:ux -->`, ending with `Commit <sha>`).

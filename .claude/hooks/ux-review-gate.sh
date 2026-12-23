@@ -1,6 +1,6 @@
 #!/bin/sh
-# UX review gate: /ux-review only runs when the branch changes what users see, and a commit or a PR
-# waits until it has approved those changes.
+# UX review gate: /ux-review only runs when the branch changes what users see, once per PR, when its CI
+# is green; the merge waits until it has approved those changes.
 #
 #   ux-review-gate.sh --files [dir]         lists the UI files changed since the branch left
 #                                           origin/main (committed or not, new ones included);
@@ -20,14 +20,15 @@
 #                                           HEAD's commit), if it is an ancestor of HEAD; empty otherwise;
 #   ux-review-gate.sh --mark [dir]          records that /ux-review approved their current state;
 #   ux-review-gate.sh --check [dir]         exit code 2 and what to do when UI files changed with no
-#                                           approved review since (called by guard-bash.sh before
-#                                           `gh pr create`);
-#   ux-review-gate.sh --check-commit [dir]  the same, only when the commit stages a UI file (called
-#                                           by .githooks/pre-commit in a Claude Code session, which
-#                                           reads the index of the commit in progress);
+#                                           approved review since;
+#   ux-review-gate.sh --check-merge <sha> [dir]
+#                                           the same before `gh pr merge` (called by guard-bash.sh), when
+#                                           the PR changes the UI, from a checkout that must be on the PR's head commit <sha>: the
+#                                           review is recorded in the PR's own worktree;
 #   ux-review-gate.sh --stop                Claude Code Stop hook (JSON input on stdin): before the
 #                                           session ends its turn, exit code 2 and a reminder when UI
-#                                           files changed and no review covers their current state,
+#                                           files changed, the checks of the branch's open PR are all
+#                                           green on HEAD and no review covers their current state,
 #                                           neither a passed one recorded here (--mark) nor a report on
 #                                           the branch's open PR (a `<!-- local-review:ux -->` comment
 #                                           whose "Commit <sha>" has the same UI files). Once per
@@ -35,7 +36,7 @@
 #
 # The mark is a fingerprint of those files' content, kept in the checkout's git dir (one per
 # worktree): a UI change after the review makes it stale. Without Docker to run the stack and the
-# review, the gate refuses: a UI change doesn't leave without a browser. Without origin/main (shallow
+# review, the gate refuses: a UI change isn't merged without a browser. Without origin/main (shallow
 # clone, other remote), it sees no file and lets everything through; the PR's review takes over.
 set -u
 
@@ -50,6 +51,10 @@ if [ "${2:-}" = --since ]; then
     since=${3:-}
     dir=${4:-.}
     [ -n "$since" ] || { echo "--since needs a commit." >&2; exit 1; }
+fi
+if [ "$mode" = --check-merge ]; then
+    merge_sha=${2:-}
+    dir=${3:-.}
 fi
 if [ "$mode" = --stop ]; then
     # The session's folder, else the repository's (a session that moved outside it).
@@ -274,6 +279,19 @@ last_report_sha() {
     [ -n "$sha" ] && git cat-file -e "$sha^{commit}" 2>/dev/null && echo "$sha"
 }
 
+# The branch has an open PR whose checks, on HEAD, are all finished and green: the time for the UX
+# review. Any read error counts as no.
+pr_is_green() {
+    command -v gh >/dev/null && command -v jq >/dev/null || return 1
+    slug=$(git remote get-url origin 2>/dev/null | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
+    branch=$(git branch --show-current)
+    head=$(gh api "repos/$slug/pulls?state=open&head=${slug%%/*}:$branch" --jq '.[0].head.sha // empty' 2>/dev/null)
+    [ -n "$head" ] && [ "$head" = "$(git rev-parse HEAD)" ] || return 1
+    gh api "repos/$slug/commits/$head/check-runs?per_page=100" 2>/dev/null | jq -e '
+        [.check_runs[] | {name, ok: (.status == "completed" and (.conclusion | IN("success", "neutral", "skipped")))}]
+        | all(.ok) and any(.name == "browser")' >/dev/null 2>&1
+}
+
 pr_report_covers() {
     [ -n "$(git branch --show-current)" ] || return 1
     sha=$(last_report_sha)
@@ -291,15 +309,16 @@ case "$mode" in
         files=$(ui_files)
         [ -n "$files" ] || exit 0
         marked && exit 0
+        pr_is_green || exit 0
         pr_report_covers && exit 0
         count=$(printf '%s\n' "$files" | wc -l | tr -d ' ')
         {
-            echo "Reminder: the UI changed since origin/main ($count files) and no UX review covers its current"
+            echo "Reminder: the PR's checks are green, the UI changed since origin/main ($count files) and no UX review covers its current"
             echo "state, neither a passed one recorded in this checkout nor a report on the branch's open PR"
             echo "(a <!-- local-review:ux --> report ending with \"Commit <sha>\" whose UI files match)."
-            echo "Before saying the task is done: run /ux-review, fix its important findings, publish its report"
-            echo "on the PR. If you aren't done yet (a review, the CI or the user to wait for), say so and end"
-            echo "the turn: this reminder comes once per turn."
+            echo "Run /ux-review now and publish its report on the PR. After its fixes, one second pass checks"
+            echo "them; an important finding still there goes to the user, not to a third pass. If you wait for"
+            echo "the user, say so and end the turn: this reminder comes once per turn."
         } >&2
         exit 2
         ;;
@@ -334,13 +353,26 @@ case "$mode" in
     --check)
         refuse_unless_marked
         ;;
-    --check-commit)
-        # shellcheck disable=SC2086
-        [ -n "$(git diff --cached --name-only -- $UI_PATHS)" ] || exit 0
+    --check-merge)
+        # The PR's own files, read from its head commit: the current checkout may be on another branch.
+        git cat-file -e "$merge_sha^{commit}" 2>/dev/null || git fetch -q origin "$merge_sha" 2>/dev/null
+        if base=$(git merge-base origin/main "$merge_sha" 2>/dev/null); then
+            # shellcheck disable=SC2086
+            pr_ui=$(git diff --no-renames --name-only "$base" "$merge_sha" -- $UI_PATHS) && [ -z "$pr_ui" ] && exit 0
+        fi
+        if [ "$(git rev-parse HEAD)" != "$merge_sha" ]; then
+            echo "Refused: the PR changes the UI and this checkout isn't on the PR's head commit ($merge_sha), so its UX review can't be checked. Run the merge from the PR's worktree, up to date with its branch." >&2
+            exit 2
+        fi
         refuse_unless_marked
         ;;
+    --check-commit)
+        # A commit no longer waits for the review. Still accepted: another checkout's older
+        # pre-commit may call it from this worktree.
+        exit 0
+        ;;
     *)
-        echo "Usage: $0 --files|--pages [--since <sha>] [dir], --last-report|--mark|--check|--check-commit [dir], or --stop" >&2
+        echo "Usage: $0 --files|--pages [--since <sha>] [dir], --last-report|--mark|--check [dir], --check-merge <sha> [dir], or --stop" >&2
         exit 1
         ;;
 esac

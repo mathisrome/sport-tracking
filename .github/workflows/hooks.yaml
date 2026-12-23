@@ -1,5 +1,5 @@
 # Tests of the Claude Code hooks that enforce the merge rules (.claude/hooks/tests/): the merge gate
-# and guard-bash.sh, the UX review gate, the French typography check; also stopping a worktree's stack
+# and guard-bash.sh, the UX review gate, the queue of the heavy checks (.claude/bin/heavy-queue), the French typography check; also stopping a worktree's stack
 # at the end of a session (session-end.sh), updating main at its start (session-start.sh), refusing
 # writes on main (require-worktree.sh) and the GitHub tools' guard (guard-github-tools.sh). And the
 # CI's own scripts (.github/ci/tests/): the one that spares the CI a check that already passed
@@ -33,6 +33,9 @@ jobs:
       - name: UX review gate
         if: ${{ !cancelled() }}
         run: sh .claude/hooks/tests/ux-review-gate.test.sh
+      - name: Queue of the heavy checks
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/heavy-queue.test.sh
       - name: French typography
         if: ${{ !cancelled() }}
         run: sh .claude/hooks/tests/french-typography.test.sh

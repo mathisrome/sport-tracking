@@ -114,7 +114,7 @@ points; on the web, 1 pt is 1 CSS px.
 | 8 px grid | `tests/Architecture/SpacingScaleTest.php` | the same |
 | system font and no text under 11 px as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
 | 44 × 44 px targets, 16 px fields, no table scrolling sideways | the same, on the 375 px and 768 px touch walks | in the CI |
-| navigation, sheets, hierarchy, what no code measures | `/ux-review` (its "Apple HIG" pass) | before each PR that changes the UI |
+| navigation, sheets, hierarchy, what no code measures | `/ux-review` (its "Apple HIG" pass) | on each PR that changes the UI, once its CI is green, before the merge |
 
 An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with its reason.
 
