@@ -56,7 +56,8 @@ jobs:
 
   ci:
     needs: on-main
-    # What ci.yaml's `reuse` job reads: the CI runs and the commit's pull request.
+    # What ci.yaml's `reuse` job asks for. On a tag it only reads main's CI runs, but GitHub refuses to
+    # start a called workflow that asks for more than its caller gives: `pull-requests` stays.
     permissions:
       contents: read
       actions: read

@@ -47,7 +47,7 @@ risk label; auto-merge, `--admin`, tags and releases are refused.
 
 - `checks`: Composer lock in sync (`composer validate --strict`), no known vulnerability in the
   Composer and importmap packages (`composer audit`, `importmap:audit`; blocking on a PR only, reported
-  without failing on `main` and on a deployment), php-cs-fixer, PHPStan, Rector,
+  without failing on `main`, and on a deployment that runs the CI again), php-cs-fixer, PHPStan, Rector,
   container / YAML / Twig lint, translations (FR and EN, no missing key), Doctrine mapping against the
   migrations, icons locked;
 - `tests`: PHPUnit and, on a PR, at least 80 % of the executable lines added under `src/` covered by

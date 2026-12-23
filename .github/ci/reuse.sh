@@ -10,7 +10,8 @@
 #   request's CI passed: `tests` is reused. Not `checks`: it runs on main to refresh the caches the
 #   pull requests start from (dev image, vendor/, php-cs-fixer), and it is the cheaper job;
 # - `all`:   on a v* tag (deploy.yaml), main's CI already passed on this very commit: nothing is run
-#   again. That run may itself have reused its pull request's tests, as above.
+#   again. That run may itself have reused its pull request's tests, as above. The vulnerability
+#   audits are not redone either: they never block a deployment, and every pull request runs them.
 #
 # At the slightest doubt (unreadable answer, pull request retargeted, cancelled run), the answer is
 # `none`: being wrong costs one run too many, never a missed check.
