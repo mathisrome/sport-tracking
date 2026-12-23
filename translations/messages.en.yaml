@@ -418,6 +418,7 @@ program:
         rest_none: No rest
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
+        rest_minutes_seconds: "%minutes% min %seconds% s"
         rpe: "RPE %rpe%"
         warmup: "Warm-up %warmup%"
         removed: "“%name%” removed."

@@ -113,13 +113,13 @@ final class RestTimerBar extends AbstractController
     }
 
     /**
-     * The prescribed rest on the button: "2 min", "90 s".
+     * The prescribed rest on the button: "2 min", "1 min 30", "45 s".
      */
     public function getOfferedDuration(): ?TranslatableMessage
     {
         $set = $this->getRest()->offered;
 
-        return $set instanceof SetLog ? RestDuration::label($set->getSessionExercise()->getPrescription()->getRestSeconds()) : null;
+        return $set instanceof SetLog ? RestDuration::inMinutes($set->getSessionExercise()->getPrescription()->getRestSeconds()) : null;
     }
 
     /**

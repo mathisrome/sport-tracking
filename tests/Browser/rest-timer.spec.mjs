@@ -52,7 +52,7 @@ test('athlete: the rest is started, counted down, extended and skipped', async (
 
     await expect(bar.locator('button')).toHaveCount(0);
     await validate();
-    await expect(bar.locator('[data-test="rest-start"]')).toHaveText('Lancer le repos : 90 s');
+    await expect(bar.locator('[data-test="rest-start"]')).toHaveText('Lancer le repos : 1 min 30');
     // Inside the pinned bar: on screen without scrolling.
     await expect(bar.locator('[data-test="rest-start"]')).toBeInViewport({ ratio: 1 });
 
