@@ -131,6 +131,17 @@ final class RestTimerBar extends AbstractController
     }
 
     /**
+     * How long before the end the athlete is told, in milliseconds; 0 for a short rest.
+     */
+    public function getRemindBefore(): int
+    {
+        $running = $this->getRest()->running;
+        $reminderAt = $running?->getReminderAt();
+
+        return $running instanceof RestTimer && $reminderAt instanceof \DateTimeImmutable ? ($running->getEndsAt()->getTimestamp() - $reminderAt->getTimestamp()) * 1000 : 0;
+    }
+
+    /**
      * The time left as first shown ("1:59"), before the browser takes over.
      */
     public function getCountdown(): string

@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { CHOICE, STATE, disable, enable, getChoice, getState, setChoice } from '../push_device.js';
+import { CHOICE, STATE, disable, enable, getChoice, getState, setChoice, sync } from '../push_device.js';
 
 /**
  * Notifications on this device: the profile's setting, or what asks for them at the first session (`prompt`).
@@ -16,6 +16,13 @@ export default class extends Controller {
         if (STATE.unavailable !== state && (!this.promptValue || asks)) {
             this.#show(state);
             this.element.hidden = false;
+        }
+        if (!this.promptValue) {
+            // The browser may have lost its subscription, being renewed (push_sync_controller.js).
+            await sync().catch(() => {});
+            if ('true' !== this.element.getAttribute('aria-busy')) {
+                this.#show(await getState());
+            }
         }
     }
 

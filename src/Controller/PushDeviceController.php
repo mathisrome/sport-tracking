@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\PushDeviceData;
 use App\Dto\PushSubscriptionData;
 use App\Entity\User;
 use App\EventListener\PushDeviceListener;
@@ -44,9 +45,9 @@ final class PushDeviceController extends AbstractController
 
     #[Route('/forget', name: 'forget', methods: ['POST'])]
     #[IsCsrfTokenValid(self::TOKEN_ID, tokenKey: self::TOKEN_HEADER, tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
-    public function forget(#[CurrentUser] User $user, Request $request): Response
+    public function forget(#[CurrentUser] User $user, #[MapRequestPayload(acceptFormat: 'json')] PushDeviceData $data, Request $request): Response
     {
-        $this->pushDevices->forgetEndpoint($user, $request->getPayload()->getString('endpoint'));
+        $this->pushDevices->forgetEndpoint($user, $data->endpoint);
         $request->getSession()->remove(PushDeviceListener::SESSION_KEY);
 
         return new Response(status: Response::HTTP_NO_CONTENT);

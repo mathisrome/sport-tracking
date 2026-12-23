@@ -21,8 +21,9 @@ const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/browser-check';
 
 /** A push service that says yes: the browser's subscription is kept in the page's storage. */
 async function stubPushService(context) {
-    await context.addInitScript((endpoint) => {
-        const subscription = () => ({
+    await context.addInitScript((base) => {
+        const current = () => base + (localStorage.getItem('stub-suffix') ?? '');
+        const subscription = (endpoint = current()) => ({
             endpoint,
             options: {},
             toJSON: () => ({
@@ -73,10 +74,63 @@ test('athlete: asked at the first session, told by a notification, turned off in
     await expect(prompt).toBeHidden();
     await expect(page.locator('#main')).toBeFocused();
 
+    // What the notifications of an installed app rest on: the worker answers for the whole app.
+    expect(await page.evaluate(async () => {
+        const { scope, active } = await navigator.serviceWorker.ready;
+        return [scope, active.scriptURL];
+    })).toEqual([`${ORIGIN}/`, `${ORIGIN}/sw.js`]);
+
     // Answered: not asked again.
     await page.reload();
     await page.waitForLoadState('networkidle');
     await expect(prompt).toBeHidden();
+
+    // Safari may forget its subscription at a reload, and give another address: the first one is forgotten.
+    await page.evaluate(() => {
+        localStorage.removeItem('stub-subscribed');
+        localStorage.setItem('stub-suffix', '-again');
+    });
+    const calls = [];
+    const record = (request) => request.url().includes('/push-devices/') && calls.push([new URL(request.url()).pathname, request.postDataJSON().endpoint]);
+    page.on('request', record);
+    await page.reload();
+    await expect.poll(() => calls).toEqual([['/push-devices/forget', ENDPOINT], ['/push-devices/register', `${ENDPOINT}-again`]]);
+    await page.waitForLoadState('networkidle');
+    page.off('request', record);
+
+    // Again, on the profile and without a network: sent on the next page, and the switch says so.
+    const renew = (suffix) => page.evaluate((value) => {
+        localStorage.removeItem('stub-subscribed');
+        localStorage.setItem('stub-suffix', value);
+    }, suffix);
+    await renew('-offline');
+    await page.route('**/push-devices/*', (route) => route.abort());
+    await page.goto('/profile');
+    await page.waitForLoadState('networkidle');
+    await page.unroute('**/push-devices/*');
+    const sent = page.waitForResponse((response) => response.url().endsWith('/push-devices/register'));
+    await page.reload();
+    expect((await sent).request().postDataJSON().endpoint).toBe(`${ENDPOINT}-offline`);
+    await renew('-profile');
+    await page.reload();
+    await expect(page.locator('[data-test="push-switch"]')).toBeChecked();
+
+    // Turned off while the server still has the older address: both are forgotten.
+    await page.waitForLoadState('networkidle');
+    await page.evaluate((endpoint) => localStorage.setItem('push-device-endpoint', endpoint), `${ENDPOINT}-older`);
+    const forgottenBoth = [];
+    page.on('request', (request) => request.url().endsWith('/push-devices/forget') && forgottenBoth.push(request.postDataJSON().endpoint));
+    await page.locator('[data-test="profile-push"] label').tap();
+    await expect(page.locator('[data-test="push-switch"]')).not.toBeChecked();
+    expect(forgottenBoth.sort()).toEqual([`${ENDPOINT}-older`, `${ENDPOINT}-profile`]);
+    await page.locator('[data-test="profile-push"] label').tap();
+    await expect(page.locator('[data-test="push-switch"]')).toBeChecked();
+    await expect(page.locator('[data-test="push-switch"]')).toBeEnabled();
+    await page.goto('/');
+    await page.locator('[data-test="workout-resume"]').tap();
+    await page.waitForURL(/\/sessions\/\d+$/);
+    await page.reload();
+    await page.waitForLoadState('networkidle');
 
     // The worker shows what the server sends, unless the session is on screen.
     const path = new URL(page.url()).pathname;
@@ -181,6 +235,30 @@ test('athlete: a refusal says what to do, a failure can be tried again, "later" 
     await page.reload();
     await page.waitForLoadState('networkidle');
     await expect(prompt).toBeHidden();
+});
+
+test('the app can be installed on a home screen', async ({ page }) => {
+    await page.goto('/login');
+    const url = await page.locator('link[rel="manifest"]').evaluate((link) => link.href);
+    const manifest = await (await page.request.get(url)).json();
+
+    // In a browser tab ("browser"), an iPhone refuses notifications.
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.name).toBeTruthy();
+    expect(new URL(manifest.scope, url).href).toBe(`${ORIGIN}/`);
+    expect(new URL(manifest.start_url, url).href.startsWith(`${ORIGIN}/`)).toBe(true);
+    for (const size of [192, 512]) {
+        const icon = manifest.icons.find(({ sizes }) => sizes === `${size}x${size}`);
+        expect(await page.evaluate(async (src) => {
+            const image = new Image();
+            image.src = src;
+            await image.decode();
+            return [image.naturalWidth, image.naturalHeight];
+        }, new URL(icon.src, url).href)).toEqual([size, size]);
+    }
+    // Chromium's own opinion.
+    const cdp = await page.context().newCDPSession(page);
+    expect((await cdp.send('Page.getAppManifest')).errors).toEqual([]);
 });
 
 test('athlete: on an iPhone, the app goes on the home screen first', async ({ browser }) => {

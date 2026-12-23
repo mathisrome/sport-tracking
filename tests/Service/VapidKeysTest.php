@@ -36,5 +36,6 @@ final class VapidKeysTest extends TestCase
 
         self::assertSame(87, \strlen((string) $keys->getPublicKey()));
         self::assertSame($keys->get(), $keys->get());
+        self::assertStringStartsWith('mailto:', $keys->get()['subject'] ?? '', 'Apple refuses the address of a dev stack.');
     }
 }

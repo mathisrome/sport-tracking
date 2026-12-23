@@ -13,6 +13,8 @@ use App\Tests\Support\CreatesUsers;
 use App\Tests\Support\RegistersPushDevices;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\ErrorHandler\BufferingLogger;
+use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -57,7 +59,8 @@ final class PushNotifierTest extends KernelTestCase
             $headers = strtolower(implode("\n", $request['headers']));
             self::assertStringContainsString('ttl: 60', $headers);
             self::assertStringContainsString('urgency: high', $headers);
-            self::assertStringContainsString('topic: rest-1', $headers);
+            // Apple refuses what isn't base64url that decodes, or is over 32 characters.
+            self::assertMatchesRegularExpression('/^topic: [\w-]{32}$/m', $headers);
             self::assertStringContainsString('content-encoding: aes128gcm', $headers);
             self::assertStringContainsString('authorization: vapid t=', $headers);
             self::assertStringNotContainsString('Rest over', $request['body'], 'Unreadable for the push service.');
@@ -97,6 +100,50 @@ final class PushNotifierTest extends KernelTestCase
         self::assertCount(2, $this->endpoints());
     }
 
+    public function testARefusalIsLoggedWithItsReasonAndWithoutTheAddress(): void
+    {
+        self::registerDevice($this->user, 'notifier-refused');
+        self::getContainer()->set('http_client', new MockHttpClient(new MockResponse('BadJwtToken for /fcm/send/notifier-refused', ['http_code' => 403])));
+        $logger = new BufferingLogger();
+        self::getContainer()->set('logger', $logger);
+
+        $this->send();
+
+        $refusals = array_values(array_filter($logger->cleanLogs(), static fn (array $log): bool => 'warning' === $log[0]));
+        self::assertCount(1, $refusals);
+        self::assertSame([403, 'BadJwtToken for …'], [$refusals[0][2]['status'], $refusals[0][2]['reason']]);
+        self::assertStringNotContainsString('notifier-refused', json_encode($refusals, \JSON_THROW_ON_ERROR));
+        self::assertCount(1, $this->endpoints());
+    }
+
+    public function testADeviceThatIsGoneIsRemovedEvenIfTheAnswerIsCut(): void
+    {
+        self::registerDevice($this->user, 'notifier-refused-cut');
+        self::registerDevice($this->user, 'notifier-gone-cut');
+        self::getContainer()->set('http_client', new MockHttpClient(static fn (string $method, string $url): MockResponse => new MockResponse((static function (): iterable {
+            yield 'Gone';
+            throw new TransportException('Reset.');
+        })(), ['http_code' => str_contains($url, 'gone') ? 410 : 403])));
+
+        $this->send();
+
+        self::assertSame([self::endpoint('notifier-refused-cut')], $this->endpoints());
+    }
+
+    public function testANotificationReplacesOnlyTheOneOfTheSameSession(): void
+    {
+        self::registerDevice($this->user, 'notifier-replaced');
+        $requests = [];
+        self::mockPushServices($requests);
+        $this->send();
+        $this->send();
+        $this->send('rest-2');
+
+        $topics = array_map(static fn (array $request): string => implode('', array_filter($request['headers'], static fn (string $header): bool => str_starts_with(strtolower($header), 'topic:'))), $requests);
+        self::assertSame($topics[0], $topics[1]);
+        self::assertNotSame($topics[0], $topics[2]);
+    }
+
     public function testKeysThatEncryptNothingDontStopTheOtherDevices(): void
     {
         self::registerDevice($this->user, 'notifier-valid');
@@ -121,9 +168,9 @@ final class PushNotifierTest extends KernelTestCase
         self::assertSame([], $requests);
     }
 
-    private function send(): void
+    private function send(string $tag = 'rest-1'): void
     {
-        self::getContainer()->get(PushNotifier::class)->send($this->user, new PushNotification('Rest over', 'A, Squat, set 2', '/sessions/1', 'rest-1', 60, urgent: true));
+        self::getContainer()->get(PushNotifier::class)->send($this->user, new PushNotification('Rest over', 'A, Squat, set 2', '/sessions/1', $tag, 60, urgent: true));
     }
 
     /**

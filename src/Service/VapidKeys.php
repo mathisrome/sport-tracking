@@ -15,13 +15,16 @@ use Symfony\Contracts\Cache\CacheInterface;
  */
 final readonly class VapidKeys
 {
+    /** Apple refuses an address on localhost (BadJwtToken), Google doesn't. */
+    private const string DEV_SUBJECT = 'mailto:dev@example.com';
+
     public function __construct(
         #[\SensitiveParameter]
         #[Autowire('%env(default::VAPID_PRIVATE_KEY)%')]
         private ?string $privateKey,
         #[Autowire('%env(default::VAPID_PUBLIC_KEY)%')]
         private ?string $publicKey,
-        /** Whom a push service may contact about them: our address. */
+        /** Whom a push service may contact about them: our address, in HTTPS. */
         #[Autowire(env: 'DEFAULT_URI')]
         private string $subject,
         #[Autowire(param: 'kernel.debug')]
@@ -44,7 +47,7 @@ final readonly class VapidKeys
             return ['subject' => $this->subject, 'publicKey' => (string) $this->publicKey, 'privateKey' => (string) $this->privateKey];
         }
 
-        return $this->debug ? ['subject' => $this->subject, ...$this->cache->get('vapid_keys', self::create(...))] : null;
+        return $this->debug ? ['subject' => self::DEV_SUBJECT, ...$this->cache->get('vapid_keys', self::create(...))] : null;
     }
 
     /**

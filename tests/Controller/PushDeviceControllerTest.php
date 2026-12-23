@@ -125,6 +125,19 @@ final class PushDeviceControllerTest extends WebTestCase
         self::assertSame([], $this->devices());
     }
 
+    /**
+     * @param array<string, mixed> $data
+     */
+    #[TestWith([[]])]
+    #[TestWith([['endpoint' => '']])]
+    #[TestWith([['endpoint' => ['phone']]])]
+    public function testForgettingNeedsAnAddress(array $data): void
+    {
+        $this->post('forget', $data);
+
+        self::assertResponseStatusCodeSame(422);
+    }
+
     #[TestWith(['register'])]
     #[TestWith(['forget'])]
     public function testBothNeedTheTokenAndALogin(string $action): void

@@ -56,7 +56,7 @@ final readonly class PushNotifier
             'path' => $notification->path,
             'tag' => $notification->tag,
         ], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE);
-        $options = ['TTL' => $notification->ttl, 'topic' => $notification->tag, 'urgency' => $notification->urgent ? 'high' : 'normal'];
+        $options = ['TTL' => $notification->ttl, 'topic' => $this->topic($notification->tag), 'urgency' => $notification->urgent ? 'high' : 'normal'];
 
         $responses = [];
         foreach ($devices as $index => $device) {
@@ -79,9 +79,33 @@ final readonly class PushNotifier
                 $this->pushDevices->remove($devices[$index]);
             } elseif (null === $status || $status >= 300) {
                 // Not the endpoint: whoever knows it is halfway to the device.
-                $this->logger->warning('A notification was refused for device {device}: {status}.', ['device' => $devices[$index]->getId(), 'status' => $status ?? 'no answer']);
+                $this->logger->warning('A notification was refused for device {device}: {status} {reason}', ['device' => $devices[$index]->getId(), 'status' => $status ?? 'no answer', 'reason' => null === $status ? '' : $this->reason($response, $devices[$index])]);
             }
         }
+    }
+
+    /**
+     * What the push service says of its refusal ("BadJwtToken"), without the address of the device.
+     */
+    private function reason(HttpResponse $response, PushSubscription $device): string
+    {
+        try {
+            $body = $response->getContent(false);
+        } catch (TransportExceptionInterface) {
+            return '';
+        }
+        $endpoint = $device->getEndpoint();
+
+        return mb_substr(mb_scrub(str_replace([$endpoint, (string) parse_url($endpoint, \PHP_URL_PATH), basename($endpoint)], '…', $body)), 0, 200);
+    }
+
+    /**
+     * What makes a notification still waiting give way to the next one. Apple takes only base64url that decodes:
+     * "rest-1234", whose length can't, is refused (BadWebPushTopic). 32 characters at most.
+     */
+    private function topic(string $tag): string
+    {
+        return substr(hash('sha256', $tag), 0, 32);
     }
 
     /**

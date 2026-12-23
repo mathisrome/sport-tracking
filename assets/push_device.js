@@ -3,6 +3,8 @@
  * the page (PushSettings); what the user chose stays in the browser, since it is about the device, not the account.
  */
 const CHOICE_KEY = 'push-device';
+/** The address last given to the server. */
+const ENDPOINT_KEY = 'push-device-endpoint';
 
 export const CHOICE = { on: 'on', off: 'off', later: 'later' };
 
@@ -22,16 +24,24 @@ export const STATE = {
 const settings = () => document.getElementById('push-settings')?.dataset;
 
 export function getChoice() {
+    return read(CHOICE_KEY);
+}
+
+export function setChoice(choice) {
+    write(CHOICE_KEY, choice);
+}
+
+function read(key) {
     try {
-        return localStorage.getItem(CHOICE_KEY);
+        return localStorage.getItem(key);
     } catch {
         return null;
     }
 }
 
-export function setChoice(choice) {
+function write(key, value) {
     try {
-        localStorage.setItem(CHOICE_KEY, choice);
+        localStorage.setItem(key, value);
     } catch {
         // Storage refused (private browsing): asked again next time.
     }
@@ -66,15 +76,22 @@ export async function enable() {
     return STATE.on;
 }
 
-/** Throws, and stays on, when neither the server nor the push service can be reached. */
+/** Throws, and stays on, when the device could still be notified. */
 export async function disable() {
     const subscription = await currentSubscription();
-    if (subscription) {
-        const { endpoint } = subscription;
-        // Either is enough: a server that forgot the device sends nothing, and a device unsubscribed gets nothing.
-        const results = await Promise.allSettled([post(settings().forgetUrl, { endpoint }), subscription.unsubscribe()]);
-        if (results.every(({ status }) => 'rejected' === status)) {
-            throw results[0].reason;
+    // The address the server knows may be an older one (register()).
+    const endpoints = [...new Set([subscription?.endpoint, read(ENDPOINT_KEY)].filter(Boolean))];
+    const results = await Promise.allSettled(endpoints.map((endpoint) => post(settings().forgetUrl, { endpoint })));
+    const refused = results.find(({ status }) => 'rejected' === status);
+    // The server forgot the device, or the browser drops its only address: either is enough.
+    if (refused && (!subscription || endpoints.length > 1)) {
+        throw refused.reason;
+    }
+    try {
+        await subscription?.unsubscribe();
+    } catch (error) {
+        if (refused) {
+            throw error;
         }
     }
     setChoice(CHOICE.off);
@@ -82,16 +99,26 @@ export async function disable() {
     return STATE.off;
 }
 
+let syncing = null;
+
 /**
  * A device turned on that the server doesn't know in this session (a new login, keys changed, an address the
- * browser renewed): registered again, without asking.
+ * browser renewed): registered again, without asking. Once for all those who call it at the same time.
  */
-export async function sync() {
+export function sync() {
+    syncing ??= registerIfNeeded().finally(() => {
+        syncing = null;
+    });
+
+    return syncing;
+}
+
+async function registerIfNeeded() {
     if (!settings() || CHOICE.on !== getChoice() || !('PushManager' in window) || 'granted' !== window.Notification?.permission) {
         return;
     }
     const subscription = await currentSubscription();
-    if (!subscription || !usesOurKey(subscription) || undefined === settings().registered) {
+    if (!subscription || !usesOurKey(subscription) || undefined === settings().registered || subscription.endpoint !== read(ENDPOINT_KEY)) {
         await register();
     }
 }
@@ -106,7 +133,13 @@ async function register() {
     }
     subscription ??= await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: settings().publicKey });
     const { endpoint, keys } = subscription.toJSON();
+    const previous = read(ENDPOINT_KEY);
+    if (previous && previous !== endpoint) {
+        // Safari may say it has no subscription after a reload while the first one still works: told twice otherwise.
+        await post(settings().forgetUrl, { endpoint: previous });
+    }
     await post(settings().registerUrl, { endpoint, p256dh: keys.p256dh, auth: keys.auth });
+    write(ENDPOINT_KEY, endpoint);
     settings().registered = '';
 }
 

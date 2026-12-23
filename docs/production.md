@@ -47,7 +47,8 @@ VAPID_PUBLIC_KEY=<see below>
 VAPID_PRIVATE_KEY=<see below>
 ```
 
-`DEFAULT_URI` is used for the absolute links of mails sent by the worker. `DATABASE_URL` takes the host,
+`DEFAULT_URI` is used for the absolute links of mails sent by the worker, and tells the push services who sends the
+notifications: Apple refuses them all unless it is a real HTTPS address. `DATABASE_URL` takes the host,
 port, user and database given by OVH; percent-encode the password if it isn't URL-safe, and set
 `<version>` to the exact version of the OVH database (`SELECT VERSION();`, e.g. `11.4.5`, giving `serverVersion=11.4.5-MariaDB`).
 The server's IP must be allowed in the OVH database's authorised IPs. Compose refuses to start without

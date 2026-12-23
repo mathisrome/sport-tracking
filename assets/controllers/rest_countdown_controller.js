@@ -34,14 +34,15 @@ export default class extends Controller {
     }
 
     endsAtValueChanged() {
-        if (this.anchorValue.endsAt !== this.endsAtValue) {
-            this.anchorValue = { endsAt: this.endsAtValue, at: Date.now() + this.endsAtValue - this.nowValue };
-        }
         this.update();
     }
 
     update() {
         clearTimeout(this.#timeout);
+        // A new end, or the anchor removed by what morphed the page from the server's (the dev stack's hot reload).
+        if (this.anchorValue.endsAt !== this.endsAtValue) {
+            this.anchorValue = { endsAt: this.endsAtValue, at: Date.now() + this.endsAtValue - this.nowValue };
+        }
         const exact = this.anchorValue.at - Date.now();
         this.#cue(exact);
         const left = Math.max(0, exact);
