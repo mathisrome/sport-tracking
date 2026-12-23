@@ -128,9 +128,9 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
     $seg =~ s/^(?:\w+=\S*\s+)+//;
     # Wrappers that run the next word as the command (env git…, command gh…, nohup git…), and an
     # absolute or relative path to a guarded tool (/usr/bin/git): the rules below read the tool itself.
-    1 while $seg =~ s{^(?:env(?:\s+(?:-\S+|\w+=\S*))*|command(?:\s+-\S+)*|builtin|exec(?:\s+-\S+)*|nice(?:\s+-n\s*\S+|\s+-\S+)*|nohup|time(?:\s+-\S+)*|sudo(?:\s+-\S+)*|xargs(?:\s+-\S+)*|timeout(?:\s+-\S+)*\s+\S+|stdbuf(?:\s+-\S+)*)\s+}{};
-    # The queue runs the next words as the command: read that command, and remember it waits its turn.
-    my $queued = $seg =~ s{^\S*heavy-queue\s+run\s+}{};
+    # The queue (heavy-queue run) is one of them: remember that the command waits its turn.
+    my $queued = 0;
+    1 while ($seg =~ s{^\S*heavy-queue\s+run\s+}{} && ++$queued) || $seg =~ s{^(?:env(?:\s+(?:-\S+|\w+=\S*))*|command(?:\s+-\S+)*|builtin|exec(?:\s+-\S+)*|nice(?:\s+-n\s*\S+|\s+-\S+)*|nohup|time(?:\s+-\S+)*|sudo(?:\s+-\S+)*|xargs(?:\s+-\S+)*|timeout(?:\s+-\S+)*\s+\S+|stdbuf(?:\s+-\S+)*)\s+}{};
     $seg =~ s{^(?:\S*/)(git|gh|php|composer)(?=\s|$)}{$1};
     next if $seg eq '';
 
@@ -141,23 +141,25 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
     deny("the schema changes through a migration (make:migration then doctrine:migrations:migrate), never doctrine:schema:update.")
         if $seg =~ m{(?:^|\s)\S*console\s+doctrine:schema:update};
 
-    # Heavy checks, in a container (the host is refused above), read inside sh -c '...' too.
-    if ($seg =~ /^docker\b/) {
+    # Heavy checks, in a container or not, read inside sh -c '...' too.
+    if ($seg =~ m{^(?:\S*/)?(?:docker|npx|npm|pnpm|yarn|node|playwright|sh|bash|zsh)\b}) {
         (my $inner = $seg) =~ s/\x{E000}/ /g;
         my $turn = "Run it in the background (it may wait): .claude/bin/heavy-queue run <the same command>";
-        if ($inner =~ m{\bplaywright\s+test\b([^\x{E001}]*)}) {
+        while ($inner =~ m{\bplaywright\s+test\b([^\x{E001}]*)}g) {
             my $args = $1;
             deny("the whole browser walk runs on GitHub (the CI's browser job), not on this machine.",
                  "Name the specs your change concerns (npx playwright test menus.spec.mjs); for pages.spec.mjs, add -g with an account or a page.")
-                if $args !~ /(?:^|\s)(?:-g|--grep)\b/
+                if $args !~ /(?:^|\s)(?:-g|--grep)(?=[\s=]|$)/
                    && ($args !~ /[\w-]+\.spec\b/ || $args =~ /\bpages\.spec\b/)
                    && $args !~ /(?:^|\s)--(?:list|help|version)\b/;
             deny("browser tests wait for their turn: one heavy check at a time on this machine.", $turn) unless $queued;
         }
-        while ($inner =~ m{\bbin/phpunit\b([^\x{E001}]*)}g) {
+        while ($inner =~ m{([^\x{E001}]*?)\bbin/phpunit\b([^\x{E001}]*)}g) {
+            my ($before, $args) = ($1, $2);
+            next if $before =~ /(?:^|\s)(?:cat|ls|head|tail|less|grep|sed|wc|stat|file)\s/;
             deny("the whole PHPUnit suite waits for its turn: one heavy check at a time on this machine.", $turn,
                  "While working, run only the tests concerned (a file, a folder or --filter): those don't wait.")
-                if !$queued && $1 !~ m{(?:^|\s)(?:--(?:filter|group|testsuite|list-\S+|version|help)\b|\S*tests/\w)};
+                if !$queued && $args !~ m{(?:^|\s)(?:--(?:filter|group|list-\S+|version|help)\b|\S*tests/\w)};
         }
     }
 
@@ -179,12 +181,13 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
         $merge_seen++;
         my @args = grep { $_ ne '' } split /\s+/, $1;
         s/\x{E000}/ /g, s/\x{E001}//g for @args;
-        # The review recorded in this checkout first: the gate below only sees that a report is published.
-        system("$ENV{GUARD_HOOKS}/ux-review-gate.sh", '--check', $cwd);
-        deny("ux-review-gate.sh doesn't run ($!): check that it exists and is executable.") if $? == -1;
-        exit 2 if ($? >> 8) == 2;
         system("$ENV{GUARD_HOOKS}/merge-gate.sh", $cwd, @args);
         deny("merge-gate.sh doesn't run ($!): check that it exists and is executable.") if $? == -1;
+        exit 2 if $? != 0;
+        # Then the review recorded in this checkout: the gate above only sees that a report is published.
+        my ($sha) = "@args" =~ /--match-head-commit[\s=]+([0-9a-f]{40})\b/;
+        system("$ENV{GUARD_HOOKS}/ux-review-gate.sh", '--check-merge', $sha // '', $cwd);
+        deny("ux-review-gate.sh doesn't run ($!): check that it exists and is executable.") if $? == -1;
         exit 2 if $? != 0;
         next;
     }

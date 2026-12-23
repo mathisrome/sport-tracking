@@ -37,7 +37,7 @@ Merge the PR yourself, without asking, only when everything holds on the current
   (an **important** finding closed by an answer alone, with no commit fixing it, makes the PR
   `risk:sensitive`: it goes to a human, `REVIEW.md`, "Review rounds");
 - when the UI changes, the UX review passed on its current state, recorded in this checkout
-  (`ux-review-gate.sh --check`);
+  (run the merge from the PR's worktree, on its head commit);
 - the branch contains `main` and `main`'s CI is green;
 - the label, read after that run, is `risk:low` or `risk:medium`.
 

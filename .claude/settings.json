@@ -55,7 +55,7 @@
           },
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/bin/heavy-queue release",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/bin/heavy-queue release --hook",
             "timeout": 10
           }
         ]
@@ -71,7 +71,7 @@
           },
           {
             "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/bin/heavy-queue release",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/bin/heavy-queue release --hook",
             "timeout": 10
           }
         ]

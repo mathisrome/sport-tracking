@@ -20,8 +20,11 @@
 #                                           HEAD's commit), if it is an ancestor of HEAD; empty otherwise;
 #   ux-review-gate.sh --mark [dir]          records that /ux-review approved their current state;
 #   ux-review-gate.sh --check [dir]         exit code 2 and what to do when UI files changed with no
-#                                           approved review since (called by guard-bash.sh before
-#                                           `gh pr merge`);
+#                                           approved review since;
+#   ux-review-gate.sh --check-merge <sha> [dir]
+#                                           the same before `gh pr merge` (called by guard-bash.sh), from
+#                                           a checkout that must be on the PR's head commit <sha>: the
+#                                           review is recorded in the PR's own worktree;
 #   ux-review-gate.sh --stop                Claude Code Stop hook (JSON input on stdin): before the
 #                                           session ends its turn, exit code 2 and a reminder when UI
 #                                           files changed, the checks of the branch's open PR are all
@@ -48,6 +51,10 @@ if [ "${2:-}" = --since ]; then
     since=${3:-}
     dir=${4:-.}
     [ -n "$since" ] || { echo "--since needs a commit." >&2; exit 1; }
+fi
+if [ "$mode" = --check-merge ]; then
+    merge_sha=${2:-}
+    dir=${3:-.}
 fi
 if [ "$mode" = --stop ]; then
     # The session's folder, else the repository's (a session that moved outside it).
@@ -346,13 +353,20 @@ case "$mode" in
     --check)
         refuse_unless_marked
         ;;
+    --check-merge)
+        if [ "$(git rev-parse HEAD)" != "$merge_sha" ]; then
+            echo "Refused: this checkout isn't on the PR's head commit ($merge_sha), so its UX review can't be checked. Run the merge from the PR's worktree, up to date with its branch." >&2
+            exit 2
+        fi
+        refuse_unless_marked
+        ;;
     --check-commit)
         # A commit no longer waits for the review. Still accepted: another checkout's older
         # pre-commit may call it from this worktree.
         exit 0
         ;;
     *)
-        echo "Usage: $0 --files|--pages [--since <sha>] [dir], --last-report|--mark|--check [dir], or --stop" >&2
+        echo "Usage: $0 --files|--pages [--since <sha>] [dir], --last-report|--mark|--check [dir], --check-merge <sha> [dir], or --stop" >&2
         exit 1
         ;;
 esac

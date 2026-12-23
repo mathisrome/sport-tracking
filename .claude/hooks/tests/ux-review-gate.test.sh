@@ -278,8 +278,11 @@ expect_status "an older pre-commit asks --check-commit: a commit no longer waits
 git add src/Repository/X.php assets/app.js
 PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
 expect_status "review recorded: --check lets it through" 0 --check
+expect_status "review recorded, PR's head commit: --check-merge lets it through" 0 --check-merge "$(git rev-parse HEAD)"
+expect_status "another commit than the PR's head: --check-merge refuses" 2 --check-merge 1111111111111111111111111111111111111111
 echo y >> assets/app.js
 expect_status "UI file changed after the review: --check refuses again" 2 --check
+expect_status "UI file changed after the review: --check-merge refuses" 2 --check-merge "$(git rev-parse HEAD)"
 printf '#!/bin/sh\nexit 1\n' > "$bin/docker"
 PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
 expect_status "no Docker: --check refuses even with a recorded review" 2 --check

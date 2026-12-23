@@ -8,11 +8,16 @@
 #                                    commands (a UX review); run it again to keep it longer. Exit code
 #                                    75: not its turn yet, run it again (the place in line is kept
 #                                    two minutes);
-#   heavy-queue release              gives back the turn this checkout kept with acquire;
+#   heavy-queue release              gives back the turn this checkout kept with acquire, once the
+#                                    commands it still runs are over;
+#   heavy-queue release --hook       the same for a Claude Code hook (JSON on standard input): only the
+#                                    turn acquired by that session, nothing for the ones waiting;
 #   heavy-queue status               who has the turn, and who waits.
 #
 # First come, first served. A checkout that keeps the turn runs its own commands without waiting. The
-# turn frees itself when the process of a `run` dies, or 30 minutes after the last `acquire`.
+# turn frees itself when the processes of a `run` die, or 30 minutes after the last `acquire` or the end
+# of the last command run in it. A process counts by its pid and its start time: a pid is reused after a
+# restart. Killing a `docker compose exec` may leave its command running in the container: stop it there.
 # The state is a JSON file in the common git folder, shared by the worktrees and never committed.
 # guard-bash.sh requires `run` for the heavy commands. Tests: .claude/hooks/tests/heavy-queue.test.sh.
 use strict;
@@ -43,19 +48,33 @@ my $dir = $ENV{HEAVY_QUEUE_DIR} // (git_path('--git-common-dir') . '/heavy-queue
 if ($checkout eq '') { print STDERR "heavy-queue: not in a git checkout.\n"; exit 64 }
 mkdir $dir unless -d $dir;
 
+# When a process started, empty when it doesn't exist.
+sub started {
+    my ($pid) = @_;
+    return '' unless kill(0, $pid) || $!{EPERM};
+    my $out = qx(LC_ALL=C ps -o lstart= -p $pid 2>/dev/null);
+    $out =~ s/^\s+|\s+$//g;
+    return $out;
+}
+sub process { return { pid => $_[0], start => started($_[0]) } }
+
 # Runs $change on the state, alone: {turn: entry or null, waiting: [entries]}. An entry has an id, its
-# checkout, a label, the pid of a `run` (0 for an `acquire`) and the time it was last seen.
+# checkout, its Claude session, a label, `kept` for an `acquire`, its processes ({pid, start}) and the
+# time it was last seen.
 sub with_state {
     my ($change) = @_;
     open(my $fh, '+>>', "$dir/state.json") or die "heavy-queue: $dir/state.json: $!\n";
     flock($fh, LOCK_EX) or die "heavy-queue: lock: $!\n";
     seek($fh, 0, SEEK_SET);
     local $/;
-    my $state = eval { decode_json(<$fh> // '') } // { turn => undef, waiting => [] };
+    my $state = eval { decode_json(<$fh> // '') };
+    $state = { turn => undef, waiting => [] } unless ref $state eq 'HASH' && ref $state->{waiting} eq 'ARRAY';
     my $now = time;
+    # Alive: one of its processes is, or, for an `acquire` not released, it was seen recently.
     my $alive = sub {
         my ($e, $keep) = @_;
-        return $e->{pid} ? (kill(0, $e->{pid}) || $!{EPERM}) : $now - $e->{seen} < $keep;
+        $e->{procs} = [grep { started($_->{pid}) eq $_->{start} } @{ $e->{procs} }];
+        return @{ $e->{procs} } || ($e->{kept} && !$e->{released} && $now - $e->{seen} < $keep);
     };
     $state->{turn} = undef if $state->{turn} && !$alive->($state->{turn}, $KEEP);
     $state->{waiting} = [grep { $alive->($_, $SEEN) } @{ $state->{waiting} }];
@@ -80,17 +99,23 @@ if ($mode eq 'status') {
     exit 0;
 }
 if ($mode eq 'release') {
+    my $hook = ($ARGV[0] // '') eq '--hook';
+    my $session = $hook ? (eval { decode_json(do { local $/; <STDIN> })->{session_id} } // '') : '';
+    exit 0 if $hook && $session eq '';
     with_state(sub {
         my ($s) = @_;
-        my $mine = sub { !$_[0]{pid} && $_[0]{checkout} eq $checkout };
-        $s->{turn} = undef if $s->{turn} && $mine->($s->{turn});
-        $s->{waiting} = [grep { !$mine->($_) } @{ $s->{waiting} }];
+        my $mine = sub { $_[0]{kept} && ($hook ? $_[0]{session} eq $session : $_[0]{checkout} eq $checkout) };
+        if ($s->{turn} && $mine->($s->{turn})) {
+            if (@{ $s->{turn}{procs} }) { $s->{turn}{released} = 1 } else { $s->{turn} = undef }
+        }
+        $s->{waiting} = [grep { !$mine->($_) } @{ $s->{waiting} }] unless $hook;
     });
     exit 0;
 }
 
-my $pid = $mode eq 'run' ? $$ : 0;
-my $id = $pid ? "run $pid" : "acquire $checkout";
+my $run = $mode eq 'run';
+my $me_process = process($$);
+my $id = $run ? "run $$ $me_process->{start}" : "acquire $checkout";
 my $label = join ' ', @ARGV;
 $label = substr($label, 0, 77) . '...' if length $label > 80;
 
@@ -99,13 +124,15 @@ sub try_turn {
     return with_state(sub {
         my ($s, $now) = @_;
         my $turn = $s->{turn};
-        if ($turn && !$turn->{pid} && $turn->{checkout} eq $checkout) {
+        if ($turn && $turn->{kept} && $turn->{checkout} eq $checkout && !($run && $turn->{released})) {
             $turn->{seen} = $now;
+            if ($run) { push @{ $turn->{procs} }, $me_process } else { delete $turn->{released} }
             return 'kept';
         }
         my ($me) = grep { $_->{id} eq $id } @{ $s->{waiting} };
         if (!$me) {
-            $me = { id => $id, checkout => $checkout, label => $label, pid => $pid };
+            $me = { id => $id, checkout => $checkout, label => $label, session => $ENV{CLAUDE_CODE_SESSION_ID} // '',
+                    kept => $run ? 0 : 1, procs => $run ? [$me_process] : [] };
             push @{ $s->{waiting} }, $me;
         }
         $me->{seen} = $now;
@@ -124,20 +151,28 @@ my $ahead = '';
 my $got;
 while (($got = try_turn()) !~ /^(?:mine|kept)$/) {
     if ($got ne $ahead) { print STDERR "heavy-queue: waiting for $got\n"; $ahead = $got }
-    if (!$pid && time - $start >= $WAIT) {
+    if (!$run && time - $start >= $WAIT) {
         print STDERR "heavy-queue: not your turn yet. Run the same command again to keep waiting.\n";
         exit 75;
     }
     sleep 1;
 }
-if (!$pid) { print "heavy-queue: your turn. Give it back with: heavy-queue release\n"; exit 0 }
+if (!$run) { print "heavy-queue: your turn. Give it back with: heavy-queue release\n"; exit 0 }
 
 # The command runs as a child: this process holds the turn, and passes on the signals it gets.
 my $child = fork() // die "heavy-queue: fork: $!\n";
 if (!$child) { exec { $ARGV[0] } @ARGV or do { print STDERR "heavy-queue: $ARGV[0]: $!\n"; exit 127 } }
 $SIG{$_} = do { my $s = $_; sub { kill $s, $child } } for qw(INT TERM HUP);
+with_state(sub { my ($s) = @_; push @{ $s->{turn}{procs} }, process($child) if $s->{turn} });
 1 while waitpid($child, 0) == -1 && $!{EINTR};
 my $status = $?;
-with_state(sub { my ($s) = @_; $s->{turn} = undef if $s->{turn} && $s->{turn}{id} eq $id })
-    if $got eq 'mine';
+with_state(sub {
+    my ($s, $now) = @_;
+    my $turn = $s->{turn} or return;
+    if ($got eq 'mine') { $s->{turn} = undef if $turn->{id} eq $id; return }
+    return unless $turn->{kept} && $turn->{checkout} eq $checkout;
+    $turn->{procs} = [grep { $_->{pid} != $$ && $_->{pid} != $child } @{ $turn->{procs} }];
+    $turn->{seen} = $now;
+    $s->{turn} = undef if $turn->{released} && !@{ $turn->{procs} };
+});
 exit($status & 127 ? 128 + ($status & 127) : $status >> 8);

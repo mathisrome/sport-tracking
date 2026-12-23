@@ -82,7 +82,7 @@ mkdir "$bin/hooks"
 cp "$guard" "$bin/hooks/guard-bash.sh"
 cp "$here/../protected-files.sh" "$bin/hooks/protected-files.sh"
 printf '#!/bin/sh\nexit 0\n' > "$bin/hooks/merge-gate.sh"
-printf '#!/bin/sh\n[ "$1" = --check ] || exit 1\nexit 0\n' > "$bin/hooks/ux-review-gate.sh"
+printf '#!/bin/sh\n[ "$1" = --check-merge ] || exit 1\nexit 0\n' > "$bin/hooks/ux-review-gate.sh"
 chmod +x "$bin/hooks/merge-gate.sh" "$bin/hooks/ux-review-gate.sh"
 real_guard=$guard
 guard="$bin/hooks/guard-bash.sh"
@@ -91,7 +91,7 @@ check 0 "gh pr merge 42 --squash --match-head-commit $S"
 reason 'through the API' "gh pr merge 42 --squash --match-head-commit $S; curl -X PUT https://api.github.com/$R/pulls/43/merge"
 reason 'head of a command' "gh pr merge 42 --squash --match-head-commit $S && bash -c 'gh pr merge 43 --squash'"
 # The merge asks the UX review gate too; opening the PR doesn't (the review runs once its CI is green).
-printf '#!/bin/sh\n[ "$1" = --check ] || exit 1\necho "UX review missing" >&2\nexit 2\n' > "$bin/hooks/ux-review-gate.sh"
+printf '#!/bin/sh\n[ "$1" = --check-merge ] || exit 1\necho "UX review missing" >&2\nexit 2\n' > "$bin/hooks/ux-review-gate.sh"
 reason 'UX review missing' "gh pr merge 42 --squash --match-head-commit $S"
 check 0 'gh pr create --fill'
 check 0 'gh pr view 42'
@@ -294,9 +294,19 @@ reason 'heavy-queue run' "$P 'npm ci && npx playwright test menus.spec.mjs'"
 check 0 "$Q run $P 'npm ci && npx playwright test menus.spec.mjs'"
 check 0 "$Q run $P 'npx playwright test pages.spec.mjs -g coach'"
 check 0 "$P 'node walk.mjs'"
+reason 'on GitHub' 'npx playwright test'
+reason 'on GitHub' 'cd tests/Browser && npx playwright test'
+reason 'on GitHub' "$Q run $P 'npx playwright test menus.spec.mjs && npx playwright test'"
+reason 'on GitHub' "$Q run $P 'npx playwright test --grep-invert coach'"
+reason 'on GitHub' "$Q run timeout 900 $P 'npx playwright test'"
+reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit --testsuite "Project Test Suite"'
+check 0 'docker compose exec -T php cat bin/phpunit'
+check 0 "nohup $Q run docker compose exec -T php bin/phpunit"
 # The queue hides nothing from the other rules.
 check 2 "$Q run git push --no-verify"
 check 2 "$Q run php bin/console cache:clear"
+check 2 "$Q run env X=1 git commit --no-verify -m x"
+check 2 "$Q run nohup gh release create v1"
 reason 'cannot read the repository' "$Q run gh pr merge 42 --squash --match-head-commit $S"
 check 0 'docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G'
 check 0 'docker compose exec php bin/changed-lines-coverage'
