@@ -122,7 +122,7 @@ optional a rule, whatever it is (merge, review, tests, access, security, archite
 Docs describing what the PR adds or fixes are judged like the code they describe. A `sensitive`
 change gets a thorough review, and the author reads it themself before merging. When in doubt between
 two levels, the review takes the higher one. Claude's review in the CI reads these rules, `CLAUDE.md`,
-`docs/` and the path lists from the base branch, never from the PR.
+`.claude/`, `docs/` and the path lists from the base branch, never from the PR.
 
 ## What not to report
 
