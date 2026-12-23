@@ -810,10 +810,10 @@ email:
 publication:
     program:
         title: "Votre programme est publié"
-        body: "%coach% a publié votre programme « %program% »."
+        body: "%coach% a publié votre programme « %program% »."
     week:
         title: "Semaine %number% publiée"
-        body: "%coach% a publié la semaine %number% de votre programme « %program% »."
+        body: "%coach% a publié la semaine %number% de votre programme « %program% »."
     email:
         cta: Voir le programme
         preferences: "Pour choisir comment être prévenu, ou ne plus l'être, ouvrez votre profil :"
@@ -842,7 +842,7 @@ push:
         title: Cet appareil
         enabled: Notifications sur cet appareil
         sound: Son et vibration
-        help: "Pour la fin des repos entre les séries : le son et la vibration quand la séance est à l'écran, une notification sinon. Et pour les événements où « Notification push » est coché."
+        help: "Pour la fin des repos entre les séries : le son et la vibration quand la séance est à l'écran, une notification sinon. Et pour les événements où « Notification push » est coché."
     state:
         install: "Sur iPhone et iPad, ajoutez d'abord l'application à l'écran d'accueil : dans Safari, touchez Partager, puis « Sur l'écran d'accueil ». Ouvrez-la ensuite depuis son icône pour activer les notifications."
         blocked: "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur ou du téléphone, puis rechargez la page."
