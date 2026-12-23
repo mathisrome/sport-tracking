@@ -56,7 +56,19 @@ final readonly class SessionRecapProvider
             );
         }
 
-        return new SessionRecap($rows, $session->getDuration(), null !== $session->getDurationMinutes());
+        $withoutRpe = array_map(
+            static fn (array $block): int => array_sum(array_map(static fn (SessionExercise $exercise): int => \count($exercise->getSetsWithoutRpe()), $block)),
+            $session->getBlocks(),
+        );
+        $firstWithoutRpe = array_find_key($withoutRpe, static fn (int $count): bool => $count > 0);
+
+        return new SessionRecap(
+            $rows,
+            $session->getDuration(),
+            null !== $session->getDurationMinutes(),
+            array_sum($withoutRpe),
+            null === $firstWithoutRpe ? null : $firstWithoutRpe + 1,
+        );
     }
 
     /**

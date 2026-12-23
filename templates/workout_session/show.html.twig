@@ -67,6 +67,6 @@
             {{ include('workout_session/_push_prompt.html.twig', with_context: false) }}
         {% endif %}
 
-        <twig:WorkoutPlayer :session="session" />
+        <twig:WorkoutPlayer :session="session" :block="opened_block" />
     </div>
 {% endblock %}

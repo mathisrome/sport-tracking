@@ -56,7 +56,6 @@ wellness:
 set_log:
     reps_required: Enter the reps.
     reps_range: Enter {{ min }} to {{ max }} reps.
-    rpe_required: Enter the RPE.
     rpe_invalid: RPE goes from 1 to 10, by steps of 0.5.
     load_required: "Enter the load (e.g. 82.5) or a label (e.g. BW)."
     load_invalid: "The load is a positive number (e.g. 82.5) or a label (e.g. BW)."
