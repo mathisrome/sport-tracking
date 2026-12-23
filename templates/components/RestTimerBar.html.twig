@@ -15,6 +15,7 @@
                     class="flex h-14 items-center gap-2 pb-3"
                     data-controller="rest-countdown"
                     data-rest-countdown-ends-at-value="{{ running.endsAt.timestamp * 1000 }}"
+                    data-rest-countdown-remind-before-value="{{ running.reminderAt ? constant('App\\Entity\\RestTimer::REMINDER_SECONDS') * 1000 : 0 }}"
                     data-rest-countdown-now-value="{{ this.now }}"
                     data-rest-countdown-running-label-value="{{ 'workout.rest.label'|trans }}"
                     data-rest-countdown-over-label-value="{{ 'workout.rest.over'|trans }}"

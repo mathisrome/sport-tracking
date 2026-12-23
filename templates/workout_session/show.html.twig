@@ -12,7 +12,7 @@
 
 {% block main %}
     {#- Outside the Live Component: its re-renders never release the screen lock nor forget the rows typed but not validated. -#}
-    <div class="mx-auto flex w-full max-w-xl flex-col gap-4" {% if focus_mode %}data-focus-mode{% endif %} {% if session.inProgress or correction_left %}data-controller="{{ session.inProgress ? 'wake-lock ' }}unsaved-sets" data-unsaved-sets-message-value="{{ 'workout.unsaved_sets'|trans }}"{% endif %}>
+    <div class="mx-auto flex w-full max-w-xl flex-col gap-4" {% if focus_mode %}data-focus-mode{% endif %} {% if session.inProgress or correction_left %}data-controller="{{ session.inProgress ? 'wake-lock rest-cue ' }}unsaved-sets" data-action="click->rest-cue#unlock:capture rest-countdown:nearly-over->rest-cue#remind rest-countdown:over->rest-cue#end" data-unsaved-sets-message-value="{{ 'workout.unsaved_sets'|trans }}"{% endif %}>
         {% if not focus_mode %}
             <div>
                 <twig:Button as="a" href="{{ back.url }}" variant="ghost" size="sm" class="-ms-2" data-workout-leave data-test="workout-back">
@@ -61,6 +61,10 @@
 
         {% if focus_mode %}
             <twig:Button as="a" href="{{ path('app_workout_session_check_in', {id: session.id}) }}" variant="outline" class="self-start" data-workout-leave data-test="wellness-open">{{ (check_in_given ? 'wellness.action.edit' : 'wellness.action.open')|trans }}</twig:Button>
+        {% endif %}
+
+        {% if focus_mode %}
+            {{ include('workout_session/_push_prompt.html.twig', with_context: false) }}
         {% endif %}
 
         <twig:WorkoutPlayer :session="session" />

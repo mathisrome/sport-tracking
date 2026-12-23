@@ -201,12 +201,12 @@ erDiagram
     PUSH_SUBSCRIPTION {
         int id PK
         int user_id FK
-        text endpoint UK
+        string endpoint
+        string endpoint_hash UK "SHA-256 de l'endpoint"
         string p256dh_key
         string auth_key
         string user_agent "nullable"
-        datetime created_at
-        datetime last_used_at "nullable"
+        datetime registered_at "activation, puis chaque connexion"
     }
 ```
 
@@ -247,7 +247,7 @@ lancement de séance devient un simple `clone`.
 | `set_log` | unique `(session_exercise_id, type, set_number)` | numérotation séparée échauffement / travail |
 | `set_log` | `CHECK ((load IS NULL) = (load_unit IS NULL))` | une unité seulement s'il y a une charge chiffrée (« PDC » n'en a pas) |
 | `rest_timer` | unique `(running_session_id)`, comme `coach_athlete` | un seul minuteur actif (§5.5) |
-| `push_subscription` | unique `(endpoint)` | un abonnement par appareil |
+| `push_subscription` | unique `(endpoint_hash)` (l'endpoint est trop long pour un index) | un abonnement par appareil |
 
 MariaDB n'a ni index unique partiel ni `NULLS NOT DISTINCT` : une colonne qui vaut la valeur à
 rendre unique quand la règle s'applique, et `NULL` sinon (deux `NULL` ne se gênent pas), porte
@@ -296,7 +296,8 @@ progression par exercice (A7).
    `SetLog` en cascade (`orphanRemoval`) depuis leur parent ; `WellnessCheckIn` et `RestTimer` par
    la base seule (`ON DELETE CASCADE`), car la séance ne les connaît pas (Doctrine relirait le check-in à
    chaque séance d'une liste) ; `rest_timer.trigger_set_log_id` en `SET NULL` : supprimer une série n'arrête
-   pas le repos en cours ;
+   pas le repos en cours ; `PushSubscription` part avec le compte (`ON DELETE CASCADE`), à la déconnexion
+   de l'appareil, ou quand son service push répond qu'il n'existe plus ;
    `Exercise` en `NO ACTION` (suppression interdite si utilisé, §6.3 C5 ; supprimer un coach
    dont les exercices privés servent dans ses propres programmes passe quand même la cascade,
    vérifié par `ProgramTest::testDeletingTheAthleteDeletesTheirPrograms`) ;
@@ -320,7 +321,7 @@ progression par exercice (A7).
    - une semaine est publiée si `published_at` est rempli (pas de colonne `status`) ;
    - un programme supprimé est un programme `archived` (pas de `deleted_at`) ;
    - la durée d'un repos = `ends_at - started_at` (pas de `duration_seconds`) ;
-   - le libellé « à toi : I · Overhead Cable Extension, série 2 » est calculé à l'envoi de
+   - le libellé « I, Overhead Cable Extension, série 2 » est calculé à l'envoi de
      la notification, dans la langue du destinataire (pas de `next_step_label`).
 10. **Exception volontaire : `workout_session.program_week_number`** est stocké alors qu'il
     se calcule depuis `started_at` et `program.start_date`. Si le coach modifie la date de

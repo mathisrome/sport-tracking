@@ -1,8 +1,10 @@
 {
+    "id": "/",
     "name": "Sport Tracking",
     "short_name": "Sport Tracking",
     "start_url": "/",
-    "display": "browser",
+    "scope": "/",
+    "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#ffffff",
     "icons": [

@@ -8,6 +8,7 @@ use App\Dto\SessionRound;
 use App\Dto\SessionRoundStep;
 use App\Entity\SessionExercise;
 use App\Entity\SetLog;
+use App\Entity\WorkoutSession;
 use App\Enum\SetType;
 
 /**
@@ -43,6 +44,33 @@ final class BlockRoundPlanner
         }
 
         return array_map(static fn (int $number, array $round): SessionRound => new SessionRound($number, $round), array_keys($steps), array_values($steps));
+    }
+
+    /**
+     * The set to perform after $done: the next one not logged yet in its block, then in the blocks after it, then
+     * among those left behind; a skipped exercise has none. Without $done (deleted since), the first one left
+     * from the block on screen.
+     */
+    public function next(WorkoutSession $session, ?SetLog $done): ?SessionRoundStep
+    {
+        $steps = [];
+        $start = 0;
+        foreach ($session->getBlocks() as $index => $block) {
+            if (!$done instanceof SetLog && $index + 1 === $session->getCurrentBlock()) {
+                $start = \count($steps);
+            }
+            foreach ($this->rounds($block) as $round) {
+                array_push($steps, ...$round->steps);
+            }
+        }
+        if ($done instanceof SetLog) {
+            $start = (int) array_find_key($steps, static fn (SessionRoundStep $step): bool => $step->exercise === $done->getSessionExercise() && $step->number === $done->getSetNumber());
+        }
+
+        return array_find(
+            [...\array_slice($steps, $start), ...\array_slice($steps, 0, $start)],
+            static fn (SessionRoundStep $step): bool => !$step->exercise->isSkipped() && !$step->exercise->getSetLog(SetType::Work, $step->number) instanceof SetLog,
+        );
     }
 
     /**

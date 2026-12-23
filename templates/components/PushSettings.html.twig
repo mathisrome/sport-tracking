@@ -1,0 +1,14 @@
+{#- What assets/push_device.js needs (App\Twig\Components\PushSettings); push_sync_controller.js registers the device again when needed. -#}
+{%- if this.publicKey -%}
+    <div
+        id="push-settings"
+        hidden
+        data-controller="push-sync"
+        data-public-key="{{ this.publicKey }}"
+        data-register-url="{{ path('app_push_device_register') }}"
+        data-forget-url="{{ path('app_push_device_forget') }}"
+        data-token-header="{{ this.tokenHeader }}"
+        data-token="{{ csrf_token(this.tokenId) }}"
+        {{ this.registered ? 'data-registered' }}
+    ></div>
+{%- endif -%}

@@ -11,6 +11,7 @@ use App\Entity\WorkoutSession;
 use App\Enum\RestTimerStatus;
 use App\Enum\SetType;
 use App\Message\RestTimerElapsed;
+use App\Message\RestTimerReminder;
 use App\Repository\RestTimerRepository;
 use App\Repository\SetLogRepository;
 use Doctrine\DBAL\LockMode;
@@ -21,8 +22,8 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
  * The rests of a session (§5.7), kept by the server: started after a work set for the time prescribed with its
- * exercise, extended, skipped, and finished by the worker at their end (RestTimerElapsed). A warm-up set has
- * no prescribed rest. Rights are checked by the caller (WorkoutSessionVoter::PLAY).
+ * exercise, extended, skipped, and finished by the worker at their end (RestTimerElapsed), announced a little
+ * before (RestTimerReminder). A warm-up set has no prescribed rest. Rights are checked by the caller (WorkoutSessionVoter::PLAY).
  *
  * Each change holds the session's row (SELECT … FOR UPDATE) rather than a symfony/lock: the worker runs in
  * another container, out of reach of the file locks of LOCK_DSN.
@@ -92,7 +93,7 @@ final readonly class RestTimerManager
     }
 
     /**
-     * "+15 s": the message already sent comes too early and is ignored, another one is sent.
+     * "+15 s": the messages already sent come too early and are ignored, others are sent.
      */
     public function extend(WorkoutSession $session): void
     {
@@ -100,7 +101,7 @@ final readonly class RestTimerManager
             $timer = $this->restTimerRepository->findRunning($session);
             if ($timer instanceof RestTimer && !$timer->isDue($this->clock->now())) {
                 $timer->extend(self::EXTENSION_SECONDS, $this->clock->now());
-                $this->announceEnd($timer);
+                $this->schedule($timer);
             }
         });
     }
@@ -115,18 +116,37 @@ final readonly class RestTimerManager
 
     /**
      * The end announced for a rest has come: ignored when it was skipped, extended, or deleted with its session.
+     *
+     * @return ?RestTimer the rest that ends here, once
      */
-    public function elapse(int $restTimerId): void
+    public function elapse(int $restTimerId): ?RestTimer
     {
         $timer = $this->restTimerRepository->find($restTimerId);
         if (!$timer instanceof RestTimer) {
-            return;
+            return null;
         }
 
-        $this->exclusively($timer->getSession(), function () use ($timer): void {
+        $elapsed = false;
+        $this->exclusively($timer->getSession(), function () use ($timer, &$elapsed): void {
             $this->entityManager->refresh($timer);
-            $timer->elapse($this->clock->now());
+            $elapsed = $timer->elapse($this->clock->now());
         });
+
+        return $elapsed ? $timer : null;
+    }
+
+    /**
+     * The reminder announced for a rest has come: the rest, unless it was skipped, extended, or deleted since.
+     */
+    public function findNearlyOver(int $restTimerId): ?RestTimer
+    {
+        $timer = $this->restTimerRepository->find($restTimerId);
+        if (!$timer instanceof RestTimer) {
+            return null;
+        }
+        $this->entityManager->refresh($timer);
+
+        return $timer->isNearlyOver($this->clock->now()) ? $timer : null;
     }
 
     private function launch(SetLog $set): void
@@ -134,7 +154,7 @@ final readonly class RestTimerManager
         $timer = new RestTimer($set, $this->prescribedRest($set), $this->clock->now());
         $this->entityManager->persist($timer);
         $this->entityManager->flush();
-        $this->announceEnd($timer);
+        $this->schedule($timer);
     }
 
     private function stopRunning(WorkoutSession $session): void
@@ -144,10 +164,20 @@ final readonly class RestTimerManager
         $this->entityManager->flush();
     }
 
-    private function announceEnd(RestTimer $timer): void
+    private function schedule(RestTimer $timer): void
     {
-        $milliseconds = (int) ceil(((float) $timer->getEndsAt()->format('U.u') - (float) $this->clock->now()->format('U.u')) * 1000);
-        $this->messageBus->dispatch(new RestTimerElapsed((int) $timer->getId()), [new DelayStamp(max(0, $milliseconds))]);
+        $id = (int) $timer->getId();
+        $reminderAt = $timer->getReminderAt();
+        if ($reminderAt instanceof \DateTimeImmutable) {
+            $this->dispatchAt(new RestTimerReminder($id), $reminderAt);
+        }
+        $this->dispatchAt(new RestTimerElapsed($id), $timer->getEndsAt());
+    }
+
+    private function dispatchAt(RestTimerReminder|RestTimerElapsed $message, \DateTimeImmutable $at): void
+    {
+        $milliseconds = (int) ceil(((float) $at->format('U.u') - (float) $this->clock->now()->format('U.u')) * 1000);
+        $this->messageBus->dispatch($message, [new DelayStamp(max(0, $milliseconds))]);
     }
 
     private function prescribedRest(SetLog $set): int

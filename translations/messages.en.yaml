@@ -533,6 +533,11 @@ workout:
         extended: "15 s added, %time% left"
         skipped: "Rest skipped"
         over: "Rest over"
+        push:
+            reminder: "%seconds% s left"
+            over: "Rest over, your turn"
+            next: "%letter%, %name%, set %number%"
+            no_set_left: "All the planned sets are done."
     action:
         pause: Pause the session
         pause_short: Pause
@@ -815,6 +820,25 @@ notification_channel:
 file_input:
     choose: Choose a file
     clear: Remove the chosen file
+
+push:
+    prompt:
+        title: Get told when your rest ends?
+        description: "A notification 10 s before the end, then at the end, even with your phone locked."
+        enable: Turn on notifications
+        later: Later
+        close: Got it
+        enabled: "Notifications are on. You can turn them off in your profile."
+    device:
+        title: This device
+        enabled: Notifications on this device
+        sound: Sound and vibration
+        help: "For the end of the rests between sets: the sound and vibration when the session is on screen, a notification otherwise."
+    state:
+        install: "On an iPhone or iPad, first add the app to your Home Screen: in Safari, tap Share, then “Add to Home Screen”. Then open it from its icon to turn on notifications."
+        blocked: "Notifications are blocked for this site. Allow them in your browser or phone settings, then reload the page."
+        unsupported: "This browser doesn't support notifications."
+    error: "The setting couldn't be saved. Check your connection, then try again."
 
 profile:
     title: My profile
