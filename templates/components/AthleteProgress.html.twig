@@ -30,7 +30,7 @@
             {#- The whole name: the closed select cuts a long one on a phone. -#}
             <h2 class="text-lg font-semibold wrap-anywhere" data-test="progress-exercise-name">{{ name }}</h2>
             {% if progress.chart %}
-                {{ include('progress/_chart.html.twig', {chart: progress.chart, exercise: exercise, name: name, unit: unit}, with_context: false) }}
+                {{ include('progress/_chart.html.twig', {chart: progress.chart, drawing: this.draw(progress.chart), exercise: exercise, name: name, unit: unit}, with_context: false) }}
             {% else %}
                 <p class="text-sm text-muted-foreground" data-test="progress-no-chart">{{ 'progress.chart.none'|trans }}</p>
             {% endif %}

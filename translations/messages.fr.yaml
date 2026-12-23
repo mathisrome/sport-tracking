@@ -633,9 +633,7 @@ progress:
         week: Semaine du %date%
         week_values: "Semaine du %date% : charge max %load%, volume %volume%"
         load: Charge max
-        load_axis: Charge max (%unit%)
         volume: Volume
-        volume_axis: Volume (%unit%)
         help: "Volume : répétitions × charge des séries de travail. Les échauffements et les séries sans charge chiffrée ne comptent pas."
         truncated: "La courbe montre la dernière année, le tableau toutes les séances."
         none: "Aucune charge chiffrée sur cet exercice : il n'y a pas de courbe à tracer."

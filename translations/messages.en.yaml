@@ -633,9 +633,7 @@ progress:
         week: Week of %date%
         week_values: "Week of %date%: top load %load%, volume %volume%"
         load: Top load
-        load_axis: Top load (%unit%)
         volume: Volume
-        volume_axis: Volume (%unit%)
         help: "Volume: reps × load of the work sets. Warm-ups and sets without a numeric load don't count."
         truncated: "The curve shows the last year, the table every session."
         none: "No numeric load on this exercise: there is no curve to draw."

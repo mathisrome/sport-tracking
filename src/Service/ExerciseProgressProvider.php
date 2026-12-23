@@ -14,7 +14,6 @@ use App\Entity\User;
 use App\Enum\WeightUnit;
 use App\Repository\ExerciseRepository;
 use App\Repository\SetLogRepository;
-use App\ValueObject\ChartScale;
 use App\ValueObject\Load;
 
 /**
@@ -45,7 +44,7 @@ final readonly class ExerciseProgressProvider
     }
 
     /**
-     * $unit is the viewer's: volumes and scales are given in it.
+     * $unit is the viewer's: volumes are given in it.
      */
     public function build(User $athlete, Exercise $exercise, WeightUnit $unit): ExerciseProgress
     {
@@ -86,35 +85,18 @@ final readonly class ExerciseProgressProvider
         $oldest = $last->modify(\sprintf('-%d weeks', self::MAX_WEEKS - 1))->format('Y-m-d');
         $shown = array_filter($setsByWeek, static fn (string $monday): bool => $monday >= $oldest, \ARRAY_FILTER_USE_KEY);
         $first = new \DateTimeImmutable((string) array_key_first($shown));
-        $span = $this->weeksBetween($first, $last) + 1;
 
         $weeks = [];
         foreach ($shown as $monday => $sets) {
             $topLoad = $this->topLoad($sets);
             if ($topLoad instanceof Load) {
-                $weeks[] = [new \DateTimeImmutable($monday), $topLoad, (float) $topLoad->in($unit), $this->volume($sets, $unit) ?? 0.0];
+                $monday = new \DateTimeImmutable($monday);
+                $weeks[] = new ProgressWeek($monday, $this->weeksBetween($first, $monday), $topLoad, $this->volume($sets, $unit) ?? 0.0);
             }
         }
         \assert([] !== $weeks);
 
-        $loads = array_column($weeks, 2);
-        $loadScale = ChartScale::around(min($loads), max($loads));
-        $volumeScale = ChartScale::fromZero(max(array_column($weeks, 3)));
-
-        return new ProgressChart(
-            array_map(fn (array $week): ProgressWeek => new ProgressWeek(
-                $week[0],
-                $week[1],
-                $week[3],
-                round(100 * ($this->weeksBetween($first, $week[0]) + 0.5) / $span, 2),
-                $loadScale->percent($week[2]),
-                $volumeScale->percent($week[3]),
-            ), $weeks),
-            $span,
-            $loadScale,
-            $volumeScale,
-            \count($shown) < \count($setsByWeek),
-        );
+        return new ProgressChart($weeks, \count($shown) < \count($setsByWeek));
     }
 
     private function weeksBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): int

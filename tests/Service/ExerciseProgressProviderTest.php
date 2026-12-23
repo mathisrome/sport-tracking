@@ -65,11 +65,8 @@ final class ExerciseProgressProviderTest extends KernelTestCase
             array_map(static fn (ProgressWeek $week): array => [$week->monday->format('Y-m-d'), $week->topLoad->value, $week->volume], $chart->weeks),
         );
         // The week without a session keeps its place on the time axis.
-        self::assertSame(3, $chart->span);
-        self::assertSame([16.67, 83.33], array_column($chart->weeks, 'x'));
-        self::assertSame([84.0, 90.0], [min($chart->loadScale->ticks), max($chart->loadScale->ticks)]);
-        self::assertSame(0.0, min($chart->volumeScale->ticks));
-        self::assertSame('16.67,83.33 83.33,0', $chart->linePoints());
+        self::assertSame([0, 2], array_column($chart->weeks, 'index'));
+        self::assertSame(3, $chart->span());
         self::assertFalse($chart->truncated);
     }
 
@@ -95,7 +92,6 @@ final class ExerciseProgressProviderTest extends KernelTestCase
 
         self::assertSame(['90.7', 997.0], [$kg?->lastWeek()->topLoad->in(WeightUnit::Kg), $kg?->lastWeek()->volume]);
         self::assertSame(['200', 2198.0], [$lb?->lastWeek()->topLoad->in(WeightUnit::Lb), $lb?->lastWeek()->volume]);
-        self::assertGreaterThan(200.0, max($lb->loadScale->ticks ?? [0.0]));
     }
 
     public function testOnlyTheAthletesCompletedSessionsOfTheExerciseCount(): void
@@ -144,9 +140,8 @@ final class ExerciseProgressProviderTest extends KernelTestCase
 
         self::assertCount(3, $progress->sessions);
         self::assertTrue($progress->chart?->truncated);
-        self::assertSame(ExerciseProgressProvider::MAX_WEEKS, $progress->chart->span);
+        self::assertSame(ExerciseProgressProvider::MAX_WEEKS, $progress->chart->span());
         self::assertSame('70', $progress->chart->firstWeek()->topLoad->value);
-        self::assertFalse($progress->chart->hasDots());
     }
 
     public function testTheExercisesAreThoseWithWorkSetsInACompletedSessionTheLastDoneFirst(): void

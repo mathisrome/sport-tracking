@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Twig\Components;
 
 use App\Dto\ExerciseProgress;
+use App\Dto\ProgressChart;
 use App\Entity\Exercise;
 use App\Entity\User;
 use App\Enum\Locale;
 use App\Security\Voter\AthleteVoter;
 use App\Service\ExerciseProgressProvider;
+use App\Service\ProgressChartFactory;
 use App\Twig\Extension\LoadExtension;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\LocaleSwitcher;
+use Symfony\UX\Chartjs\Model\Chart;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
@@ -45,6 +48,7 @@ final class AthleteProgress extends AbstractController
 
     public function __construct(
         private readonly ExerciseProgressProvider $progressProvider,
+        private readonly ProgressChartFactory $chartFactory,
         private readonly LoadExtension $loadExtension,
         private readonly LocaleSwitcher $localeSwitcher,
     ) {
@@ -79,6 +83,11 @@ final class AthleteProgress extends AbstractController
         $exercise = $this->getExercise();
 
         return $exercise instanceof Exercise ? $this->progressProvider->build($this->athlete, $exercise, $this->loadExtension->viewerUnit()) : null;
+    }
+
+    public function draw(ProgressChart $chart): Chart
+    {
+        return $this->chartFactory->create($chart, $this->loadExtension->viewerUnit());
     }
 
     /** The unit of the volumes and of the axes, the viewer's. */

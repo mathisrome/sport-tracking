@@ -195,13 +195,16 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
 
 ### Charts
 
-- A chart is drawn by the server (`templates/progress/_chart.html.twig`, its positions from
-  `App\Dto\ProgressChart` and `App\ValueObject\ChartScale`): no chart library. Positions are percentages
-  and the texts are HTML, so they keep the type scale at every width.
-- Two measures of different units or sizes are two plots on the same time axis, never two vertical axes.
-  Bars start at zero; a line may start higher, its graduations say where.
-- The values of the point under the finger, the mouse or the arrow keys show above the chart (its date, then each measure)
-  (`progress_chart_controller.js`, `role="slider"`), never on hover alone, and a table below gives the figures.
+- Charts are drawn with Symfony UX Chart.js: a service builds the `Chart` in PHP
+  (`App\Service\ProgressChartFactory`), the template shows it with `render_chart()`.
+- Chart.js draws on a canvas, which ignores the stylesheets: a Stimulus controller gives it the colours of
+  the design tokens and the system font, and again when the appearance changes
+  (`progress_chart_controller.js`).
+- Two measures of different units or sizes are two plots on the same time axis (stacked axes), never two
+  vertical axes over one plot. Bars start at zero; a line may start higher, its graduations say where.
+- The values of the point under the finger, the mouse or the arrow keys show above the chart (its date,
+  then each measure), on an element with `role="slider"`, never in a tooltip alone: a canvas says nothing to
+  a screen reader. A table below gives the figures.
 
 ## 4. Forms
 

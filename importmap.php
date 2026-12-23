@@ -32,4 +32,6 @@ return [
     'embla-carousel' => ['version' => '8.6.0'],
     'embla-carousel-autoplay' => ['version' => '8.6.0'],
     '@symfony/ux-live-component' => ['path' => './vendor/symfony/ux-live-component/assets/dist/live_controller.js'],
+    'chart.js' => ['version' => '4.6.3'],
+    '@kurkle/color' => ['version' => '0.6.6'],
 ];
