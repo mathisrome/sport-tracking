@@ -1,5 +1,5 @@
 {#- Body of an error page: `key` is the translation prefix (error.403, error.404, error.generic), `icon` a Lucide icon. No technical detail. -#}
-<twig:Empty class="border" data-test="error-page">
+<twig:Empty class="border in-data-[slot=sidebar-inset]:border-0" data-test="error-page">
     <twig:Empty:Header>
         <twig:Empty:Media variant="icon">
             <twig:ux:icon name="{{ icon }}" />

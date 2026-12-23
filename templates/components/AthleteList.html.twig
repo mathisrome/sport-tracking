@@ -4,7 +4,7 @@
 {%- set end_token_id = this.endTokenId -%}
 {%- set list_query = this.listQuery -%}
 {#- data-list-query: the search for the page's forms outside the component (list_query_controller.js). -#}
-<div {{ attributes.defaults({class: '@container flex flex-col gap-2'}) }} data-list-query="{{ list_query|url_encode }}">
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }} data-list-query="{{ list_query|url_encode }}">
     <form method="get" class="flex flex-wrap items-center gap-2" data-model="debounce(300)|*" data-test="athlete-filters">
         <twig:Input
             type="search"
@@ -17,7 +17,7 @@
     </form>
 
     {% if links is empty %}
-        <twig:Empty class="border">
+        <twig:Empty>
             <twig:Empty:Header>
                 <twig:Empty:Media variant="icon">
                     <twig:ux:icon name="lucide:users" />

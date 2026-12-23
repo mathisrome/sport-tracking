@@ -222,7 +222,7 @@
                         name="note"
                         rows="{{ grouped ? 1 : 2 }}"
                         maxlength="{{ constant('App\\Entity\\SessionExercise::NOTE_MAX_LENGTH') }}"
-                        class="flex field-sizing-content {{ grouped ? 'min-h-11' : 'min-h-16' }} w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+                        class="flex field-sizing-content {{ grouped ? 'min-h-11' : 'min-h-16' }} w-full rounded-lg border border-input bg-card px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
                         placeholder="{{ grouped ? '' : 'workout.exercise.note_placeholder'|trans }}"
                         data-model="norender|note"
                         data-action="change->live#action"

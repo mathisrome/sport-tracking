@@ -9,7 +9,7 @@
     {% if can_train %}
         {#- About this device, not the account: outside the form, saved at once in the browser. The switches show once their controllers have read it (push_device_controller.js, rest_sound_controller.js). -#}
         <section class="mt-2 flex w-full max-w-3xl flex-col gap-2" data-test="profile-device">
-            <h2 id="profile-device-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'push.device.title'|trans }}</h2>
+            <twig:SectionTitle id="profile-device-title">{{ 'push.device.title'|trans }}</twig:SectionTitle>
             <twig:Item:Group role="group" aria-labelledby="profile-device-title">
                 <div class="contents" hidden data-controller="push-device" data-test="profile-push">
                     <label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 px-4 py-3 text-sm font-medium" data-push-device-target="panel" data-states="on off">
@@ -33,7 +33,7 @@
 
     {#- The user's data (GDPR): download them, delete the account (ProfileController::export / delete). -#}
     <section class="mt-2 flex w-full max-w-3xl flex-col gap-2" data-test="profile-data">
-        <h2 id="profile-data-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'profile.section.data'|trans }}</h2>
+        <twig:SectionTitle id="profile-data-title">{{ 'profile.section.data'|trans }}</twig:SectionTitle>
         <twig:Item:Group role="group" aria-labelledby="profile-data-title">
             <twig:Item class="flex-col items-stretch gap-4 sm:flex-row sm:items-center">
                 <twig:Item:Content>

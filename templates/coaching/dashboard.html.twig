@@ -14,7 +14,7 @@
     </div>
 
     {% if dashboard.athletes is empty %}
-        <twig:Empty class="border" data-test="dashboard-no-athlete">
+        <twig:Empty data-test="dashboard-no-athlete">
             <twig:Empty:Header>
                 <twig:Empty:Media variant="icon">
                     <twig:ux:icon name="lucide:users" />
@@ -27,7 +27,7 @@
         <div class="@container">
             <div class="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-2">
                 <section class="flex min-w-0 flex-col gap-2" data-test="dashboard-athletes">
-                    <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'coaching.athletes.section.athletes'|trans }}</h2>
+                    <twig:SectionTitle>{{ 'coaching.athletes.section.athletes'|trans }}</twig:SectionTitle>
                     <twig:Item:Group>
                         {% for row in dashboard.athletes %}
                             {% if not loop.first %}<twig:Item:Separator />{% endif %}
@@ -51,9 +51,9 @@
                 </section>
 
                 <section class="flex min-w-0 flex-col gap-2" data-test="dashboard-sessions">
-                    <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'coaching.dashboard.sessions'|trans }}</h2>
+                    <twig:SectionTitle>{{ 'coaching.dashboard.sessions'|trans }}</twig:SectionTitle>
                     {% if dashboard.sessions is empty %}
-                        <twig:Empty class="border" data-test="dashboard-no-session">
+                        <twig:Empty data-test="dashboard-no-session">
                             <twig:Empty:Header>
                                 <twig:Empty:Media variant="icon">
                                     <twig:ux:icon name="lucide:dumbbell" />

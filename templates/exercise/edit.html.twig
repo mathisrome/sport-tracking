@@ -4,5 +4,9 @@
 
 {% block main %}
     <twig:PageTitle>{{ 'exercise.edit.title'|trans }}</twig:PageTitle>
-    <twig:ExerciseForm :initialFormData="exercise" :listQuery="list_query" />
+    <twig:Card class="max-w-3xl">
+        <twig:Card:Content>
+            <twig:ExerciseForm :initialFormData="exercise" :listQuery="list_query" />
+        </twig:Card:Content>
+    </twig:Card>
 {% endblock %}

@@ -1,5 +1,5 @@
 {#- Asks, at the first session, to be told when a rest ends (§5.7): hidden until push_device_controller.js finds there is something to ask on this device, and once answered. -#}
-<twig:Item variant="outline" class="items-start gap-4 bg-card" hidden data-controller="push-device" data-push-device-prompt-value="true" data-test="push-prompt">
+<twig:Item class="items-start gap-4 rounded-xl bg-card" hidden data-controller="push-device" data-push-device-prompt-value="true" data-test="push-prompt">
     <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:bell" class="size-5" aria-hidden="true" /></twig:Item:Media>
     <twig:Item:Content class="gap-4">
         <div hidden data-push-device-target="panel" data-states="off install">

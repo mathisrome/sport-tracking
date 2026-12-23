@@ -4,7 +4,7 @@
 // that doesn't exist, a serious accessibility violation (axe-core, WCAG 2.1 AA), in the light appearance
 // and, on the French walk of each role, in the dark one too (contrast), a page wider than the window, and
 // the design rules of docs/ux-guidelines.md ("Apple's Human Interface Guidelines") that only a browser
-// sees: text in the system font, nothing under 11 px (DESIGN below).
+// sees: text in the system font, nothing under 11 px (DESIGN below), the grouped background on every signed-in page.
 // Each role walks its pages again on touch screens, a 375 px phone and a 768 px tablet, where a control
 // under 44 × 44 px (or squeezed to nothing) and a page wider than the screen fail too, and on the phone
 // a text field under 16 px (TOUCH below).
@@ -256,6 +256,27 @@ async function checkDesign(page) {
     }, DESIGN);
 }
 
+/**
+ * Every signed-in page, its pinned header included, is on the grouped background (--grouped), whatever it
+ * holds, data or none (docs/ux-guidelines.md, "Page structure").
+ */
+async function checkBackground(page) {
+    return page.evaluate(() => {
+        const inset = document.querySelector('[data-slot="sidebar-inset"]');
+        if (!inset) {
+            return []; // a page without an account
+        }
+        const probe = document.body.appendChild(document.createElement('div'));
+        probe.style.backgroundColor = 'var(--grouped)';
+        const grouped = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+
+        return [inset, inset.querySelector(':scope > header')]
+            .filter((el) => getComputedStyle(el).backgroundColor !== grouped)
+            .map((el) => `${el.dataset.slot ?? 'the page header'} isn't on the grouped background: ${getComputedStyle(el).backgroundColor}, ${grouped} expected`);
+    });
+}
+
 /** No page wider than its window, at any width: the desktop walk's 1280 px, a tablet's or a phone's. */
 async function checkSideScroll(page) {
     return page.evaluate(() => {
@@ -460,7 +481,7 @@ async function visit(page, errors, url, testInfo, label, stats) {
     }
     errors.length = 0;
     problems.push(...await checkLiveComponents(page, stats), ...errors);
-    problems.push(...await checkAccessibility(page, stats), ...await checkSideScroll(page), ...await checkDesign(page));
+    problems.push(...await checkAccessibility(page, stats), ...await checkSideScroll(page), ...await checkDesign(page), ...await checkBackground(page));
     if (stats.dark) {
         problems.push(...await checkDarkAppearance(page, stats));
     }

@@ -5,5 +5,9 @@
 {% block main %}
     <twig:PageTitle>{{ 'program.new.title'|trans }}</twig:PageTitle>
     <p class="text-sm text-muted-foreground">{{ 'program.new.intro'|trans }}</p>
-    <twig:ProgramForm :athlete="athlete" />
+    <twig:Card class="max-w-3xl">
+        <twig:Card:Content>
+            <twig:ProgramForm :athlete="athlete" />
+        </twig:Card:Content>
+    </twig:Card>
 {% endblock %}

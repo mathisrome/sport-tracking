@@ -9,7 +9,7 @@
         'data-live-action-param': 'files|save',
     }}) }}
         <section class="flex w-full max-w-3xl flex-col gap-2" data-test="profile-identity">
-            <h2 id="profile-identity-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'profile.section.identity'|trans }}</h2>
+            <twig:SectionTitle id="profile-identity-title">{{ 'profile.section.identity'|trans }}</twig:SectionTitle>
             <twig:Item:Group role="group" aria-labelledby="profile-identity-title">
                 <twig:Item class="gap-4">
                     <twig:Item:Media>
@@ -46,7 +46,7 @@
         </section>
 
         <section class="flex w-full max-w-3xl flex-col gap-2" data-test="profile-password">
-            <h2 id="profile-password-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'profile.section.password'|trans }}</h2>
+            <twig:SectionTitle id="profile-password-title">{{ 'profile.section.password'|trans }}</twig:SectionTitle>
             <twig:Item:Group role="group" aria-labelledby="profile-password-title">
                 <twig:Item>
                     <twig:Item:Content>
@@ -67,7 +67,7 @@
         </section>
 
         <section class="flex w-full max-w-3xl flex-col gap-2" data-test="profile-preferences">
-            <h2 id="profile-preferences-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'profile.section.preferences'|trans }}</h2>
+            <twig:SectionTitle id="profile-preferences-title">{{ 'profile.section.preferences'|trans }}</twig:SectionTitle>
             <twig:Item:Group role="group" aria-labelledby="profile-preferences-title">
                 <twig:Item>
                     <twig:Item:Content>
@@ -87,7 +87,7 @@
         </section>
 
         <section class="flex w-full max-w-3xl flex-col gap-2" data-test="profile-notifications">
-            <h2 id="profile-notifications-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'profile.section.notifications'|trans }}</h2>
+            <twig:SectionTitle id="profile-notifications-title">{{ 'profile.section.notifications'|trans }}</twig:SectionTitle>
             <twig:Item:Group role="group" aria-labelledby="profile-notifications-title">
                 {% for event in form.notifications %}
                     {% if not loop.first %}<twig:Item:Separator />{% endif %}

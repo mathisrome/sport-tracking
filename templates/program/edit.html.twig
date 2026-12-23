@@ -49,7 +49,7 @@
     {#- Folded once the program has days: the days and their exercises are what the author works on. -#}
     <twig:Collapsible
         :open="not has_days"
-        class="group/collapsible max-w-3xl rounded-xl border"
+        class="group/collapsible max-w-3xl rounded-xl bg-card"
         data-controller="fold"
         data-action="program:first-day@window->fold#fold"
         data-test="program-general"
@@ -59,7 +59,7 @@
             <twig:Button
                 type="button"
                 variant="ghost"
-                class="h-auto w-full justify-start gap-2 rounded-[inherit] px-4 py-3 text-start aria-expanded:rounded-b-none aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
+                class="h-auto pointer-coarse:h-auto w-full justify-start gap-2 rounded-[inherit] px-4 py-3 text-start aria-expanded:rounded-b-none aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
                 data-test="program-general-toggle"
                 {{ ...collapsible_trigger_attrs }}
             >

@@ -4,7 +4,7 @@
 {% block title %}{{ 'workout.recap.title'|trans }}{% endblock %}
 
 {% block main %}
-    <div class="mx-auto flex w-full max-w-xl flex-col gap-4" data-test="workout-recap">
+    <div class="flex w-full max-w-3xl flex-col gap-4" data-test="workout-recap">
         {% embed 'workout_session/_heading.html.twig' %}
             {% block heading_title %}<twig:PageTitle>{{ 'workout.recap.title'|trans }}</twig:PageTitle>{% endblock %}
         {% endembed %}
@@ -32,7 +32,7 @@
         {% set record_rows = recap.recordRows %}
         {% if record_rows is not empty %}
             <section class="flex flex-col gap-2" data-test="workout-recap-records">
-                <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.records.title'|trans }}</h2>
+                <twig:SectionTitle>{{ 'workout.recap.records.title'|trans }}</twig:SectionTitle>
                 <twig:Item:Group>
                     {% for row in record_rows %}
                         {% if not loop.first %}<twig:Item:Separator />{% endif %}
@@ -52,7 +52,7 @@
         {% endif %}
 
         <section class="flex flex-col gap-2">
-            <h2 class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.exercises'|trans }}</h2>
+            <twig:SectionTitle>{{ 'workout.recap.exercises'|trans }}</twig:SectionTitle>
             <twig:Item:Group>
                 {% for row in recap.rows %}
                     {% if not loop.first %}<twig:Item:Separator />{% endif %}
@@ -117,7 +117,7 @@
         </div>
 
         <section class="flex flex-col gap-2">
-            <h2 id="workout-recap-feedback-title" class="px-4 text-sm font-semibold text-muted-foreground">{{ 'workout.recap.feedback.title'|trans }}</h2>
+            <twig:SectionTitle id="workout-recap-feedback-title">{{ 'workout.recap.feedback.title'|trans }}</twig:SectionTitle>
             <twig:Item:Group role="group" aria-labelledby="workout-recap-feedback-title">
                 <twig:Item>
                     <twig:Item:Content>
