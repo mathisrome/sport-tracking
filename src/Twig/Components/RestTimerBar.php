@@ -119,7 +119,7 @@ final class RestTimerBar extends AbstractController
     {
         $set = $this->getRest()->offered;
 
-        return $set instanceof SetLog ? RestDuration::inMinutes($set->getSessionExercise()->getPrescription()->getRestSeconds()) : null;
+        return $set instanceof SetLog ? RestDuration::label($set->getSessionExercise()->getPrescription()->getRestSeconds()) : null;
     }
 
     /**
