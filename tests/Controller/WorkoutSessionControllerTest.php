@@ -943,6 +943,20 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTheReviewShowsTheAverageRpeAloneWhenEveryWorkSetHasOne(): void
+    {
+        $session = $this->completedSession('2026-06-01 10:00', [[8, '80', '8'], [8, '80', '9']]);
+        // A warm-up without an RPE counts in neither number.
+        $session->getExercises()[0]->logSet(SetType::Warmup, 1, 12, Load::fromInput('40', WeightUnit::Kg), null, null, new \DateTimeImmutable('2026-06-01 10:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-test="workout-review-rpe"]', '8,5');
+        self::assertSelectorNotExists('[data-test="workout-review-rpe-coverage"]');
+    }
+
     public function testTheReviewOffersNoAdjustmentOfAnArchivedProgramNorAnAverageWithoutRpe(): void
     {
         $session = $this->completedSession('2026-06-01 10:00', [[8, '80', null]]);

@@ -208,7 +208,16 @@ final class SessionCorrectionTest extends WebTestCase
         self::getContainer()->get(EntityManagerInterface::class)->flush();
 
         // Not completing them is fine: the feedback is still saved from the same page.
-        self::assertSelectorExists('[data-test="session-feedback-form"]');
+        $feedback = $this->live('SessionFeedbackForm', ['session' => $this->reload()]);
+        $saved = $feedback->submitForm(['session_feedback' => ['sessionRpe' => '7', 'note' => 'Bonne séance']], 'save')->response();
+        self::assertSame([303, $this->recapUrl()], [$saved->getStatusCode(), $saved->headers->get('Location')]);
+        self::assertSame([7, 'Bonne séance'], [$this->reload()->getSessionRpe(), $this->reload()->getAthleteNote()]);
+        self::assertCount(2, $this->reload()->getExercises()[1]->getSetsWithoutRpe(), 'Still left out.');
+        $crawler = $this->client->request('GET', $this->recapUrl());
+        self::assertSelectorTextContains('[data-test="workout-recap-missing-rpe"]', '2 séries sans RPE');
+        $this->client->click($crawler->filter('[data-test="workout-recap-back"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-test="workout-recap"]');
 
         // It opens the block of the first one, the second here, to be corrected.
         $this->client->click($crawler->filter('[data-test="workout-recap-missing-rpe-link"]')->link());
