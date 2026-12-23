@@ -67,7 +67,7 @@ final class PublicationNoticeTest extends WebTestCase
         self::assertContains('TTL: 604800', $this->requests[0]['headers']);
         self::assertSame([
             'title' => 'Semaine 2 publiée',
-            'body' => 'Camille Coach a publié la semaine 2 de votre programme « Force & <Volume> ».',
+            'body' => "Camille Coach a publié la semaine 2 de votre programme «\u{a0}Force & <Volume>\u{a0}».",
             'path' => $path,
             'tag' => 'program-'.$this->program->getId(),
         ], self::decrypt($this->requests[0]['body']));
@@ -76,7 +76,7 @@ final class PublicationNoticeTest extends WebTestCase
         self::assertEmailAddressContains($mail, 'To', 'athlete@publication-notice.test');
         self::assertEmailAddressContains($mail, 'Reply-To', 'coach@publication-notice.test');
         self::assertEmailSubjectContains($mail, 'Semaine 2 publiée');
-        self::assertEmailTextBodyContains($mail, 'votre programme « Force & <Volume> ».');
+        self::assertEmailTextBodyContains($mail, "votre programme «\u{a0}Force & <Volume>\u{a0}».");
         self::assertEmailTextBodyContains($mail, 'http://localhost'.$path);
         self::assertEmailHtmlBodyContains($mail, 'Force &amp; &lt;Volume&gt;');
         self::assertEmailHtmlBodyContains($mail, 'href="http://localhost'.$path.'"');
@@ -99,7 +99,7 @@ final class PublicationNoticeTest extends WebTestCase
         self::assertCount(1, $this->requests);
         $notification = self::decrypt($this->requests[0]['body']);
         self::assertSame('Votre programme est publié', $notification['title']);
-        self::assertSame('Camille Coach a publié votre programme « Force & <Volume> ».', $notification['body']);
+        self::assertSame("Camille Coach a publié votre programme «\u{a0}Force & <Volume>\u{a0}».", $notification['body']);
         self::assertSame('/programs/'.$this->program->getId().'?week=1', $notification['path']);
         self::assertEmailSubjectContains($this->mail(), 'Votre programme est publié');
     }
