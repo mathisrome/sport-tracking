@@ -29,6 +29,7 @@ tab_bar:
     athletes: Athletes
     users: Users
     exercises: Exercises
+    progress: Progress
     profile: Profile
 
 sidebar:
@@ -41,6 +42,7 @@ sidebar:
     item:
         home: Home
         programs: Programs
+        progress: My progress
         coaching_dashboard: Coach dashboard
         exercises: Exercise library
         global_exercises: "Global exercise library"
@@ -138,6 +140,7 @@ coaching:
         tab:
             programs: Programs
             sessions: Sessions
+            progress: Progress
         sessions:
             empty: No session yet.
             no_match: No session matches this filter.
@@ -568,6 +571,7 @@ workout:
             rpe: RPE
     back:
         athlete: "%name%'s sessions"
+        athlete_progress: "%name%'s progress"
     finish:
         action: Finish session
         confirm: Finish the session
@@ -626,6 +630,31 @@ workout:
         compared_with: "Change since the session of %date%."
         first_time: No earlier session with this exercise.
         note: "Athlete's note"
+
+progress:
+    title: My progress
+    description: "Top load and volume per week, in your finished sessions."
+    empty: No set logged in a finished session.
+    empty_help: "Progress shows here from the first finished session."
+    exercise: Exercise
+    chart:
+        label: "Top load and volume per week: %name%"
+        week: Week of %date%
+        week_values: "Week of %date%: top load %load%, volume %volume%"
+        load: Top load
+        volume: Volume
+        help: "Volume: reps × load of the work sets. Warm-ups and sets without a numeric load don't count."
+        truncated: "The curve shows the last year, the table every session."
+        none: "No numeric load on this exercise: there is no curve to draw."
+    sessions:
+        title: Sessions
+        field:
+            date: Date
+            sets: Sets
+            load: Top load
+            volume: Volume
+            actions: Actions
+        view: View
 
 weekday:
     1: Monday

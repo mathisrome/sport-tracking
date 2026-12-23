@@ -31,7 +31,7 @@ const ROLES = [
     {
         label: 'coach',
         email: 'browser.coach@sport-tracking.test',
-        areas: ['/coaching', '/exercises', '/programs', '/sessions', '/profile', '/'],
+        areas: ['/coaching', '/exercises', '/programs', '/sessions', '/progress', '/profile', '/'],
         without: [
             { name: /^app_workout_session_check_in$/, reason: 'filled by the session\'s athlete only, who walks it: a coach is sent to the session' },
         ],
@@ -39,7 +39,7 @@ const ROLES = [
     {
         label: 'athlete',
         email: 'browser.sportif@sport-tracking.test',
-        areas: ['/programs', '/sessions', '/profile', '/'],
+        areas: ['/programs', '/sessions', '/progress', '/profile', '/'],
         without: [
             { name: /^app_program_edit$/, reason: 'the program editor is its author\'s: browser.sportif follows their coach\'s program, the coach walks the editor' },
         ],

@@ -6,11 +6,15 @@ namespace App\Repository;
 
 use App\Dto\ExerciseFilter;
 use App\Entity\Exercise;
+use App\Entity\SessionExercise;
+use App\Entity\SetLog;
 use App\Entity\User;
 use App\Enum\ExerciseScope;
 use App\Enum\ExerciseSort;
 use App\Enum\Locale;
 use App\Enum\Muscle;
+use App\Enum\SetType;
+use App\Enum\WorkoutSessionStatus;
 use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -70,5 +74,38 @@ class ExerciseRepository extends ServiceEntityRepository
             ->addOrderBy('e.id')
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * The exercises $athlete logged work sets on in completed sessions, whoever owns them, the last one
+     * done first.
+     *
+     * @return list<Exercise>
+     */
+    public function findCompletedBy(User $athlete): array
+    {
+        /** @var list<int|string> $ids */
+        $ids = WorkoutSessionRepository::whereAthlete(
+            $this->getEntityManager()->createQueryBuilder()->from(SessionExercise::class, 'se')->join('se.session', 's'),
+            's',
+            $athlete,
+        )
+            ->select('IDENTITY(se.exercise) AS exercise')
+            ->addSelect('MAX(s.startedAt) AS HIDDEN lastAt')
+            ->andWhere('s.status = :completed')
+            ->andWhere(\sprintf('EXISTS (SELECT 1 FROM %s l WHERE l.sessionExercise = se AND l.type = :work)', SetLog::class))
+            ->setParameter('completed', WorkoutSessionStatus::Completed)
+            ->setParameter('work', SetType::Work)
+            ->groupBy('se.exercise')
+            ->orderBy('lastAt', 'DESC')
+            ->addOrderBy('exercise')
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        $rank = array_flip(array_map(intval(...), $ids));
+        $exercises = $this->findBy(['id' => array_keys($rank)]);
+        usort($exercises, static fn (Exercise $a, Exercise $b): int => $rank[(int) $a->getId()] <=> $rank[(int) $b->getId()]);
+
+        return $exercises;
     }
 }

@@ -66,6 +66,7 @@ final readonly class SidebarProvider
                 'items' => [
                     'app_home' => new TranslatableMessage('sidebar.item.home'),
                     'app_program_index' => [new TranslatableMessage('sidebar.item.programs'), 'app_program_'],
+                    'app_progress' => new TranslatableMessage('sidebar.item.progress'),
                 ],
             ],
             'coaching' => [

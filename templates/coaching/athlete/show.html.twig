@@ -1,5 +1,5 @@
-{#- C2 · One of the coach's athletes (Coaching\AthleteController::show): their programs (ProgramList) and
-    their sessions (WorkoutSessionList), one tab each. -#}
+{#- C2 · One of the coach's athletes (Coaching\AthleteController::show): their programs (ProgramList),
+    their sessions (WorkoutSessionList) and their progression (AthleteProgress), one tab each. -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ athlete.displayName }}{% endblock %}
@@ -30,15 +30,20 @@
         {% endif %}
     </header>
 
-    <twig:Tabs defaultValue="{{ tab }}" data-test="athlete-tabs">
+    <twig:Tabs defaultValue="{{ tab }}" data-controller="tab-url" data-action="click->tab-url#keep" data-test="athlete-tabs">
+        {#- No icons on a phone: the three labels fit from 320 px. -#}
         <twig:Tabs:List>
             <twig:Tabs:Trigger value="programs" data-test="athlete-tab-programs">
-                <twig:ux:icon name="lucide:calendar-range" aria-hidden="true" />
+                <twig:ux:icon name="lucide:calendar-range" class="max-sm:hidden" aria-hidden="true" />
                 {{ 'coaching.athlete.tab.programs'|trans }}
             </twig:Tabs:Trigger>
             <twig:Tabs:Trigger value="sessions" data-test="athlete-tab-sessions">
-                <twig:ux:icon name="lucide:dumbbell" aria-hidden="true" />
+                <twig:ux:icon name="lucide:dumbbell" class="max-sm:hidden" aria-hidden="true" />
                 {{ 'coaching.athlete.tab.sessions'|trans }}
+            </twig:Tabs:Trigger>
+            <twig:Tabs:Trigger value="progress" data-test="athlete-tab-progress">
+                <twig:ux:icon name="lucide:chart-line" class="max-sm:hidden" aria-hidden="true" />
+                {{ 'coaching.athlete.tab.progress'|trans }}
             </twig:Tabs:Trigger>
         </twig:Tabs:List>
         <twig:Tabs:Content value="programs" class="pt-2" data-test="athlete-programs">
@@ -46,6 +51,9 @@
         </twig:Tabs:Content>
         <twig:Tabs:Content value="sessions" class="pt-2" data-test="athlete-sessions">
             <twig:WorkoutSessionList :athlete="athlete" />
+        </twig:Tabs:Content>
+        <twig:Tabs:Content value="progress" class="pt-2" data-test="athlete-progress">
+            <twig:AthleteProgress :athlete="athlete" />
         </twig:Tabs:Content>
     </twig:Tabs>
 {% endblock %}

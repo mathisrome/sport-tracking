@@ -193,6 +193,19 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
   action (create the first one, clear the filters).
 - Row actions sit in the last column, right-aligned, as icon buttons with an `aria-label`.
 
+### Charts
+
+- Charts are drawn with Symfony UX Chart.js: a service builds the `Chart` in PHP
+  (`App\Service\ProgressChartFactory`), the template shows it with `render_chart()`.
+- Chart.js draws on a canvas, which ignores the stylesheets: a Stimulus controller gives it the colours of
+  the design tokens and the system font, and again when the appearance changes
+  (`progress_chart_controller.js`).
+- Two measures of different units or sizes are two plots on the same time axis (stacked axes), never two
+  vertical axes over one plot. Bars start at zero; a line may start higher, its graduations say where.
+- The values of the point under the finger, the mouse or the arrow keys show above the chart (its date,
+  then each measure), on an element with `role="slider"`, never in a tooltip alone: a canvas says nothing to
+  a screen reader. A table below gives the figures.
+
 ## 4. Forms
 
 - Forms are Live Components: a field is validated as soon as it is left, the error under the field
