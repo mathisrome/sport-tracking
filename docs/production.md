@@ -61,7 +61,8 @@ beta, so versions stay at `0.x` (`v0.1.0`, then `v0.2.0` for new features, `v0.1
 git tag v0.1.0 origin/main && git push origin v0.1.0
 ```
 
-`.github/workflows/deploy.yaml` then checks that the commit is on `main`, runs the CI, builds the image
+`.github/workflows/deploy.yaml` then checks that the commit is on `main`, runs the CI (skipped when
+`main`'s already passed on that commit: `docs/pr-workflow.md`, "CI"), builds the image
 (`frankenphp_prod`, `linux/amd64`) and pushes it to GHCR as `ghcr.io/mathisrome/sport-tracking/php:<tag>`
 and `latest`. Over SSH, it copies `compose.prod.yaml` to `<PROJECT_DIR>/compose.yaml` with
 `.github/deploy/deploy.sh`, which pulls the image, migrates the database in a throwaway container (on a

@@ -19,7 +19,8 @@
 # Nothing is redone on content already checked: the `reuse` job (.github/ci/reuse.sh) compares, on a
 # push to main, the commit with the pull request it comes from. Same content and the pull request's CI
 # passed: `tests` and `browser` are skipped, and only `checks` runs (and writes the main caches the pull requests
-# start from: image, vendor/, php-cs-fixer). When in doubt, or if `reuse` fails, everything runs. To
+# start from: image, vendor/, php-cs-fixer). On a version tag (deploy.yaml), main's CI already passed on
+# this very commit: the three jobs are skipped. When in doubt, or if `reuse` fails, everything runs. To
 # re-run everything by hand on main: `gh workflow run ci.yaml`.
 name: CI
 
@@ -28,7 +29,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Run by deploy.yaml on the tag, before the image is built.
+  # Run by deploy.yaml on the tag, before the image is built (`reuse` skips what main already checked).
   workflow_call:
 
 concurrency:
@@ -69,7 +70,7 @@ jobs:
   checks:
     needs: reuse
     # `reuse` only runs on a push: skipped elsewhere, which `!cancelled()` lets through.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -179,7 +180,7 @@ jobs:
 
   tests:
     needs: reuse
-    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' }}
+    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -255,7 +256,7 @@ jobs:
 
   browser:
     needs: reuse
-    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' }}
+    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
