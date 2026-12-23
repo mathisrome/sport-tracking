@@ -36,8 +36,9 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 | a new icon | `bin/console ux:icons:lock` |
 
 Several sessions share this machine: the whole PHPUnit suite, browser tests and the UX review go one at
-a time, whatever the worktree, through `.claude/bin/heavy-queue run <command>` (in the background: it may
-wait for its turn). `guard-bash.sh` refuses them otherwise, and the whole browser walk altogether.
+a time, whatever the worktree. The tests go through `.claude/bin/heavy-queue run <command>` (in the
+background: it may wait for its turn); `guard-bash.sh` refuses them otherwise, and the whole browser
+walk altogether. `/ux-review` takes its turn itself (`heavy-queue acquire`).
 
 On a large change (a new page, a new service), `/simplify` can run first: it looks for code that
 rewrites an existing component or service and applies its own fixes. Read its diff like a human's and
@@ -55,7 +56,8 @@ security finding blocks the PR.
 Once the PR is open and **its CI is green**, run `/ux-review`, once (a real-browser check against
 `docs/ux-guidelines.md`, in the `ux-reviewer` subagent, which doesn't see the conversation). Skip it only
 when `.claude/hooks/ux-review-gate.sh --files` lists nothing and neither `src/Service/` nor `src/Dto/`
-changed: a behaviour change in a shared PHP class changes what users see. Fix everything it finds in one
+changed: a behaviour change in a shared PHP class changes what users see (no hook checks these two
+folders, which would ask for a review of every service: it is up to you). Fix everything it finds in one
 push, then run it a second time, on the fixes only. An **important** finding still there after that
 second pass goes to the user, with what was tried: no third pass without their word (a merge of `main`
 that changes the PR's UI files doesn't count as one). A hook refuses the merge while the UI has no passed

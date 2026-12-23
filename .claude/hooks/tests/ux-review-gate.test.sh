@@ -279,10 +279,20 @@ git add src/Repository/X.php assets/app.js
 PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
 expect_status "review recorded: --check lets it through" 0 --check
 expect_status "review recorded, PR's head commit: --check-merge lets it through" 0 --check-merge "$(git rev-parse HEAD)"
-expect_status "another commit than the PR's head: --check-merge refuses" 2 --check-merge 1111111111111111111111111111111111111111
+expect_status "unknown commit: --check-merge refuses" 2 --check-merge 1111111111111111111111111111111111111111
+# Another PR's head commit, made without leaving this checkout: with no UI file, then with one.
+other_pr() { # other_pr <file>: a commit on main that adds this file
+    blob=$(echo other | git hash-object -w --stdin)
+    tree=$(export GIT_INDEX_FILE="$bin/index"; git read-tree origin/main; git update-index --add --cacheinfo "100644,$blob,$1"; git write-tree)
+    git commit-tree "$tree" -p origin/main -m other
+}
+expect_status "another PR with no UI change: --check-merge lets it through" 0 --check-merge "$(other_pr README.md)"
+expect_status "another PR that changes the UI: --check-merge refuses from here" 2 --check-merge "$(other_pr templates/other.html.twig)"
 echo y >> assets/app.js
 expect_status "UI file changed after the review: --check refuses again" 2 --check
+git add -A && git commit -q -m "feat(x): ui"
 expect_status "UI file changed after the review: --check-merge refuses" 2 --check-merge "$(git rev-parse HEAD)"
+git reset -q --soft HEAD~1
 printf '#!/bin/sh\nexit 1\n' > "$bin/docker"
 PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
 expect_status "no Docker: --check refuses even with a recorded review" 2 --check

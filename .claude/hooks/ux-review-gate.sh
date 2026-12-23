@@ -22,8 +22,8 @@
 #   ux-review-gate.sh --check [dir]         exit code 2 and what to do when UI files changed with no
 #                                           approved review since;
 #   ux-review-gate.sh --check-merge <sha> [dir]
-#                                           the same before `gh pr merge` (called by guard-bash.sh), from
-#                                           a checkout that must be on the PR's head commit <sha>: the
+#                                           the same before `gh pr merge` (called by guard-bash.sh), when
+#                                           the PR changes the UI, from a checkout that must be on the PR's head commit <sha>: the
 #                                           review is recorded in the PR's own worktree;
 #   ux-review-gate.sh --stop                Claude Code Stop hook (JSON input on stdin): before the
 #                                           session ends its turn, exit code 2 and a reminder when UI
@@ -354,8 +354,14 @@ case "$mode" in
         refuse_unless_marked
         ;;
     --check-merge)
+        # The PR's own files, read from its head commit: the current checkout may be on another branch.
+        git cat-file -e "$merge_sha^{commit}" 2>/dev/null || git fetch -q origin "$merge_sha" 2>/dev/null
+        if base=$(git merge-base origin/main "$merge_sha" 2>/dev/null); then
+            # shellcheck disable=SC2086
+            pr_ui=$(git diff --no-renames --name-only "$base" "$merge_sha" -- $UI_PATHS) && [ -z "$pr_ui" ] && exit 0
+        fi
         if [ "$(git rev-parse HEAD)" != "$merge_sha" ]; then
-            echo "Refused: this checkout isn't on the PR's head commit ($merge_sha), so its UX review can't be checked. Run the merge from the PR's worktree, up to date with its branch." >&2
+            echo "Refused: the PR changes the UI and this checkout isn't on the PR's head commit ($merge_sha), so its UX review can't be checked. Run the merge from the PR's worktree, up to date with its branch." >&2
             exit 2
         fi
         refuse_unless_marked
