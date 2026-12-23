@@ -1,0 +1,143 @@
+#!/usr/bin/env perl
+# One heavy check at a time on this machine, across every worktree of the repository: a whole PHPUnit
+# suite, browser tests, a UX review. Several sessions finishing together used to run them all at once.
+#
+#   heavy-queue run <command...>     waits for its turn, runs the command, gives the turn back (also
+#                                    when the command fails or is killed); exits with its code;
+#   heavy-queue acquire <label>      waits for the turn and keeps it for this checkout across several
+#                                    commands (a UX review); run it again to keep it longer. Exit code
+#                                    75: not its turn yet, run it again (the place in line is kept
+#                                    two minutes);
+#   heavy-queue release              gives back the turn this checkout kept with acquire;
+#   heavy-queue status               who has the turn, and who waits.
+#
+# First come, first served. A checkout that keeps the turn runs its own commands without waiting. The
+# turn frees itself when the process of a `run` dies, or 30 minutes after the last `acquire`.
+# The state is a JSON file in the common git folder, shared by the worktrees and never committed.
+# guard-bash.sh requires `run` for the heavy commands. Tests: .claude/hooks/tests/heavy-queue.test.sh.
+use strict;
+use warnings;
+use Fcntl qw(:flock :seek);
+use JSON::PP;
+
+my $KEEP = $ENV{HEAVY_QUEUE_KEEP} // 30 * 60;    # an `acquire` not renewed
+my $WAIT = $ENV{HEAVY_QUEUE_WAIT} // 9 * 60;     # an `acquire` call, under the 10 minutes of a command
+my $SEEN = 120;                                  # a waiting `acquire` that didn't come back
+
+my $mode = shift @ARGV // '';
+usage() unless $mode =~ /^(?:run|acquire|release|status)$/;
+usage() if $mode =~ /^(?:run|acquire)$/ && !@ARGV;
+
+sub usage {
+    print STDERR "Usage: heavy-queue run <command...> | acquire <label> | release | status\n";
+    exit 64;
+}
+
+sub git_path {
+    my $out = qx(git rev-parse --path-format=absolute $_[0] 2>/dev/null);
+    chomp $out;
+    return $out;
+}
+my $checkout = git_path('--show-toplevel');
+my $dir = $ENV{HEAVY_QUEUE_DIR} // (git_path('--git-common-dir') . '/heavy-queue');
+if ($checkout eq '') { print STDERR "heavy-queue: not in a git checkout.\n"; exit 64 }
+mkdir $dir unless -d $dir;
+
+# Runs $change on the state, alone: {turn: entry or null, waiting: [entries]}. An entry has an id, its
+# checkout, a label, the pid of a `run` (0 for an `acquire`) and the time it was last seen.
+sub with_state {
+    my ($change) = @_;
+    open(my $fh, '+>>', "$dir/state.json") or die "heavy-queue: $dir/state.json: $!\n";
+    flock($fh, LOCK_EX) or die "heavy-queue: lock: $!\n";
+    seek($fh, 0, SEEK_SET);
+    local $/;
+    my $state = eval { decode_json(<$fh> // '') } // { turn => undef, waiting => [] };
+    my $now = time;
+    my $alive = sub {
+        my ($e, $keep) = @_;
+        return $e->{pid} ? (kill(0, $e->{pid}) || $!{EPERM}) : $now - $e->{seen} < $keep;
+    };
+    $state->{turn} = undef if $state->{turn} && !$alive->($state->{turn}, $KEEP);
+    $state->{waiting} = [grep { $alive->($_, $SEEN) } @{ $state->{waiting} }];
+    my $result = $change->($state, $now);
+    seek($fh, 0, SEEK_SET);
+    truncate($fh, 0);
+    print {$fh} encode_json($state);
+    close($fh);
+    return $result;
+}
+
+sub describe { my ($e) = @_; (my $name = $e->{checkout}) =~ s{.*/}{}; return "$e->{label} ($name)" }
+
+if ($mode eq 'status') {
+    with_state(sub {
+        my ($s, $now) = @_;
+        print $s->{turn}
+            ? 'Turn: ' . describe($s->{turn}) . ', for ' . int(($now - $s->{turn}{since}) / 60) . " min\n"
+            : "Turn: free\n";
+        print 'Waiting: ' . describe($_) . "\n" for @{ $s->{waiting} };
+    });
+    exit 0;
+}
+if ($mode eq 'release') {
+    with_state(sub {
+        my ($s) = @_;
+        my $mine = sub { !$_[0]{pid} && $_[0]{checkout} eq $checkout };
+        $s->{turn} = undef if $s->{turn} && $mine->($s->{turn});
+        $s->{waiting} = [grep { !$mine->($_) } @{ $s->{waiting} }];
+    });
+    exit 0;
+}
+
+my $pid = $mode eq 'run' ? $$ : 0;
+my $id = $pid ? "run $pid" : "acquire $checkout";
+my $label = join ' ', @ARGV;
+$label = substr($label, 0, 77) . '...' if length $label > 80;
+
+# 'mine' (the turn is taken), 'kept' (this checkout already keeps it), else who is ahead.
+sub try_turn {
+    return with_state(sub {
+        my ($s, $now) = @_;
+        my $turn = $s->{turn};
+        if ($turn && !$turn->{pid} && $turn->{checkout} eq $checkout) {
+            $turn->{seen} = $now;
+            return 'kept';
+        }
+        my ($me) = grep { $_->{id} eq $id } @{ $s->{waiting} };
+        if (!$me) {
+            $me = { id => $id, checkout => $checkout, label => $label, pid => $pid };
+            push @{ $s->{waiting} }, $me;
+        }
+        $me->{seen} = $now;
+        return describe($turn) if $turn;
+        return describe($s->{waiting}[0]) if $s->{waiting}[0]{id} ne $id;
+        shift @{ $s->{waiting} };
+        $me->{since} = $now;
+        $s->{turn} = $me;
+        return 'mine';
+    });
+}
+
+$| = 1;
+my $start = time;
+my $ahead = '';
+my $got;
+while (($got = try_turn()) !~ /^(?:mine|kept)$/) {
+    if ($got ne $ahead) { print STDERR "heavy-queue: waiting for $got\n"; $ahead = $got }
+    if (!$pid && time - $start >= $WAIT) {
+        print STDERR "heavy-queue: not your turn yet. Run the same command again to keep waiting.\n";
+        exit 75;
+    }
+    sleep 1;
+}
+if (!$pid) { print "heavy-queue: your turn. Give it back with: heavy-queue release\n"; exit 0 }
+
+# The command runs as a child: this process holds the turn, and passes on the signals it gets.
+my $child = fork() // die "heavy-queue: fork: $!\n";
+if (!$child) { exec { $ARGV[0] } @ARGV or do { print STDERR "heavy-queue: $ARGV[0]: $!\n"; exit 127 } }
+$SIG{$_} = do { my $s = $_; sub { kill $s, $child } } for qw(INT TERM HUP);
+1 while waitpid($child, 0) == -1 && $!{EINTR};
+my $status = $?;
+with_state(sub { my ($s) = @_; $s->{turn} = undef if $s->{turn} && $s->{turn}{id} eq $id })
+    if $got eq 'mine';
+exit($status & 127 ? 128 + ($status & 127) : $status >> 8);

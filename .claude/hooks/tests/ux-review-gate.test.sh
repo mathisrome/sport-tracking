@@ -1,8 +1,8 @@
 #!/bin/sh
 # Tests of ux-review-gate.sh, on a small temporary repository: a changed component leads, step by
 # step, to the pages that show it and to the PHP code that renders them (--pages); --files lists the
-# UI files only; --mark, --check and --check-commit open once the review is recorded, and close
-# again when a UI file changes; --stop reminds the session until a
+# UI files only; --mark and --check open once the review is recorded, and close
+# again when a UI file changes; --stop reminds the session, once the PR's checks are green, until a
 # review recorded here or a report on the PR covers the UI; --since narrows --files and --pages to what
 # changed since a reviewed commit; --last-report finds that commit on the PR. docker and gh are
 # replaced by fakes.
@@ -261,7 +261,7 @@ echo '<?php' > src/Repository/X.php
 out=$("$gate" --files "$repo")
 if [ "$out" = assets/app.js ]; then echo "ok: --files lists the UI files only"; else fail "--files lists the UI files only" "$out"; fi
 
-# --check, --mark, --check-commit, with a fake docker.
+# --check, --mark, with a fake docker.
 bin=$(mktemp -d)
 trap 'rm -rf "$repo" "$bin"' EXIT
 printf '#!/bin/sh\nexit 0\n' > "$bin/docker"
@@ -274,13 +274,10 @@ expect_status() { # expect_status <description> <expected code> <gate argumentsâ
     if [ "$got" = "$want" ]; then echo "ok: $name"; else fail "$name (code $got, expected $want)" ""; fi
 }
 expect_status "UI changed, no review: --check refuses" 2 --check
-git add src/Repository/X.php
-expect_status "commit without a UI file: --check-commit lets it through" 0 --check-commit
-git add assets/app.js
-expect_status "commit with a UI file, no review: --check-commit refuses" 2 --check-commit
+expect_status "an older pre-commit asks --check-commit: a commit no longer waits" 0 --check-commit
+git add src/Repository/X.php assets/app.js
 PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
 expect_status "review recorded: --check lets it through" 0 --check
-expect_status "review recorded: --check-commit lets it through" 0 --check-commit
 echo y >> assets/app.js
 expect_status "UI file changed after the review: --check refuses again" 2 --check
 printf '#!/bin/sh\nexit 1\n' > "$bin/docker"
@@ -293,6 +290,8 @@ git checkout -q -b feat/1-x
 cat > "$bin/gh" <<'SH'
 #!/bin/sh
 case "$*" in
+    *pulls\?*head.sha*) [ -f "$GH_FAKE_DIR/no-pr" ] || { [ -f "$GH_FAKE_DIR/old-head" ] && echo 0000 || git rev-parse HEAD; } ;;
+    *check-runs*) cat "$GH_FAKE_DIR/checks.json" ;;
     *pulls\?*|*commits/*/pulls*) [ -f "$GH_FAKE_DIR/no-pr" ] || echo 7 ;;
     *issues/7/comments*) cat "$GH_FAKE_DIR/comments.json" ;;
     *) exit 1 ;;
@@ -300,6 +299,8 @@ esac
 SH
 chmod +x "$bin/gh"
 echo '[[]]' > "$bin/comments.json"
+green='{"check_runs":[{"name":"browser","status":"completed","conclusion":"success"},{"name":"reuse","status":"completed","conclusion":"skipped"}]}'
+echo "$green" > "$bin/checks.json"
 stop_status() { # stop_status <stop_hook_active> [cwd]
     printf '{"stop_hook_active":%s,"cwd":"%s"}' "$1" "${2:-$repo}" \
         | GH_FAKE_DIR=$bin CLAUDE_PROJECT_DIR=$repo PATH="$bin:$PATH" "$gate" --stop >/dev/null 2>&1
@@ -316,6 +317,16 @@ expect_stop "--stop: no UI change: passes" 0 false
 git stash pop -q
 echo z >> assets/app.js
 expect_stop "--stop: UI changed, no review, no report: reminds" 2 false
+echo '{"check_runs":[{"name":"browser","status":"in_progress","conclusion":null}]}' > "$bin/checks.json"
+expect_stop "--stop: the PR's checks still run: no reminder yet" 0 false
+echo '{"check_runs":[{"name":"browser","status":"completed","conclusion":"failure"}]}' > "$bin/checks.json"
+expect_stop "--stop: a check failed: no reminder yet" 0 false
+echo '{"check_runs":[{"name":"hooks","status":"completed","conclusion":"success"}]}' > "$bin/checks.json"
+expect_stop "--stop: the browser check hasn't appeared: no reminder yet" 0 false
+echo "$green" > "$bin/checks.json"
+touch "$bin/old-head"
+expect_stop "--stop: HEAD not pushed yet: no reminder yet" 0 false
+rm "$bin/old-head"
 expect_stop "--stop: once per turn (stop_hook_active)" 0 true
 expect_stop "--stop: session outside the repository, CLAUDE_PROJECT_DIR used" 2 false /
 got=$(printf '{"stop_hook_active":false,"cwd":"%s"}' "$repo" | GITHUB_ACTIONS=true PATH="$bin:$PATH" "$gate" --stop >/dev/null 2>&1; echo $?)
@@ -351,7 +362,8 @@ rm assets/new.js
 printf '[[{"body":"quote <!-- local-review:ux --> Commit %s"}]]' "$reviewed" > "$bin/comments.json"
 expect_stop "--stop: a comment quoting the marker isn't a report" 2 false
 touch "$bin/no-pr"
-expect_stop "--stop: no open PR: reminds" 2 false
+expect_stop "--stop: no open PR: no reminder yet" 0 false
+rm "$bin/no-pr"
 PATH="$bin:$PATH" "$gate" --mark "$repo" >/dev/null
 expect_stop "--stop: review recorded in this checkout: passes" 0 false
 

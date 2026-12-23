@@ -27,33 +27,41 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 
 | Changed | Run |
 |---|---|
-| any PHP | `bin/phpunit` (the whole suite before a PR), `vendor/bin/phpstan analyse --memory-limit=1G` and `vendor/bin/rector --dry-run` |
+| any PHP | `bin/phpunit` (the tests concerned while working, the whole suite once before a PR), `vendor/bin/phpstan analyse --memory-limit=1G` and `vendor/bin/rector --dry-run` |
 | services, config | `bin/console lint:container` and `lint:yaml config/` |
 | templates | `bin/console lint:twig templates/` |
 | translations or UI text | `bin/console lint:translations` and `debug:translation fr --only-missing` (then `en`) |
 | entities | `bin/console doctrine:schema:validate` and a migration from `make:migration` |
-| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/`, `docs/ci.md`) |
+| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/`, `docs/ci.md`); run only the browser specs the change concerns, the whole walk runs on GitHub |
 | a new icon | `bin/console ux:icons:lock` |
+
+Several sessions share this machine: the whole PHPUnit suite, browser tests and the UX review go one at
+a time, whatever the worktree, through `.claude/bin/heavy-queue run <command>` (in the background: it may
+wait for its turn). `guard-bash.sh` refuses them otherwise, and the whole browser walk altogether.
 
 On a large change (a new page, a new service), `/simplify` can run first: it looks for code that
 rewrites an existing component or service and applies its own fixes. Read its diff like a human's and
 run the checks of the table again. It isn't a local review: nothing to publish on the PR.
 
-Then review, one after the other, each on the code the previous one's fixes left:
+Then review before opening the PR, one after the other, each on the code the previous one's fixes left:
 
 1. Have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
    `REVIEW.md`), and fix what it finds or answer a finding with a reason.
 2. Then run `/security-review` on the branch's changes, fixes included, and fix or answer.
-3. **Then** run `/ux-review`, once those fixes are made, since a fix can change what users see:
-   **always** (a real-browser check against `docs/ux-guidelines.md`, in the `ux-reviewer` subagent,
-   which doesn't see the conversation), without deciding yourself that the UI didn't change: a
-   behaviour change in a shared PHP class (a list, a form, a service) changes what users see; with no
-   UI touched, the review says so and stops. A hook refuses the commit and the PR while UI files
-   changed without a passed `/ux-review`, and only that review can record it (a Stop hook reminds
-   the session until a review covers the UI).
 
-Fix what they find, or answer a finding with a reason, and only then commit or open the PR: an open
-security finding blocks the PR. A feature isn't done until it has a test that exercises it the way a
+Fix what they find, or answer a finding with a reason, and only then open the PR: an open
+security finding blocks the PR.
+
+Once the PR is open and **its CI is green**, run `/ux-review`, once (a real-browser check against
+`docs/ux-guidelines.md`, in the `ux-reviewer` subagent, which doesn't see the conversation). Skip it only
+when `.claude/hooks/ux-review-gate.sh --files` lists nothing and neither `src/Service/` nor `src/Dto/`
+changed: a behaviour change in a shared PHP class changes what users see. Fix everything it finds in one
+push, then run it a second time, on the fixes only. An **important** finding still there after that
+second pass goes to the user, with what was tried: no third pass without their word (a merge of `main`
+that changes the PR's UI files doesn't count as one). A hook refuses the merge while the UI has no passed
+`/ux-review`, and only that review can record it.
+
+A feature isn't done until it has a test that exercises it the way a
 caller would: an HTTP request for a controller, a Live action for a component, a service call for a
 service, not just "it didn't throw".
 
