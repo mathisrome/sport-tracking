@@ -22,6 +22,12 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'UNIQ_REST_TIMER_RUNNING_SESSION', fields: ['runningSession'])]
 class RestTimer
 {
+    /** The athlete is told this long before the end, unless the whole rest is REMINDER_MIN_REST or shorter. */
+    public const int REMINDER_SECONDS = 10;
+    private const int REMINDER_MIN_REST = 20;
+    /** A worker later than this says nothing: "10 s left" would be wrong, and the end follows. */
+    private const int REMINDER_MAX_DELAY = 5;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -80,13 +86,37 @@ class RestTimer
     }
 
     /**
-     * Its end was announced for now: finished, unless it was skipped or extended meanwhile.
+     * Its end was announced for now: finished, unless it was skipped or extended meanwhile. True when it ends here.
      */
-    public function elapse(\DateTimeImmutable $now): void
+    public function elapse(\DateTimeImmutable $now): bool
     {
-        if ($this->isRunning() && $this->isDue($now)) {
-            $this->close(RestTimerStatus::Finished);
+        if (!$this->isRunning() || !$this->isDue($now)) {
+            return false;
         }
+        $this->close(RestTimerStatus::Finished);
+
+        return true;
+    }
+
+    /**
+     * When the athlete is told that the rest is nearly over; null for a short rest.
+     */
+    public function getReminderAt(): ?\DateTimeImmutable
+    {
+        return $this->endsAt->getTimestamp() - $this->startedAt->getTimestamp() > self::REMINDER_MIN_REST
+            ? $this->endsAt->modify(\sprintf('-%d seconds', self::REMINDER_SECONDS))
+            : null;
+    }
+
+    /**
+     * Whether a reminder announced for now still holds: not once the rest was skipped or extended.
+     */
+    public function isNearlyOver(\DateTimeImmutable $now): bool
+    {
+        $reminderAt = $this->getReminderAt();
+
+        return $this->isRunning() && $reminderAt instanceof \DateTimeImmutable
+            && $reminderAt <= $now && $now <= $reminderAt->modify(\sprintf('+%d seconds', self::REMINDER_MAX_DELAY));
     }
 
     public function isRunning(): bool

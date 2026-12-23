@@ -12,6 +12,7 @@ use App\Entity\Program;
 use App\Entity\ProgramDay;
 use App\Entity\ProgramExercise;
 use App\Entity\ProgramWeek;
+use App\Entity\PushSubscription;
 use App\Entity\RestTimer;
 use App\Entity\SessionExercise;
 use App\Entity\SetLog;
@@ -24,6 +25,7 @@ use App\Enum\WellnessCriterion;
 use App\Repository\CoachAthleteRepository;
 use App\Repository\ExerciseRepository;
 use App\Repository\ProgramRepository;
+use App\Repository\PushSubscriptionRepository;
 use App\Repository\RestTimerRepository;
 use App\Repository\WellnessCheckInRepository;
 use App\Repository\WorkoutSessionRepository;
@@ -40,7 +42,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  * One top-level section per kind of data, each built by its own method from the user's point of view:
  * a new kind of data (body weight, photos…) is one more section, and FORMAT_VERSION goes
  * up when an existing section changes shape. Dates are ISO 8601, enums their stored value; free text
- * (notes, names) is exported as typed. Secrets (password hash, invitation tokens) are left out.
+ * (notes, names) is exported as typed. Secrets (password hash, invitation tokens, the address and keys of a device) are left out.
  */
 final readonly class PersonalDataExporter
 {
@@ -52,6 +54,7 @@ final readonly class PersonalDataExporter
         private WorkoutSessionRepository $workoutSessionRepository,
         private WellnessCheckInRepository $wellnessCheckInRepository,
         private RestTimerRepository $restTimerRepository,
+        private PushSubscriptionRepository $pushSubscriptionRepository,
         private CoachAthleteRepository $coachAthleteRepository,
         private ExerciseRepository $exerciseRepository,
         private AvatarStorage $avatarStorage,
@@ -81,6 +84,7 @@ final readonly class PersonalDataExporter
             'workoutSessions' => array_map($this->session(...), $this->workoutSessionRepository->findForAthlete($user)),
             'wellnessCheckIns' => array_map($this->wellnessCheckIn(...), $this->wellnessCheckInRepository->findForAthlete($user)),
             'restTimers' => array_map($this->restTimer(...), $this->restTimerRepository->findForAthlete($user)),
+            'notificationDevices' => array_map($this->notificationDevice(...), $this->pushSubscriptionRepository->findForUser($user)),
         ];
     }
 
@@ -257,6 +261,16 @@ final readonly class PersonalDataExporter
             'endsAt' => $timer->getEndsAt(),
             'status' => $timer->getStatus(),
         ];
+    }
+
+    /**
+     * A device that receives the user's notifications.
+     *
+     * @return array<string, mixed>
+     */
+    private function notificationDevice(PushSubscription $device): array
+    {
+        return ['browser' => $device->getUserAgent(), 'registeredAt' => $device->getRegisteredAt()];
     }
 
     /**

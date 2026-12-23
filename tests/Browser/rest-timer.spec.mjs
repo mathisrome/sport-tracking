@@ -90,6 +90,17 @@ test('athlete: the rest is started, counted down, extended and skipped', async (
     await expect.poll(seconds).toBeLessThanOrEqual(before - 30);
     expect(await seconds()).toBeGreaterThan(before - 40);
 
+    // The page morphed from the server's (hot reload): what the browser had added is gone, not the time left.
+    const unmorphed = await seconds();
+    await bar.locator('[data-test="rest-running"]').evaluate((element) => {
+        element.setAttribute('data-rest-countdown-now-value', String(Number(element.dataset.restCountdownEndsAtValue) - 50_000));
+        element.removeAttribute('data-rest-countdown-anchor-value');
+    });
+    await page.clock.runFor(1000);
+    expect(unmorphed).toBeGreaterThan(50);
+    expect(await seconds()).toBeGreaterThan(45);
+    expect(await seconds()).toBeLessThanOrEqual(50);
+
     // Every tap counts.
     const left = await seconds();
     await bar.locator('[data-test="rest-extend"]').tap();

@@ -18,6 +18,7 @@ use App\Service\PersonalDataExporter;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesUsers;
+use App\Tests\Support\RegistersPushDevices;
 use App\ValueObject\Load;
 use App\ValueObject\Tempo;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,6 +32,8 @@ final class PersonalDataExporterTest extends KernelTestCase
     use CreatesCoachAthleteLinks;
     use CreatesExercises;
     use CreatesUsers;
+    use RegistersPushDevices;
+
     private User $coach;
     private User $athlete;
     private string $token;
@@ -64,6 +67,15 @@ final class PersonalDataExporterTest extends KernelTestCase
         $rest->stop(new \DateTimeImmutable());
         $em->persist($rest);
         $em->flush();
+    }
+
+    public function testTheDevicesNotifiedAreListedWithoutTheirSecrets(): void
+    {
+        $device = self::registerDevice($this->athlete, 'exported', 'Phone browser');
+
+        $data = self::getContainer()->get(PersonalDataExporter::class)->data($this->athlete);
+
+        self::assertSame([['browser' => 'Phone browser', 'registeredAt' => $device->getRegisteredAt()]], $data['notificationDevices']);
     }
 
     public function testTheAthleteGetsTheirSessionsAndOnlyThePublishedWeeks(): void

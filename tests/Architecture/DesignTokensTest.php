@@ -64,6 +64,7 @@ final class DesignTokensTest extends TestCase
     private const array OWN_SECTION_TITLE = [
         'components/SectionTitle.html.twig' => 'The component itself.',
         'components/SessionBlockRounds.html.twig' => 'A round\'s title inside the card, not above a block.',
+        'workout_session/_push_prompt.html.twig' => 'The question\'s title inside its block, not above it.',
     ];
 
     /**

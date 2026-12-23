@@ -6,6 +6,31 @@
     <twig:PageTitle>{{ 'profile.title'|trans }}</twig:PageTitle>
     <twig:ProfileForm />
 
+    {% if can_train %}
+        {#- About this device, not the account: outside the form, saved at once in the browser. The switches show once their controllers have read it (push_device_controller.js, rest_sound_controller.js). -#}
+        <section class="mt-2 flex w-full max-w-3xl flex-col gap-2" data-test="profile-device">
+            <twig:SectionTitle id="profile-device-title">{{ 'push.device.title'|trans }}</twig:SectionTitle>
+            <twig:Item:Group role="group" aria-labelledby="profile-device-title">
+                <div class="contents" hidden data-controller="push-device" data-test="profile-push">
+                    <label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 px-4 py-3 text-sm font-medium" data-push-device-target="panel" data-states="on off">
+                        {{ 'push.device.enabled'|trans }}
+                        <twig:Switch data-push-device-target="switch" data-action="push-device#toggle" aria-describedby="profile-device-help" data-test="push-switch" />
+                    </label>
+                    {% for state in ['install', 'blocked', 'unsupported'] %}
+                        <p class="px-4 py-3 text-sm" hidden data-push-device-target="panel" data-states="{{ state }}" data-test="push-{{ state }}">{{ ('push.state.' ~ state)|trans }}</p>
+                    {% endfor %}
+                    <p class="px-4 pb-3 text-sm text-destructive" role="alert" hidden data-push-device-target="error">{{ 'push.error'|trans }}</p>
+                    <twig:Item:Separator />
+                </div>
+                <label class="flex min-h-11 cursor-pointer items-center justify-between gap-4 px-4 py-3 text-sm font-medium" hidden data-controller="rest-sound" data-test="profile-sound">
+                    {{ 'push.device.sound'|trans }}
+                    <twig:Switch data-rest-sound-target="switch" data-action="rest-sound#toggle" aria-describedby="profile-device-help" data-test="sound-switch" />
+                </label>
+            </twig:Item:Group>
+            <p id="profile-device-help" class="px-4 text-sm text-muted-foreground">{{ 'push.device.help'|trans }}</p>
+        </section>
+    {% endif %}
+
     {#- The user's data (GDPR): download them, delete the account (ProfileController::export / delete). -#}
     <section class="mt-2 flex w-full max-w-3xl flex-col gap-2" data-test="profile-data">
         <twig:SectionTitle id="profile-data-title">{{ 'profile.section.data'|trans }}</twig:SectionTitle>
