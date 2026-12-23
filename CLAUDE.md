@@ -78,7 +78,7 @@ Subagents (the `Agent` tool) are allowed, without asking: a wide search of the c
 independent tasks run in parallel, a review with fresh context. Pages, Live Components and Stimulus
 controllers can go to the project's agent `shadcn-symfony-ux-frontend` (`.claude/agents/`). A
 subagent that develops follows the same rules as the session: it reads this file,
-`docs/live-components.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
+`docs/live-components.md`, `docs/ui-kit.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
 (`isolation: "worktree"`), runs its stack, checks and reviews there, `/ux-review` included, and stops
 its stack (`docker compose down -v`) before handing back. A subagent that can't run a review itself
 says so, and the main session runs it on its branch. It hands back the text of each local review it
