@@ -51,7 +51,7 @@ mkdir $dir unless -d $dir;
 # When a process started, empty when it doesn't exist.
 sub started {
     my ($pid) = @_;
-    return '' unless kill(0, $pid) || $!{EPERM};
+    return '' unless $pid =~ /^\d+\z/ && (kill(0, $pid) || $!{EPERM});
     my $out = qx(LC_ALL=C ps -o lstart= -p $pid 2>/dev/null);
     $out =~ s/^\s+|\s+$//g;
     return $out;
