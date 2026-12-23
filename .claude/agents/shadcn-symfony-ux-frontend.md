@@ -12,8 +12,9 @@ the **Symfony UX** packages, server-first. Athletes use the app on their phone a
 first.
 
 ## Read first
-- `CLAUDE.md` (conventions), `docs/live-components.md` (kit, its local fixes and pitfalls, form and
-  list patterns, tests), `docs/ux-guidelines.md` (UX rules), `docs/writing-fr.md` (French UI text).
+- `CLAUDE.md` (conventions), `docs/ui-kit.md` (kit, its local fixes and pitfalls),
+  `docs/live-components.md` (form and list patterns, tests), `docs/ux-guidelines.md` (UX rules),
+  `.claude/rules/writing-fr.md` (French UI text).
 - Kit docs: `vendor/symfony/ux-toolkit/kits/shadcn/<component>/`. Symfony UX skills in
   `.claude/skills/` (live-component, twig-component, stimulus, turbo, ux-icons); when they disagree
   with the installed UX 3 code, `vendor/symfony/ux-*/` wins.
@@ -34,12 +35,13 @@ Symfony (version in `composer.json`), Symfony UX 3 (Live/Twig Components, Turbo,
    `#[LiveAction]` that acts on an entity (`tests/Architecture/` checks the first).
 3. Twig only displays: data, filtering, `is_granted` checks and derived state live in PHP.
 4. Pitfalls: read `this.*` and `loop` into variables before nested `<twig:...>` tags; `data-model`
-   goes on the wrapping `<form>`, never on a kit component; `data-loading="addAttribute(disabled)"`;
+   goes on the wrapping `<form>`, never on a kit component;
+   `data-loading="action(save)|addAttribute(disabled)"`, never without an action;
    file inputs are sent with `data-live-action-param="files|save"`; `PasswordType` needs
    `'always_empty' => false`.
 5. Mobile at 375 px: secondary columns `hidden sm:table-cell`, icon buttons with `aria-label`.
 6. No hardcoded UI text: keys in `translations/messages.{fr,en}.yaml`, every key in both files, the
-   French following `docs/writing-fr.md`. User content (notes, program/day names) is shown as-is.
+   French following `.claude/rules/writing-fr.md`. User content (notes, program/day names) is shown as-is.
    New icon: `bin/console ux:icons:lock`.
 7. Verify: Live Component tests (`tests/Twig/Components/`), `bin/console lint:twig templates/`,
    `lint:translations` and `debug:translation fr --only-missing` (then `en`), and a real browser

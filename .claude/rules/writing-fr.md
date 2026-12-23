@@ -1,3 +1,12 @@
+---
+paths:
+  - "translations/*.fr.yaml"
+  - "docs/cahier-des-charges.md"
+  - "docs/mcd.md"
+  - "**/*.fr.md"
+  - ".claude/skills/besoin/**/*.md"
+---
+
 # Écrire en français
 
 Règles pour tout texte en français du projet : l'interface (`translations/messages.fr.yaml`, messages
