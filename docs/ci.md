@@ -3,10 +3,10 @@
 `.github/workflows/ci.yaml` runs on every PR and every push to `main`:
 
 - `checks`: Composer lock in sync (`composer validate --strict`), no known vulnerability in the
-  Composer and importmap packages (`composer audit`, `importmap:audit`; blocking on a PR only, reported
-  without failing on `main`, and on a deployment that runs the CI again), php-cs-fixer, PHPStan, Rector,
-  container / YAML / Twig lint, translations (FR and EN, no missing key), Doctrine mapping against the
-  migrations, icons locked;
+  Composer and importmap packages (`composer audit`, `symfony security:check`, `importmap:audit`;
+  blocking on a PR only, reported without failing on `main`, and on a deployment that runs the CI
+  again), php-cs-fixer, PHPStan, Rector, container / YAML / Twig lint, translations (FR and EN, no
+  missing key), Doctrine mapping against the migrations, icons locked;
 - `tests`: PHPUnit and, on a PR, at least 80 % of the executable lines added under `src/` covered by
   the tests (`bin/changed-lines-coverage`), and mutation testing of those lines (Infection,
   `infection.json5`, docs/dev-environment.md "Mutation testing"): at least 80 % of the covered mutants
