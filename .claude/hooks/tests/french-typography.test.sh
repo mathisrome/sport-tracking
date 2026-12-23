@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tests of french-typography.sh as a write hook (JSON on standard input): a sign ruled out by
-# docs/writing-fr.md is flagged (exit code 2) in French text, the French translations and the French
+# .claude/rules/writing-fr.md is flagged (exit code 2) in French text, the French translations and the French
 # Markdown files; code, English files and out-of-scope files are not. Then --diff on a branch.
 #
 #   sh .claude/hooks/tests/french-typography.test.sh
@@ -37,8 +37,8 @@ check 2 /repo/docs/mcd.md "Un programme $emoji validé."
 check 0 /repo/docs/mcd.md "| Coach | $dash |"
 check 2 /repo/.claude/skills/besoin/SKILL.md "Demande-lui ce qu'il veut $dash sans jargon."
 check 2 /repo/.claude/skills/besoin/references/ce-que-fait-sport-tracking.md "Le coach crée $dash puis publie."
-check 0 /repo/docs/writing-fr.md "Non : \`Le programme est archivé $dash il n'est plus suivi.\`"
-check 0 /repo/docs/writing-fr.md "$(printf '```\nLe programme %s archivé.\n```' "$dash")"
+check 0 /repo/.claude/rules/writing-fr.md "Non : \`Le programme est archivé $dash il n'est plus suivi.\`"
+check 0 /repo/.claude/rules/writing-fr.md "$(printf '```\nLe programme %s archivé.\n```' "$dash")"
 # English files may use them.
 check 0 /repo/translations/messages.en.yaml "archived: 'The program is archived $dash it is no longer followed.'"
 check 0 /repo/docs/dev-environment.md "The stack starts $dash then answers."

@@ -42,7 +42,7 @@ use Encode qw(decode_utf8);
 
 my $cmd = decode_utf8($ENV{GUARD_CMD});
 my $cwd = $ENV{GUARD_CWD} ne '' ? $ENV{GUARD_CWD} : '.';
-my $rule = "Rule: CLAUDE.md (\"Before saying it's done\") and docs/pr-workflow.md.";
+my $rule = "Rule: CLAUDE.md (\"Before saying it's done\") and .claude/skills/follow-pr/SKILL.md.";
 
 sub deny { print STDERR "Command refused: $_\n" for @_; exit 2 }
 

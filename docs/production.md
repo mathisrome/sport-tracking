@@ -62,7 +62,7 @@ git tag v0.1.0 origin/main && git push origin v0.1.0
 ```
 
 `.github/workflows/deploy.yaml` then checks that the commit is on `main`, runs the CI (skipped when
-`main`'s already passed on that commit: `docs/pr-workflow.md`, "CI"), builds the image
+`main`'s already passed on that commit: `docs/ci.md`), builds the image
 (`frankenphp_prod`, `linux/amd64`) and pushes it to GHCR as `ghcr.io/mathisrome/sport-tracking/php:<tag>`
 and `latest`. Over SSH, it copies `compose.prod.yaml` to `<PROJECT_DIR>/compose.yaml` with
 `.github/deploy/deploy.sh`, which pulls the image, migrates the database in a throwaway container (on a
