@@ -18,13 +18,13 @@ Report these first; each is a real bug, not a matter of taste:
    `orphanRemoval` that deletes more than intended, a missing transaction around multi-step writes.
 3. **Untranslated or one-sided text.** Hardcoded UI text, or a key added to only one of
    `messages.fr.yaml` / `messages.en.yaml`. User content (notes, program/day names) passed through
-   `|trans`. French text (`messages.fr.yaml`, a French doc or skill) that breaks `docs/writing-fr.md`:
+   `|trans`. French text (`messages.fr.yaml`, a French doc or skill) that breaks `.claude/rules/writing-fr.md`:
    `.claude/hooks/french-typography.sh --diff origin/main` spots dashes, arrows, `...` and emoji;
    straight quotes, spacing, typos and anglicisms are read.
 4. **A Live Component that stops working in the browser.** An unknown `data-action` /
    `data-loading` modifier (it stops the whole controller), a `PasswordType` without
    `'always_empty' => false`, a file input not sent with `data-live-action-param="files|…"`, a kit
-   file overwritten without its local fix (see `docs/live-components.md`).
+   file overwritten without its local fix (see `docs/ui-kit.md`).
 5. **No test for the behaviour.** A feature or a fix without a test that exercises it as a caller
    would (HTTP request, Live Component action, service call). A bug fix's test fails without the fix.
 6. **Docs that lie.** `CLAUDE.md`, `REVIEW.md`, `docs/`, `.claude/` or a docblock that no longer matches the code.
@@ -88,7 +88,7 @@ only the file touched but the kind of change made there.
    `security.yaml`, CSRF, `User`, sessions and services config, bundles), secrets and `.env*`,
    sign-up through an invitation and anything that handles a token, uploads (`AvatarStorage`), users
    and roles (`src/Controller/Admin/`, `UserAdministration`), what frames merging (workflows, CI
-   scripts, PR template, these lists, this file, `docs/pr-workflow.md`), all of `.claude/` (hooks, settings, skills and
+   scripts, PR template, these lists, this file), all of `.claude/` (hooks, settings, rules, skills and
    subagents, which can declare hooks), the git hooks, a sub-folder's `CLAUDE.md`, and production
    (`Dockerfile`, `frankenphp/`, `compose.prod.yaml`). Any change there gives `sensitive`, whatever its
    size, and `merge-gate.sh` refuses to merge it. Same, outside the list, for an `#[IsGranted]` or a

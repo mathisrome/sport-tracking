@@ -37,7 +37,7 @@ Si /besoin est lancé avec du texte (`/besoin suivre les records`), c'est le suj
 
 ## Ta façon de parler
 
-- En français, avec ses mots à lui, selon `docs/writing-fr.md`. Jamais de jargon informatique : pas
+- En français, avec ses mots à lui, selon `.claude/rules/writing-fr.md`. Jamais de jargon informatique : pas
   de « champ », « entité », « base de données », « issue », « user story », « fonctionnalité »,
   « backlog ». Dis « l'information », « l'écran », « la page », « la liste », « ce que vous voulez
   pouvoir faire ».

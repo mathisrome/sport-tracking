@@ -4,19 +4,21 @@ Symfony app for coaches and athletes (training programs). Stack: Symfony (versio
 Doctrine ORM + migrations, Twig + Symfony UX (Live Components, shadcn kit), SecurityBundle with a
 form login, Messenger, AssetMapper + Tailwind v4, FR/EN. Everything runs in Docker.
 
+Rules for one kind of file are in `.claude/rules/`: they load by themselves when Claude reads or edits a
+matching file with its tools, not when a shell command changes it (`sed -i`): read them first then.
 More detail, read when the task touches it:
 
 - `docs/dev-environment.md`: Docker stacks, worktree URLs, Messenger worker, mail, test DB,
   troubleshooting.
-- `docs/live-components.md`: forms, lists, the UI kit and its local fixes, testing Live Components.
+- `docs/live-components.md`: forms, lists, testing Live Components.
+- `docs/ui-kit.md`: the shadcn kit and its local fixes.
 - `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
   languages, accessibility); read it before building a page.
-- `docs/writing-fr.md`: writing French (punctuation, quotes, numbers, style, words to avoid); read it
-  before writing French UI text (`messages.fr.yaml`), a French doc or an issue.
+- `.claude/rules/writing-fr.md`: writing French; read it before writing an issue, which no file
+  triggers.
 - `REVIEW.md`: what a review of this repo checks, and the risk grid; read it before reviewing or
   opening a PR.
-- `docs/pr-workflow.md`: after a PR is opened (follow-up, merge, what the CI does); read it before
-  merging.
+- `docs/ci.md`: what the CI does, Claude's review included.
 
 ## Before saying it's done
 
@@ -30,7 +32,7 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 | templates | `bin/console lint:twig templates/` |
 | translations or UI text | `bin/console lint:translations` and `debug:translation fr --only-missing` (then `en`) |
 | entities | `bin/console doctrine:schema:validate` and a migration from `make:migration` |
-| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/`, `docs/pr-workflow.md`) |
+| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/`, `docs/ci.md`) |
 | a new icon | `bin/console ux:icons:lock` |
 
 On a large change (a new page, a new service), `/simplify` can run first: it looks for code that
@@ -63,9 +65,9 @@ away, without asking (if turning it on is refused, say so and carry on), follow 
 publish each local review's report as a PR comment starting with its marker
 (`<!-- local-review:code -->`, `<!-- local-review:security -->`, `<!-- local-review:ux -->`), then merge
 it yourself only through the command `.claude/hooks/merge-gate.sh` checks. A `risk:sensitive` PR, or
-one with no risk label, is merged by a human. The details (merge conditions, what the CI does, Claude's
-review in the CI) are in `docs/pr-workflow.md`: read it before merging. Tags and releases are a
-human's call.
+one with no risk label, is merged by a human. The `follow-pr` skill has the
+details (merge conditions included): use it once the PR is open and before merging. Tags and releases
+are a human's call.
 
 When a review flags the same kind of issue a second time, fix it at the source: a rule here, in
 `REVIEW.md` or `docs/`, or an automated check, not only the line.
@@ -104,21 +106,11 @@ Follow https://symfony.com/doc/current/best_practices.html:
   a library. New capability = `composer require <package>` and its Flex recipe, never a hand-edited
   `config/bundles.php`. Contrib recipes are on: if a bundle isn't registered, look for "IGNORING" and
   run `composer recipes:install <package> --force`.
-- Bind request data with `#[MapRequestPayload]` / `#[MapQueryString]`, never `json_decode()`; a list's
-  filters read back from the URL go through `#[ValueResolver(ListQueryValueResolver::class)]`, which
-  drops a value typed by hand instead of a 404.
-- Constructor property promotion; `readonly` for DTOs and value objects.
-- Name an injected repository after its class (`ExerciseRepository $exerciseRepository`), never
-  `$exercises`/`$links`.
-- Mutual exclusion with `symfony/lock` (`LockFactory`), never a hand-built flag or lock file.
-- `UserChecker` runs at login only (an open session is closed by `User::isEqualTo()`, which must keep
-  Symfony's default password / roles / identifier checks); only a
-  `CustomUserMessageAccountStatusException` reaches the login page.
-- `User::$roles` is a JSON column that DQL can't search: filter roles in PHP.
 - Schema changes go through migrations (`make:migration`, `doctrine:migrations:migrate`), never
   `doctrine:schema:update` or hand-written SQL.
 - A classic route that changes data is POST-only and carries `#[IsCsrfTokenValid]` (see
   `ProgramController`); nothing changes data on GET.
+- PHP details (request data, naming, locks, `UserChecker`, roles): `.claude/rules/php.md`.
 - `.env` holds defaults only; secrets in `.env.local` or `secrets:set`, read via `%env(...)%`.
 
 ## Directory structure
@@ -151,35 +143,21 @@ the class name (`ExerciseLibrary`, `ProfileEditor`).
 
 ## Front-end
 
-- Twig only renders, never logic: data, filtering, `is_granted` checks and derived state live in PHP
-  (a service exposed by an `#[AsTwigComponent]` class or the controller), e.g.
-  `App\Service\SidebarProvider` → `AppSidebar`.
-- UI from the shadcn kit (`templates/components/`, `<twig:Button>`) before custom UI.
-- The Symfony UX skills in `.claude/skills/` are generic upstream copies: where their examples
-  persist through the EntityManager or leave out `#[IsGranted]`, this file's conventions win.
-- Forms that create or edit data, and lists, are Live Components; they re-check access themselves
-  (`#[IsGranted]` on the class, voters in each `#[LiveAction]`). How: `docs/live-components.md`.
-- Icons are Lucide (`symfony/ux-icons`), locked in `assets/icons/` with `ux:icons:lock`.
+- Twig only renders, never logic; UI from the shadcn kit (`templates/components/`) before custom UI.
+- Forms that create or edit data, and lists, are Live Components, which re-check access themselves
+  (`#[IsGranted]` on the class, voters in each `#[LiveAction]`).
+- The rest: `.claude/rules/front-end.md`.
 
 ## Internationalisation (FR / EN)
 
-- No hardcoded UI text: keys in `translations/messages.{fr,en}.yaml` (`'key'|trans` in Twig,
-  `new TranslatableMessage('key')` in PHP). Every key in both files.
-- Free-text user content (notes, program/day names) is displayed as-is, never translated.
-- Locale is sticky in the session (`App\EventListener\LocaleListener`): login-page choice, overwritten
-  at login by `User::$locale`, else `Accept-Language`, then `fr`. Anything that changes
-  `User::$locale` must also write the session key. Supported locales: `App\Enum\Locale`.
-- Numbers/dates: `format_number` / `format_date`.
-- Test requests default to `Accept-Language: en`: tests asserting French text use
-  `App\Tests\Support\CreatesFrenchClient`. `loginUser()` skips `LoginSuccessEvent`: test the profile
-  language through the real login form.
+No hardcoded UI text: keys in `translations/messages.{fr,en}.yaml` (`'key'|trans` in Twig,
+`new TranslatableMessage('key')` in PHP), every key in both files. Free-text user content (notes,
+program/day names) is displayed as-is, never translated. The rest: `.claude/rules/translations.md`.
 
 ## Testing
 
-Functional tests extend `WebTestCase`, service tests `KernelTestCase`; run `bin/phpunit`.
-The test DB is shared and never purged: a test asserting a list's exact rows only reads its own data
-(delete its `%@<class>.test` accounts in `setUp()`, filter on that domain). Live Component tests:
-`docs/live-components.md`.
+Functional tests extend `WebTestCase`, service tests `KernelTestCase`; run `bin/phpunit`. The rest:
+`.claude/rules/testing.md`.
 
 ## Git: Conventional Commits
 
@@ -226,30 +204,9 @@ extensions).
   skipped in `withSkip()` with its reason, without touching the rest of the set.
 - Fix PHPStan errors rather than ignoring them. A justified ignore is inline and specific:
   `// @phpstan-ignore <identifier> (reason)`. No baseline.
-- Architecture and access rules are checked by code, in `tests/Architecture/`:
-  - `ArchitectureRules.php` (phpat, run by PHPStan): controllers extend `AbstractController`, nothing
-    outside `Service/`, `Repository/` and `DataFixtures/` touches the EntityManager,
-    `Controller/Admin/` controllers carry `#[IsGranted]`, repositories and
-    voters extend their base class, value objects are readonly, entities don't depend on the layers
-    above them.
-  - `AccessControlArchitectureTest.php` (PHPUnit): `ROLE_ADMIN` on every `/admin` route, every route
-    declares its methods (login and logout excepted) and a POST route is POST-only with `#[IsCsrfTokenValid]`, `#[IsGranted]` on
-    every Live Component, `src/` organised by type.
-  - `SpacingScaleTest.php` (PHPUnit): every template, the kit's included, and every stylesheet keep to
-    the 8 px grid of `docs/ux-guidelines.md` (gaps and margins on the grid, no `space-*`, no arbitrary
-    spacing value; paddings are free).
-  - `DesignTokensTest.php` (PHPUnit): the same files keep to the design tokens of Apple's HIG in
-    `docs/ux-guidelines.md`: semantic colour tokens only (no palette colour, no colour literal outside
-    a token), the type scale, the system font. A Claude hook and the pre-commit hook run it with
-    `SpacingScaleTest` as soon as a template, a controller or a stylesheet changes.
-  - `LiveLoadingTest.php` (PHPUnit): `data-loading` disables a button during named actions only, never
-    during any request (`docs/live-components.md`, "Forms").
-  - `SymfonyVersionTest.php` (PHPUnit): every Symfony component stays on the minor of
-    `extra.symfony.require`, the indirect ones held by a line in `conflict` (`composer.json`), since
-    Dependabot runs Composer without Flex.
-
-  An exception is declared there with its reason. A rule of this file that code can check goes
-  there rather than staying text.
+- Architecture, access, design and loading rules are checked by code in `tests/Architecture/` (the
+  list: `docs/architecture-tests.md`). An exception is declared there with its reason. A rule of this
+  file that code can check goes there rather than staying text.
 
 ## Discover, don't guess
 

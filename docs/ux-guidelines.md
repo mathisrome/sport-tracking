@@ -138,7 +138,7 @@ An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with
   filters or sorts stays a table ("3. Lists").
 - Text is aligned to the start (left in French and English), at every width: a title, a paragraph,
   a list, a dialog, an empty state. Only a button's label is centred. A kit component that centres its
-  text is fixed locally (`docs/live-components.md`). A list keeps its bullets inside the text's margin.
+  text is fixed locally (`docs/ui-kit.md`). A list keeps its bullets inside the text's margin.
 - A link or a menu entry a user may not use isn't shown (the sidebar is filtered by role); an URL
   they reach anyway answers 403 with a page in their language that says what happened and leads back
   home, never a broken page.

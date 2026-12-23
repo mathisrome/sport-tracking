@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * The writing rule of docs/writing-fr.md checked on the files themselves: no middle dot or decorative
+ * The writing rule of .claude/rules/writing-fr.md checked on the files themselves: no middle dot or decorative
  * symbol in the text the UI shows (templates, translations), in either language. Twig comments are
  * left out, they are never displayed.
  */
@@ -38,6 +38,6 @@ final class UiTextArchitectureTest extends TestCase
             }
         }
 
-        self::assertSame([], $offenders, 'Separate facts with spacing, a comma or parentheses (docs/writing-fr.md).');
+        self::assertSame([], $offenders, 'Separate facts with spacing, a comma or parentheses (.claude/rules/writing-fr.md).');
     }
 }

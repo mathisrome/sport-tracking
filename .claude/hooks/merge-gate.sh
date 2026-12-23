@@ -1,7 +1,7 @@
 #!/bin/sh
 # Claude Code's merge gate, called by guard-bash.sh before `gh pr merge`: the repository has no
 # branch protection, so this gate applies the merge rule of CLAUDE.md ("Before saying it's done") and
-# docs/pr-workflow.md. It reads GitHub, never the conversation, and only through the REST API
+# .claude/skills/follow-pr/SKILL.md. It reads GitHub, never the conversation, and only through the REST API
 # (`gh api`, `gh run`).
 #
 #   merge-gate.sh <folder> <gh pr merge arguments...>
@@ -39,7 +39,7 @@ refuse() {
         echo "Merge refused: $1"
         shift
         for line in "$@"; do echo "$line"; done
-        echo "Rule: CLAUDE.md (\"Before saying it's done\") and docs/pr-workflow.md. Do what is said, then run the merge again with the head commit's sha."
+        echo "Rule: CLAUDE.md (\"Before saying it's done\") and .claude/skills/follow-pr/SKILL.md. Do what is said, then run the merge again with the head commit's sha."
     } >&2
     exit 2
 }
@@ -50,7 +50,7 @@ hand_over() {
         echo "Merge refused: $1"
         shift
         for line in "$@"; do echo "$line"; done
-        echo "This PR is a human's to merge (CLAUDE.md, \"Before saying it's done\", and docs/pr-workflow.md): don't merge it, tell the user and leave the PR open."
+        echo "This PR is a human's to merge (CLAUDE.md, \"Before saying it's done\", and .claude/skills/follow-pr/SKILL.md): don't merge it, tell the user and leave the PR open."
     } >&2
     exit 2
 }
