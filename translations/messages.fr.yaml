@@ -533,6 +533,11 @@ workout:
         extended: "15 s ajoutées, reste %time%"
         skipped: "Repos passé"
         over: "Repos terminé"
+        push:
+            reminder: "Plus que %seconds% s"
+            over: "Repos terminé, à vous"
+            next: "%letter%, %name%, série %number%"
+            no_set_left: "Toutes les séries prévues sont faites."
     action:
         pause: Mettre la séance en pause
         pause_short: Pause
@@ -815,6 +820,25 @@ notification_channel:
 file_input:
     choose: Choisir un fichier
     clear: Retirer le fichier choisi
+
+push:
+    prompt:
+        title: Être prévenu à la fin du repos ?
+        description: "Une notification 10 s avant la fin, puis à la fin, même téléphone verrouillé."
+        enable: Activer les notifications
+        later: Plus tard
+        close: Compris
+        enabled: "Notifications activées. Vous pouvez les couper dans votre profil."
+    device:
+        title: Cet appareil
+        enabled: Notifications sur cet appareil
+        sound: Son et vibration
+        help: "Pour la fin des repos entre les séries : le son et la vibration quand la séance est à l'écran, une notification sinon."
+    state:
+        install: "Sur iPhone et iPad, ajoutez d'abord l'application à l'écran d'accueil : dans Safari, touchez Partager, puis « Sur l'écran d'accueil ». Ouvrez-la ensuite depuis son icône pour activer les notifications."
+        blocked: "Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages du navigateur ou du téléphone, puis rechargez la page."
+        unsupported: "Ce navigateur ne prend pas en charge les notifications."
+    error: "Le réglage n'a pas pu être enregistré. Vérifiez votre connexion, puis réessayez."
 
 profile:
     title: Mon profil

@@ -221,8 +221,8 @@ serveur.
    minuteur est toujours `running` et que `endsAt` est atteint ; sinon il ignore le message
    (un nouveau message est envoyé lors d'un +15 s).
 5. **Deux notifications Web Push** : un rappel **10 s avant** la fin (« Plus que 10 s »),
-   puis la fin (« Repos terminé, à toi : I · Overhead Cable Extension, série 2 ») +
-   vibration/son si l'appli est au premier plan. Deux messages différés sont donc envoyés
+   puis la fin (« Repos terminé, à vous », suivi de « I, Overhead Cable Extension, série 2 »).
+   Une vibration et un son les remplacent si la séance est à l'écran. Deux messages différés sont donc envoyés
    (`RestTimerReminder` à `endsAt - 10 s`, `RestTimerElapsed` à `endsAt`), chacun revérifié
    à l'exécution. Pas de rappel si le repos dure 20 s ou moins.
 
@@ -233,11 +233,10 @@ Contraintes techniques :
   (`PushSubscription` : user, endpoint, clés, userAgent). L'app doit devenir une **PWA**
   (manifest) : sur iPhone, les notifications web ne fonctionnent que si l'app est ajoutée à
   l'écran d'accueil (iOS 16.4+).
-- Envoi : vérifier si un bridge Symfony Notifier couvre le Web Push dans la version
-  installée ; sinon la bibliothèque `minishlink/web-push` (licence MIT) branchée dans un
-  service dédié.
+- Envoi : bibliothèque `minishlink/web-push` (licence MIT) branchée dans un service dédié
+  (`PushNotifier`), car aucun bridge Symfony Notifier ne couvre le Web Push.
 - Demande de permission de notification au premier lancement de séance, pas à
-  l'inscription.
+  l'inscription. Le profil permet ensuite de les couper ou de les remettre, appareil par appareil.
 
 ### 5.8 « Semaine précédente »
 Pour chaque exercice d'une séance, on affiche les séries de la **dernière séance terminée**

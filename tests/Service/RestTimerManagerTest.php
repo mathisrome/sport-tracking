@@ -14,6 +14,7 @@ use App\Enum\RestTimerStatus;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Message\RestTimerElapsed;
+use App\Message\RestTimerReminder;
 use App\MessageHandler\RestTimerElapsedHandler;
 use App\Repository\RestTimerRepository;
 use App\Service\RestTimerManager;
@@ -73,6 +74,7 @@ final class RestTimerManagerTest extends KernelTestCase
         self::assertSame(['10:00:00', '10:02:00'], [$timer->getStartedAt()->format('H:i:s'), $timer->getEndsAt()->format('H:i:s')]);
         // The end is on a whole second, 119.6 s away.
         self::assertSame([[$timer->getId(), 119600]], $this->sent());
+        self::assertSame([[$timer->getId(), 109600]], $this->sent(RestTimerReminder::class));
     }
 
     public function testTheRestStartsByItselfWhenTheAthleteChoseSo(): void
@@ -150,6 +152,7 @@ final class RestTimerManagerTest extends KernelTestCase
         $this->manager()->extend($this->session);
         self::assertSame('10:02:15', $timer->getEndsAt()->format('H:i:s'));
         self::assertSame([$timer->getId(), 75000], $this->sent()[1]);
+        self::assertSame([$timer->getId(), 65000], $this->sent(RestTimerReminder::class)[1]);
 
         self::mockTime('2026-12-02 10:02:00');
         $this->handle($timer);
@@ -275,17 +278,20 @@ final class RestTimerManagerTest extends KernelTestCase
     }
 
     /**
-     * @return list<array{int, ?int}> rest and delay (ms) of each message sent to the worker
+     * @param class-string<RestTimerElapsed|RestTimerReminder> $class
+     *
+     * @return list<array{int, ?int}> rest and delay (ms) of each message of $class sent to the worker
      */
-    private function sent(): array
+    private function sent(string $class = RestTimerElapsed::class): array
     {
         $transport = self::getContainer()->get('messenger.transport.async');
         self::assertInstanceOf(InMemoryTransport::class, $transport);
         $sent = [];
         foreach ($transport->getSent() as $envelope) {
             $message = $envelope->getMessage();
-            self::assertInstanceOf(RestTimerElapsed::class, $message);
-            $sent[] = [$message->restTimerId, $envelope->last(DelayStamp::class)?->getDelay()];
+            if ($message instanceof $class) {
+                $sent[] = [$message->restTimerId, $envelope->last(DelayStamp::class)?->getDelay()];
+            }
         }
 
         return $sent;

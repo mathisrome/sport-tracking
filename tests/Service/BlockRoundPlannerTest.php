@@ -9,6 +9,7 @@ use App\Entity\Exercise;
 use App\Entity\Program;
 use App\Entity\ProgramExercise;
 use App\Entity\SessionExercise;
+use App\Entity\SetLog;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\Muscle;
@@ -68,6 +69,56 @@ final class BlockRoundPlannerTest extends TestCase
 
         // No rest: to the exercise that really comes next, and nothing before another set of the same one nor after the last set.
         self::assertSame([['workout.round.chain', 'B'], null, null], $this->transitions($this->block([1, 0], [2, 0])));
+    }
+
+    public function testTheNextSetFollowsTheRoundsAndLeavesOutWhatIsDoneOrSkipped(): void
+    {
+        $block = $this->block([2, 0], [2, 120]);
+        $session = $block[0]->getSession();
+        self::assertSame('A1', $this->next($session, null), 'Nothing done yet.');
+
+        $a1 = $block[0]->logSet(SetType::Work, 1, 8, null, 'PDC', null, new \DateTimeImmutable());
+        self::assertSame('B1', $this->next($session, $a1));
+        self::assertSame('B1', $this->next($session, null), 'The set done was deleted since.');
+        $b1 = $block[1]->logSet(SetType::Work, 1, 8, null, 'PDC', null, new \DateTimeImmutable());
+        self::assertSame('A2', $this->next($session, $b1));
+
+        $block[0]->setSkipped(true);
+        self::assertSame('B2', $this->next($session, $b1));
+        $b2 = $block[1]->logSet(SetType::Work, 2, 8, null, 'PDC', null, new \DateTimeImmutable());
+        self::assertNull($this->next($session, $b2));
+    }
+
+    public function testTheNextSetIsLookedForInTheBlocksAfter(): void
+    {
+        $athlete = new User()->setEmail('athlete@round-planner.test');
+        $day = new Program($athlete, $athlete, 'Program', new \DateTimeImmutable('today'))->addWeek()->publish()->addDay('Arms');
+        foreach (['Curl', 'Dip', 'Row'] as $name) {
+            $day->addExercise(new Exercise(null, Muscle::Biceps)->setNameEn($name))->getPrescription()->setSets(1);
+        }
+        $session = WorkoutSession::start($day, 1, new \DateTimeImmutable());
+        [$curl, $dip, $row] = $session->getExercises();
+        $set = $curl->logSet(SetType::Work, 1, 8, null, 'PDC', null, new \DateTimeImmutable());
+        self::assertSame('B1', $this->next($session, $set));
+        $dip->setSkipped(true);
+        self::assertSame('C1', $this->next($session, $set));
+
+        $dip->setSkipped(false);
+        $session->goToBlock(3);
+        self::assertSame('C1', $this->next($session, null), 'From the block on screen.');
+
+        // Left behind, not forgotten: the last one done, the ones before come back.
+        $set = $row->logSet(SetType::Work, 1, 8, null, 'PDC', null, new \DateTimeImmutable());
+        self::assertSame('B1', $this->next($session, $set));
+        $dip->setSkipped(true);
+        self::assertNull($this->next($session, $set));
+    }
+
+    private function next(WorkoutSession $session, ?SetLog $done): ?string
+    {
+        $next = new BlockRoundPlanner()->next($session, $done);
+
+        return $next instanceof SessionRoundStep ? $next->exercise->getLetter().$next->number : null;
     }
 
     /**

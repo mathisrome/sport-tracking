@@ -37,6 +37,8 @@ final class ProfileController extends AbstractController
     public function edit(#[CurrentUser] User $user): Response
     {
         return $this->render('profile/edit.html.twig', [
+            // Has rests to be told about (the settings of this device).
+            'can_train' => $this->isGranted(User::ROLE_ATHLETE),
             // The last active admin keeps their account (UserVoter::DELETE_ACCOUNT).
             'can_delete' => $this->isGranted(UserVoter::DELETE_ACCOUNT, $user),
             // What the deletion erases (profile.delete.erased_items.*): a coach also loses their private

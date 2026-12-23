@@ -7,13 +7,17 @@ namespace App\Tests\Controller;
 use App\DataFixtures\UserFixtures;
 use App\Dto\ProfileData;
 use App\Entity\Program;
+use App\Entity\PushSubscription;
 use App\Entity\User;
 use App\Enum\Locale;
 use App\Enum\NotificationChannel;
 use App\Enum\NotificationEvent;
 use App\Enum\WeightUnit;
+use App\EventListener\PushDeviceListener;
+use App\Repository\PushSubscriptionRepository;
 use App\Service\PersonalDataExporter;
 use App\Tests\Support\CreatesUsers;
+use App\Tests\Support\RegistersPushDevices;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -33,6 +37,7 @@ final class ProfileControllerTest extends WebTestCase
 {
     use CreatesUsers;
     use InteractsWithLiveComponents;
+    use RegistersPushDevices;
 
     private const string EMAIL = 'profile@sport-tracking.test';
     private const string OTHER_EMAIL = 'profile-other@sport-tracking.test';
@@ -238,6 +243,44 @@ final class ProfileControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
         self::assertTrue($hasher->isPasswordValid($this->reloadUser(), 'new-password'));
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    #[TestWith([[User::ROLE_ATHLETE], 1])]
+    #[TestWith([[User::ROLE_COACH], 1])]
+    #[TestWith([[User::ROLE_ADMIN], 0])]
+    public function testTheSettingsOfTheDeviceAreForWhoHasRests(array $roles, int $count): void
+    {
+        $this->client->loginUser(self::createUser(self::EMAIL, $roles));
+        $crawler = $this->client->request('GET', '/profile');
+
+        self::assertCount($count, $crawler->filter('[data-test="push-switch"]'));
+        self::assertCount($count, $crawler->filter('[data-test="sound-switch"]'));
+        self::assertCount($count, $crawler->filter('#push-settings'), 'What assets/push_device.js needs.');
+    }
+
+    public function testAPasswordChangeStopsTheNotificationsOfTheOtherDevices(): void
+    {
+        $inUse = self::registerDevice($this->reloadUser(), 'profile-in-use');
+        self::registerDevice($this->reloadUser(), 'profile-lost');
+        $this->client->loginUser($this->reloadUser());
+        $this->client->request('GET', '/profile');
+        $session = $this->client->getRequest()->getSession();
+        $session->set(PushDeviceListener::SESSION_KEY, $inUse->getId());
+        $session->save();
+        $endpoints = fn (): array => array_map(static fn (PushSubscription $device): string => $device->getEndpoint(), self::getContainer()->get(PushSubscriptionRepository::class)->findForUser($this->reloadUser()));
+
+        $this->saveProfile();
+        self::assertCount(2, $endpoints(), 'Another setting changes nothing.');
+
+        $this->saveProfile([
+            'currentPassword' => UserFixtures::PASSWORD,
+            'newPassword' => ['first' => 'new-password', 'second' => 'new-password'],
+        ]);
+
+        self::assertSame([self::endpoint('profile-in-use')], $endpoints());
     }
 
     public function testTypedPasswordsSurviveAReRender(): void

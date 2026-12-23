@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Twig\Components;
 
 use App\Entity\Program;
+use App\Entity\RestTimer;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\RestTimerStatus;
@@ -84,6 +85,17 @@ final class RestTimerBarTest extends WebTestCase
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         $timer = $crawler->filter('[data-test="rest-running"]');
         self::assertSame(77000, (int) $timer->attr('data-rest-countdown-ends-at-value') - (int) $timer->attr('data-rest-countdown-now-value'));
+        self::assertSame('10000', $timer->attr('data-rest-countdown-remind-before-value'));
+
+        // No reminder for a rest of 20 s.
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->createQuery('UPDATE '.RestTimer::class.' t SET t.endsAt = :end WHERE t.session = :session')
+            ->execute(['end' => new \DateTimeImmutable('today 10:00:20'), 'session' => $this->session->getId()]);
+        self::mockTime(new \DateTimeImmutable('today 10:00:10'));
+        self::assertSame('0', $this->open()->filter('[data-test="rest-running"]')->attr('data-rest-countdown-remind-before-value'));
+        $em->createQuery('UPDATE '.RestTimer::class.' t SET t.endsAt = :end WHERE t.session = :session')
+            ->execute(['end' => new \DateTimeImmutable('today 10:02:00'), 'session' => $this->session->getId()]);
+        self::mockTime(new \DateTimeImmutable('today 10:00:43'));
 
         // A component reads its props from the client's last page: a fresh one after each page load.
         $bar = $this->bar()->call('extend');

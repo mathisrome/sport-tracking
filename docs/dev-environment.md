@@ -77,6 +77,13 @@ itself: the mails below, and the end of a rest between two sets (`RestTimerElaps
 `DelayStamp` and handled within about a second of its time). Follow it with `docker compose logs -f worker`; after
 changing a message or its handler, `docker compose restart worker`.
 
+The worker also sends the notifications of a rest (`RestTimerReminder` 10 s before the end,
+then `RestTimerElapsed`) to the push services of the browsers. A dev stack makes its own VAPID keys, kept in
+its cache (`App\Service\VapidKeys`): after a `cache:pool:clear cache.app`, open any page again, which registers the device anew.
+Browsers want HTTPS or `*.localhost` for a service worker: a phone on the local network can't try them, only a deployed
+version can. The tests simulate the push service (`tests/Support/RegistersPushDevices.php`), and
+`tests/Browser/push-notifications.spec.mjs` delivers the pushes with Chromium's developer tools.
+
 ## Mail
 
 Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to
