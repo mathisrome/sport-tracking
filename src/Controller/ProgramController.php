@@ -10,6 +10,7 @@ use App\Entity\ProgramWeek;
 use App\Entity\User;
 use App\Enum\FlashType;
 use App\Repository\UserRepository;
+use App\Security\Voter\AthleteVoter;
 use App\Security\Voter\ProgramVoter;
 use App\Service\ProgramEditor;
 use App\Service\ProgramSchedule;
@@ -67,7 +68,7 @@ final class ProgramController extends AbstractController
      * is for at first; ProgramForm ignores an athlete the user may not write for.
      */
     #[Route('/new', name: 'new', methods: ['GET'])]
-    public function new(#[MapQueryParameter] ?int $athlete = null): Response
+    public function new(#[CurrentUser] User $user, #[MapQueryParameter] ?int $athlete = null): Response
     {
         if (!$this->isGranted(ProgramVoter::CREATE)) {
             return $this->render('program/quota_reached.html.twig', [
@@ -75,8 +76,12 @@ final class ProgramController extends AbstractController
             ], new Response(status: Response::HTTP_FORBIDDEN));
         }
 
+        $athlete = null === $athlete ? null : $this->userRepository->find($athlete);
+        $back = $this->back($user, $athlete, new ProgramFilter());
+
         return $this->render('program/new.html.twig', [
-            'athlete' => null === $athlete ? null : $this->userRepository->find($athlete),
+            'athlete' => $athlete,
+            'back' => $back,
         ]);
     }
 
@@ -84,11 +89,11 @@ final class ProgramController extends AbstractController
      * A2 · The program as its athlete follows it, for whoever may see it (its athlete, their coach, its
      * author): the published weeks only (?week=n, the played week by default: the last published one while
      * the current week is not ready), a tab per day and the button that launches it. Its author finds
-     * "Edit" there, which opens the editor.
+     * "Edit" there, which opens the editor. The way back is the list it was opened from (back()).
      */
     #[Route('/{id<\d+>}', name: 'show', methods: ['GET'])]
     #[IsGranted(ProgramVoter::VIEW, 'program')]
-    public function show(Program $program, #[CurrentUser] User $user, #[MapQueryParameter] ?int $week = null): Response
+    public function show(Program $program, #[CurrentUser] User $user, #[ValueResolver(ListQueryValueResolver::class)] ProgramFilter $filter, #[MapQueryParameter] ?int $week = null, #[MapQueryParameter] ?int $athlete = null): Response
     {
         $weeks = $program->getPublishedWeeks();
         $played = $this->schedule->playedWeek($program);
@@ -98,6 +103,7 @@ final class ProgramController extends AbstractController
 
         return $this->render('program/show.html.twig', [
             'program' => $program,
+            'back' => $this->back($user, null === $athlete ? null : $this->userRepository->find($athlete), $filter),
             'weeks' => $weeks,
             'week' => $shown,
             'played_week' => $played,
@@ -118,13 +124,14 @@ final class ProgramController extends AbstractController
      */
     #[Route('/{id<\d+>}/edit', name: 'edit', methods: ['GET'])]
     #[IsGranted(ProgramVoter::EDIT, 'program')]
-    public function edit(Program $program, #[CurrentUser] User $user, #[MapQueryParameter] ?int $week = null): Response
+    public function edit(Program $program, #[CurrentUser] User $user, #[ValueResolver(ListQueryValueResolver::class)] ProgramFilter $filter, #[MapQueryParameter] ?int $week = null, #[MapQueryParameter] ?int $athlete = null): Response
     {
         $weeks = $program->getWeeks()->getValues();
         $shown = $this->pickWeek($weeks, $week) ?? ($weeks[\count($weeks) - 1] ?? null);
 
         return $this->render('program/edit.html.twig', [
             'program' => $program,
+            'back' => $this->back($user, null === $athlete ? null : $this->userRepository->find($athlete), $filter),
             'weeks' => $weeks,
             'week' => $shown,
             'played_week' => $this->schedule->playedWeek($program),
@@ -147,7 +154,7 @@ final class ProgramController extends AbstractController
     #[Route('/{id<\d+>}/publish', name: 'publish', methods: ['POST'])]
     #[IsCsrfTokenValid(self::PUBLISH_TOKEN_ID)]
     #[IsGranted(ProgramVoter::PUBLISH, 'program', message: 'The program is not yours, or no longer a draft.')]
-    public function publish(Program $program): RedirectResponse
+    public function publish(Program $program, #[CurrentUser] User $user, #[ValueResolver(ListQueryValueResolver::class)] ProgramFilter $filter, #[MapQueryParameter] ?int $athlete = null): RedirectResponse
     {
         try {
             $this->editor->publish($program);
@@ -156,7 +163,7 @@ final class ProgramController extends AbstractController
             $this->addFlash(FlashType::Destructive->value, $e->getMessage());
         }
 
-        return $this->redirectToRoute('app_program_edit', ['id' => $program->getId()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToEditor($program, null, $user, $athlete, $filter);
     }
 
     /**
@@ -165,23 +172,23 @@ final class ProgramController extends AbstractController
     #[Route('/{id<\d+>}/weeks/{number<\d+>}/duplicate', name: 'week_duplicate', methods: ['POST'])]
     #[IsCsrfTokenValid(self::DUPLICATE_WEEK_TOKEN_ID)]
     #[IsGranted(ProgramVoter::EDIT, 'program', message: 'The program is not yours, or archived.')]
-    public function duplicateWeek(Program $program, int $number): RedirectResponse
+    public function duplicateWeek(Program $program, int $number, #[CurrentUser] User $user, #[ValueResolver(ListQueryValueResolver::class)] ProgramFilter $filter, #[MapQueryParameter] ?int $athlete = null): RedirectResponse
     {
         $copy = $this->editor->duplicateWeek($this->week($program, $number));
         $this->addFlash(FlashType::Success->value, 'program.flash.week_duplicated');
 
-        return $this->redirectToRoute('app_program_edit', ['id' => $program->getId(), 'week' => $copy->getNumber()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToEditor($program, $copy->getNumber(), $user, $athlete, $filter);
     }
 
     #[Route('/{id<\d+>}/weeks/{number<\d+>}/publish', name: 'week_publish', methods: ['POST'])]
     #[IsCsrfTokenValid(self::PUBLISH_WEEK_TOKEN_ID)]
     #[IsGranted(ProgramVoter::EDIT, 'program', message: 'The program is not yours, or archived.')]
-    public function publishWeek(Program $program, int $number): RedirectResponse
+    public function publishWeek(Program $program, int $number, #[CurrentUser] User $user, #[ValueResolver(ListQueryValueResolver::class)] ProgramFilter $filter, #[MapQueryParameter] ?int $athlete = null): RedirectResponse
     {
         $this->editor->publishWeek($this->week($program, $number));
         $this->addFlash(FlashType::Success->value, 'program.flash.week_published');
 
-        return $this->redirectToRoute('app_program_edit', ['id' => $program->getId(), 'week' => $number], Response::HTTP_SEE_OTHER);
+        return $this->redirectToEditor($program, $number, $user, $athlete, $filter);
     }
 
     /**
@@ -208,6 +215,37 @@ final class ProgramController extends AbstractController
         $this->addFlash(FlashType::Success->value, 'program.flash.duplicated');
 
         return $this->redirectToRoute('app_program_edit', ['id' => $copy->getId()], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Where a program's page leads back to: the page of the athlete it was opened from (?athlete=<id>, C2),
+     * if the viewer may see it, else the list with its filters. `query` keeps it from one page of the program to the next.
+     *
+     * @return array{athlete: ?User, url: string, query: array<string, int|string>}
+     */
+    private function back(User $viewer, ?User $athlete, ProgramFilter $filter): array
+    {
+        if ($athlete instanceof User && $athlete !== $viewer && $this->isGranted(AthleteVoter::VIEW, $athlete)) {
+            return [
+                'athlete' => $athlete,
+                'url' => $this->generateUrl('app_coaching_athlete_show', ['id' => $athlete->getId()]),
+                'query' => ['athlete' => (int) $athlete->getId()],
+            ];
+        }
+
+        return ['athlete' => null, 'url' => $this->generateUrl('app_program_index', $filter->toQuery()), 'query' => $filter->toQuery()];
+    }
+
+    /** The editor again after one of its actions, still knowing where it was opened from (back()). */
+    private function redirectToEditor(Program $program, ?int $week, User $viewer, ?int $athlete, ProgramFilter $filter): RedirectResponse
+    {
+        $back = $this->back($viewer, null === $athlete ? null : $this->userRepository->find($athlete), $filter);
+        $parameters = [...$back['query'], 'id' => $program->getId()];
+        if (null !== $week) {
+            $parameters['week'] = $week;
+        }
+
+        return $this->redirectToRoute('app_program_edit', $parameters, Response::HTTP_SEE_OTHER);
     }
 
     /**

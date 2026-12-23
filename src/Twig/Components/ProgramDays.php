@@ -73,6 +73,9 @@ final class ProgramDays extends AbstractController
     #[LiveProp]
     public ?string $refused = null;
 
+    /** The selected day's stored name, read before the form writes what is typed on the day. */
+    private ?string $storedName = null;
+
     public function __construct(
         private readonly ProgramEditor $editor,
         private readonly WorkoutSessionRecorder $recorder,
@@ -185,6 +188,15 @@ final class ProgramDays extends AbstractController
         return array_find($days, fn (ProgramDay $day): bool => $day->getId() === $this->selected) ?? ($days[0] ?? null);
     }
 
+    /**
+     * The name a day's tab shows: its stored one while what is typed is refused (an empty name would leave
+     * the tab blank, with no accessible name).
+     */
+    public function dayName(ProgramDay $day): string
+    {
+        return $this->unsaved && $day === $this->getSelectedDay() ? $this->storedName ?? $day->getName() : $day->getName();
+    }
+
     public function isEditable(): bool
     {
         return $this->editMode && $this->isGranted(ProgramVoter::EDIT, $this->week->getProgram());
@@ -222,7 +234,10 @@ final class ProgramDays extends AbstractController
      */
     protected function instantiateForm(): FormInterface
     {
-        return $this->createForm(ProgramDayType::class, $this->getSelectedDay());
+        $day = $this->getSelectedDay();
+        $this->storedName = $day?->getName();
+
+        return $this->createForm(ProgramDayType::class, $day);
     }
 
     /**

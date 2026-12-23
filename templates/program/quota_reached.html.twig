@@ -4,16 +4,11 @@
 {% block title %}{{ 'program.new.title'|trans }}{% endblock %}
 
 {% block main %}
+    <twig:BackLink href="{{ path('app_program_index') }}" label="{{ 'program.index.title'|trans }}" data-test="program-back" />
     <twig:PageTitle>{{ 'program.new.title'|trans }}</twig:PageTitle>
     <twig:Alert class="max-w-3xl" data-test="program-quota">
         <twig:ux:icon name="lucide:info" />
         <twig:Alert:Title>{{ 'program.quota.title'|trans }}</twig:Alert:Title>
         <twig:Alert:Description>{{ 'program.quota.description'|trans }}</twig:Alert:Description>
     </twig:Alert>
-    <div>
-        <twig:Button as="a" href="{{ path('app_program_index') }}" variant="outline">
-            <twig:ux:icon name="lucide:arrow-left" data-icon="inline-start" />
-            {{ 'program.action.back'|trans }}
-        </twig:Button>
-    </div>
 {% endblock %}

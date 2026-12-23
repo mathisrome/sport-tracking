@@ -12,7 +12,7 @@
 
     {#- First stop of the keyboard: straight to the page, past the sidebar's entries (data-turbo: Turbo would load the page again). -#}
     {#- Above the screen until focused (not sr-only: it keeps its 44 px height, a touch target like any other). -#}
-    <a href="#main" data-turbo="false" class="fixed top-2 left-2 z-50 inline-flex min-h-11 -translate-y-24 items-center rounded-md bg-background px-4 font-medium shadow outline-none focus:translate-y-0 focus:ring-2 focus:ring-ring" data-test="skip-link">{{ 'layout.skip_to_content'|trans }}</a>
+    <a href="#main" data-turbo="false" class="fixed top-2 left-2 z-50 inline-flex min-h-11 -translate-y-24 items-center rounded-lg bg-background px-4 font-medium shadow outline-none focus:translate-y-0 focus:ring-2 focus:ring-ring" data-test="skip-link">{{ 'layout.skip_to_content'|trans }}</a>
     <twig:Sidebar:Provider>
         <twig:AppSidebar />
         {#- Every signed-in page is on the grouped background, its content on white blocks (docs/ux-guidelines.md, "Page structure"). -#}

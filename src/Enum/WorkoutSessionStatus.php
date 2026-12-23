@@ -20,14 +20,14 @@ enum WorkoutSessionStatus: string implements TranslatableInterface
     case Abandoned = 'abandoned';
 
     /**
-     * Variant of the Badge component showing the status.
+     * Variant of the Badge component showing the status (docs/ux-guidelines.md, "Badges").
      */
     public function badgeVariant(): string
     {
         return match ($this) {
-            self::InProgress => 'outline',
-            self::Completed => 'default',
-            self::Abandoned => 'secondary',
+            self::InProgress => 'info',
+            self::Completed => 'success',
+            self::Abandoned => 'warning',
         };
     }
 

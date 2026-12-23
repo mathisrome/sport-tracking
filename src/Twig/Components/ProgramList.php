@@ -105,6 +105,17 @@ final class ProgramList extends AbstractController
         return $this->athlete instanceof User ? [] : $this->filter()->toQuery();
     }
 
+    /**
+     * What a row's links carry for the program's page to lead back here (ProgramController::back()): the
+     * athlete, or the filters and order.
+     *
+     * @return array<string, int|string>
+     */
+    public function getRowQuery(): array
+    {
+        return $this->athlete instanceof User ? ['athlete' => (int) $this->athlete->getId()] : $this->getListQuery();
+    }
+
     private function filter(): ProgramFilter
     {
         return new ProgramFilter($this->q, $this->status, $this->sort, $this->direction);

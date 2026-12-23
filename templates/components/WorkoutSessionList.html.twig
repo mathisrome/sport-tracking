@@ -29,7 +29,7 @@
                     <twig:Table:Head class="hidden @3xl:table-cell">{{ 'coaching.athlete.sessions.field.day'|trans }}</twig:Table:Head>
                     <twig:Table:Head class="hidden @3xl:table-cell">{{ 'coaching.athlete.sessions.field.program'|trans }}</twig:Table:Head>
                     <twig:Table:Head class="hidden @3xl:table-cell">{{ 'coaching.athlete.sessions.field.status'|trans }}</twig:Table:Head>
-                    <twig:Table:Head class="text-end">{{ 'coaching.athlete.sessions.field.actions'|trans }}</twig:Table:Head>
+                    <twig:Table:Head><span class="sr-only">{{ 'coaching.athlete.sessions.field.actions'|trans }}</span></twig:Table:Head>
                 </twig:Table:Row>
             </twig:Table:Header>
             <twig:Table:Body>
@@ -55,31 +55,19 @@
                                 <span>{{ session.program.name }}</span>
                             </div>
                         </twig:Table:Cell>
-                        <twig:Table:Cell class="hidden @3xl:table-cell">
+                        <twig:Table:Cell class="hidden wrap-anywhere whitespace-normal @3xl:table-cell">
                             {{ session.programDay.name }}
                             <span class="ms-2 text-muted-foreground">{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
                         </twig:Table:Cell>
-                        <twig:Table:Cell class="hidden whitespace-normal @3xl:table-cell">{{ session.program.name }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden wrap-anywhere whitespace-normal @3xl:table-cell">{{ session.program.name }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">
                             <div class="flex flex-wrap gap-2">
                                 <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
                                 {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
                             </div>
                         </twig:Table:Cell>
-                        <twig:Table:Cell class="text-end">
-                            {#- Says what a click on the row does; out of the tab order (the date's link is the row's link). -#}
-                            <twig:Button
-                                as="a"
-                                href="{{ session_url }}"
-                                data-turbo-prefetch="false"
-                                variant="outline"
-                                size="sm"
-                                tabindex="-1"
-                                aria-hidden="true"
-                            >
-                                <span class="hidden @3xl:inline">{{ 'coaching.athlete.sessions.action.view'|trans }}</span>
-                                <twig:ux:icon name="lucide:chevron-right" data-icon="inline-end" />
-                            </twig:Button>
+                        <twig:Table:Cell class="w-8">
+                            <twig:RowChevron />
                         </twig:Table:Cell>
                     </twig:Table:Row>
                 {% endfor %}
