@@ -57,12 +57,7 @@ final readonly class SessionReviewProvider
         $previous = [] === $sets ? null : $this->previousSetsProvider->getPreviousPerformance($exercise);
 
         return new SessionReviewRow(
-            new PrescribedExerciseRow(
-                (int) $exercise->getId(),
-                $exercise->getLetter(),
-                $exercise->getExercise()->getDisplayName($locale),
-                $exercise->getPrescription(),
-            ),
+            PrescribedExerciseRow::ofSession($exercise, $locale),
             $exercise->isSkipped(),
             array_map(fn (SetLog $set): SessionReviewSet => new SessionReviewSet($set, $this->change($set, $previous)), $sets),
             $previous?->date,

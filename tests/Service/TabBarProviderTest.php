@@ -23,11 +23,11 @@ final class TabBarProviderTest extends KernelTestCase
      */
     public static function tabsByRole(): iterable
     {
-        yield 'athlete' => [[User::ROLE_ATHLETE], ['home', 'programs', 'progress', 'profile']];
-        // Six sections for five tabs: the progression goes, their home page links to it.
+        yield 'athlete' => [[User::ROLE_ATHLETE], ['home', 'programs', 'sessions', 'progress', 'profile']];
+        // Seven sections for five tabs: the history and the progression go, their home page links to them.
         yield 'coach' => [[User::ROLE_COACH], ['home', 'programs', 'athletes', 'exercises', 'profile']];
         yield 'admin' => [[User::ROLE_ADMIN], ['home', 'users', 'exercises', 'profile']];
-        // Six sections for five tabs: the profile stays last, the one before it goes (the home page links to it).
+        // Seven sections: the profile stays last, the ones before it go (the home page links to them).
         yield 'coach and admin' => [[User::ROLE_COACH, User::ROLE_ADMIN], ['home', 'programs', 'athletes', 'users', 'profile']];
     }
 
@@ -66,9 +66,16 @@ final class TabBarProviderTest extends KernelTestCase
         self::assertSame($expected, $active[0]->key);
     }
 
-    public function testNoTabIsActiveOnASession(): void
+    public function testAnAthletesSessionIsInTheirSessions(): void
     {
-        self::assertSame([], array_filter($this->tabsFor([User::ROLE_ATHLETE], 'app_workout_session_show'), static fn (TabBarItem $tab): bool => $tab->active));
+        $active = array_values(array_filter($this->tabsFor([User::ROLE_ATHLETE], 'app_workout_session_recap'), static fn (TabBarItem $tab): bool => $tab->active));
+
+        self::assertSame(['sessions'], array_map(static fn (TabBarItem $tab): string => $tab->key, $active));
+    }
+
+    public function testNoTabIsActiveForACoachOnASession(): void
+    {
+        self::assertSame([], array_filter($this->tabsFor([User::ROLE_COACH], 'app_workout_session_recap'), static fn (TabBarItem $tab): bool => $tab->active));
     }
 
     public function testEveryTabPointsToAnExistingRoute(): void

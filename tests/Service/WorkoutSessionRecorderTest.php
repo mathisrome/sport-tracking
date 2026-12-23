@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service;
+
+use App\Dto\SessionFeedbackData;
+use App\Dto\SetLogData;
+use App\Entity\Program;
+use App\Entity\SessionExercise;
+use App\Entity\User;
+use App\Entity\WorkoutSession;
+use App\Enum\Muscle;
+use App\Enum\SetType;
+use App\Enum\WeightUnit;
+use App\Service\WorkoutSessionRecorder;
+use App\Tests\Support\CreatesExercises;
+use App\Tests\Support\CreatesUsers;
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+/**
+ * A6 · What marks a session as corrected: a change to what was logged, made after its end. (Playing it is covered
+ * by WorkoutSessionControllerTest.).
+ */
+final class WorkoutSessionRecorderTest extends KernelTestCase
+{
+    use ClockSensitiveTrait;
+    use CreatesExercises;
+    use CreatesUsers;
+
+    private WorkoutSessionRecorder $recorder;
+    private WorkoutSession $session;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        self::mockTime('2026-12-07 18:00');
+        $athlete = self::createUser('athlete@workout-session-recorder.test', [User::ROLE_COACH]);
+        $program = new Program($athlete, $athlete, 'Force', new \DateTimeImmutable('2026-12-07'));
+        $day = $program->addWeek()->publish()->addDay('Haut du corps');
+        $day->addExercise(self::createExercise($athlete, 'Chest Press', Muscle::Chest));
+        $program->activate();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($program);
+        $em->flush();
+
+        $this->recorder = self::getContainer()->get(WorkoutSessionRecorder::class);
+        $this->session = $this->recorder->start($day);
+        self::log($this->recorder, $this->exercise(), 1, 8, '80', '8');
+        $this->recorder->saveNote($this->exercise(), 'Siège bas');
+    }
+
+    /**
+     * @return iterable<string, array{\Closure(WorkoutSessionRecorder, SessionExercise): void, bool}>
+     */
+    public static function changes(): iterable
+    {
+        yield 'other reps' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 9, '80', '8'), true];
+        yield 'another load' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '82,5', '8'), true];
+        yield 'a label instead of the load' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, 'PDC', '8'), true];
+        yield 'another RPE' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '80', '8,5'), true];
+        yield 'a set forgotten' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 2, 8, '80', '8'), true];
+        yield 'the same set validated again' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '80', '8'), false];
+        yield 'a set deleted' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->removeSet($e, SetType::Work, 1), true];
+        yield 'an empty set deleted' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->removeSet($e, SetType::Work, 3), false];
+        yield 'the exercise skipped' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->setSkipped($e, true), true];
+        yield 'an exercise that was not skipped' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->setSkipped($e, false), false];
+        yield 'another note' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->saveNote($e, 'Siège haut'), true];
+        yield 'the same note' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->saveNote($e, ' Siège bas '), false];
+    }
+
+    /**
+     * @param \Closure(WorkoutSessionRecorder, SessionExercise): void $change
+     */
+    #[DataProvider('changes')]
+    public function testOnlyAChangeMadeAfterTheEndMarksTheSession(\Closure $change, bool $marked): void
+    {
+        self::assertFalse($this->stored()->isCorrected(), 'Logged while it was played.');
+        self::mockTime('2026-12-07 19:00');
+        $this->recorder->finish($this->session);
+        self::assertFalse($this->stored()->isCorrected(), 'Ending it is not a correction.');
+
+        // Read back from the database, as a later request does.
+        self::mockTime('2026-12-07 20:00');
+        $change($this->recorder, $this->exercise());
+
+        self::assertEquals($marked ? new \DateTimeImmutable('2026-12-07 20:00') : null, $this->stored()->getCorrectedAt());
+    }
+
+    public function testValidatingASetOfASkippedExerciseAgainIsACorrection(): void
+    {
+        $this->recorder->setSkipped($this->exercise(), true);
+        $this->recorder->finish($this->session);
+        self::assertFalse($this->stored()->isCorrected());
+
+        self::log($this->recorder, $this->exercise(), 1, 8, '80', '8');
+
+        self::assertFalse($this->exercise()->isSkipped());
+        self::assertTrue($this->stored()->isCorrected(), 'The exercise is no longer skipped.');
+    }
+
+    public function testASetShownInAnotherUnitAndValidatedUntouchedIsNoCorrection(): void
+    {
+        $this->recorder->finish($this->session);
+
+        self::log($this->recorder, $this->exercise(), 1, 8, '176.4', '8', WeightUnit::Lb);
+        self::assertFalse($this->stored()->isCorrected(), '80 kg is shown as 176.4 lb.');
+
+        self::log($this->recorder, $this->exercise(), 1, 8, '180', '8', WeightUnit::Lb);
+        self::assertTrue($this->stored()->isCorrected());
+    }
+
+    public function testGivingTheFeedbackIsNoCorrectionChangingItIs(): void
+    {
+        $this->recorder->finish($this->session);
+
+        $this->feedback(8, null, null);
+        self::assertFalse($this->stored()->isCorrected(), 'The first answer.');
+        $this->feedback(8, 55, 'Bonne séance');
+        self::assertFalse($this->stored()->isCorrected(), 'An answer left empty until then.');
+        $this->feedback(8, 55, 'Bonne séance');
+        self::assertFalse($this->stored()->isCorrected(), 'The same answers.');
+        $this->feedback(8, 55, null);
+        self::assertTrue($this->stored()->isCorrected(), 'An answer taken back.');
+    }
+
+    private function feedback(?int $rpe, ?int $minutes, ?string $note): void
+    {
+        $data = new SessionFeedbackData();
+        $data->sessionRpe = $rpe;
+        $data->durationMinutes = $minutes;
+        $data->note = $note;
+        $this->recorder->saveFeedback($this->stored(), $data);
+    }
+
+    private static function log(WorkoutSessionRecorder $recorder, SessionExercise $exercise, int $number, int $reps, string $load, string $rpe, WeightUnit $unit = WeightUnit::Kg): void
+    {
+        $data = new SetLogData(SetType::Work);
+        $data->reps = $reps;
+        $data->load = $load;
+        $data->rpe = $rpe;
+        $recorder->logSet($exercise, SetType::Work, $number, $data, $unit);
+    }
+
+    private function exercise(): SessionExercise
+    {
+        return $this->stored()->getExercises()[0];
+    }
+
+    /**
+     * The session as the database has it.
+     */
+    private function stored(): WorkoutSession
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+
+        return $this->session = $em->find(WorkoutSession::class, $this->session->getId()) ?? self::fail('The session is gone.');
+    }
+}

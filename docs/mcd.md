@@ -270,6 +270,8 @@ progression par exercice (A7).
    de vérité, pas d'invariant à maintenir. La requête « séances d'un athlète » est écrite
    une seule fois dans `WorkoutSessionRepository`. Idem pour le programme : pas de
    `program_id` sur la séance.
+   La correction d'une séance (§6.2 A6) n'ajoute que `corrected_at` : la date de la dernière modification
+   faite après la fin. La limite de 24 h se calcule depuis `finished_at` (`WorkoutSession::isCorrectable()`).
 3. **Charge = `set_log.load` + `load_unit`** (diffère du CDC, qui stockait tout en kg) : on
    garde la valeur tapée et son unité, sans colonne en kg. La conversion est une donnée
    calculable, peu coûteuse vu le volume (quelques milliers de séries par athlète et par

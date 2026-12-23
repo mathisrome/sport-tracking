@@ -1,0 +1,10 @@
+{#- A6 · The logged-in athlete's own sessions, by week: the SessionHistory Live Component. -#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'workout.history.title'|trans }}{% endblock %}
+
+{% block main %}
+    <twig:PageTitle>{{ 'workout.history.title'|trans }}</twig:PageTitle>
+
+    <twig:SessionHistory />
+{% endblock %}

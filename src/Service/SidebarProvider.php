@@ -66,6 +66,8 @@ final readonly class SidebarProvider
                 'items' => [
                     'app_home' => new TranslatableMessage('sidebar.item.home'),
                     'app_program_index' => [new TranslatableMessage('sidebar.item.programs'), 'app_program_'],
+                    // Not on a session's page: a coach also opens their athletes' ones.
+                    'app_workout_session_index' => new TranslatableMessage('sidebar.item.sessions'),
                     'app_progress' => new TranslatableMessage('sidebar.item.progress'),
                 ],
             ],

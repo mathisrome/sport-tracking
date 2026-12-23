@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\PersonalRecord;
+use App\Dto\PrescribedExerciseRow;
 use App\Dto\SessionRecap;
 use App\Dto\SessionRecapRow;
 use App\Entity\Exercise;
@@ -19,7 +20,7 @@ use App\ValueObject\Load;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
- * The summary of a completed session (A5): work sets by exercise, duration and records.
+ * The summary of a completed session (A5, A6): work sets by exercise against their prescription, duration and records.
  *
  * A record is kept simple: the heaviest work-set load of an exercise in the session (compared in kg,
  * whatever unit it was typed in), heavier than every work set of that library exercise in the athlete's
@@ -48,9 +49,7 @@ final readonly class SessionRecapProvider
             $sets = $exercise->getSetLogs(SetType::Work);
             $record = $records[$exercise->getExercise()->getId()] ?? null;
             $rows[] = new SessionRecapRow(
-                (int) $exercise->getId(),
-                $exercise->getLetter(),
-                $exercise->getExercise()->getDisplayName($locale),
+                PrescribedExerciseRow::ofSession($exercise, $locale),
                 $exercise->isSkipped(),
                 $sets,
                 null !== $record && \in_array($record->set, $sets, true) ? $record : null,

@@ -116,7 +116,7 @@ final class AthleteProgressTest extends WebTestCase
         self::assertSame('/progress?exercise='.$this->bench->getId(), $back($this->athlete, $recap.$this->bench->getId()));
         self::assertSame(\sprintf('/coaching/athletes/%d?tab=progress&exercise=%d', $this->athlete->getId(), $this->bench->getId()), $back($this->coach, $recap.$this->bench->getId()));
         // Typed by hand: the usual way back.
-        self::assertSame('/', $back($this->athlete, $recap.'abc'));
+        self::assertSame('/sessions', $back($this->athlete, $recap.'abc'));
     }
 
     public function testAnExerciseTheAthleteNeverDidFallsBackToTheirLastOne(): void

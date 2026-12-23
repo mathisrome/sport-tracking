@@ -29,6 +29,7 @@ tab_bar:
     athletes: Athletes
     users: Users
     exercises: Exercises
+    sessions: Sessions
     progress: Progress
     profile: Profile
 
@@ -42,6 +43,7 @@ sidebar:
     item:
         home: Home
         programs: Programs
+        sessions: My sessions
         progress: My progress
         coaching_dashboard: Coach dashboard
         exercises: Exercise library
@@ -487,6 +489,10 @@ prescription:
         target_rpe: Target RPE
         coach_notes: Notes for the athlete
 
+remaining_time:
+    hours: "%hours% h"
+    minutes: "%minutes% min"
+
 workout:
     unsaved_sets: "Some typed sets were not validated: they will be lost. Continue?"
     week: Week %number%
@@ -576,8 +582,31 @@ workout:
         action: Finish session
         confirm: Finish the session
         title: Finish the session?
-        description: "You will not be able to log sets any more. The recap follows: sets, duration and records."
+        description: "The recap follows: sets, duration and records. You can still correct the session for 24 h."
         cancel: Keep training
+    history:
+        title: My sessions
+        week: Week of %date%
+        empty: No session yet.
+        empty_help: "Your sessions will show here from the first one you start."
+        no_match: No session matches these filters.
+        filter:
+            all_statuses: All statuses
+            all_programs: All programs
+            clear: Clear the filters
+        field:
+            day: Session
+            program: Program
+            date: Date
+            status: Status
+            actions: Open
+    correction:
+        badge: Corrected
+        corrected_on: "on %date%"
+        action: Correct my sets
+        title: Correcting the session
+        left: "%time% left to correct this session. A changed session will be shown as corrected."
+        frozen: "This session can no longer be corrected: it ended more than 24 h ago."
     recap:
         open: See the recap
         title: Session recap
@@ -586,6 +615,11 @@ workout:
         session: "%day%, %program%, week %number%"
         finished_on: "Finished on %date%"
         set: "%reps% × %load%"
+        set_with_rpe: "%reps% × %load% (RPE %rpe%)"
+        prescribed: Prescribed
+        prescribed_rpe: RPE %rpe%
+        prescribed_percent_rm: "%percent%% of max"
+        done: Done
         no_set: No set logged.
         exercises: Exercises
         detail: See the blocks
@@ -604,6 +638,7 @@ workout:
             athlete_title: "Athlete's feedback"
             description: Everything is optional.
             none: "The athlete has not given feedback yet."
+            none_given: "You did not give feedback."
             save: Save feedback
         field:
             rpe: Session RPE

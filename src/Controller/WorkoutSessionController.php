@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\SessionHistoryFilter;
 use App\Entity\ProgramDay;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
@@ -15,10 +16,14 @@ use App\Service\SessionRecapProvider;
 use App\Service\SessionReviewProvider;
 use App\Service\WellnessCheckInRecorder;
 use App\Service\WorkoutSessionRecorder;
+use App\Util\RemainingTime;
+use App\ValueResolver\ListQueryValueResolver;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -31,6 +36,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * Component, which stores each set, skip, note and move through its own requests. "Fin de séance", on the
  * last block, ends it and leads to its summary (A5), where the SessionFeedbackForm Live Component stores
  * what the athlete felt; their coach finds the session's review there instead (C4).
+ * A6 · The athlete's history (SessionHistory), whose sessions open on that summary; for 24 h after its end, a
+ * session is corrected from there, on its own page and with the same components as while it was played.
  * Rights are decided by WorkoutSessionVoter.
  */
 #[Route('/sessions', name: 'app_workout_session_')]
@@ -45,7 +52,17 @@ final class WorkoutSessionController extends AbstractController
         private readonly SessionRecapProvider $recapProvider,
         private readonly SessionReviewProvider $reviewProvider,
         private readonly WellnessCheckInRecorder $checkInRecorder,
+        private readonly ClockInterface $clock,
     ) {
+    }
+
+    /**
+     * A6 · The logged-in athlete's own sessions, by week.
+     */
+    #[Route('', name: 'index', methods: ['GET'])]
+    public function index(): Response
+    {
+        return $this->render('workout_session/index.html.twig');
     }
 
     /**
@@ -74,7 +91,7 @@ final class WorkoutSessionController extends AbstractController
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
     public function checkIn(WorkoutSession $session): Response
     {
-        if (!$this->isGranted(WorkoutSessionVoter::LOG, $session)) {
+        if (!$this->isGranted(WorkoutSessionVoter::PLAY, $session)) {
             return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()]);
         }
 
@@ -82,22 +99,28 @@ final class WorkoutSessionController extends AbstractController
     }
 
     /**
-     * The session, played by its athlete; read-only for their coach, or once it is over.
+     * The session, played by its athlete, or corrected by them for 24 h after its end (A6); read-only for their
+     * coach, or afterwards.
      */
     #[Route('/{id<\d+>}', name: 'show', methods: ['GET'])]
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
-    public function show(WorkoutSession $session): Response
-    {
-        $canLog = $this->isGranted(WorkoutSessionVoter::LOG, $session);
+    public function show(
+        WorkoutSession $session,
+        #[ValueResolver(ListQueryValueResolver::class)] SessionHistoryFilter $history,
+        #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $exercise = null,
+    ): Response {
+        $canPlay = $this->isGranted(WorkoutSessionVoter::PLAY, $session);
 
         return $this->render('workout_session/show.html.twig', [
             'session' => $session,
             // Played by its athlete: full screen (data-focus-mode hides the app bar, app.css).
-            'focus_mode' => $canLog,
+            'focus_mode' => $canPlay,
+            'correction_left' => $this->correctionLeft($session),
             // Skipped or mistaken: given or corrected as long as the session is in progress.
-            'check_in_given' => $canLog && $this->checkInRecorder->isGiven($session),
+            'check_in_given' => $canPlay && $this->checkInRecorder->isGiven($session),
             'reviewed' => $this->isReviewedByCoach($session),
-            'back' => $this->backLink($session),
+            'list_query' => $this->originQuery($history, $exercise),
+            'back' => $this->backLink($session, $history, $exercise),
         ]);
     }
 
@@ -110,8 +133,8 @@ final class WorkoutSessionController extends AbstractController
     public function finish(WorkoutSession $session): RedirectResponse
     {
         // A second tap once it is completed: its athlete lands on the summary, not on a 403.
-        if (!$session->isCompleted() || !$this->isGranted(WorkoutSessionVoter::FEEDBACK, $session)) {
-            $this->denyAccessUnlessGranted(WorkoutSessionVoter::LOG, $session, 'Only its athlete ends a session in progress.');
+        if (!$session->isCompleted() || $this->isReviewedByCoach($session)) {
+            $this->denyAccessUnlessGranted(WorkoutSessionVoter::PLAY, $session, 'Only its athlete ends a session in progress.');
             $this->recorder->finish($session);
             $this->addFlash(FlashType::Success->value, 'workout.flash.finished');
         }
@@ -120,7 +143,8 @@ final class WorkoutSessionController extends AbstractController
     }
 
     /**
-     * A5 · The summary of a completed session, for its athlete: sets, duration, records, and what they felt.
+     * A5, A6 · The summary of a completed session, for its athlete: each exercise's sets against its prescription,
+     * duration, records, and what they felt.
      * C4 · For their coach, at the same address, its review: each exercise against its prescription and the
      * previous session. A session not completed has neither: back to the session. Opened from the
      * progression on an exercise (?exercise=), it leads back there.
@@ -129,10 +153,11 @@ final class WorkoutSessionController extends AbstractController
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
     public function recap(
         WorkoutSession $session,
+        #[ValueResolver(ListQueryValueResolver::class)] SessionHistoryFilter $history,
         #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $exercise = null,
     ): Response {
         if (!$session->isCompleted()) {
-            return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()]);
+            return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()] + $this->originQuery($history, $exercise));
         }
 
         if ($this->isReviewedByCoach($session)) {
@@ -140,15 +165,30 @@ final class WorkoutSessionController extends AbstractController
                 'session' => $session,
                 'review' => $this->reviewProvider->build($session),
                 'adjust_url' => $this->adjustUrl($session),
-                'back' => $this->backLink($session, $exercise),
+                'back' => $this->backLink($session, $history, $exercise),
             ]);
         }
 
         return $this->render('workout_session/recap.html.twig', [
             'session' => $session,
             'recap' => $this->recapProvider->build($session),
-            'back' => $this->backLink($session, $exercise),
+            'correction_left' => $this->correctionLeft($session),
+            'list_query' => $this->originQuery($history, $exercise),
+            'back' => $this->backLink($session, $history, $exercise),
         ]);
+    }
+
+    /**
+     * How long the viewer may still correct the session (A6): null when they may not, or no longer.
+     */
+    private function correctionLeft(WorkoutSession $session): ?TranslatableInterface
+    {
+        $until = $session->getCorrectableUntil();
+        if (!$until instanceof \DateTimeImmutable || !$this->isGranted(WorkoutSessionVoter::FEEDBACK, $session)) {
+            return null;
+        }
+
+        return RemainingTime::label($until->getTimestamp() - $this->clock->now()->getTimestamp());
     }
 
     /**
@@ -176,13 +216,24 @@ final class WorkoutSessionController extends AbstractController
     }
 
     /**
+     * Where the session was opened from, kept in the links between its pages: the history's filters, or the
+     * exercise of the progression.
+     *
+     * @return array<string, string>
+     */
+    private function originQuery(SessionHistoryFilter $history, ?int $progressExercise): array
+    {
+        return null === $progressExercise ? $history->toQuery() : ['exercise' => (string) $progressExercise];
+    }
+
+    /**
      * Where a session's page leads back to (Apple HIG: a pushed page goes back, a close button only closes a modal view):
-     * its coach to the athlete's page, its athlete to the home page; both to the progression on
-     * $progressExercise when they come from it.
+     * its coach to the athlete's page, its athlete to their history, as they left it; both to the progression
+     * on $progressExercise when they come from it.
      *
      * @return array{url: string, label: TranslatableInterface}
      */
-    private function backLink(WorkoutSession $session, ?int $progressExercise = null): array
+    private function backLink(WorkoutSession $session, SessionHistoryFilter $history, ?int $progressExercise): array
     {
         $athlete = $session->getAthlete();
         if ($athlete !== $this->getUser() && $this->isGranted(AthleteVoter::VIEW, $athlete)) {
@@ -195,6 +246,6 @@ final class WorkoutSessionController extends AbstractController
             return ['url' => $this->generateUrl('app_progress', ['exercise' => $progressExercise]), 'label' => new TranslatableMessage('progress.title')];
         }
 
-        return ['url' => $this->generateUrl('app_home'), 'label' => new TranslatableMessage('home.title')];
+        return ['url' => $this->generateUrl('app_workout_session_index', $history->toQuery()), 'label' => new TranslatableMessage('workout.history.title')];
     }
 }

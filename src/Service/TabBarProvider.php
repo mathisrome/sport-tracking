@@ -46,7 +46,7 @@ final readonly class TabBarProvider
             $tabs[] = new TabBarItem($key, $tab['title'], $tab['route'], $tab['icon'], str_starts_with($currentRoute, $tab['prefix']));
         }
 
-        // More sections than room (a coach who is also the admin): the last ones before the profile go;
+        // More sections than room (a coach, all the more if also the admin): the last ones before the profile go;
         // the home page's cards still link to them.
         if (\count($tabs) > self::MAX_TABS) {
             $tabs = [...\array_slice($tabs, 0, self::MAX_TABS - 1), $tabs[\count($tabs) - 1]];
@@ -70,6 +70,7 @@ final readonly class TabBarProvider
             'users' => ['title' => new TranslatableMessage('tab_bar.users'), 'route' => 'app_admin_user_index', 'prefix' => 'app_admin_', 'icon' => 'lucide:shield', 'role' => User::ROLE_ADMIN],
             'exercises' => ['title' => new TranslatableMessage('tab_bar.exercises'), 'route' => 'app_exercise_index', 'prefix' => 'app_exercise_', 'icon' => 'lucide:dumbbell', 'role' => ExerciseVoter::CREATE],
             // Last before the profile: a coach's five tabs leave it out, their home page links to it.
+            'sessions' => ['title' => new TranslatableMessage('tab_bar.sessions'), 'route' => 'app_workout_session_index', 'prefix' => 'app_workout_session_', 'icon' => 'lucide:history', 'role' => User::ROLE_ATHLETE],
             'progress' => ['title' => new TranslatableMessage('tab_bar.progress'), 'route' => 'app_progress', 'prefix' => 'app_progress', 'icon' => 'lucide:chart-line', 'role' => User::ROLE_ATHLETE],
             'profile' => ['title' => new TranslatableMessage('tab_bar.profile'), 'route' => 'app_profile', 'prefix' => 'app_profile', 'icon' => 'lucide:circle-user', 'role' => null],
         ];

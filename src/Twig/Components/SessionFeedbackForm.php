@@ -28,7 +28,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * session RPE, corrected duration, note, all optional, validated as they change.
  *
  * Its requests go to /_components: each one needs WorkoutSessionVoter::FEEDBACK (the session's athlete,
- * once it is completed), checked again by save().
+ * for 24 h after its end, A6), checked again by save().
  */
 #[AsLiveComponent]
 #[IsGranted(User::ROLE_ATHLETE)]
@@ -39,6 +39,14 @@ final class SessionFeedbackForm extends AbstractController
 
     #[LiveProp]
     public WorkoutSession $session;
+
+    /**
+     * Where the summary was opened from (the history's filters, or the exercise of the progression): kept by the save.
+     *
+     * @var array<string, string>
+     */
+    #[LiveProp]
+    public array $listQuery = [];
 
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
@@ -64,7 +72,7 @@ final class SessionFeedbackForm extends AbstractController
         $this->recorder->saveFeedback($this->session, $data);
         $this->addFlash(FlashType::Info->value, 'workout.flash.feedback_saved');
 
-        return $this->redirectToRoute('app_workout_session_recap', ['id' => $this->session->getId()], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_workout_session_recap', ['id' => $this->session->getId()] + $this->listQuery, Response::HTTP_SEE_OTHER);
     }
 
     /**

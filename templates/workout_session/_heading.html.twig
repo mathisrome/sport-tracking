@@ -14,6 +14,12 @@
         {% if session.finishedAt %}
             <p class="text-sm text-muted-foreground" data-test="workout-recap-finished">{{ 'workout.recap.finished_on'|trans({'%date%': session.finishedAt|format_date('long')}) }}</p>
         {% endif %}
+        {% if session.corrected %}
+            <p class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" data-test="workout-corrected">
+                {{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}
+                {{ 'workout.correction.corrected_on'|trans({'%date%': session.correctedAt|format_date('long')}) }}
+            </p>
+        {% endif %}
     </div>
     {% if adjust_url|default(null) %}
         <twig:Button as="a" href="{{ adjust_url }}" data-test="workout-review-adjust">

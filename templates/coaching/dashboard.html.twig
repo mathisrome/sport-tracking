@@ -68,7 +68,10 @@
                                 <div role="listitem" data-test="dashboard-session-{{ session.id }}">
                                     <twig:Item as="a" href="{{ path('app_workout_session_recap', {id: session.id}) }}">
                                         <twig:Item:Content class="gap-0">
-                                            <p class="font-medium break-words">{{ session.athlete.displayName }}</p>
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <p class="min-w-0 font-medium break-words">{{ session.athlete.displayName }}</p>
+                                                {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
+                                            </div>
                                             <p class="break-words text-muted-foreground">{{ session.programDay.name }}</p>
                                             <p class="text-xs break-words text-muted-foreground">
                                                 {{- session.finishedAt|format_date('medium') }}, {{ session.program.name }}, {{ 'workout.week'|trans({'%number%': session.programWeekNumber}) -}}

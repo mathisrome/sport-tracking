@@ -19,7 +19,7 @@ const FORMS = [
     { component: 'ProgramForm', account: 'coach', path: '/programs/new', field: '#program_name' },
     { component: 'InvitationForm', account: 'coach', path: '/coaching/athletes/invite', field: '#invitation_email', action: 'invite' },
     { component: 'SetLogForm', account: 'athlete', path: '/', link: '[data-test="workout-resume"]', field: 'input[data-test="set-reps"]' },
-    { component: 'SessionFeedbackForm', account: 'athlete', path: '/', link: '[data-test="workout-resume"]', recap: true, field: '[name="session_feedback[note]"]' },
+    { component: 'SessionFeedbackForm', account: 'athlete', path: '/sessions?status=completed', link: '[data-test="history-open"]', recap: true, field: '[name="session_feedback[note]"]' },
 ];
 
 async function open(page, { account, path, link, recap }) {
@@ -30,9 +30,7 @@ async function open(page, { account, path, link, recap }) {
         await page.waitForURL((url) => url.pathname !== path);
     }
     if (recap) {
-        // No page links the athlete's completed session yet: the fixtures create it just before the one in progress.
-        const [, id] = new URL(page.url()).pathname.match(/^\/sessions\/(\d+)$/);
-        await page.goto(`/sessions/${id - 1}/recap`);
+        await page.waitForURL(/\/recap/);
     }
     await page.waitForLoadState('networkidle');
     await page.addStyleTag({ content: '.sf-toolbar { display: none !important; }' });

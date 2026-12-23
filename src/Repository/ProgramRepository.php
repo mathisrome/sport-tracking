@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Dto\ProgramFilter;
 use App\Entity\Program;
 use App\Entity\User;
+use App\Entity\WorkoutSession;
 use App\Enum\ProgramSort;
 use App\Enum\ProgramStatus;
 use App\Util\LikePattern;
@@ -37,6 +38,24 @@ class ProgramRepository extends ServiceEntityRepository
     public function findActiveFor(User $athlete): ?Program
     {
         return $this->findOneBy(['athlete' => $athlete, 'status' => ProgramStatus::Active]);
+    }
+
+    /**
+     * The programs the athlete played at least one session of, the latest started first: the history's filter (A6).
+     *
+     * @return list<Program>
+     */
+    public function findPlayedBy(User $athlete): array
+    {
+        /* @var list<Program> */
+        return $this->createQueryBuilder('p')
+            ->where('p.athlete = :athlete')
+            ->andWhere(\sprintf('EXISTS (SELECT 1 FROM %s s JOIN s.programDay d JOIN d.week w WHERE w.program = p)', WorkoutSession::class))
+            ->setParameter('athlete', $athlete)
+            ->orderBy('p.startDate', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->getQuery()
+            ->getResult();
     }
 
     /**

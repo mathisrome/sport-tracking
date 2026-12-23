@@ -48,6 +48,7 @@
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
                             <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="session-summary">
                                 <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
+                                {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
                                 <span>{{ session.programDay.name }}</span>
                                 <span>{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
                                 <span>{{ session.program.name }}</span>
@@ -57,9 +58,12 @@
                             {{ session.programDay.name }}
                             <span class="ms-2 text-muted-foreground">{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
                         </twig:Table:Cell>
-                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ session.program.name }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden whitespace-normal @3xl:table-cell">{{ session.program.name }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">
-                            <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
+                            <div class="flex flex-wrap gap-2">
+                                <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
+                                {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
+                            </div>
                         </twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
                             {#- Says what a click on the row does; out of the tab order (the date's link is the row's link). -#}

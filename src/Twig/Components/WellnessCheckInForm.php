@@ -27,7 +27,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 /**
  * A3 · How the athlete feels before a session (App\Form\WellnessCheckInType), then on to the session.
  *
- * Its requests go to /_components: each one needs WorkoutSessionVoter::LOG (the session's athlete, while
+ * Its requests go to /_components: each one needs WorkoutSessionVoter::PLAY (the session's athlete, while
  * it is in progress), checked again by save().
  */
 #[AsLiveComponent]
@@ -49,13 +49,13 @@ final class WellnessCheckInForm extends AbstractController
     #[PostHydrate]
     public function denyUnlessAthlete(): void
     {
-        $this->denyAccessUnlessGranted(WorkoutSessionVoter::LOG, $this->session);
+        $this->denyAccessUnlessGranted(WorkoutSessionVoter::PLAY, $this->session);
     }
 
     #[LiveAction]
     public function save(): RedirectResponse
     {
-        $this->denyAccessUnlessGranted(WorkoutSessionVoter::LOG, $this->session);
+        $this->denyAccessUnlessGranted(WorkoutSessionVoter::PLAY, $this->session);
 
         // Invalid: throws a 422 and the component re-renders with every error.
         $this->submitForm();
