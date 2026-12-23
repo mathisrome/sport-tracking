@@ -232,6 +232,26 @@ final class SessionCorrectionTest extends WebTestCase
         }
     }
 
+    /**
+     * Opened from the progression, a correction leads back there: through the blocks, and once the feedback is saved.
+     */
+    public function testACorrectionOpenedFromTheProgressionLeadsBackToIt(): void
+    {
+        self::mockTime(self::AFTER_23_HOURS);
+        $this->client->loginUser($this->athlete);
+        $exercise = $this->session->getExercises()[0]->getExercise()->getId();
+        $progress = '/progress?exercise='.$exercise;
+
+        $crawler = $this->client->request('GET', $this->recapUrl().'?exercise='.$exercise);
+        self::assertSame($progress, $crawler->filter('[data-test="workout-recap-back"]')->attr('href'));
+        $crawler = $this->client->click($crawler->filter('[data-test="workout-recap-detail"]')->link());
+        self::assertSame($progress, $crawler->filter('[data-test="workout-back"]')->attr('href'));
+        self::assertSame($this->recapUrl().'?exercise='.$exercise, $crawler->filter('[data-test="workout-recap-link"]')->attr('href'));
+
+        $feedback = $this->live('SessionFeedbackForm', ['session' => $this->reload(), 'listQuery' => ['exercise' => (string) $exercise]]);
+        self::assertSame($this->recapUrl().'?exercise='.$exercise, $feedback->call('save')->response()->headers->get('Location'));
+    }
+
     public function testTheCoachCorrectsNothing(): void
     {
         self::mockTime(self::AFTER_23_HOURS);

@@ -23,8 +23,8 @@ final class TabBarProviderTest extends KernelTestCase
      */
     public static function tabsByRole(): iterable
     {
-        yield 'athlete' => [[User::ROLE_ATHLETE], ['home', 'programs', 'sessions', 'profile']];
-        // Six sections for five tabs: the history goes, their home page links to it.
+        yield 'athlete' => [[User::ROLE_ATHLETE], ['home', 'programs', 'sessions', 'progress', 'profile']];
+        // Seven sections for five tabs: the history and the progression go, their home page links to them.
         yield 'coach' => [[User::ROLE_COACH], ['home', 'programs', 'athletes', 'exercises', 'profile']];
         yield 'admin' => [[User::ROLE_ADMIN], ['home', 'users', 'exercises', 'profile']];
         // Seven sections: the profile stays last, the ones before it go (the home page links to them).

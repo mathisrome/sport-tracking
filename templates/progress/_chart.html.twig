@@ -1,0 +1,56 @@
+{#- A7 · The curves of an exercise (App\Dto\ProgressChart), drawn by Chart.js (App\Service\ProgressChartFactory):
+    the heaviest load (line), then the volume (bars) of each week, on one time axis and each with its own
+    scale. The line above them reads the week under the pointer, or the one the arrow keys reach
+    (progress_chart_controller.js); the last week to begin with.
+    The id changes with the exercise: a Live re-render then puts a new chart in, back on its last week. -#}
+{%- set last = chart.lastWeek -%}
+<section id="progress-chart-{{ exercise.id }}" class="rounded-xl border bg-card p-4" data-controller="progress-chart" data-test="progress-chart">
+    <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2" data-test="progress-readout">
+            <p class="text-sm text-muted-foreground" data-progress-chart-target="date">{{ 'progress.chart.week'|trans({'%date%': last.monday|format_date('long')}) }}</p>
+            <dl class="flex flex-wrap gap-x-8 gap-y-2">
+                <div>
+                    <dt class="flex items-center gap-2 text-xs text-muted-foreground"><span class="h-0.5 w-4 rounded-full bg-primary" aria-hidden="true"></span>{{ 'progress.chart.load'|trans }}</dt>
+                    <dd class="text-lg font-semibold" data-progress-chart-target="load">{{ last.topLoad|load }}</dd>
+                </div>
+                <div>
+                    <dt class="flex items-center gap-2 text-xs text-muted-foreground"><span class="size-2 rounded-xs bg-chart-2" aria-hidden="true"></span>{{ 'progress.chart.volume'|trans }}</dt>
+                    <dd class="text-lg font-semibold" data-progress-chart-target="volume">{{ last.volume|format_number }} {{ unit }}</dd>
+                </div>
+            </dl>
+        </div>
+
+        {#- A finger or the mouse reads the nearest week, the arrow keys the previous or the next one. -#}
+        <div
+            class="relative h-80 touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
+            role="slider"
+            tabindex="0"
+            aria-label="{{ 'progress.chart.label'|trans({'%name%': name}) }}"
+            aria-valuemin="1"
+            aria-valuemax="{{ chart.weeks|length }}"
+            aria-valuenow="{{ chart.weeks|length }}"
+            aria-valuetext="{{ 'progress.chart.week_values'|trans({'%date%': last.monday|format_date('long'), '%load%': last.topLoad|load, '%volume%': last.volume|format_number ~ ' ' ~ unit}) }}"
+            data-progress-chart-target="plot"
+            data-action="chartjs:pre-connect->progress-chart#prepare chartjs:connect->progress-chart#ready pointermove->progress-chart#point pointerdown->progress-chart#point keydown->progress-chart#move"
+            data-test="progress-plot"
+        >
+            {{ render_chart(drawing, {'aria-hidden': 'true'}) }}
+            {% for week in chart.weeks %}
+                <span
+                    hidden
+                    data-progress-chart-target="week"
+                    data-index="{{ week.index }}"
+                    data-date="{{ 'progress.chart.week'|trans({'%date%': week.monday|format_date('long')}) }}"
+                    data-load="{{ week.topLoad|load }}"
+                    data-volume="{{ week.volume|format_number }} {{ unit }}"
+                    data-text="{{ 'progress.chart.week_values'|trans({'%date%': week.monday|format_date('long'), '%load%': week.topLoad|load, '%volume%': week.volume|format_number ~ ' ' ~ unit}) }}"
+                ></span>
+            {% endfor %}
+        </div>
+
+        <div class="flex flex-col gap-0 text-xs text-muted-foreground">
+            <p>{{ 'progress.chart.help'|trans }}</p>
+            {% if chart.truncated %}<p data-test="progress-truncated">{{ 'progress.chart.truncated'|trans }}</p>{% endif %}
+        </div>
+    </div>
+</section>

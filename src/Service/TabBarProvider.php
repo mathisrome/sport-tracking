@@ -71,6 +71,7 @@ final readonly class TabBarProvider
             'exercises' => ['title' => new TranslatableMessage('tab_bar.exercises'), 'route' => 'app_exercise_index', 'prefix' => 'app_exercise_', 'icon' => 'lucide:dumbbell', 'role' => ExerciseVoter::CREATE],
             // Last before the profile: a coach's five tabs leave it out, their home page links to it.
             'sessions' => ['title' => new TranslatableMessage('tab_bar.sessions'), 'route' => 'app_workout_session_index', 'prefix' => 'app_workout_session_', 'icon' => 'lucide:history', 'role' => User::ROLE_ATHLETE],
+            'progress' => ['title' => new TranslatableMessage('tab_bar.progress'), 'route' => 'app_progress', 'prefix' => 'app_progress', 'icon' => 'lucide:chart-line', 'role' => User::ROLE_ATHLETE],
             'profile' => ['title' => new TranslatableMessage('tab_bar.profile'), 'route' => 'app_profile', 'prefix' => 'app_profile', 'icon' => 'lucide:circle-user', 'role' => null],
         ];
     }

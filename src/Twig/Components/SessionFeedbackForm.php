@@ -41,7 +41,7 @@ final class SessionFeedbackForm extends AbstractController
     public WorkoutSession $session;
 
     /**
-     * The history's filters when the summary was opened from it (SessionHistoryFilter::toQuery()): kept by the save.
+     * Where the summary was opened from (the history's filters, or the exercise of the progression): kept by the save.
      *
      * @var array<string, string>
      */
