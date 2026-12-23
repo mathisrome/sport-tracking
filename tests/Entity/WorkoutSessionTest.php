@@ -86,6 +86,28 @@ final class WorkoutSessionTest extends TestCase
         self::assertSame(1, $session->getCurrentBlock());
     }
 
+    public function testTheMinimumOfAWarmUpRangeIsAskedForTheRestIsAdded(): void
+    {
+        $day = $this->day();
+        $prescription = $day->addExercise($this->exercise('Press', Muscle::Chest))->getPrescription();
+        $rows = static function (?string $warmup) use ($day, $prescription): int {
+            $prescription->setWarmup($warmup);
+
+            return WorkoutSession::start($day, 1, new \DateTimeImmutable())->getExercises()[0]->countSetRows(SetType::Warmup);
+        };
+
+        self::assertSame(2, $rows('2-3'));
+        self::assertSame(1, $rows('1'));
+        self::assertSame(0, $rows('0-1'), 'Optional: nothing asked for.');
+        self::assertSame(0, $rows(null));
+        self::assertSame(0, $rows('2 light sets'), 'A free text written before the range was checked.');
+
+        $prescription->setWarmup('2-3');
+        $exercise = WorkoutSession::start($day, 1, new \DateTimeImmutable())->getExercises()[0];
+        self::assertNull($exercise->getRemovableRow(SetType::Warmup), 'The two asked for stay.');
+        self::assertSame(3, $exercise->getRemovableRow(SetType::Warmup, 3));
+    }
+
     public function testSetsAreLoggedNumberedApartByTypeAndCorrected(): void
     {
         $day = $this->day();

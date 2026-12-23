@@ -163,8 +163,7 @@ class SessionExercise
     }
 
     /**
-     * How many rows of $type the session screen shows: the prescribed sets (none for a warm-up), or as many as
-     * were logged, or $shown when rows were added on the screen.
+     * How many rows of $type the session screen shows: the prescribed sets, or as many as were logged, or $shown when rows were added on the screen.
      */
     public function countSetRows(SetType $type, int $shown = 0): int
     {
@@ -190,9 +189,12 @@ class SessionExercise
         return $number > $this->prescribedRows($type);
     }
 
+    /**
+     * For a warm-up range ("2-3"), its minimum: the athlete adds the optional ones.
+     */
     private function prescribedRows(SetType $type): int
     {
-        return SetType::Work === $type ? $this->prescription->getSets() : 0;
+        return SetType::Work === $type ? $this->prescription->getSets() : $this->prescription->getWarmupSets()->min ?? 0;
     }
 
     /**

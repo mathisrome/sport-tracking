@@ -35,7 +35,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * the card's menu, like the video) and what the athlete may do besides logging: add a warm-up
  * set or a set, skip the exercise, leave a note (saved when the field is left).
  *
- * The rows shown are the prescribed sets, or as many as were logged, plus those added on this screen;
+ * The rows shown are the prescribed sets (the minimum of a warm-up range), or as many as were logged, plus those added on this screen;
  * an added row is stored only once its set is logged. Until then, the last one is removed by the card
  * ("Delete" under it, removeRow()); a logged set is deleted by its own row.
  *
@@ -145,10 +145,10 @@ final class SessionExerciseCard extends AbstractController
     {
         if (SetType::Warmup->value === $type && $number === $this->warmupRows) {
             $this->warmupRows = $number - 1;
-            $this->removedType = SetType::Warmup;
+            $this->removedType = $this->exercise->isAddedRow(SetType::Warmup, $number) ? SetType::Warmup : null;
         } elseif (SetType::Work->value === $type && $number === $this->workRows) {
             $this->workRows = $number - 1;
-            $this->removedType = SetType::Work;
+            $this->removedType = $this->exercise->isAddedRow(SetType::Work, $number) ? SetType::Work : null;
         }
     }
 
@@ -199,11 +199,13 @@ final class SessionExerciseCard extends AbstractController
     }
 
     /**
+     * The warm-up rows to fill; for whoever only reads, those done: an empty one would say nothing more.
+     *
      * @return list<int> numbers of the warm-up rows
      */
     public function getWarmupNumbers(): array
     {
-        return $this->numbers($this->exercise->countSetRows(SetType::Warmup, $this->warmupRows));
+        return $this->numbers($this->canLog() ? $this->exercise->countSetRows(SetType::Warmup, $this->warmupRows) : $this->exercise->getLastSetNumber(SetType::Warmup));
     }
 
     /**
@@ -252,7 +254,7 @@ final class SessionExerciseCard extends AbstractController
     }
 
     /**
-     * The warm-up row that may be removed: the last one, when it is empty (none prescribed in rows).
+     * The warm-up row that may be removed: the last one, empty and past the minimum prescribed.
      */
     public function getRemovableWarmup(): ?int
     {

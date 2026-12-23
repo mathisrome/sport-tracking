@@ -100,6 +100,10 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains($card.' [data-test="exercise-rest"]', '2 min');
         self::assertSelectorTextContains($card.' [data-test="exercise-target-rpe"]', '8,5');
         self::assertSelectorTextContains($card.' [data-test="exercise-coach-notes"]', 'Siège = 3');
+        // Its warm-up "2-3": the two expected are asked for, the third is up to the athlete.
+        self::assertSelectorExists($card.' [data-test="set-warmup-2"] input[data-test="set-reps"]');
+        self::assertSelectorNotExists($card.' [data-test="set-warmup-3"]');
+        self::assertSelectorNotExists($card.' [data-test^="set-remove-warmup-"]');
         // Three work rows (the prescribed sets), numeric keyboards.
         self::assertSelectorExists($card.' [data-test="set-work-3"]');
         self::assertSelectorNotExists($card.' [data-test="set-work-4"]');
@@ -176,7 +180,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
 
         $card = $this->card($press);
         $card->call('addWarmup');
-        self::assertSelectorExists('[data-test="set-warmup-1"]');
+        self::assertSelectorExists('[data-test="set-warmup-3"]');
         $card->call('addSet');
         self::assertSelectorExists('[data-test="set-work-4"]');
 
@@ -189,11 +193,11 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->setRow($press, SetType::Work, 4)->submitForm([$this->formName($press, SetType::Work, 4) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
 
         // A logged added row is counted once: the next one added is the next number, no phantom row.
-        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'warmupRows' => 1, 'workRows' => 4], $this->client);
+        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'warmupRows' => 3, 'workRows' => 4], $this->client);
         $this->client->catchExceptions(true);
         $card->call('addWarmup');
-        self::assertSelectorExists('[data-test="set-warmup-2"]');
-        self::assertSelectorNotExists('[data-test="set-warmup-3"]');
+        self::assertSelectorExists('[data-test="set-warmup-4"]');
+        self::assertSelectorNotExists('[data-test="set-warmup-5"]');
         self::assertSelectorExists('[data-test="set-work-4"]');
         self::assertSelectorNotExists('[data-test="set-work-5"]');
 
@@ -307,6 +311,18 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="round-step-3-3"]');
     }
 
+    public function testAPrescribedWarmUpIsAskedForOnTheCardOfAGroupedExercise(): void
+    {
+        $this->groupSquatAndCurl();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->reloadDay()->getOrderedExercises()[1]->getPrescription()->setWarmup('1-2');
+        $em->flush();
+        $this->client->loginUser($this->athlete);
+
+        $rows = $this->groupedCard($this->start()->getExercises()[1])->render()->crawler()->filter('[data-test^="set-w"]');
+        self::assertSame(['set-warmup-1'], $rows->extract(['data-test']), 'The work sets are in the rounds.');
+    }
+
     public function testASkippedExerciseLeavesTheRoundsAndItsWarmupStaysOnItsCard(): void
     {
         $this->groupSquatAndCurl();
@@ -404,13 +420,24 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-test^="set-remove-"]');
         // None left: the focus goes to "Add a set".
         self::assertSelectorExists('[data-test="exercise-add-set"][data-focus-after-render]');
-        // A warm-up row too: none is prescribed. Its French label agrees with "échauffement".
+        // A warm-up row too, past the two prescribed ("2-3"). Its French label agrees with "échauffement".
         $card->call('addWarmup');
-        self::assertSelectorExists('[data-test="set-remove-warmup-1"][aria-label="Supprimer l\'échauffement 1"]');
-        $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
-        self::assertSelectorNotExists('[data-test="set-warmup-1"]');
+        self::assertSelectorExists('[data-test="set-remove-warmup-3"][aria-label="Supprimer l\'échauffement 3"]');
+        $card->call('removeRow', ['type' => 'warmup', 'number' => 3]);
+        self::assertSelectorNotExists('[data-test="set-warmup-3"]');
         self::assertSelectorExists('[data-test="exercise-add-warmup"][data-focus-after-render]');
         self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
+        $card->call('removeRow', ['type' => 'warmup', 'number' => 2]);
+        self::assertSelectorExists('[data-test="set-warmup-2"]');
+
+        // A prescribed row whose logged set is deleted stays, and so does the focus.
+        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'warmupRows' => 2, 'workRows' => 3], $this->client);
+        $this->client->catchExceptions(true);
+        foreach ([['warmup', 2], ['work', 3]] as [$type, $number]) {
+            $card->call('onSetRemoved', ['type' => $type, 'number' => $number]);
+            self::assertSelectorExists(\sprintf('[data-test="set-%s-%d"]', $type, $number));
+            self::assertSelectorNotExists('[data-focus-after-render]');
+        }
 
         // Logging an added row tells the card, which no longer offers "Delete" under it.
         $card->call('addSet');
@@ -519,7 +546,10 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // The coach reviewing the session: no such menu item, nothing read.
         $this->client->loginUser($this->coach);
         $coachView = $this->card($press)->render()->crawler();
+        self::assertCount(0, $coachView->filter('[data-test^="set-warmup-"]'), 'No empty warm-up row: nothing to read.');
         self::assertCount(0, $coachView->filter('[data-test="exercise-previous-open"], [data-test="exercise-previous-drawer"]'));
+        $done = $this->card($this->reloadExercise($last->getExercises()[0]))->render()->crawler()->filter('[data-test^="set-warmup-"]');
+        self::assertSame(['set-warmup-1'], $done->extract(['data-test']), 'The warm-up done, not the second one asked for and left empty.');
     }
 
     public function testASessionLeftInProgressOnAnEarlierDayIsAbandonedAtTheNextLaunch(): void

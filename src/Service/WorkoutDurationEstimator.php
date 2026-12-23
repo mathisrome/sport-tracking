@@ -11,7 +11,8 @@ use App\Entity\ProgramDay;
  * perform it plus the rest its coach prescribed after it, rounded to the nearest 5 minutes.
  *
  * The exercises of a block (§5.6) need no rule of their own: the rest is set per exercise, and is 0 when
- * the athlete goes straight to the next one. Warm-up sets are not counted: they are free text.
+ * the athlete goes straight to the next one. Warm-up sets are not counted: light, without rest, and
+ * their number is up to the athlete within the prescribed range.
  */
 final class WorkoutDurationEstimator
 {
