@@ -283,6 +283,12 @@ tr:has([data-row-link]:focus-visible) {
     outline-offset: -2px;
 }
 
+/* The last row follows the corners of its table's block, which would cut a square ring. */
+[data-slot='table-container'] tbody:last-child tr:last-child:has([data-row-link]:focus-visible) {
+    border-end-start-radius: var(--radius-xl);
+    border-end-end-radius: var(--radius-xl);
+}
+
 /*
  * A dropdown sub-menu with no room beside its menu (a phone): under its trigger, or above it near the
  * bottom of the page, aligned to its end, instead of off the screen. Used as

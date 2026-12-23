@@ -63,13 +63,14 @@
                 while the list is narrower than 48rem (a container query: the sidebar and the touch buttons take room the viewport doesn't show). -#}
             {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 @3xl:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
             <div class="{{ grid }} hidden px-4 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true">
-                <span class="{{ editable ? 'ps-7' : '' }}"></span>
+                {#- As wide as the letter, with its grip in the editor. -#}
+                <span class="{{ editable ? 'w-15 pointer-coarse:w-7' : 'w-7' }}"></span>
                 <span>{{ 'program.exercise.column.exercise'|trans }}</span>
                 <span>{{ 'program.exercise.column.sets_reps'|trans }}</span>
                 <span>{{ 'prescription.field.tempo'|trans }}</span>
                 <span>{{ 'program.exercise.column.rest'|trans }}</span>
                 <span>{{ 'program.exercise.column.intensity'|trans }}</span>
-                <span class="w-8"></span>
+                {% if editable %}<span class="w-7"></span>{% endif %}
             </div>
             <ol class="flex flex-col divide-y rounded-xl bg-card" {% if editable %}data-controller="sortable" data-sortable-action-value="reorder"{% endif %} data-test="exercise-rows">
                 {% for row in rows %}
