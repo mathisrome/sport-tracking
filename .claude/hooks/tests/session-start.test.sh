@@ -16,8 +16,6 @@ tmp=$(cd "$tmp" && pwd -P)
 
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.com
-# Run from a cloud session, these tests still check the hook of a local session.
-unset CLAUDE_CODE_REMOTE
 
 mkdir -p "$tmp/bin"
 printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/docker"

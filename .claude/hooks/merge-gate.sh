@@ -1,9 +1,8 @@
 #!/bin/sh
-# Claude Code's merge gate, called by guard-bash.sh before `gh pr merge` or its REST equivalent
-# (`gh api -X PUT repos/<repo>/pulls/<n>/merge`, translated by guard-bash.sh): the repository has no
+# Claude Code's merge gate, called by guard-bash.sh before `gh pr merge`: the repository has no
 # branch protection, so this gate applies the merge rule of CLAUDE.md ("Before saying it's done") and
 # docs/pr-workflow.md. It reads GitHub, never the conversation, and only through the REST API
-# (`gh api`, `gh run`): a Claude Code cloud session has no GraphQL.
+# (`gh api`, `gh run`).
 #
 #   merge-gate.sh <folder> <gh pr merge arguments...>
 #
@@ -16,8 +15,7 @@
 # the message says so.
 #
 # The merge goes only if, on the PR's head commit:
-# - the command is `gh pr merge <n> --squash --match-head-commit <sha>`, without --admin or --auto (or
-#   the matching REST call, see guard-bash.sh);
+# - the command is `gh pr merge <n> --squash --match-head-commit <sha>`, without --admin or --auto;
 # - the PR is open, targets main, and <sha> is its head commit;
 # - every check is finished and green (not in progress, failed or cancelled), `checks`, `tests` and
 #   `review` included;

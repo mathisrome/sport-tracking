@@ -33,12 +33,6 @@
 #                                           whose "Commit <sha>" has the same UI files). Once per
 #                                           turn: a reminder, not a lock.
 #
-# In a cloud session (CLAUDE_CODE_REMOTE=true), --check and --check-commit only warn: the session
-# commits and pushes its UI changes before /ux-review, which may run on the user's Mac, in another
-# checkout whose mark this one can't see (CLAUDE.md, "UX review on the Mac"). There, --stop reminds
-# the session, and merge-gate.sh still refuses the merge without a published report covering the
-# head commit's UI files.
-#
 # The mark is a fingerprint of those files' content, kept in the checkout's git dir (one per
 # worktree): a UI change after the review makes it stale. Without Docker to run the stack and the
 # review, the gate refuses: a UI change doesn't leave without a browser. Without origin/main (shallow
@@ -58,14 +52,13 @@ if [ "${2:-}" = --since ]; then
     [ -n "$since" ] || { echo "--since needs a commit." >&2; exit 1; }
 fi
 if [ "$mode" = --stop ]; then
-    # The session's folder, else the repository's (a cloud session starts in the folder of the clones).
+    # The session's folder, else the repository's (a session that moved outside it).
     # Without jq, nothing can be read: no reminder (a Stop hook that can't tell would never let go).
     command -v jq >/dev/null || exit 0
     # Not in the CI: its Claude review keeps the repository's hooks and can't run /ux-review.
     [ -n "${GITHUB_ACTIONS:-}" ] && exit 0
     input=$(cat)
     [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false' 2>/dev/null)" = true ] && exit 0
-    # In a cloud session, .claude/cloud/user-hook.sh gives the repository as cwd and CLAUDE_PROJECT_DIR.
     dir=$(printf '%s' "$input" | jq -r '.cwd // empty' 2>/dev/null)
     git -C "${dir:-.}" rev-parse --show-toplevel >/dev/null 2>&1 || dir=${CLAUDE_PROJECT_DIR:-.}
 fi
@@ -241,14 +234,6 @@ marked() { [ -f "$mark_file" ] && [ "$(cat "$mark_file")" = "$(fingerprint)" ]; 
 refuse_unless_marked() {
     files=$(ui_files)
     [ -n "$files" ] || exit 0
-    if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
-        marked && exit 0
-        {
-            echo "Note: the UI changed with no UX review recorded in this checkout. Cloud session: let through,"
-            echo "since /ux-review may run on the Mac (CLAUDE.md). Run it before saying the task is done."
-        } >&2
-        exit 0
-    fi
     if ! docker info >/dev/null 2>&1; then
         {
             echo "Refused: the UI changed, and without Docker the UX review can't run (stack, browser)."
@@ -271,8 +256,8 @@ refuse_unless_marked() {
 # commit it names exists here and the UI files are the same in it as in the working tree (none
 # untracked). Any read error (no gh, no network, no PR) counts as no report.
 # The commit named by the latest `<!-- local-review:ux -->` report on the open PR of the branch, or,
-# on a detached HEAD (a review checkout on the Mac), of the PR whose commits hold HEAD. Empty when there
-# is none or it isn't here.
+# on a detached HEAD (a review checkout), of the PR whose commits hold HEAD. Empty
+# when there is none or it isn't here.
 last_report_sha() {
     slug=$(git remote get-url origin 2>/dev/null | sed -E 's#^.*github\.com[:/]##; s#\.git$##')
     branch=$(git branch --show-current)
@@ -312,10 +297,9 @@ case "$mode" in
             echo "Reminder: the UI changed since origin/main ($count files) and no UX review covers its current"
             echo "state, neither a passed one recorded in this checkout nor a report on the branch's open PR"
             echo "(a <!-- local-review:ux --> report ending with \"Commit <sha>\" whose UI files match)."
-            echo "Before saying the task is done: run /ux-review (on the Mac if it answers, else here; CLAUDE.md),"
-            echo "fix its important findings, publish its report on the PR. If you aren't done yet (a review,"
-            echo "the CI or the user to wait for), or this session only runs the review and hands its report"
-            echo "back, say so and end the turn: this reminder comes once per turn."
+            echo "Before saying the task is done: run /ux-review, fix its important findings, publish its report"
+            echo "on the PR. If you aren't done yet (a review, the CI or the user to wait for), say so and end"
+            echo "the turn: this reminder comes once per turn."
         } >&2
         exit 2
         ;;

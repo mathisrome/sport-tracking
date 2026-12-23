@@ -1,6 +1,6 @@
 ---
 name: ux-review
-description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before the commit and the PR when the branch changes the UI (a hook refuses them otherwise; in a cloud session it warns, and the review may run on the Mac, see CLAUDE.md), after /code-review, /security-review and their fixes, even when the UI seems unchanged (it stops by itself when no UI is touched); also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
+description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before the commit and the PR when the branch changes the UI (a hook refuses them otherwise), after /code-review, /security-review and their fixes, even when the UI seems unchanged (it stops by itself when no UI is touched); also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
 context: fork
 agent: ux-reviewer
 background: false
@@ -69,16 +69,15 @@ The first pass, or a whole review:
 ## 2. In the browser
 
 Use the Playwright `browser_*` tools (headless), whatever their prefix, never the user's own
-browser. The stack is the one of the checkout or worktree under review (`docker compose up -d --wait`;
-in a cloud session, `.claude/cloud/stack.sh up`), at `http://<checkout folder>.localhost`
-(http://sport-tracking.localhost for the main checkout); http://localhost lists the running ones
-(see `docs/dev-environment.md`).
+browser. The stack is the one of the checkout or worktree under review (`docker compose up -d
+--wait`), at `http://<checkout folder>.localhost` (http://sport-tracking.localhost for the main
+checkout); http://localhost lists the running ones (see `docs/dev-environment.md`).
 
-Without those MCP tools (a cloud session whose account has no Playwright plugin), walk the same
-path with Playwright scripts written in `.playwright-mcp/` (git-ignored; `var/` is a container-only
-volume, out of reach). This subagent has neither Edit nor Write: write each script through Bash,
-with a heredoc (`cat > .playwright-mcp/walk.mjs <<'JS'`). Run them in the Playwright image on the
-stack's network, where the app answers at `http://php`, screenshots in `.playwright-mcp/` too:
+Without those MCP tools (no Playwright plugin), walk the same path with Playwright scripts written
+in `.playwright-mcp/` (git-ignored; `var/` is a container-only volume, out of reach). This subagent
+has neither Edit nor Write: write each script through Bash, with a heredoc (`cat >
+.playwright-mcp/walk.mjs <<'JS'`). Run them in the Playwright image on the stack's network, where
+the app answers at `http://php`, screenshots in `.playwright-mcp/` too:
 
 ```bash
 docker run --rm --ipc=host --network "$(basename "$PWD")_default" -v "$PWD/.playwright-mcp:/work" -w /work \

@@ -1,10 +1,10 @@
 #!/bin/sh
-# Claude Code PreToolUse hook (GitHub tools of an MCP server, a cloud session's included): the
-# counterpart of guard-bash.sh for what doesn't go through Bash. Refuses a merge, a file written
-# through the API (without the git hooks), a release, a workflow started or re-run, and a label set
-# on an existing issue or PR, or a risk:* label (risk:low, risk:medium, risk:sensitive: the CI's
-# review sets them). Creating an issue with other labels passes. The list of tools this hook sees is
-# the matcher in .claude/settings.json.
+# Claude Code PreToolUse hook (GitHub tools of an MCP server): the counterpart of guard-bash.sh for
+# what doesn't go through Bash. Refuses a merge, a file written through the API (without the git
+# hooks), a release, a workflow started or re-run, and a label set on an existing issue or PR, or a
+# risk:* label (risk:low, risk:medium, risk:sensitive: the CI's review sets them). Creating an issue
+# with other labels passes. The list of tools this hook sees is the matcher in
+# .claude/settings.json.
 # A request it can't read (jq missing, unreadable input) is refused: a guard in doubt refuses.
 set -u
 

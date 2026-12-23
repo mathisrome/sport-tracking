@@ -20,10 +20,5 @@ top=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || exit 0
 git -C "$top" check-ignore -q -- "$file" && exit 0
 
 echo "Refused: $file is in the main checkout, on main." >&2
-if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
-    # Cloud session: the VM only has this clone, a worktree would isolate from nothing.
-    echo "Cloud session: first create the branch here, git switch -c <type>/<issue>-<slug> (docs/dev-environment.md, \"Cloud session\")." >&2
-else
-    echo "First enter a worktree (EnterWorktree tool), then rename its branch: git branch -m <type>/<issue>-<slug>." >&2
-fi
+echo "First enter a worktree (EnterWorktree tool), then rename its branch: git branch -m <type>/<issue>-<slug>." >&2
 exit 2

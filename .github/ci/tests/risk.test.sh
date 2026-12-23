@@ -50,7 +50,6 @@ classify .github/ci/risk.sh sensitive
 classify .claude/hooks/merge-gate.sh sensitive
 classify .claude/hooks/guard-bash.sh sensitive
 classify .claude/settings.json sensitive
-classify .claude/cloud/stack.sh sensitive
 classify .claude/skills/ux-review/SKILL.md sensitive
 classify .claude/agents/shadcn-symfony-ux-frontend.md sensitive
 classify .githooks/pre-commit sensitive
