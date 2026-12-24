@@ -310,7 +310,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="round-4"] [data-test="round-step-3-4"]');
         self::assertSelectorExists('[data-test="round-remove-3-4"][aria-label="Supprimer la série 4"]');
         self::assertSelectorNotExists('[data-test="round-remove-3-3"]');
-        self::assertSelectorNotExists('[data-focus-after-render]');
+        self::assertSelectorExists('[data-test="round-add-3"][data-focus-after-render]');
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
         // Only the last empty added row goes, the focus following.
         $rounds->call('removeRow', ['position' => 3, 'number' => 2])->call('removeRow', ['position' => 1, 'number' => 3]);
         self::assertSelectorExists('[data-test="round-step-3-4"]');
@@ -428,7 +429,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // A large touch target on the session screen (about 44 px, docs/ux-guidelines.md).
         self::assertSelectorExists('[data-test="set-remove-work-5"].h-11');
         self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
-        self::assertSelectorNotExists('[data-focus-after-render]', 'No focus moved on an ordinary render.');
+        self::assertSelectorExists('[data-test="exercise-add-set"][data-focus-after-render]', 'The button pressed, disabled meanwhile, keeps the focus.');
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
         self::assertSelectorNotExists('[data-test="set-work-5"] [data-test="set-remove"]');
         // Removed: the row before it, now the last one, offers "Delete" in the same render.
         $card->call('removeRow', ['type' => 'work', 'number' => 5]);

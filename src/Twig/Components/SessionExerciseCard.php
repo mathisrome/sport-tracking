@@ -72,6 +72,9 @@ final class SessionExerciseCard extends AbstractController
     /** The type of the row that just went away with the focused "Delete": this render moves the focus. A row that stays (a prescribed set emptied) moves nothing. */
     private ?SetType $removedType = null;
 
+    /** The type of the row just added: its button, disabled during the request, takes the focus back. */
+    private ?SetType $addedType = null;
+
     /** Last time on this exercise, read once per render: false when it was never done. */
     private PreviousPerformance|false|null $previous = null;
 
@@ -99,6 +102,7 @@ final class SessionExerciseCard extends AbstractController
     {
         $this->denyUnlessLogging();
         $this->workRows = \count($this->getWorkNumbers()) + 1;
+        $this->addedType = SetType::Work;
     }
 
     #[LiveAction]
@@ -106,6 +110,7 @@ final class SessionExerciseCard extends AbstractController
     {
         $this->denyUnlessLogging();
         $this->warmupRows = \count($this->getWarmupNumbers()) + 1;
+        $this->addedType = SetType::Warmup;
     }
 
     /**
@@ -240,11 +245,14 @@ final class SessionExerciseCard extends AbstractController
 
     /**
      * After a removal, what takes the focus that went with the "Delete" pressed: the "Delete" of the row
-     * of the same type now removable ("remove-work-4"), else that type's add button ("add-work"); null
-     * on any other render.
+     * of the same type now removable ("remove-work-4"), else that type's add button ("add-work"). After an
+     * addition, the add button pressed. Null on any other render.
      */
     public function getFocusTarget(): ?string
     {
+        if ($this->addedType instanceof SetType) {
+            return 'add-'.$this->addedType->value;
+        }
         if (!$this->removedType instanceof SetType || !$this->canLog()) {
             return null;
         }

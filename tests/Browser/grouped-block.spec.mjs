@@ -186,6 +186,17 @@ test('athlete: the keyboard stays on the row validated, opened or deleted', asyn
     await expect(form).toBeFocused();
     await expect(row.locator('[data-test="set-reps"]')).toHaveValue('');
 
+    // Added: the button pressed, disabled during the request, keeps the focus; then "Delete" gives it back.
+    const add = page.locator('[data-test="round-add-2"]');
+    await add.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-test="round-step-2-3"]')).toBeVisible();
+    await expect(add).toBeFocused();
+    await page.locator('[data-test="round-remove-2-3"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-test="round-step-2-3"]')).toHaveCount(0);
+    await expect(add).toBeFocused();
+
     // Already in the next set's field when the answer comes: the focus stays there.
     await log();
     const next = page.locator('[data-test="round-step-2-1"] [data-test="set-reps"]');
