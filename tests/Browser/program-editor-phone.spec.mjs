@@ -25,17 +25,19 @@ for (const locale of ['fr', 'en']) {
 
         const meta = page.locator('[data-test="exercise-meta"]').first();
         await expect(meta).toContainText('1-2');
-        // At every width a phone's column may have, one line box for each value.
+        // At every width a phone's column may have, the range is on one line, whatever markup holds it.
         const broken = await meta.evaluate((element) => {
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode() && !walker.currentNode.data.includes('1-2'));
+            const text = walker.currentNode;
+            const range = document.createRange();
+            range.setStart(text, text.data.indexOf('1-2'));
+            range.setEnd(text, text.data.indexOf('1-2') + 3);
             const found = [];
-            for (let width = 120; width <= 300; width += 5) {
+            for (let width = 120; width <= 300; width++) {
                 element.style.width = `${width}px`;
-                for (const value of element.querySelectorAll('.inline-block')) {
-                    const range = document.createRange();
-                    range.selectNodeContents(value);
-                    if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1) {
-                        found.push(`${width}px: ${value.textContent}`);
-                    }
+                if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size !== 1) {
+                    found.push(width);
                 }
             }
             element.style.width = '';
