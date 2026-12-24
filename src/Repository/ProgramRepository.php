@@ -52,8 +52,8 @@ class ProgramRepository extends ServiceEntityRepository
             ->where('p.athlete = :athlete')
             ->andWhere(\sprintf('EXISTS (SELECT 1 FROM %s s JOIN s.programDay d JOIN d.week w WHERE w.program = p)', WorkoutSession::class))
             ->setParameter('athlete', $athlete)
-            ->orderBy('p.startDate', 'DESC')
-            ->addOrderBy('p.id', 'DESC')
+            ->orderBy('p.startDate', \SortDirection::Descending)
+            ->addOrderBy('p.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

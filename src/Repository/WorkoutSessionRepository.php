@@ -48,8 +48,8 @@ class WorkoutSessionRepository extends ServiceEntityRepository
             ->addSelect('d')
             ->andWhere('s.status = :status')
             ->setParameter('status', WorkoutSessionStatus::Completed)
-            ->orderBy('s.finishedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC')
+            ->orderBy('s.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('s.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -135,8 +135,8 @@ class WorkoutSessionRepository extends ServiceEntityRepository
         return $this->completedByAthletesOf($coach)
             ->addSelect('d', 'w', 'p', 'a')
             ->join('p.athlete', 'a')
-            ->orderBy('s.finishedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC')
+            ->orderBy('s.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('s.id', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

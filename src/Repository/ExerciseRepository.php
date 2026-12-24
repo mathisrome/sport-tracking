@@ -97,7 +97,7 @@ class ExerciseRepository extends ServiceEntityRepository
             ->setParameter('completed', WorkoutSessionStatus::Completed)
             ->setParameter('work', SetType::Work)
             ->groupBy('se.exercise')
-            ->orderBy('lastAt', 'DESC')
+            ->orderBy('lastAt', \SortDirection::Descending)
             ->addOrderBy('exercise')
             ->getQuery()
             ->getSingleColumnResult();

@@ -20,7 +20,7 @@ final class PushEndpointTest extends ConstraintValidatorTestCase
     #[TestWith(['https://wns2-par02p.notify.windows.com/w/?token=BQYAAAD%2fx%3d'])]
     public function testAPushServiceIsAccepted(string $endpoint): void
     {
-        $this->validator->validate($endpoint, new PushEndpoint());
+        $this->validate($endpoint, new PushEndpoint());
 
         $this->assertNoViolation();
     }
@@ -38,7 +38,7 @@ final class PushEndpointTest extends ConstraintValidatorTestCase
     #[TestWith(["https://fcm.googleapis.com/x\nHost: evil.test"])]
     public function testAnyOtherAddressIsRefused(?string $endpoint): void
     {
-        $this->validator->validate($endpoint, new PushEndpoint());
+        $this->validate($endpoint, new PushEndpoint());
 
         $this->buildViolation('This is not the address of a known push service.')->assertRaised();
     }
