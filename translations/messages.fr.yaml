@@ -456,6 +456,8 @@ program:
             unsaved: "Non enregistré : corrigez l'erreur ou annulez les modifications"
             discard: Annuler les modifications
             rest_presets: Repos fréquents
+            warmup_presets: Échauffements fréquents
+            warmup_none: Aucun
             details: Détails
             previous: Précédent
             next: Suivant
@@ -471,6 +473,7 @@ program:
 
 prescription:
     help:
+        warmup: "Nombre de séries ou fourchette, sans repos. L'athlète saisit au moins le minimum : 0-1 est facultatif."
         tempo: "Contrôlé, Avec pause, ou en chiffres : 3-1-1"
         rest_seconds: "0 ou vide : enchaîner sans repos."
         technique_block: "Type du bloc : il se change dans l'en-tête du bloc."
