@@ -308,6 +308,8 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
   `focus-visible` ring; a list row opened by its name's link, `data-row-link`, is ringed whole),
   Escape closes a dialog or a sheet, Enter submits a form. The first Tab stop of a signed-in page is
   "Aller au contenu", past the sidebar.
+- A Live action that removes the button pressed renders `data-focus-after-render` on what takes the focus
+  (`focus_after_render_controller.js`): never a text field, which would bring up a phone's keyboard.
 - Information is never given by colour alone (an error has a message, a status a label).
 - Tabs, sort headers and live regions keep their ARIA (`role="tab"`, `aria-sort`, `aria-live`), as
   the kit and `ProgramDays` do.

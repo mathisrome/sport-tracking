@@ -470,10 +470,14 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 2);
         $row->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
         self::assertSelectorNotExists('[data-test="set-work-2"] [data-test="set-remove"]');
+        // The focus, gone with the button pressed, stays on the row: "Edit" once locked, else its form.
+        self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-edit"][data-focus-after-render]');
         $row = $this->setRow($press, SetType::Work, 2);
         $row->call('edit');
         self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-remove"].h-11');
+        self::assertSelectorExists('[data-test="set-work-2"] form[tabindex="-1"][data-focus-after-render]');
         $row->call('remove');
+        self::assertSelectorExists('[data-test="set-work-2"] form[data-focus-after-render]');
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
         // The row stays, emptied: its card moves no focus away from it.
         $this->card($press)->call('onSetRemoved', ['type' => 'work', 'number' => 2]);
