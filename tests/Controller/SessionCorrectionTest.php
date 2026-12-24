@@ -178,6 +178,60 @@ final class SessionCorrectionTest extends WebTestCase
         self::assertSelectorTextSame($row.' [data-test="workout-recap-done"]', 'Aucune série enregistrée.');
     }
 
+    public function testTheSummaryOffersToCompleteTheSetsWithoutAnRpe(): void
+    {
+        self::mockTime(self::AFTER_23_HOURS);
+        $this->client->loginUser($this->athlete);
+        // Every work set has its RPE: no reminder, a warm-up without one included.
+        $at = new \DateTimeImmutable('2026-12-07 18:20');
+        [$press, $squat] = $this->session->getExercises();
+        $press->logSet(SetType::Warmup, 1, 12, Load::fromInput('40', WeightUnit::Kg), null, null, $at);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->flush();
+        $this->client->request('GET', $this->recapUrl());
+        self::assertSelectorExists('[data-test="workout-recap"]');
+        self::assertSelectorNotExists('[data-test="workout-recap-missing-rpe"]');
+
+        $squat = $this->reload()->getExercises()[1];
+        $squat->logSet(SetType::Work, 1, 5, Load::fromInput('100', WeightUnit::Kg), null, null, $at);
+        $squat->logSet(SetType::Work, 2, 5, Load::fromInput('100', WeightUnit::Kg), null, null, $at);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $crawler = $this->client->request('GET', $this->recapUrl());
+        self::assertSelectorTextContains('[data-test="workout-recap-missing-rpe"]', '2 séries sans RPE');
+        self::assertSelectorExists('meta[name="turbo-cache-control"][content="no-cache"]', 'Going back after filling one in shows the count of now.');
+        // Skipped after two sets: nothing is asked about them, completing one would un-skip the exercise.
+        $this->reload()->getExercises()[1]->setSkipped(true);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->client->request('GET', $this->recapUrl());
+        self::assertSelectorNotExists('[data-test="workout-recap-missing-rpe"]');
+        $this->reload()->getExercises()[1]->setSkipped(false);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        // Not completing them is fine: the feedback is still saved from the same page.
+        $feedback = $this->live('SessionFeedbackForm', ['session' => $this->reload()]);
+        $saved = $feedback->submitForm(['session_feedback' => ['sessionRpe' => '7', 'note' => 'Bonne séance']], 'save')->response();
+        self::assertSame([303, $this->recapUrl()], [$saved->getStatusCode(), $saved->headers->get('Location')]);
+        self::assertSame([7, 'Bonne séance'], [$this->reload()->getSessionRpe(), $this->reload()->getAthleteNote()]);
+        self::assertCount(2, $this->reload()->getExercises()[1]->getSetsWithoutRpe(), 'Still left out.');
+        $crawler = $this->client->request('GET', $this->recapUrl());
+        self::assertSelectorTextContains('[data-test="workout-recap-missing-rpe"]', '2 séries sans RPE');
+        $this->client->click($crawler->filter('[data-test="workout-recap-back"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-test="workout-recap"]');
+
+        // It opens the block of the first one, the second here, to be corrected.
+        $this->client->click($crawler->filter('[data-test="workout-recap-missing-rpe-link"]')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 2/2');
+        self::assertSelectorExists('[data-test="set-edit"]');
+
+        // Frozen: nothing left to complete, no reminder.
+        self::mockTime(self::AFTER_25_HOURS);
+        $this->client->loginUser($this->athlete);
+        $this->client->request('GET', $this->recapUrl());
+        self::assertSelectorNotExists('[data-test="workout-recap-missing-rpe"]');
+    }
+
     public function testBrowsingACompletedSessionToCorrectItMovesNoStoredBlockNorEndsItAgain(): void
     {
         self::mockTime(self::AFTER_23_HOURS);

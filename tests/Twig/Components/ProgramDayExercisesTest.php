@@ -11,10 +11,12 @@ use App\Entity\ProgramExercise;
 use App\Entity\User;
 use App\Enum\Muscle;
 use App\Enum\SetTechnique;
+use App\Service\ProgramEditor;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
+use App\Twig\Components\ProgramDayExercises;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -195,6 +197,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertStringContainsString('3 × AMRAP', $list->filter('[data-test="exercise-sets-reps"]')->text());
         self::assertStringContainsString('Sans repos', $list->filter('[data-test="exercise-rest"]')->text());
         self::assertStringContainsString('Épaules, Top set, Échauffement 2-3', $list->filter('[data-test="exercise-meta"]')->text(), 'The muscle, technique and warm-up are grey text under the name.');
+        self::assertSame('Échauffement 2-3', $list->filter('[data-test="exercise-meta"] .inline-block')->eq(2)->text(), 'A range never breaks at its hyphen.');
         self::assertCount(0, $list->filter('[data-test="exercise-meta"] [data-slot="badge"]'), 'No badge under the name.');
     }
 
@@ -230,15 +233,18 @@ final class ProgramDayExercisesTest extends WebTestCase
         $list->call('add', ['exercise' => $this->squat->getId()]);
         [$press, $squat] = $this->exercises($day);
 
-        $invalid = [
-            'warmup' => ['3-2', 'Indiquez un nombre de séries (2) ou une fourchette (2-3), 10 au maximum.'],
-            'sets' => ['11', 'Cette valeur doit être comprise entre 1 et 10.'],
-            'repsMax' => ['4', 'Le maximum de répétitions doit être supérieur ou égal au minimum.'],
-            'tempo' => ['vite', 'tempo'],
-            'targetRpe' => ['8.3', 'Le RPE se règle par pas de 0,5.'],
-            'percentRm' => ['120', 'Cette valeur doit être comprise entre 1 et 100.'],
-        ];
-        foreach ($invalid as $field => [$value, $message]) {
+        foreach ([
+            ['warmup', '3-2', 'Indiquez un nombre de séries (2) ou une fourchette (2-3), 10 au maximum.'],
+            ['sets', '11', 'Indiquez de 1 à 10 séries.'],
+            ['repsMin', '0', 'Indiquez de 1 à 200 répétitions.'],
+            ['repsMax', '201', 'Indiquez de 1 à 200 répétitions.'],
+            ['repsMax', '4', 'Le maximum de répétitions doit être supérieur ou égal au minimum.'],
+            ['tempo', 'vite', 'tempo'],
+            ['targetRpe', '8.3', 'Le RPE se règle par pas de 0,5.'],
+            ['targetRpe', '11', 'Indiquez un RPE de 1 à 10.'],
+            ['percentRm', '120', 'Indiquez un %RM de 1 à 100.'],
+            ['restSeconds', '700', 'Indiquez un repos de 0 à 600 secondes.'],
+        ] as [$field, $value, $message]) {
             $panel = $this->panel($press);
             $panel->submitForm(['prescription' => ['repsMin' => '6', $field => $value]], 'save');
 
@@ -318,6 +324,44 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSame(5, $restored->getPrescription()->getSets());
         self::assertSame('Pieds largeur bassin', $restored->getPrescription()->getCoachNotes());
         self::assertSelectorNotExists('[data-test="exercise-removed"]');
+    }
+
+    public function testTheDayIsToldOfAnExerciseMoreOrLess(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $list = $this->list($day);
+
+        $list->call('add', ['exercise' => $this->press->getId()]);
+        $this->assertComponentEmitEvent($list, ProgramDayExercises::COUNT_CHANGED);
+        $list->call('remove', ['id' => $this->exercises($day)[0]->getId()]);
+        $this->assertComponentEmitEvent($list, ProgramDayExercises::COUNT_CHANGED);
+        $list->call('undoRemove');
+        $this->assertComponentEmitEvent($list, ProgramDayExercises::COUNT_CHANGED);
+
+        // Opening an exercise changes no count: no request more for the day.
+        $list->call('edit', ['id' => $this->exercises($day)[0]->getId()]);
+        $this->assertComponentNotEmitEvent($list, ProgramDayExercises::COUNT_CHANGED);
+    }
+
+    public function testTheDialogThatRemovesADayCountsTheExercisesAddedSince(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $days = $this->days($day);
+        self::assertStringContainsString('Ce jour ne contient aucun exercice.', (string) $days->render());
+
+        // Added by the list, while the day around it stays as it was rendered.
+        $added = $this->reload($day);
+        self::getContainer()->get(ProgramEditor::class)->addExercise($added, self::getContainer()->get(EntityManagerInterface::class)->find(Exercise::class, $this->press->getId()) ?? self::fail('The exercise is gone.'));
+        $days->emit(ProgramDayExercises::COUNT_CHANGED);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Son exercice sera supprimé aussi.', (string) $days->render());
+
+        // The day's own request: refused to whoever may not edit the program.
+        $this->client->loginUser($this->athlete);
+        $this->days($day)->emit(ProgramDayExercises::COUNT_CHANGED);
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testConsecutiveExercisesAreGroupedIntoABlock(): void
@@ -678,6 +722,14 @@ final class ProgramDayExercisesTest extends WebTestCase
     private function list(ProgramDay $day): TestLiveComponent
     {
         $component = $this->createLiveComponent('ProgramDayExercises', ['day' => $this->reload($day), 'editMode' => true], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function days(ProgramDay $day): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('ProgramDays', ['week' => $this->reload($day)->getWeek(), 'editMode' => true], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;

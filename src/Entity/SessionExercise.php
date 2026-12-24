@@ -149,6 +149,17 @@ class SessionExercise
         return $sets;
     }
 
+    /**
+     * The work sets logged without their RPE, which is optional. None on a skipped exercise: nothing is asked
+     * about it, and correcting one of its sets would un-skip it (logSet()).
+     *
+     * @return list<SetLog>
+     */
+    public function getSetsWithoutRpe(): array
+    {
+        return $this->skipped ? [] : array_values(array_filter($this->getSetLogs(SetType::Work), static fn (SetLog $set): bool => null === $set->getRpe()));
+    }
+
     public function getSetLog(SetType $type, int $number): ?SetLog
     {
         return $this->setLogs->findFirst(static fn (int $key, SetLog $set): bool => $set->getType() === $type && $set->getSetNumber() === $number);

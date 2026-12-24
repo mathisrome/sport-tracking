@@ -61,6 +61,9 @@ final class SetLogForm extends AbstractController
     #[LiveProp]
     public bool $saved = false;
 
+    /** What takes the focus of the button (or the field) this request removed: "edit" once the row is locked, "form" once it is open. */
+    private ?string $focusTarget = null;
+
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
         private readonly FormFactoryInterface $formFactory,
@@ -90,6 +93,7 @@ final class SetLogForm extends AbstractController
         $this->recorder->logSet($this->exercise, $this->type, $this->number, $data, $this->viewer()->getWeightUnit());
         $this->saved = true;
         $this->editing = false;
+        $this->focusTarget = 'edit';
         if ($this->exercise->isAddedRow($this->type, $this->number)) {
             // An added row logged no longer offers the "Delete" shown under it.
             $this->emitUp('set:logged');
@@ -109,6 +113,7 @@ final class SetLogForm extends AbstractController
         $this->denyAccessUnlessGranted(WorkoutSessionVoter::LOG, $this->exercise->getSession());
         $this->saved = false;
         $this->editing = true;
+        $this->focusTarget = 'form';
     }
 
     /**
@@ -122,6 +127,7 @@ final class SetLogForm extends AbstractController
         $this->recorder->removeSet($this->exercise, $this->type, $this->number);
         $this->editing = false;
         $this->saved = false;
+        $this->focusTarget = 'form';
         $this->resetForm();
         $this->emitUp('set:removed', ['type' => $this->type->value, 'number' => $this->number, 'position' => $this->exercise->getPosition()]);
         $this->refreshRest(false);
@@ -141,6 +147,11 @@ final class SetLogForm extends AbstractController
     public function isOpen(): bool
     {
         return $this->canLog() && (!$this->getSetLog() instanceof SetLog || $this->editing);
+    }
+
+    public function getFocusTarget(): ?string
+    {
+        return $this->focusTarget;
     }
 
     public function getSetLog(): ?SetLog

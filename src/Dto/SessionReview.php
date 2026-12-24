@@ -43,15 +43,17 @@ final readonly class SessionReview
      */
     public function getAverageRpe(): ?float
     {
-        $rpes = [];
-        foreach ($this->sets() as $set) {
-            $rpe = $set->log->getRpe();
-            if (null !== $rpe) {
-                $rpes[] = (float) $rpe;
-            }
-        }
+        $rpes = $this->rpes();
 
         return [] === $rpes ? null : round(array_sum($rpes) / \count($rpes), 1);
+    }
+
+    /**
+     * How many sets the mean RPE covers: the RPE is optional.
+     */
+    public function getRatedSetCount(): int
+    {
+        return \count($this->rpes());
     }
 
     /**
@@ -67,6 +69,22 @@ final readonly class SessionReview
         }
 
         return array_map(static fn (WellnessCriterion $criterion): array => ['criterion' => $criterion, 'rating' => $checkIn->getRating($criterion)], WellnessCriterion::cases());
+    }
+
+    /**
+     * @return list<float> the RPE of each set that has one
+     */
+    private function rpes(): array
+    {
+        $rpes = [];
+        foreach ($this->sets() as $set) {
+            $rpe = $set->log->getRpe();
+            if (null !== $rpe) {
+                $rpes[] = (float) $rpe;
+            }
+        }
+
+        return $rpes;
     }
 
     /**

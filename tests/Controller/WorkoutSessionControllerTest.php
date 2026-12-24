@@ -17,6 +17,7 @@ use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Enum\WorkoutSessionStatus;
 use App\Repository\WorkoutSessionRepository;
+use App\Service\RestTimerManager;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
@@ -146,6 +147,33 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertCount(2, $this->reloadExercise($press)->getSetLogs(SetType::Work));
     }
 
+    public function testAWorkSetIsSavedWithoutAnRpeAndItsRestIsOffered(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $press = $session->getExercises()[0];
+
+        // The coach's target stays in sight, in the empty field.
+        $row = $this->setRow($press, SetType::Work, 1);
+        $row->render();
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-rpe"][placeholder="8,5"]');
+        $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '']], 'save');
+        self::assertResponseIsSuccessful();
+        $set = $this->reloadExercise($press)->getSetLog(SetType::Work, 1) ?? self::fail('The set was not stored.');
+        self::assertSame([8, null], [$set->getReps(), $set->getRpe()]);
+        self::assertNotNull(self::getContainer()->get(RestTimerManager::class)->current($this->reloadSession($session))->offered, 'Its rest is offered, as after any work set.');
+
+        // Typed, it is still checked.
+        try {
+            $this->setRow($press, SetType::Work, 2)->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '80', 'rpe' => '8,3']], 'save');
+        } catch (\Throwable) {
+            // submitForm() throws on the 422 of an invalid form when exceptions are not caught.
+        }
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-test="set-errors"]', 'Le RPE va de 1 à 10, par pas de 0,5.');
+        self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
+    }
+
     public function testAnInvalidSetIsReportedAndNotStored(): void
     {
         $this->client->loginUser($this->athlete);
@@ -158,7 +186,6 @@ final class WorkoutSessionControllerTest extends WebTestCase
         }
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-test="set-work-1"]', 'La charge est un nombre positif');
-        self::assertSelectorTextContains('[data-test="set-work-1"]', 'Indiquez le RPE');
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 1));
 
         // No load at all (nor a label such as "PDC"): refused too, on a warm-up set as well.
@@ -205,8 +232,11 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('skip');
         self::assertTrue($this->reloadExercise($press)->isSkipped());
         self::assertSelectorExists('[data-test="exercise-skipped"]');
+        // Each button takes the other's place, and its focus.
+        self::assertSelectorExists('[data-test="exercise-unskip"][data-focus-after-render]');
         $card->call('unskip');
         self::assertFalse($this->reloadExercise($press)->isSkipped());
+        self::assertSelectorExists('[data-test="exercise-skip"][data-focus-after-render]');
 
         // Logging a set on a skipped exercise un-skips it, and tells its card.
         $this->card($press)->call('skip');
@@ -283,7 +313,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="round-4"] [data-test="round-step-3-4"]');
         self::assertSelectorExists('[data-test="round-remove-3-4"][aria-label="Supprimer la série 4"]');
         self::assertSelectorNotExists('[data-test="round-remove-3-3"]');
-        self::assertSelectorNotExists('[data-focus-after-render]');
+        self::assertSelectorExists('[data-test="round-add-3"][data-focus-after-render]');
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
         // Only the last empty added row goes, the focus following.
         $rounds->call('removeRow', ['position' => 3, 'number' => 2])->call('removeRow', ['position' => 1, 'number' => 3]);
         self::assertSelectorExists('[data-test="round-step-3-4"]');
@@ -335,6 +366,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('addWarmup');
         self::assertSelectorExists('[data-test="set-warmup-1"]');
         self::assertSelectorNotExists('[data-test^="set-work-"]');
+        self::assertSelectorExists('[data-test="exercise-menu"][data-focus-after-render]', 'Added from the menu, whose button takes the focus.');
         $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
         self::assertSelectorExists('[data-test="exercise-menu"][data-focus-after-render]');
 
@@ -401,7 +433,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // A large touch target on the session screen (about 44 px, docs/ux-guidelines.md).
         self::assertSelectorExists('[data-test="set-remove-work-5"].h-11');
         self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
-        self::assertSelectorNotExists('[data-focus-after-render]', 'No focus moved on an ordinary render.');
+        self::assertSelectorExists('[data-test="exercise-add-set"][data-focus-after-render]', 'The button pressed, disabled meanwhile, keeps the focus.');
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
         self::assertSelectorNotExists('[data-test="set-work-5"] [data-test="set-remove"]');
         // Removed: the row before it, now the last one, offers "Delete" in the same render.
         $card->call('removeRow', ['type' => 'work', 'number' => 5]);
@@ -470,10 +503,14 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 2);
         $row->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
         self::assertSelectorNotExists('[data-test="set-work-2"] [data-test="set-remove"]');
+        // The focus, gone with the button pressed, stays on the row: "Edit" once locked, else its form.
+        self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-edit"][data-focus-after-render]');
         $row = $this->setRow($press, SetType::Work, 2);
         $row->call('edit');
         self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-remove"].h-11');
+        self::assertSelectorExists('[data-test="set-work-2"] form[tabindex="-1"][data-focus-after-render]');
         $row->call('remove');
+        self::assertSelectorExists('[data-test="set-work-2"] form[data-focus-after-render]');
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
         // The row stays, emptied: its card moves no focus away from it.
         $this->card($press)->call('onSetRemoved', ['type' => 'work', 'number' => 2]);
@@ -884,6 +921,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="workout-review-sets"]', '5');
         self::assertSelectorTextSame('[data-test="workout-review-reps"]', '45');
         self::assertSelectorTextSame('[data-test="workout-review-rpe"]', '8,3');
+        self::assertSelectorTextSame('[data-test="workout-review-rpe-coverage"]', 'sur 3 des 5 séries');
         self::assertSelectorTextSame('[data-test="workout-review-duration"]', '45 min');
         self::assertSelectorTextSame('[data-test="workout-review-duration-corrected"]', 'corrigée');
         self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', '9');
@@ -899,7 +937,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
             ['1', '8', '181,9 lb', '8', 'En hausse'],
             ['2', '7', '176,4 lb', '8,5', 'En baisse'],
             ['3', '8', '176,4 lb', '8,5', 'Identique'],
-            ['4', '10', 'PDC', '—', '—Pas de comparaison'],
+            ['4', '10', 'PDC', 'Non renseigné', '—Pas de comparaison'],
         ], $crawler->filter($card.' tbody tr')->each(static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => trim($cell->text()))));
         // Never colour alone: an icon hidden from screen readers, and its text.
         self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-1"] [data-test="workout-review-change-up"] svg[aria-hidden="true"]'));
@@ -945,6 +983,20 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTheReviewShowsTheAverageRpeAloneWhenEveryWorkSetHasOne(): void
+    {
+        $session = $this->completedSession('2026-06-01 10:00', [[8, '80', '8'], [8, '80', '9']]);
+        // A warm-up without an RPE counts in neither number.
+        $session->getExercises()[0]->logSet(SetType::Warmup, 1, 12, Load::fromInput('40', WeightUnit::Kg), null, null, new \DateTimeImmutable('2026-06-01 10:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-test="workout-review-rpe"]', '8,5');
+        self::assertSelectorNotExists('[data-test="workout-review-rpe-coverage"]');
+    }
+
     public function testTheReviewOffersNoAdjustmentOfAnArchivedProgramNorAnAverageWithoutRpe(): void
     {
         $session = $this->completedSession('2026-06-01 10:00', [[8, '80', null]]);
@@ -956,6 +1008,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-test="workout-review-adjust"]');
         self::assertSelectorTextSame('[data-test="workout-review-rpe"]', 'Non renseigné');
+        self::assertSelectorNotExists('[data-test="workout-review-rpe-coverage"]');
         self::assertSelectorTextSame('[data-test="workout-recap-feedback-empty"]', "L'athlète n'a pas encore donné son ressenti.");
     }
 

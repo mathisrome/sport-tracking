@@ -181,13 +181,27 @@ siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
 
 The grid is about the space between elements: gaps, and the margins that remain (a popover's offset,
 a separator's). A padding is a control's inside (a button's or a badge's height and label room) and
-stays free, as does a negative margin that cancels one.
+is off the grid where it needs to be, as is a negative margin that cancels one.
 
-`tests/Architecture/SpacingScaleTest.php` fails on a gap or a margin off the grid, a `space-*` class
-or an arbitrary spacing value in any template or Stimulus controller, the kit's included, and on a
-margin or gap length off the grid in `assets/styles/` (px, rem or `--spacing()`). A kit update brings
-back the kit's 4 px steps: move them to the grid again (the test lists the classes; it does not read
-the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`).
+This scale is the only one: Tailwind's (any number times 4 px) is removed from the theme in
+`assets/styles/app.css`, which lists the steps that exist, under Tailwind's names (step n is n × 4 px):
+
+- `--spacing-*`, the grid's steps, for everything: gaps, margins, paddings, sizes, positions;
+- `--padding-*`, a control's inside off the grid (`px-2.5`); a negative margin takes these steps too
+  (`-mx-1`), a positive one doesn't;
+- `--size-*`, `--width-*`, `--min-width-*`, `--height-*`, `--min-height-*`, `--inset-*`…, the sizes and
+  positions off the grid (`h-11`, `size-3.5`, `top-1.5`), each for its own utility.
+
+A class without its step (`mt-3`, `gap-1.5`, `h-15`) generates nothing, and Tailwind doesn't say so. A
+padding or a size that is really needed gets its step in the namespace of its utility, never in
+`--spacing-*`, where gaps and margins would take it too. In an arbitrary value or a stylesheet, write
+`var(--spacing-4)`, or the namespace that has the step (`var(--height-9)`): `--spacing(4)` no longer exists.
+
+`tests/Architecture/SpacingScaleTest.php` fails on a class without its step, a step of `--spacing-*` off
+the grid, a `space-*` class, an arbitrary spacing value or a `--spacing()` in any template, Stimulus
+controller or PHP class, the kit's included, and on a margin or gap length off the grid in
+`assets/styles/`. A kit update brings back the kit's 4 px steps and its `--spacing()`: the test lists
+them, to move to the scale again.
 
 ### Corners
 
@@ -308,6 +322,8 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
   `focus-visible` ring; a list row opened by its name's link, `data-row-link`, is ringed whole),
   Escape closes a dialog or a sheet, Enter submits a form. The first Tab stop of a signed-in page is
   "Aller au contenu", past the sidebar.
+- A Live action that removes the button pressed renders `data-focus-after-render` on what takes the focus
+  (`focus_after_render_controller.js`): never a text field, which would bring up a phone's keyboard.
 - Information is never given by colour alone (an error has a message, a status a label).
 - Tabs, sort headers and live regions keep their ARIA (`role="tab"`, `aria-sort`, `aria-live`), as
   the kit and `ProgramDays` do.
