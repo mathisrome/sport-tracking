@@ -62,7 +62,7 @@
             {#- Columns: [grip] letter | name | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under the name
                 while the list is narrower than 48rem (a container query: the sidebar and the touch buttons take room the viewport doesn't show). -#}
             {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 @3xl:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
-            <div class="{{ grid }} hidden px-4 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true">
+            <div class="{{ grid }} hidden px-4 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true" data-test="exercise-columns">
                 {#- As wide as the letter, with its grip in the editor. -#}
                 <span class="{{ editable ? 'w-15 pointer-coarse:w-7' : 'w-7' }}"></span>
                 <span>{{ 'program.exercise.column.exercise'|trans }}</span>
@@ -70,7 +70,8 @@
                 <span>{{ 'prescription.field.tempo'|trans }}</span>
                 <span>{{ 'program.exercise.column.rest'|trans }}</span>
                 <span>{{ 'program.exercise.column.intensity'|trans }}</span>
-                {% if editable %}<span class="w-7"></span>{% endif %}
+                {#- As wide as the row's buttons: the menu, plus up and down on a touch screen (3 × 44 px). -#}
+                {% if editable %}<span class="w-7 pointer-coarse:w-33"></span>{% endif %}
             </div>
             <ol class="flex flex-col divide-y rounded-xl bg-card" {% if editable %}data-controller="sortable" data-sortable-action-value="reorder"{% endif %} data-test="exercise-rows">
                 {% for row in rows %}
