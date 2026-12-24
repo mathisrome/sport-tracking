@@ -215,4 +215,16 @@ test('athlete: the keyboard stays on the row validated, opened or deleted', asyn
     await row.locator('[data-test="set-edit"]').tap();
     await row.locator('[data-test="set-remove"]').tap();
     await expect(row.locator('[data-test="set-reps"]')).toHaveValue('');
+
+    // An exercise alone, skipped then resumed: each button takes the other's place, and its focus.
+    const progress = page.locator('[data-test="workout-progress"]');
+    await page.locator('[data-test="workout-next"]').tap();
+    await expect(progress).toHaveText('Bloc 2/2');
+    await page.locator('[data-test="exercise-skip"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-test="exercise-unskip"]')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-test="exercise-skip"]')).toBeFocused();
+    await page.locator('[data-test="workout-previous"]').tap();
+    await expect(progress).toHaveText('Bloc 1/2');
 });

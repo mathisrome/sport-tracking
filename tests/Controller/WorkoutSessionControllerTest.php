@@ -232,8 +232,11 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('skip');
         self::assertTrue($this->reloadExercise($press)->isSkipped());
         self::assertSelectorExists('[data-test="exercise-skipped"]');
+        // Each button takes the other's place, and its focus.
+        self::assertSelectorExists('[data-test="exercise-unskip"][data-focus-after-render]');
         $card->call('unskip');
         self::assertFalse($this->reloadExercise($press)->isSkipped());
+        self::assertSelectorExists('[data-test="exercise-skip"][data-focus-after-render]');
 
         // Logging a set on a skipped exercise un-skips it, and tells its card.
         $this->card($press)->call('skip');
