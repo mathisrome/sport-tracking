@@ -102,6 +102,7 @@ final class WorkoutSessionController extends AbstractController
     /**
      * The session, played by its athlete, or corrected by them for 24 h after its end (A6); read-only for their
      * coach, or afterwards.
+     * Over, it opens on $block: the summary leads to the first one with an RPE left out.
      * Never shown again from the browser's cache: an old copy would count a rest from the time it was loaded.
      * For the same reason, the links to it turn off Turbo's prefetch (`data-turbo-prefetch="false"`).
      */
@@ -112,6 +113,7 @@ final class WorkoutSessionController extends AbstractController
         WorkoutSession $session,
         #[ValueResolver(ListQueryValueResolver::class)] SessionHistoryFilter $history,
         #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $exercise = null,
+        #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $block = null,
     ): Response {
         $canPlay = $this->isGranted(WorkoutSessionVoter::PLAY, $session);
 
@@ -123,6 +125,7 @@ final class WorkoutSessionController extends AbstractController
             // Skipped or mistaken: given or corrected as long as the session is in progress.
             'check_in_given' => $canPlay && $this->checkInRecorder->isGiven($session),
             'reviewed' => $this->isReviewedByCoach($session),
+            'opened_block' => $block,
             'list_query' => $this->originQuery($history, $exercise),
             'back' => $this->backLink($session, $history, $exercise),
         ]);

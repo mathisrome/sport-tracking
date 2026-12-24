@@ -26,6 +26,9 @@
             <div class="rounded-xl bg-card p-3">
                 <dt class="text-xs text-muted-foreground">{{ 'workout.review.stat.rpe'|trans }}</dt>
                 <dd class="text-lg font-semibold" data-test="workout-review-rpe">{{ review.averageRpe is null ? 'workout.recap.field.rpe_none'|trans : review.averageRpe|format_number }}</dd>
+                {% if review.averageRpe is not null and review.ratedSetCount < review.setCount %}
+                    <dd class="text-xs text-muted-foreground" data-test="workout-review-rpe-coverage">{{ 'workout.review.stat.rpe_coverage'|trans({'%rated%': review.ratedSetCount|format_number, '%total%': review.setCount|format_number}) }}</dd>
+                {% endif %}
             </div>
             <div class="rounded-xl bg-card p-3">
                 <dt class="text-xs text-muted-foreground">{{ 'workout.recap.stat.duration'|trans }}</dt>
@@ -121,7 +124,7 @@
                                                     <th scope="row" class="py-2 pe-2 text-start font-medium">{{ set.log.setNumber }}</th>
                                                     <td class="py-2 pe-2">{{ set.log.reps ?? '—' }}</td>
                                                     <td class="py-2 pe-2 wrap-anywhere">{{ set.log.load ? set.log.load|load : (set.log.loadLabel ?? '—') }}</td>
-                                                    <td class="py-2 pe-2">{{ set.log.rpe is null ? '—' : set.log.rpe|format_number }}</td>
+                                                    <td class="py-2 pe-2{{ set.log.rpe is null ? ' text-muted-foreground' }}">{{ set.log.rpe is null ? 'workout.recap.field.rpe_none'|trans : set.log.rpe|format_number }}</td>
                                                     {% if row.previousDate %}
                                                         <td class="py-2">
                                                             {% if set.change %}

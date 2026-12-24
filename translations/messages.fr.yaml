@@ -643,6 +643,10 @@ workout:
             duration_corrected: corrigée
             sets: Séries
             records: Records
+        missing_rpe:
+            title: '{1}1 série sans RPE|]1,Inf[%count% séries sans RPE'
+            description: "Le RPE est facultatif. Vous pouvez le compléter si vous vous en souvenez."
+            action: Compléter le RPE
         records:
             title: Records
             description: "Charge la plus lourde jamais soulevée sur l'exercice, toutes séances terminées confondues."
@@ -671,6 +675,7 @@ workout:
         stat:
             reps: Répétitions
             rpe: RPE moyen
+            rpe_coverage: "sur %rated% des %total% séries"
         change:
             title: Évolution
             up: En hausse

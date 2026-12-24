@@ -29,7 +29,7 @@
     {{ orientation == 'horizontal' ? 'data-horizontal' }}
     {{ orientation == 'vertical' ? 'data-vertical' }}
     {{ attributes.defaults({
-        class: 'group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch'|tailwind_classes,
+        class: 'group/toggle-group flex w-fit flex-row items-center gap-[calc(var(--gap)*var(--spacing))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch'|tailwind_classes,
         'data-controller': 'toggle-group',
     }) }}
 >

@@ -80,9 +80,9 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
 
         [$day] = $this->publishedDays($coach, $athlete, 'Browser check', $exercise, 1);
         $day->getOrderedExercises()[0]->getPrescription()->setWarmup('1-2');
-        // Two sessions completed (the second reviewed against the first, C4), then one in progress (the session screen, A4).
+        // Two sessions completed (the second reviewed against the first, C4, an RPE left out), then one in progress (the session screen, A4).
         $this->complete($day, [[8, '80', '8'], [8, '80', '8,5'], [10, 'PDC', '9']]);
-        $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', '9'], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn());
+        $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', ''], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn());
         // The second one corrected since: marked for the coach and in the athlete's history (A6).
         $this->workoutSessionRecorder->saveNote($reviewed->getExercises()[0], 'Épaule un peu raide au début, puis plus rien.');
         $this->workoutSessionRecorder->start($day);
