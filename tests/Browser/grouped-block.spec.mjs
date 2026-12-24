@@ -142,16 +142,70 @@ test('athlete: leaving a block with values typed but not validated asks first', 
     await page.locator('[data-test="workout-next"]').tap();
     await expect(progress).toHaveText('Bloc 2/2');
 
+    // A set edited, then deleted: its row stays, empty, and nothing is lost. Same for a value erased.
+    accept = false;
+    const logAndEdit = async () => {
+        await page.locator('[data-test="workout-previous"]').tap();
+        await expect(progress).toHaveText('Bloc 1/2');
+        await row.locator('[data-test="set-reps"]').fill('12');
+        await row.locator('[data-test="set-load"]').fill('20');
+        await row.locator('[data-test="set-rpe"]').fill('8');
+        await row.locator('[data-test="set-validate"]').tap();
+        await row.locator('[data-test="set-edit"]').tap();
+        await expect(row.locator('[data-test="set-remove"]')).toBeVisible();
+        await row.locator('[data-test="set-reps"]').fill('9');
+    };
+    await logAndEdit();
+    await row.locator('[data-test="set-remove"]').tap();
+    await expect(row.locator('[data-test="set-reps"]')).toHaveValue('');
+    await row.locator('[data-test="set-load"]').fill('20');
+    await row.locator('[data-test="set-load"]').fill('');
+    await page.locator('[data-test="workout-next"]').tap();
+    await expect(progress).toHaveText('Bloc 2/2');
+    expect(asked).toHaveLength(5);
+
+    // Nor while the answer to "Delete" is awaited.
+    await logAndEdit();
+    let answer;
+    const held = new Promise((resolve) => { answer = resolve; });
+    let deleted;
+    const reached = new Promise((resolve) => { deleted = resolve; });
+    await page.route(/\/_components\/SetLogForm\/remove/, async (route) => {
+        const response = await route.fetch();
+        deleted();
+        await held;
+        await route.fulfill({ response }).catch(() => {}); // the row may have left the page
+    });
+    await row.locator('[data-test="set-remove"]').tap();
+    await reached;
+    await page.locator('[data-test="workout-next"]').tap();
+    answer();
+    await expect(progress).toHaveText('Bloc 2/2');
+    expect(asked).toHaveLength(5);
+
+    // The fields of a stored set cleared, not validated: the correction would be lost, asked about.
+    await logAndEdit();
+    for (const field of ['set-reps', 'set-load', 'set-rpe']) {
+        await row.locator(`[data-test="${field}"]`).fill('');
+    }
+    await page.locator('[data-test="workout-next"]').tap();
+    await expect.poll(() => asked.length).toBe(6);
+    await row.locator('[data-test="set-remove"]').tap();
+    await expect(row.locator('[data-test="set-remove"]')).toHaveCount(0);
+    await page.locator('[data-test="workout-next"]').tap();
+    await expect(progress).toHaveText('Bloc 2/2');
+    expect(asked).toHaveLength(6);
+
     // An exercise alone, and the end of the session, ask too.
     accept = false;
     await reps.fill('11');
     await page.locator('[data-test="workout-finish"]').tap();
-    await expect.poll(() => asked.length).toBe(6);
+    await expect.poll(() => asked.length).toBe(7);
     await expect(page.locator('dialog[open]')).toHaveCount(0);
     accept = true;
     await page.locator('[data-test="workout-previous"]').tap();
     await expect(progress).toHaveText('Bloc 1/2');
-    expect(asked).toHaveLength(7);
+    expect(asked).toHaveLength(8);
 });
 
 test('athlete: the keyboard stays on the row validated, opened or deleted', async ({ page }) => {

@@ -1,9 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
 
+// "Delete", in the row of a stored set being corrected only.
+const REMOVE = '[data-live-action-param="remove"]';
+
 /**
  * Asks before leaving the sets on screen with values typed but not validated (§8: nothing lost): a set
  * row form changed is dirty until its set is stored, which takes its fields away: a "Validate" refused (an
- * invalid value) leaves it dirty. While its answer is awaited, nothing is asked. Elements that leave the block carry
+ * invalid value) leaves it dirty. A row without a stored set and left empty has nothing to lose: its set was
+ * deleted, or what was typed erased.
+ * While the answer to "Validate" or "Delete" is awaited, nothing is asked. Elements that leave the block carry
  * `data-workout-leave` (previous / next block, "Pause"); their click is held in the capture phase, before the
  * Live action or the link runs. All the rows are lost, or only those whose name starts with
  * `data-workout-leave-rows` ("Skip" in a grouped block takes the exercise's work sets out of the rounds:
@@ -28,7 +33,11 @@ export default class extends Controller {
         };
         this.onClick = (event) => {
             // On every click, so that "Edit" opens a stored set clean.
-            this.forgetRowsGone();
+            this.forgetRowsWithNothingToLose();
+            const removed = event.target.closest(REMOVE)?.closest('form[name^="set_"]');
+            if (removed) {
+                this.submitted.add(removed.getAttribute('name'));
+            }
             const leave = event.target.closest('[data-workout-leave]');
             if (!leave) {
                 return;
@@ -39,7 +48,7 @@ export default class extends Controller {
             }
         };
         this.onVisit = (event) => {
-            this.forgetRowsGone();
+            this.forgetRowsWithNothingToLose();
             if (!this.confirmLosing()) {
                 event.preventDefault();
             }
@@ -51,11 +60,13 @@ export default class extends Controller {
     }
 
     /**
-     * Only the rows whose fields are on screen: a set stored since, or a block left, took them away.
+     * Keeps only the rows with a value on screen: a set stored since, or a block left, took the fields away; a
+     * prescribed set deleted keeps its row, emptied. A stored set being corrected, its fields cleared, still counts.
      */
-    forgetRowsGone() {
+    forgetRowsWithNothingToLose() {
         for (const name of this.dirty) {
-            if (!this.form(name)) {
+            const form = this.form(name);
+            if (!form || (!form.querySelector(REMOVE) && this.isEmpty(form))) {
                 this.dirty.delete(name);
             }
         }
@@ -74,12 +85,19 @@ export default class extends Controller {
         return true;
     }
 
+    /**
+     * A number field holding something that isn't one ("1e") has an empty value: it isn't empty for the athlete.
+     */
+    isEmpty(form) {
+        return [...form.querySelectorAll('input:not([type="hidden"])')].every((field) => '' === field.value.trim() && !field.validity.badInput);
+    }
+
     form(name) {
         return this.element.querySelector(`form[name="${CSS.escape(name)}"]`);
     }
 
     /**
-     * "Validate" was pressed and its request has not answered yet: Live marks the row as busy.
+     * "Validate" or "Delete" was pressed and its request has not answered yet: Live marks the row as busy.
      */
     isBeingSaved(name) {
         return this.submitted.has(name) && null !== this.form(name).closest('[data-controller~="live"][aria-busy="true"]');
