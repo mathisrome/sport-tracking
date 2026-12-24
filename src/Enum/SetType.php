@@ -8,8 +8,8 @@ use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Kind of a logged set (§5.5): warm-up sets are optional, numbered apart from the work sets, and left
- * out of the volume, the stats, the records and the "previous week".
+ * Kind of a logged set (§5.5): warm-up sets are numbered apart from the work sets, have no rest after
+ * them, and are left out of the volume, the stats, the records and the "previous week".
  */
 enum SetType: string implements TranslatableInterface
 {

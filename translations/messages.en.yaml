@@ -154,8 +154,6 @@ coaching:
                 program: Program
                 status: Status
                 actions: Actions
-            action:
-                view: View
 
 form_sheet:
     close: Close
@@ -185,10 +183,8 @@ invitation:
         accepted: Invitation accepted, your coach now follows your training.
     email:
         subject: "%coach% invites you to Sport Tracking"
-        greeting: Hello,
         body: "%coach% invites you to join their coaching on Sport Tracking: they will build your programs and follow your sessions."
         cta: View the invitation
-        link_fallback: "If the button does not work, copy this link into your browser:"
         ignore: If you do not know this person, just ignore this message.
 
 registration:
@@ -315,6 +311,8 @@ program:
     new:
         title: New program
         intro: "Week 1 is created with the program: you will then add its days."
+    edit:
+        back: View the program
     show:
         athlete: "Athlete: %name%"
         coach: "Coach: %name%"
@@ -338,12 +336,9 @@ program:
     action:
         new: New program
         edit: Edit
-        view: View
-        view_as_athlete: View the program
         create: Create the program
         save: Save
         cancel: Cancel
-        back: Back to programs
         archive: Archive
         duplicate: Duplicate
         publish: Publish the program
@@ -461,6 +456,8 @@ program:
             unsaved: "Not saved: fix the error or discard the changes"
             discard: Discard the changes
             rest_presets: Common rests
+            warmup_presets: Common warm-ups
+            warmup_none: None
             details: Details
             previous: Previous
             next: Next
@@ -476,6 +473,7 @@ program:
 
 prescription:
     help:
+        warmup: "Number of sets or range, no rest. The athlete is asked for the minimum: 0-1 is optional."
         tempo: "Control, Paused, or digits: 3-1-1"
         rest_seconds: "0 or empty: go straight on, no rest."
         technique_block: "The block's type: change it in the block's header."
@@ -711,7 +709,6 @@ progress:
             load: Top load
             volume: Volume
             actions: Actions
-        view: View
 
 weekday:
     1: Monday
@@ -814,8 +811,23 @@ exercise:
         updated: Exercise updated.
         deleted: Exercise deleted.
 
+email:
+    greeting: Hello,
+    link_fallback: "If the button does not work, copy this link into your browser:"
+
+publication:
+    program:
+        title: "Your program is published"
+        body: "%coach% published your program “%program%”."
+    week:
+        title: "Week %number% published"
+        body: "%coach% published week %number% of your program “%program%”."
+    email:
+        cta: View the program
+        preferences: "To choose how you are told, or to stop, open your profile:"
+
 notification_event:
-    week_published: New week published
+    week_published: Week or program published
     coach_comment: Coach comment
 
 notification_channel:
@@ -838,7 +850,7 @@ push:
         title: This device
         enabled: Notifications on this device
         sound: Sound and vibration
-        help: "For the end of the rests between sets: the sound and vibration when the session is on screen, a notification otherwise."
+        help: "For the end of the rests between sets: the sound and vibration when the session is on screen, a notification otherwise. And for the events where “Push notification” is ticked."
     state:
         install: "On an iPhone or iPad, first add the app to your Home Screen: in Safari, tap Share, then “Add to Home Screen”. Then open it from its icon to turn on notifications."
         blocked: "Notifications are blocked for this site. Allow them in your browser or phone settings, then reload the page."

@@ -72,9 +72,9 @@ update_main
 # Each checkout is its own compose project, named after its folder, behind the shared Traefik.
 url="http://$(basename "$top" | tr '[:upper:]' '[:lower:]').localhost"
 if ! limited 15 docker info >/dev/null; then
-    # What .githooks/pre-commit does without Docker: the UX review gate refuses, only the PHP checks
-    # (style, Rector, PHPStan) are left to the CI.
-    echo "Docker doesn't answer: no stack here. A commit touching the UI will be refused (the UX review needs the stack and a browser); only the commit's PHP checks (style, Rector, PHPStan) are left to the CI."
+    # Without Docker, .githooks/pre-commit leaves the PHP checks (style, Rector, PHPStan) to the CI, and
+    # the UX review gate refuses the merge.
+    echo "Docker doesn't answer: no stack here. A commit's PHP checks (style, Rector, PHPStan) are left to the CI; the merge of a PR touching the UI will be refused (the UX review needs the stack and a browser)."
     echo "For the UI, start Docker, then the stack: docker compose up -d --wait. Without Docker, leave that change to the user."
 elif ! php=$(limited 15 docker compose --project-directory "$top" ps -q --status running php); then
     echo "This checkout's stack: state unknown, docker compose didn't answer. Check with docker compose ps ($url if it runs)."

@@ -10,6 +10,8 @@
     {%- set reps_modes = this.repsModes -%}
     {%- set rest_value = form.restSeconds.vars.value -%}
     {%- set tempo_value = form.tempo.vars.value -%}
+    {%- set warmup_value = form.warmup.vars.value -%}
+    {%- set warmup_presets = this.warmupPresets -%}
     {%- set rest_presets = this.restPresets -%}
     {%- set tempo_presets = this.tempoPresets -%}
     {#- The panel opens on the sets, or on the first field in error (a close refused on an invalid value). -#}
@@ -165,7 +167,24 @@
                         {{ form_row(form.technique, {attr: {autofocus: focus == 'technique'}}) }}
                         {{ form_row(form.targetMuscle, {attr: {autofocus: focus == 'targetMuscle'}}) }}
                     </div>
-                    {{ form_row(form.warmup, {attr: {autofocus: focus == 'warmup'}}) }}
+                    <div class="grid gap-2">
+                        {{ form_row(form.warmup, {attr: {autofocus: focus == 'warmup'}}) }}
+                        <div class="flex flex-wrap gap-2" role="group" aria-label="{{ 'program.exercise.panel.warmup_presets'|trans }}">
+                            {% for sets, label in warmup_presets %}
+                                {%- set current = (warmup_value ~ '') is same as(sets ~ '') -%}
+                                <twig:Button
+                                    type="button"
+                                    variant="{{ current ? 'default' : 'outline' }}"
+                                    size="xs"
+                                    aria-pressed="{{ current ? 'true' : 'false' }}"
+                                    data-action="live#action"
+                                    data-live-action-param="warmup"
+                                    data-live-sets-param="{{ sets }}"
+                                    data-test="warmup-preset-{{ sets ?: 'none' }}"
+                                >{{ label|trans }}</twig:Button>
+                            {% endfor %}
+                        </div>
+                    </div>
                     {{ form_row(form.coachNotes, {attr: {autofocus: focus == 'coachNotes'}}) }}
                     {{ form_rest(form) }}
                 {{ form_end(form) }}

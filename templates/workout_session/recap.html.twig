@@ -76,10 +76,10 @@
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
                                 <span class="min-w-0 font-medium break-words"><span class="text-muted-foreground">{{ row.exercise.letter }}</span> {{ row.exercise.name }}</span>
                                 {% if row.skipped %}
-                                    <twig:Badge variant="secondary" data-test="workout-recap-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
+                                    <twig:Badge variant="warning" data-test="workout-recap-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
                                 {% endif %}
                                 {% if row.record %}
-                                    <twig:Badge data-test="workout-recap-record-badge">
+                                    <twig:Badge variant="success" data-test="workout-recap-record-badge">
                                         <twig:ux:icon name="lucide:arrow-up" data-icon="inline-start" aria-hidden="true" />
                                         {{ 'workout.recap.records.badge'|trans }}
                                     </twig:Badge>

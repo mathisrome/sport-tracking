@@ -413,6 +413,41 @@ final class AthleteControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame((string) $this->athlete->getId(), $crawler->filter('[name="program[athlete]"] option[selected]')->attr('value'));
         self::assertSame('/coaching/athletes/'.$this->athlete->getId(), $crawler->filter('[data-test="program-cancel"]')->attr('href'));
+        $back = $crawler->filter('main [data-test="program-back"]');
+        self::assertSame('/coaching/athletes/'.$this->athlete->getId(), $back->attr('href'));
+        self::assertSame($this->athlete->getDisplayName(), trim($back->text()));
+    }
+
+    public function testAProgramLeadsBackToWhereItWasOpened(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $program = new Program($this->athlete, $this->coach, 'Force', new \DateTimeImmutable('2026-01-05'));
+        $em->persist($program);
+        $em->flush();
+        $id = $program->getId();
+        $page = '/coaching/athletes/'.$this->athlete->getId();
+        $from = '?athlete='.$this->athlete->getId();
+        $this->client->loginUser($this->coach);
+
+        // From the athlete's page, through the editor and back: still the athlete.
+        $row = $this->client->request('GET', $page)->filter(\sprintf('[data-test="program-row-%d"]', $id));
+        self::assertSame('/programs/'.$id.$from, $row->filter('[data-test="program-open"]')->attr('href'));
+        self::assertSame('/programs/'.$id.'/edit'.$from, $row->filter('[data-test="program-edit"]')->attr('href'));
+        $crawler = $this->client->request('GET', '/programs/'.$id.$from);
+        self::assertSame($page, $crawler->filter('[data-test="program-back"]')->attr('href'));
+        self::assertSame($this->athlete->getDisplayName(), trim($crawler->filter('[data-test="program-back"]')->text()));
+        self::assertSame('/programs/'.$id.'/edit'.$from, $crawler->filter('[data-test="program-edit"]')->attr('href'));
+        self::assertSame('/programs/'.$id.$from, $this->client->request('GET', '/programs/'.$id.'/edit'.$from)->filter('[data-test="program-view"]')->attr('href'));
+
+        // From the list, its filters.
+        $crawler = $this->client->request('GET', '/programs?q=for&status=draft');
+        self::assertSame('/programs/'.$id.'?q=for&status=draft', $crawler->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-open"]', $id))->attr('href'));
+        $crawler = $this->client->request('GET', '/programs/'.$id.'?q=for&status=draft');
+        self::assertSame('/programs?q=for&status=draft', $crawler->filter('[data-test="program-back"]')->attr('href'));
+
+        // The athlete has no such page about themself.
+        $this->client->loginUser($this->athlete);
+        self::assertSame('/programs', $this->client->request('GET', '/programs/'.$id.$from)->filter('[data-test="program-back"]')->attr('href'));
     }
 
     public function testTheNewProgramFormIgnoresAnAthleteTheCoachDoesNotCoach(): void
@@ -425,6 +460,9 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSame((string) $this->coach->getId(), $crawler->filter('[name="program[athlete]"] option[selected]')->attr('value'), 'The coach themself, by default.');
         self::assertCount(0, $crawler->filter(\sprintf('[name="program[athlete]"] option[value="%d"]', $stranger->getId())));
         self::assertSame('/programs', $crawler->filter('[data-test="program-cancel"]')->attr('href'));
+        $back = $crawler->filter('[data-test="program-back"]');
+        self::assertSame('/programs', $back->attr('href'));
+        self::assertStringNotContainsString($stranger->getDisplayName(), $back->text(), 'The name of an athlete who is not theirs stays unknown.');
     }
 
     public function testACoachCannotOpenTheAthletePageOfAnotherCoach(): void

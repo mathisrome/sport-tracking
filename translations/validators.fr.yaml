@@ -41,6 +41,7 @@ program_day:
     exercise_position_taken: Deux exercices ne peuvent pas occuper la même position dans la journée.
 
 prescription:
+    warmup_invalid: Indiquez un nombre de séries (2) ou une fourchette (2-3), 10 au maximum.
     reps_required: Indiquez les répétitions, ou choisissez AMRAP.
     amrap_excludes_reps: Un exercice en AMRAP n'a pas de répétitions cibles.
     reps_max_below_min: Le maximum de répétitions doit être supérieur ou égal au minimum.

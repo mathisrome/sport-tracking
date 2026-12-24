@@ -6,7 +6,7 @@ merged with `compose.yaml` (the dev stack). It runs two containers:
 | Service | What it does |
 |---|---|
 | `php` (`sport-tracking-php`) | FrankenPHP, image `frankenphp_prod` of the `Dockerfile`, plain HTTP on port 80; migrates the database at start (`frankenphp/docker-entrypoint.sh`) |
-| `worker` | `messenger:consume async`: sends the mails (invitations), ends the rests between sets and notifies the athletes' devices |
+| `worker` | `messenger:consume async`: sends the mails (invitations, publications), ends the rests between sets and notifies the athletes' devices |
 
 The database is not in the stack: it is a managed MariaDB at OVH, reached through `DATABASE_URL`.
 Dev, tests and CI run MariaDB 11.8 in a container (`compose.yaml`).
@@ -55,7 +55,7 @@ The server's IP must be allowed in the OVH database's authorised IPs. Compose re
 `APP_SECRET`, `DATABASE_URL` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
 
-The two `VAPID_*` keys sign the notifications sent to the athletes' devices (end of a rest). Without both,
+The two `VAPID_*` keys sign the notifications sent to the athletes' devices (end of a rest, publications). Without both,
 the app works but offers no notification. Print a pair with `bin/console app:push:create-keys` and paste both
 lines into `.env`. On the server, once a version that has the command is deployed:
 

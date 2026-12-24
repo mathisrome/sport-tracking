@@ -37,7 +37,7 @@
     {% endif %}
 </dl>
 {% if p.coachNotes %}
-    <p class="flex gap-2 rounded-md bg-muted/50 p-3 text-sm" data-test="exercise-coach-notes">
+    <p class="flex gap-2 rounded-lg bg-muted/50 p-3 text-sm" data-test="exercise-coach-notes">
         <twig:ux:icon name="lucide:sticky-note" class="h-5 w-4 shrink-0 text-muted-foreground" aria-label="{{ 'workout.prescription.coach_notes'|trans }}" />
         {#- pre-line on the text alone: the template's own line breaks must not show. -#}
         <span class="whitespace-pre-line">{{- p.coachNotes -}}</span>

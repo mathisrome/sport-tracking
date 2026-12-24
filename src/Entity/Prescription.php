@@ -9,6 +9,7 @@ use App\Enum\SetTechnique;
 use App\Util\BlankText;
 use App\Validator\ValidTempo;
 use App\ValueObject\Tempo;
+use App\ValueObject\WarmupSets;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -39,7 +40,10 @@ class Prescription
     #[Assert\Positive]
     private ?int $groupKey = null;
 
-    /** Warm-up sets, as written by the coach (e.g. "2-3"). */
+    /**
+     * Number or range of warm-up sets ("2-3"), canonicalised by WarmupSets when valid; null = none. Checked by
+     * PrescriptionType, not here: a free text stored before the range existed must not hold back its whole day.
+     */
     #[ORM\Column(length: 30, nullable: true)]
     #[Assert\Length(max: 30)]
     private ?string $warmup = null;
@@ -182,9 +186,27 @@ class Prescription
         return $this->warmup;
     }
 
+    /**
+     * Null without warm-up, or for a free text written before the range was checked ("2 light sets").
+     */
+    public function getWarmupSets(): ?WarmupSets
+    {
+        return null === $this->warmup ? null : WarmupSets::tryFromString($this->warmup);
+    }
+
+    /**
+     * Stored canonicalised when valid ("2 à 3" → "2-3", "0" → no warm-up), as typed otherwise
+     * (PrescriptionType reports it).
+     */
     public function setWarmup(?string $warmup): static
     {
-        $this->warmup = BlankText::toNull($warmup);
+        $warmup = BlankText::toNull($warmup);
+        $sets = null === $warmup ? null : WarmupSets::tryFromString($warmup);
+        $this->warmup = match (true) {
+            !$sets instanceof WarmupSets => $warmup,
+            $sets->isNone() => null,
+            default => (string) $sets,
+        };
 
         return $this;
     }

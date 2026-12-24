@@ -1,7 +1,6 @@
 #!/bin/sh
 # Before each commit:
-# - in a Claude Code session, the branch rules (lib/claude-rules.sh) and the UX review of a commit
-#   that stages a UI file (.claude/hooks/ux-review-gate.sh);
+# - in a Claude Code session, the branch rules (lib/claude-rules.sh);
 # - for everyone, in the php container: the design rules of docs/ux-guidelines.md (design tokens and
 #   spacing grid: tests/Architecture/DesignTokensTest.php and SpacingScaleTest.php) when a template, a
 #   Stimulus controller or a stylesheet is staged; then the staged PHP files: php-cs-fixer fixes them (and
@@ -15,10 +14,6 @@ top=$(git rev-parse --show-toplevel)
 if [ "${CLAUDECODE:-}" = 1 ]; then
     . "$(dirname "$0")/lib/claude-rules.sh"
     claude_check_branch "$(git branch --show-current)" commit || exit 1
-    # Reads the index of the commit in progress, `git commit -a`'s included.
-    if [ -x "$top/.claude/hooks/ux-review-gate.sh" ]; then
-        "$top/.claude/hooks/ux-review-gate.sh" --check-commit "$top" || exit 1
-    fi
 fi
 
 files=$(git diff --cached --name-only --diff-filter=ACMR -- '*.php')

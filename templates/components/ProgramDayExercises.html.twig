@@ -128,7 +128,7 @@
                                 {% else %}
                                     <span class="font-medium text-foreground" data-test="exercise-block-type">{{ block_type }}</span>
                                 {% endif %}
-                                <span class="truncate" data-test="exercise-block-summary">{{ block }} ({{ 'program.exercise.block.alternating'|trans }})</span>
+                                <span class="truncate" data-test="exercise-block-summary">{{ block }}<span class="{{ editable ? 'hidden @3xl:inline' : '' }}"> ({{ 'program.exercise.block.alternating'|trans }})</span></span>
                             </div>
                             {% if editable %}
                                 <twig:Button type="button" variant="ghost" size="xs" class="text-muted-foreground" data-action="live#action" data-live-action-param="ungroupBlock" data-live-id-param="{{ row.id }}" data-test="exercise-ungroup-block">
@@ -169,14 +169,14 @@
                             {% if editable %}
                                 <button
                                     type="button"
-                                    class="block max-w-full truncate text-start font-medium pointer-coarse:w-full pointer-coarse:py-2.5 pointer-coarse:whitespace-normal pointer-coarse:break-words hover:underline focus-visible:underline focus-visible:outline-none"
+                                    class="block max-w-full truncate text-start text-sm font-medium pointer-coarse:w-full pointer-coarse:py-3 pointer-coarse:whitespace-normal pointer-coarse:break-words hover:underline focus-visible:underline focus-visible:outline-none"
                                     data-action="live#action"
                                     data-live-action-param="edit"
                                     data-live-id-param="{{ row.id }}"
                                     data-test="exercise-name"
                                 >{{ row.name }}</button>
                             {% else %}
-                                <span class="block truncate font-medium" data-test="exercise-name">{{ row.name }}</span>
+                                <span class="block truncate text-sm font-medium" data-test="exercise-name">{{ row.name }}</span>
                             {% endif %}
                             {#- The muscle in grey text right under the name, without a badge (Apple's two-level list row). -#}
                             <div class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" data-test="exercise-meta">
@@ -193,7 +193,7 @@
                             {% endif %}
                         </div>
 
-                        <span class="hidden font-medium tabular-nums @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
+                        <span class="hidden text-sm font-medium tabular-nums @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
                         <span class="hidden text-sm @3xl:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
                         <span class="hidden text-sm @3xl:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
                         <span class="hidden text-sm @3xl:block">{{ intensity is empty ? '—' : intensity|join(' / ') }}</span>

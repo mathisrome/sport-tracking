@@ -41,6 +41,7 @@ program_day:
     exercise_position_taken: Two exercises cannot share the same position in the day.
 
 prescription:
+    warmup_invalid: Enter a number of sets (2) or a range (2-3), 10 at most.
     reps_required: Enter the reps, or choose AMRAP.
     amrap_excludes_reps: An AMRAP exercise has no target reps.
     reps_max_below_min: The maximum reps must be greater than or equal to the minimum.

@@ -51,6 +51,9 @@ final class ProgramExerciseForm extends AbstractController
     /** Rest durations offered as one-click choices (seconds). */
     private const array REST_PRESETS = [0, 60, 90, 120, 180];
 
+    /** Warm-up sets offered as one-click choices, besides none. */
+    private const array WARMUP_PRESETS = ['0-1', '1-2', '2-3'];
+
     #[LiveProp]
     public ProgramExercise $programExercise;
 
@@ -138,6 +141,16 @@ final class ProgramExerciseForm extends AbstractController
     }
 
     /**
+     * A warm-up preset ("2-3", '' for none) picked with one click.
+     */
+    #[LiveAction]
+    public function warmup(#[LiveArg] string $sets): void
+    {
+        $this->formValues['warmup'] = $sets;
+        $this->save();
+    }
+
+    /**
      * A tempo preset picked with one click, typed as its label like the field itself.
      */
     #[LiveAction]
@@ -197,6 +210,14 @@ final class ProgramExerciseForm extends AbstractController
     public function getRestPresets(): array
     {
         return array_combine(self::REST_PRESETS, array_map(RestDuration::label(...), self::REST_PRESETS));
+    }
+
+    /**
+     * @return array<string, TranslatableMessage|string> labels by value of the field
+     */
+    public function getWarmupPresets(): array
+    {
+        return ['' => new TranslatableMessage('program.exercise.panel.warmup_none')] + array_combine(self::WARMUP_PRESETS, self::WARMUP_PRESETS);
     }
 
     /**

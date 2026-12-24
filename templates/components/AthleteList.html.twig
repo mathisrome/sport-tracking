@@ -47,7 +47,7 @@
                     {#- The whole row opens the athlete's page (C2): the name's link stretches over it (after:inset-0),
                         the action button sits above it (relative z-10). One link per row for keyboards and screen readers. -#}
                     <twig:Table:Row class="relative cursor-pointer" data-test="athlete-row-{{ link.id }}">
-                        <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                        <twig:Table:Cell class="font-medium wrap-anywhere whitespace-normal">
                             <a
                                 href="{{ path('app_coaching_athlete_show', {id: link.athlete.id}) }}"
                                 class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
@@ -60,20 +60,23 @@
                                 <span>{{ 'coaching.athlete.since'|trans({'%date%': link.acceptedAt|format_date('medium')}) }}</span>
                             </div>
                         </twig:Table:Cell>
-                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ link.athlete.email }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden wrap-anywhere whitespace-normal @3xl:table-cell">{{ link.athlete.email }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell">{{ link.acceptedAt|format_date('medium') }}</twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
-                            <div class="relative z-10 inline-flex">
-                                <twig:ConfirmDialog
-                                    id="end-link-{{ link.id }}"
-                                    action="{{ path('app_coaching_athlete_end', list_query|merge({id: link.id})) }}"
-                                    tokenId="{{ end_token_id }}"
-                                    label="{{ 'coaching.athletes.action.remove'|trans }}"
-                                    title="{{ 'coaching.athletes.remove.title'|trans({'%name%': link.athlete.displayName}) }}"
-                                    description="{{ 'coaching.athletes.remove.description'|trans }}"
-                                    icon="lucide:user-minus"
-                                    testId="link-end"
-                                />
+                            <div class="flex items-center justify-end gap-2">
+                                <div class="relative z-10 inline-flex">
+                                    <twig:ConfirmDialog
+                                        id="end-link-{{ link.id }}"
+                                        action="{{ path('app_coaching_athlete_end', list_query|merge({id: link.id})) }}"
+                                        tokenId="{{ end_token_id }}"
+                                        label="{{ 'coaching.athletes.action.remove'|trans }}"
+                                        title="{{ 'coaching.athletes.remove.title'|trans({'%name%': link.athlete.displayName}) }}"
+                                        description="{{ 'coaching.athletes.remove.description'|trans }}"
+                                        icon="lucide:user-minus"
+                                        testId="link-end"
+                                    />
+                                </div>
+                                <twig:RowChevron />
                             </div>
                         </twig:Table:Cell>
                     </twig:Table:Row>

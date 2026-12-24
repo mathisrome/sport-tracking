@@ -94,7 +94,7 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <h3 class="min-w-0 text-base font-medium break-words" data-test="workout-review-name"><span class="text-muted-foreground">{{ exercise.letter }}</span> {{ exercise.name }}</h3>
                                 {% if row.skipped %}
-                                    <twig:Badge variant="secondary" data-test="workout-review-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
+                                    <twig:Badge variant="warning" data-test="workout-review-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>
                                 {% endif %}
                             </div>
                             <p class="text-sm text-muted-foreground">{{- exercise.prescription.targetMuscle|trans -}}{%- if technique %}, {{ technique|trans }}{% endif -%}</p>
