@@ -19,6 +19,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
@@ -110,7 +111,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         $panel->submitForm(['prescription' => [
             'targetMuscle' => 'shoulders',
             'technique' => 'top_set',
-            'warmup' => '2-3',
+            'warmup' => '2 à 3',
             'sets' => '3',
             'repsMin' => '6',
             'repsMax' => '8',
@@ -145,6 +146,16 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSame(0, $prescription->getRestSeconds());
         self::assertSame('paused', (string) $prescription->getTempo());
         self::assertSelectorExists('[data-test="rest-preset-0"][aria-pressed="true"]');
+
+        // The warm-up as in the coaches' spreadsheet: a range, or none.
+        self::assertSelectorExists('[data-test="warmup-preset-2-3"][aria-pressed="true"]');
+        $panel->call('warmup', ['sets' => '0-1']);
+        self::assertSame('0-1', $this->exercises($day)[0]->getPrescription()->getWarmup());
+        self::assertSame(['warmup-preset-0-1'], $this->client->getCrawler()->filter('[data-test^="warmup-preset-"][aria-pressed="true"]')->extract(['data-test']), 'One choice at a time.');
+        $panel->call('warmup', ['sets' => '']);
+        self::assertNull($this->exercises($day)[0]->getPrescription()->getWarmup());
+        self::assertSelectorTextSame('[data-test="warmup-preset-none"][aria-pressed="true"]', 'Aucun');
+        $panel->call('warmup', ['sets' => '2-3']);
 
         // The reps type is picked first, and only its fields are shown: a range (6–8 here)…
         self::assertSelectorExists('[data-test="reps-mode-range"][aria-checked="true"]');
@@ -187,6 +198,29 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertCount(0, $list->filter('[data-test="exercise-meta"] [data-slot="badge"]'), 'No badge under the name.');
     }
 
+    public function testAWarmUpStoredAsFreeTextHoldsBackNeitherItsExerciseNorItsDay(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $this->list($day)->call('add', ['exercise' => $this->press->getId()]);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->createQuery('UPDATE '.ProgramExercise::class.' e SET e.prescription.warmup = :text WHERE e.id = :id')
+            ->execute(['text' => '2 séries légères', 'id' => $this->exercises($day)[0]->getId()]);
+        $em->clear();
+        $press = $this->exercises($day)[0];
+        self::assertCount(0, self::getContainer()->get(ValidatorInterface::class)->validate($press->getDay()), 'Its day can still be renamed.');
+
+        // Another field is saved, the text kept…
+        $this->panel($press)->submitForm(['prescription' => ['warmup' => '2 séries légères', 'restSeconds' => '75']], 'save');
+        self::assertResponseIsSuccessful();
+        $prescription = $this->exercises($day)[0]->getPrescription();
+        self::assertSame(['2 séries légères', 75], [$prescription->getWarmup(), $prescription->getRestSeconds()]);
+        // …but a new text is refused.
+        $this->panel($press)->submitForm(['prescription' => ['warmup' => '3 séries légères']], 'save');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('2 séries légères', $this->exercises($day)[0]->getPrescription()->getWarmup());
+    }
+
     public function testAnInvalidValueIsReportedOnItsFieldAndHoldsBackThisExerciseOnly(): void
     {
         $this->client->loginUser($this->coach);
@@ -197,6 +231,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         [$press, $squat] = $this->exercises($day);
 
         $invalid = [
+            'warmup' => ['3-2', 'Indiquez un nombre de séries (2) ou une fourchette (2-3), 10 au maximum.'],
             'sets' => ['11', 'Cette valeur doit être comprise entre 1 et 10.'],
             'repsMax' => ['4', 'Le maximum de répétitions doit être supérieur ou égal au minimum.'],
             'tempo' => ['vite', 'tempo'],

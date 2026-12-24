@@ -46,8 +46,50 @@ async function stubPushService(context) {
     }, ENDPOINT);
 }
 
-test.beforeEach(async ({ context, page }) => {
-    await page.route(/cdn\.jsdelivr\.net\/npm\/(frankenphp-hot-reload|idiomorph)/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+/**
+ * FrankenPHP's hot reload loads the page again at each file written in the project, the traces of the tests included:
+ * without this, a page may never be idle. Every context needs it, the ones a test opens itself too.
+ */
+async function stopHotReload(context) {
+    await context.route(/cdn\.jsdelivr\.net\/npm\/(frankenphp-hot-reload|idiomorph)/, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
+}
+
+/**
+ * push() sends a notification to the registered service worker, shown() then lists what the worker shows for it, noted
+ * as it does: getNotifications(), called while Chromium displays a notification, can miss it for good.
+ */
+async function pushThroughWorker(context, page) {
+    const cdp = await context.newCDPSession(page);
+    const versions = [];
+    cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => versions.push(...registrations));
+    await cdp.send('ServiceWorker.enable');
+    await expect.poll(() => versions.length).toBeGreaterThan(0);
+    const find = () => context.serviceWorkers().find((candidate) => candidate.url() === `${ORIGIN}/sw.js`);
+    await expect.poll(() => undefined !== find()).toBe(true);
+    const worker = find();
+    await worker.evaluate(() => {
+        const show = self.registration.showNotification.bind(self.registration);
+        self.registration.showNotification = async (title, options) => {
+            await show(title, options);
+            self.shown.push([title, options.body, options.tag]);
+        };
+    });
+
+    return {
+        push: async (notification) => {
+            await worker.evaluate(() => { self.shown = []; });
+            await cdp.send('ServiceWorker.deliverPushMessage', {
+                origin: ORIGIN,
+                registrationId: versions[0].registrationId,
+                data: JSON.stringify(notification),
+            });
+        },
+        shown: () => worker.evaluate(() => self.shown),
+    };
+}
+
+test.beforeEach(async ({ context }) => {
+    await stopHotReload(context);
     await stubPushService(context);
 });
 
@@ -134,31 +176,8 @@ test('athlete: asked at the first session, told by a notification, turned off in
 
     // The worker shows what the server sends, unless the session is on screen.
     const path = new URL(page.url()).pathname;
-    const cdp = await context.newCDPSession(page);
-    const versions = [];
-    cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => versions.push(...registrations));
-    await cdp.send('ServiceWorker.enable');
-    await expect.poll(() => versions.length).toBeGreaterThan(0);
-    // What the worker shows is noted as it does: getNotifications(), called while Chromium displays a notification,
-    // can miss it for good.
-    const worker = context.serviceWorkers().find((candidate) => candidate.url() === `${ORIGIN}/sw.js`);
-    await worker.evaluate(() => {
-        const show = self.registration.showNotification.bind(self.registration);
-        self.registration.showNotification = async (title, options) => {
-            await show(title, options);
-            self.shown.push([title, options.body, options.tag]);
-        };
-    });
-    /** Sends a push; shown() then lists what the worker shows for it. */
-    const push = async (title) => {
-        await worker.evaluate(() => { self.shown = []; });
-        await cdp.send('ServiceWorker.deliverPushMessage', {
-            origin: ORIGIN,
-            registrationId: versions[0].registrationId,
-            data: JSON.stringify({ title, body: 'A, Curl, série 2', path, tag: 'rest-1' }),
-        });
-    };
-    const shown = () => worker.evaluate(() => self.shown);
+    const { push: send, shown } = await pushThroughWorker(context, page);
+    const push = (title) => send({ title, body: 'A, Curl, série 2', path, tag: 'rest-1' });
 
     // Loaded again and not touched since: the page may not play a sound yet, so the notification is shown.
     await push('Plus que 10 s');
@@ -264,20 +283,12 @@ test('athlete: a publication is shown, then loaded anew, even with the program o
     await page.waitForLoadState('networkidle');
     const { pathname } = new URL(page.url());
 
-    const cdp = await context.newCDPSession(page);
-    const versions = [];
-    cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => versions.push(...registrations));
-    await cdp.send('ServiceWorker.enable');
     await page.evaluate(() => navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready));
-    await expect.poll(() => versions.length).toBeGreaterThan(0);
+    const { push, shown } = await pushThroughWorker(context, page);
     // The address App\Service\PublicationNotifier gives.
     const path = `${pathname}?week=1`;
-    await cdp.send('ServiceWorker.deliverPushMessage', {
-        origin: ORIGIN,
-        registrationId: versions[0].registrationId,
-        data: JSON.stringify({ title: 'Semaine 1 publiée', body: 'Camille a publié la semaine 1.', path, tag: 'program-1' }),
-    });
-    await expect.poll(() => page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map(({ title }) => title))).toEqual(['Semaine 1 publiée']);
+    await push({ title: 'Semaine 1 publiée', body: 'Camille a publié la semaine 1.', path, tag: 'program-1' });
+    await expect.poll(shown).toEqual([['Semaine 1 publiée', 'Camille a publié la semaine 1.', 'program-1']]);
 
     // What the service worker sends to the page once the notification is tapped, which no tool can do here.
     await page.evaluate((visit) => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { visit } })), path);
@@ -315,6 +326,7 @@ test('athlete: on an iPhone, the app goes on the home screen first', async ({ br
         viewport: { width: 375, height: 667 },
         userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
     });
+    await stopHotReload(context);
     // Safari has no PushManager outside an installed app.
     await context.addInitScript(() => delete window.PushManager);
     const page = await context.newPage();
