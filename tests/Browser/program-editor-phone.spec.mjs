@@ -1,5 +1,6 @@
 // The program editor on a phone, what PHP tests can't see: where its lines break. A value of an exercise's row
 // ("Échauffement 1-2") never breaks at its hyphen, and the fields of the panel stay level in both languages.
+// On the program's own page, a long exercise name wraps instead of being cut.
 // Runs with the page walk (see playwright.config.mjs), on browser.coach's program for browser.sportif
 // (BrowserWalkFixtures); it stores nothing.
 import { expect, test } from '@playwright/test';
@@ -53,3 +54,21 @@ for (const locale of ['fr', 'en']) {
         expect(await top('targetRpe')).toBeCloseTo(await top('tempo'), 0);
     });
 }
+
+test('athlete: a long exercise name is shown whole on the program', async ({ page }) => {
+    await logIn(page, ACCOUNTS.athlete);
+    await page.goto('/programs');
+    await page.getByRole('link', { name: 'Browser check', exact: true }).click();
+    await page.waitForURL(/\/programs\/\d+/);
+    await page.waitForLoadState('networkidle');
+
+    const name = page.locator('[data-test="exercise-name"]').first();
+    await expect(name).toBeVisible();
+    const cut = await name.evaluate((element) => {
+        element.textContent = 'Développé incliné aux haltères en prise neutre avec pause en bas';
+
+        return element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight;
+    });
+    expect(cut).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});

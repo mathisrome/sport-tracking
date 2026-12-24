@@ -46,6 +46,11 @@ prescription:
     amrap_excludes_reps: Un exercice en AMRAP n'a pas de répétitions cibles.
     reps_max_below_min: Le maximum de répétitions doit être supérieur ou égal au minimum.
     rpe_step: Le RPE se règle par pas de 0,5.
+    rpe_range: Indiquez un RPE de {{ min }} à {{ max }}.
+    sets_range: Indiquez de {{ min }} à {{ max }} séries.
+    reps_range: Indiquez de {{ min }} à {{ max }} répétitions.
+    rest_range: Indiquez un repos de {{ min }} à {{ max }} secondes.
+    percent_rm_range: "Indiquez un %RM de {{ min }} à {{ max }}."
 
 session_feedback:
     rpe_range: Le RPE de la séance va de {{ min }} à {{ max }}.
