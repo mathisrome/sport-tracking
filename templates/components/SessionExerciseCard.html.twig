@@ -201,12 +201,12 @@
                             {{ 'workout.action.add_set'|trans }}
                         </twig:Button>
                         {% if skipped %}
-                            <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="unskip" data-loading="{{ busy }}" data-test="exercise-unskip">
+                            <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="unskip" data-loading="{{ busy }}" data-test="exercise-unskip" {{ ...(focus_target == 'unskip' ? {'data-focus-after-render': 'true'} : {}) }}>
                                 <twig:ux:icon name="lucide:undo-2" data-icon="inline-start" />
                                 {{ 'workout.action.unskip'|trans }}
                             </twig:Button>
                         {% else %}
-                            <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="skip" data-loading="{{ busy }}" data-test="exercise-skip">
+                            <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="skip" data-loading="{{ busy }}" data-test="exercise-skip" {{ ...(focus_target == 'skip' ? {'data-focus-after-render': 'true'} : {}) }}>
                                 <twig:ux:icon name="lucide:skip-forward" data-icon="inline-start" />
                                 {{ 'workout.action.skip'|trans }}
                             </twig:Button>
