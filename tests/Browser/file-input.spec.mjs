@@ -87,6 +87,44 @@ test('a refused photo is dropped: the next save goes without it', async ({ page 
     expect((await page.evaluate(() => window.sent)).save).toEqual(['notes.txt', null]);
 });
 
+test('a photo over the size limit is refused under the field, and nothing is sent until it is given up', async ({ page }) => {
+    const field = page.locator('[data-slot="field"]:has(#profile_avatar)');
+    const input = page.locator('#profile_avatar');
+    const tooBig = { name: 'enorme.png', mimeType: 'image/png', buffer: Buffer.alloc(9_000_000) }; // Over PHP's post_max_size (8 MB).
+    await recordSentPhotos(page);
+    await input.setInputFiles(tooBig);
+    await expect(field.getByRole('alert')).toHaveText('La photo dépasse 2 Mo : choisissez-en une plus légère.');
+    await expect(field).toHaveAttribute('data-invalid', 'true');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toHaveAccessibleDescription(/La photo dépasse 2 Mo/);
+    await expect(page.locator('[data-slot="file-input-name"]')).toHaveText('enorme.png');
+
+    // Still there after a field's validation; a save doesn't leave, and leads back to it.
+    await leaveEmail(page, 'pas-un-email');
+    await expect(field.getByRole('alert')).toHaveText('La photo dépasse 2 Mo : choisissez-en une plus légère.');
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(input).toBeFocused();
+    await expect(input).toBeInViewport();
+    await page.waitForLoadState('networkidle');
+    expect((await page.evaluate(() => window.sent)).save).toEqual([]);
+
+    // Given up: the save goes without any photo, and its refusal leads to its own field.
+    await page.getByRole('button', { name: 'Retirer le fichier choisi' }).click();
+    await expect(field.getByRole('alert')).toHaveCount(0);
+    await refusedSave(page, 'toujours-pas');
+    await expect(page.locator('#profile_email')).toBeFocused();
+
+    // Replaced by a lighter one: sent.
+    await input.setInputFiles(tooBig);
+    await expect(field.getByRole('alert')).toHaveCount(1);
+    await input.setInputFiles({ name: 'moi.png', mimeType: 'image/png', buffer: PNG });
+    await expect(field.getByRole('alert')).toHaveCount(0);
+    await expect(input).toHaveAttribute('aria-invalid', 'false');
+    await expect(field).toHaveAttribute('data-invalid', 'false');
+    await refusedSave(page, 'encore-non');
+    expect((await page.evaluate(() => window.sent)).save).toEqual([null, 'moi.png']);
+});
+
 test('the chosen photo can be given up, even after a refused save', async ({ page }) => {
     await recordSentPhotos(page);
     await page.locator('#profile_avatar').setInputFiles({ name: 'moi.png', mimeType: 'image/png', buffer: PNG });
@@ -129,8 +167,7 @@ test('a save sent while a field is being validated still sends the photo', async
     await page.locator('#profile_email').fill('toujours-pas');
     await page.locator('#profile_email').blur();
     const refused = page.waitForResponse((response) => response.url().endsWith('/save'));
-    // As Enter in a field may: the button itself is disabled during the validation.
-    await page.locator('[data-test="profile-form"]').evaluate((form) => form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true })));
+    await page.getByRole('button', { name: 'Enregistrer' }).click();
     answer();
     expect((await refused).status()).toBe(422);
 
@@ -157,4 +194,24 @@ test('coming back to the page shows no name without its photo', async ({ page })
 
     await expect(page.locator('[data-slot="file-input-name"]')).toHaveText('');
     expect(await page.locator('#profile_avatar').evaluate((element) => element.files.length)).toBe(0);
+});
+
+test('coming back to the page shows no error left from a photo too big', async ({ page }) => {
+    await page.locator('#profile_avatar').setInputFiles({ name: 'enorme.png', mimeType: 'image/png', buffer: Buffer.alloc(9_000_000) });
+    await expect(page.locator('#profile_avatar')).toHaveAttribute('aria-invalid', 'true');
+    await page.getByRole('link', { name: 'Programmes' }).last().click();
+    await page.waitForURL(/\/programs/);
+    await page.goBack();
+    await page.waitForURL(/\/profile$/);
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.locator('#profile_avatar')).toHaveAttribute('aria-invalid', 'false');
+    const field = page.locator('[data-slot="field"]:has(#profile_avatar)');
+    await expect(field).toHaveAttribute('data-invalid', 'false');
+
+    // And a refusal by the server still shows there: nothing of the old error was kept over its renders.
+    await page.locator('#profile_avatar').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') });
+    await refusedSave(page, 'pas-un-email');
+    await expect(field).toHaveAttribute('data-invalid', 'true');
+    await expect(page.locator('[data-slot="file-input-name"]')).toHaveText('');
 });

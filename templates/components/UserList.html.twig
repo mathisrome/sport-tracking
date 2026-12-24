@@ -13,7 +13,7 @@
             value="{{ q }}"
             placeholder="{{ 'admin.users.filter.search'|trans }}"
             aria-label="{{ 'admin.users.filter.search'|trans }}"
-            class="sm:w-64"
+            class="sm:w-80"
         />
         <twig:NativeSelect name="role" aria-label="{{ 'admin.users.field.role'|trans }}">
             <twig:NativeSelect:Option value="">{{ 'admin.users.filter.all_roles'|trans }}</twig:NativeSelect:Option>
@@ -30,7 +30,7 @@
     </form>
 
     {% if rows is empty %}
-        <twig:Empty class="border">
+        <twig:Empty>
             <twig:Empty:Header>
                 <twig:Empty:Media variant="icon">
                     <twig:ux:icon name="lucide:users" />
@@ -59,21 +59,19 @@
             <twig:Table:Body>
                 {% for row in rows %}
                     <twig:Table:Row data-test="user-row-{{ row.id }}">
-                        <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                        <twig:Table:Cell class="font-medium wrap-anywhere whitespace-normal">
                             {{ row.name }}
                             {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
                             <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="user-summary">
                                 <span class="break-all">{{ row.email }}</span>
-                                <twig:Badge variant="secondary">{{ row.role|trans }}</twig:Badge>
-                                <twig:Badge variant="{{ row.active ? 'outline' : 'destructive' }}">{{ row.status|trans }}</twig:Badge>
+                                <span>{{ row.role|trans }}</span>
+                                <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
                             </div>
                         </twig:Table:Cell>
-                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ row.email }}</twig:Table:Cell>
-                        <twig:Table:Cell class="hidden @3xl:table-cell">
-                            <twig:Badge variant="secondary">{{ row.role|trans }}</twig:Badge>
-                        </twig:Table:Cell>
+                        <twig:Table:Cell class="hidden wrap-anywhere whitespace-normal @3xl:table-cell">{{ row.email }}</twig:Table:Cell>
+                        <twig:Table:Cell class="hidden @3xl:table-cell">{{ row.role|trans }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden @3xl:table-cell" data-test="user-status">
-                            <twig:Badge variant="{{ row.active ? 'outline' : 'destructive' }}">{{ row.status|trans }}</twig:Badge>
+                            <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
                         </twig:Table:Cell>
                         <twig:Table:Cell class="text-end">
                             {#- UserVoter: only the admin's own account is not editable. -#}

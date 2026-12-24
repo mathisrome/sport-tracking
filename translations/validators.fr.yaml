@@ -41,6 +41,7 @@ program_day:
     exercise_position_taken: Deux exercices ne peuvent pas occuper la même position dans la journée.
 
 prescription:
+    warmup_invalid: Indiquez un nombre de séries (2) ou une fourchette (2-3), 10 au maximum.
     reps_required: Indiquez les répétitions, ou choisissez AMRAP.
     amrap_excludes_reps: Un exercice en AMRAP n'a pas de répétitions cibles.
     reps_max_below_min: Le maximum de répétitions doit être supérieur ou égal au minimum.
@@ -49,6 +50,9 @@ prescription:
 session_feedback:
     rpe_range: Le RPE de la séance va de {{ min }} à {{ max }}.
     duration_range: "Indiquez une durée de {{ min }} à {{ max }} minutes."
+
+wellness:
+    rating_range: Choisissez une note de 1 à 5.
 
 set_log:
     reps_required: Indiquez les répétitions.
@@ -74,6 +78,7 @@ profile:
         taken: Cette adresse e-mail est déjà utilisée par un autre compte.
     avatar:
         invalid_type: La photo doit être une image JPEG, PNG ou WebP.
+        too_large: "La photo dépasse 2 Mo : choisissez-en une plus légère."
     password:
         current_invalid: Le mot de passe actuel est incorrect.
         mismatch: Les deux mots de passe ne correspondent pas.

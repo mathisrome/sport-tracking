@@ -4,24 +4,24 @@
 #   container, not on the host;
 # - the schema changes through migrations, never doctrine:schema:update;
 # - nothing that skips the git hooks (--no-verify, commit -n, -c core.hooksPath=..., git config
-#   core.hooksPath or an alias, GIT_CONFIG_*, CLAUDECODE or CLAUDE_CODE_REMOTE changed or removed): they are what refuses a
-#   commit on main, a branch outside the format, a push to main and a display commit without a UX
-#   review (.githooks/pre-commit, .githooks/pre-push), reading the real repository;
-# - no `gh pr create` when the display changed without a passed UX review (ux-review-gate.sh);
+#   core.hooksPath or an alias, GIT_CONFIG_*, CLAUDECODE changed or removed): they are what refuses a
+#   commit on main, a branch outside the format and a push to main (.githooks/pre-commit,
+#   .githooks/pre-push), reading the real repository;
+# - the whole PHPUnit suite and any browser test wait for their turn (.claude/bin/heavy-queue run),
+#   and the whole browser walk stays on GitHub: several sessions at once overloaded the machine;
 # - the UX review is only recorded (ux-review-gate.sh --mark) by the ux-reviewer subagent of
 #   /ux-review, which doesn't see the conversation that wrote the code;
-# - `gh pr merge` goes through merge-gate.sh (the merge rule of CLAUDE.md, read on GitHub), and so does
-#   its REST equivalent for cloud sessions, which have no GraphQL (`gh api -X PUT
-#   repos/<repo>/pulls/<n>/merge -f merge_method=squash -f sha=<sha>`); no other merge through the
-#   API, no auto-merge, no risk label set by hand;
+# - `gh pr merge` goes through the UX review gate (a passed review of the current display) and
+#   merge-gate.sh (the merge rule of CLAUDE.md, read on GitHub); no merge
+#   through the API, no auto-merge, no risk label set by hand;
 # - no release, no manual workflow run, no tag through the API: Claude doesn't deploy, and tags and
 #   releases are a human's call;
 # - no hand edit (redirection, tee, sed -i, cp...) of the files listed by protected-files.sh (lock
 #   files, .env files, config/secrets/, security.yaml, bundles.php), with the reason for each.
 # Only the head of each command counts: heredoc bodies are removed, and a quoted string (a commit
 # message, a PR body) becomes one inert word. Exceptions: a merge (`gh pr merge` or
-# `pulls/<n>/merge`), recording the UX review and setting CLAUDE_CODE_REMOTE are also searched for
-# inside strings (bash -c), not in heredoc bodies.
+# `pulls/<n>/merge`) and recording the UX review are also searched for inside strings (bash -c), not in
+# heredoc bodies.
 set -u
 
 command -v jq >/dev/null || { echo "Command refused: jq is missing, the command cannot be checked (install jq)." >&2; exit 2; }
@@ -44,7 +44,7 @@ use Encode qw(decode_utf8);
 
 my $cmd = decode_utf8($ENV{GUARD_CMD});
 my $cwd = $ENV{GUARD_CWD} ne '' ? $ENV{GUARD_CWD} : '.';
-my $rule = "Rule: CLAUDE.md (\"Before saying it's done\") and docs/pr-workflow.md.";
+my $rule = "Rule: CLAUDE.md (\"Before saying it's done\") and .claude/skills/follow-pr/SKILL.md.";
 
 sub deny { print STDERR "Command refused: $_\n" for @_; exit 2 }
 
@@ -52,15 +52,25 @@ sub deny { print STDERR "Command refused: $_\n" for @_; exit 2 }
 $cmd =~ s/(<<-?\s*(['"]?)(\w+)\2[^\n]*\n).*?^[ \t]*\3[ \t]*$/$1/gms;
 
 # What hides in a string (bash -c '...', sh -c, eval) escapes the reading of command heads below. Two
-# things are therefore searched for everywhere, outside heredocs: a `gh pr merge` (if it isn't at the
-# head of a command, where the gate sees it, it is refused after the loop), recording the UX review and
-# setting CLAUDE_CODE_REMOTE.
+# things are therefore searched for everywhere, outside heredocs: a merge (a `gh pr merge` that isn't
+# at the head of a command, where the gate sees it, is refused after the loop) and recording the UX review.
 # Counted: a merge checked at the head of a command doesn't cover a second one hidden elsewhere.
-my $merge_anywhere = () = $cmd =~ m{\bpr['"\s]+merge\b|pulls/\d+/merge\b}g;
+my $merge_anywhere = () = $cmd =~ m{\bpr['"\s]+merge\b}g;
 my $merge_seen = 0;
-# Auto-merge (GraphQL or the cloud session's ccr route) and a GraphQL merge, wherever they are: the
-# gate wouldn't see the PR again at merge time.
-deny("a merge goes through gh pr merge or gh api -X PUT .../pulls/<n>/merge, both checked by merge-gate.sh; never auto-merge.", $rule)
+# A merge through the API, which the gate wouldn't see: a PR's (pulls/<n>/merge) or a branch's
+# (/merges). Read as written (a \n may follow in a string) and with the quotes dropped
+# (pulls/"42"/merge); the number may be a variable.
+(my $plain = $cmd) =~ s/['"\\]//g;
+for my $text ($cmd, $plain) {
+    deny("no merge through the API: a merge goes through gh pr merge, checked by merge-gate.sh "
+         . "(a commit message that quotes it is written in a heredoc).", $rule)
+        if $text =~ m{pulls/[^/\n]+/merge\b}
+           || ($text =~ m{\bgh\b.*\bapi\b.*/merges?(?:[\s?;&|)'"\\]|$)}s
+               && $text =~ m{\s(?:-[XfF]\S*|--(?:method|field|raw-field|input)\b)});
+}
+# Auto-merge (GraphQL or REST) and a GraphQL merge, wherever they are: the gate wouldn't see the PR
+# again at merge time.
+deny("a merge goes through gh pr merge, checked by merge-gate.sh; never auto-merge.", $rule)
     if $cmd =~ m{auto_merge|mergePullRequest|enablePullRequestAutoMerge};
 # A tag or a release created through the API, wherever it is. A plain read (gh api without a write
 # flag) passes.
@@ -70,14 +80,6 @@ deny("no tag or release through the API: Claude doesn't deploy, and tags and rel
 # gh's token would allow all of these calls outside gh (curl...).
 deny("gh's token doesn't leave gh: go through gh itself.")
     if $cmd =~ /\bgh['"\s]+auth['"\s]+token\b/;
-# CLAUDE_CODE_REMOTE=true makes the UX review gate only warn: searched in the whole command outside
-# heredocs (like the merge and --mark above: a best effort, merge-gate.sh stays the lock), quoted
-# strings included (bash -c '...'), for an assignment or a command that sets or removes it. A read
-# ("$CLAUDE_CODE_REMOTE", [ $CLAUDE_CODE_REMOTE = true ]) passes; a quoted text naming the variable
-# with = or after export/unset (a grep pattern, a commit message) is refused too: reword it.
-deny("CLAUDE_CODE_REMOTE tells the hooks the session runs in the cloud: don't set, change or remove it.")
-    if $cmd =~ /(?<![\$\w])CLAUDE_CODE_REMOTE\s*\+?=/ || $cmd =~ /\$\{CLAUDE_CODE_REMOTE:?=/
-       || $cmd =~ /\b(?:unset|export|declare|typeset|readonly|local|read|printf\s+-v|env\b[^;&|]*-u)\b[^;&|]*?\bCLAUDE_CODE_REMOTE\b/;
 deny("only /ux-review records the UX review (ux-review-gate.sh --mark, from its ux-reviewer subagent), "
      . "and the ux-review-ok marker isn't touched by hand.")
     if $ENV{GUARD_AGENT} ne 'ux-reviewer'
@@ -126,7 +128,9 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
     $seg =~ s/^(?:\w+=\S*\s+)+//;
     # Wrappers that run the next word as the command (env git…, command gh…, nohup git…), and an
     # absolute or relative path to a guarded tool (/usr/bin/git): the rules below read the tool itself.
-    1 while $seg =~ s{^(?:env(?:\s+(?:-\S+|\w+=\S*))*|command(?:\s+-\S+)*|builtin|exec(?:\s+-\S+)*|nice(?:\s+-n\s*\S+|\s+-\S+)*|nohup|time(?:\s+-\S+)*|sudo(?:\s+-\S+)*|xargs(?:\s+-\S+)*|timeout(?:\s+-\S+)*\s+\S+|stdbuf(?:\s+-\S+)*)\s+}{};
+    # The queue (heavy-queue run) is one of them: remember that the command waits its turn.
+    my $queued = 0;
+    1 while ($seg =~ s{^\S*heavy-queue\s+run\s+}{} && ++$queued) || $seg =~ s{^(?:env(?:\s+(?:-\S+|\w+=\S*))*|command(?:\s+-\S+)*|builtin|exec(?:\s+-\S+)*|nice(?:\s+-n\s*\S+|\s+-\S+)*|nohup|time(?:\s+-\S+)*|sudo(?:\s+-\S+)*|xargs(?:\s+-\S+)*|timeout(?:\s+-\S+)*\s+\S+|stdbuf(?:\s+-\S+)*)\s+}{};
     $seg =~ s{^(?:\S*/)(git|gh|php|composer)(?=\s|$)}{$1};
     next if $seg eq '';
 
@@ -136,6 +140,28 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
 
     deny("the schema changes through a migration (make:migration then doctrine:migrations:migrate), never doctrine:schema:update.")
         if $seg =~ m{(?:^|\s)\S*console\s+doctrine:schema:update};
+
+    # Heavy checks, in a container or not, read inside sh -c '...' too.
+    if ($seg =~ m{^(?:\S*/)?(?:docker|npx|npm|pnpm|yarn|node|playwright|sh|bash|zsh)\b}) {
+        (my $inner = $seg) =~ s/\x{E000}/ /g;
+        my $turn = "Run it in the background (it may wait): .claude/bin/heavy-queue run <the same command>";
+        while ($inner =~ m{\bplaywright\s+test\b([^\x{E001}]*)}g) {
+            my $args = $1;
+            deny("the whole browser walk runs on GitHub (the CI's browser job), not on this machine.",
+                 "Name the specs your change concerns (npx playwright test menus.spec.mjs); for pages.spec.mjs, add -g with an account or a page.")
+                if $args !~ /(?:^|\s)(?:-g|--grep)(?=[\s=]|$)/
+                   && ($args !~ /[\w-]+\.spec\b/ || $args =~ /\bpages\.spec\b/)
+                   && $args !~ /(?:^|\s)--(?:list|help|version)\b/;
+            deny("browser tests wait for their turn: one heavy check at a time on this machine.", $turn) unless $queued;
+        }
+        while ($inner =~ m{([^\x{E001}]*?)\bbin/phpunit\b([^\x{E001}]*)}g) {
+            my ($before, $args) = ($1, $2);
+            next if $before =~ /(?:^|\s)(?:cat|ls|head|tail|less|grep|sed|wc|stat|file)\s/;
+            deny("the whole PHPUnit suite waits for its turn: one heavy check at a time on this machine.", $turn,
+                 "While working, run only the tests concerned (a file, a folder or --filter): those don't wait.")
+                if !$queued && $args !~ m{(?:^|\s)(?:--(?:filter|group|list-\S+|version|help)\b|\S*tests/\w)};
+        }
+    }
 
     deny("only /ux-review records the UX review, from its fresh-context subagent (ux-reviewer). "
          . "Run /ux-review: it records it when no important finding is left.")
@@ -158,42 +184,10 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
         system("$ENV{GUARD_HOOKS}/merge-gate.sh", $cwd, @args);
         deny("merge-gate.sh doesn't run ($!): check that it exists and is executable.") if $? == -1;
         exit 2 if $? != 0;
-        next;
-    }
-    # The REST merge, for a session without GraphQL: translated into gh pr merge arguments for the gate.
-    # Only -X/--method, the merge_method, sha, commit_title and commit_message fields, and --jq pass.
-    if ($seg =~ m{^gh\b.*?\bapi\b} && $seg =~ m{pulls/(\d+)/merge\b}) {
-        $merge_seen++;
-        my @tok = grep { $_ ne '' } split /\s+/, $seg;
-        s/\x{E000}/ /g, s/\x{E001}//g for @tok;
-        shift @tok while @tok && $tok[0] ne 'api';
-        shift @tok;
-        my ($method, $path, %field) = ('');
-        while (@tok) {
-            my $t = shift @tok;
-            if ($t =~ /^(?:-X|--method)(?:=?(.+))?$/) { $method = $1 // shift(@tok) // ''; }
-            elsif ($t =~ /^(?:-[fF]|--field|--raw-field)(?:=?(.+))?$/) {
-                my $kv = $1 // shift(@tok) // '';
-                my ($k, $v) = split /=/, $kv, 2;
-                deny("merge through the API: field \"$k\" not accepted (merge_method, sha, commit_title, commit_message).")
-                    unless $k =~ /^(?:merge_method|sha|commit_title|commit_message)$/;
-                $field{$k} = $v // '';
-            }
-            elsif ($t =~ /^(?:-q|--jq)$/) { shift @tok; }
-            elsif ($t =~ /^-/) { deny("merge through the API: option \"$t\" not accepted."); }
-            elsif (!defined $path) { $path = $t; }
-            else { deny("merge through the API: extra argument \"$t\"."); }
-        }
-        $path //= '';
-        my ($repo, $number) = $path =~ m{^/?repos/([^/]+/[^/]+)/pulls/(\d+)/merge$};
-        deny("merge through the API: the expected path is repos/<owner>/<repo>/pulls/<n>/merge.") unless defined $repo;
-        deny("merge through the API: the method is -X PUT.") unless uc($method) eq 'PUT';
-        my @args = ($number);
-        push @args, '--squash' if ($field{merge_method} // '') eq 'squash';
-        push @args, '--match-head-commit', $field{sha} if defined $field{sha};
-        push @args, '--repo', $repo;
-        system("$ENV{GUARD_HOOKS}/merge-gate.sh", $cwd, @args);
-        deny("merge-gate.sh doesn't run ($!): check that it exists and is executable.") if $? == -1;
+        # Then the review recorded in this checkout: the gate above only sees that a report is published.
+        my ($sha) = "@args" =~ /--match-head-commit[\s=]+([0-9a-f]{40})\b/;
+        system("$ENV{GUARD_HOOKS}/ux-review-gate.sh", '--check-merge', $sha // '', $cwd);
+        deny("ux-review-gate.sh doesn't run ($!): check that it exists and is executable.") if $? == -1;
         exit 2 if $? != 0;
         next;
     }
@@ -205,16 +199,6 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
     deny("a release or a manual workflow run is a human's call: Claude doesn't deploy, and tags and releases are left to a human.")
         if $seg =~ /^gh\b.*?\b(?:release\s+(?:create|edit|delete|upload)|workflow\s+(?:run|enable|disable))\b/;
 
-    # gh pr create, its alias gh pr new, and the global options before pr (gh -R repo pr create). gh
-    # reads the repository from the session's folder; the gate writes the instructions itself when it
-    # refuses.
-    if ($seg =~ /^gh\b.*?\bpr\s+(?:create|new)\b/) {
-        system("$ENV{GUARD_HOOKS}/ux-review-gate.sh", '--check', $cwd);
-        deny("ux-review-gate.sh doesn't run ($!): check that it exists and is executable.") if $? == -1;
-        exit 2 if ($? >> 8) == 2;
-        next;
-    }
-
     next unless $seg =~ /^git\b(.*?)\b(commit|push)\b(.*)$/s;
     my ($opts, $verb, $args) = ($1, $2, $3);
     deny("-c core.hooksPath skips the git hooks. Fix what they report.")
@@ -222,7 +206,7 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
     deny("--no-verify skips the git hooks. Fix what they report.")
         if $args =~ /(?:^|\s)--no-verify\b/ || ($verb eq 'commit' && $args =~ /(?:^|\s)-n(?:\s|$)/);
 }
-deny("a merge (gh pr merge, gh api .../pulls/<n>/merge) goes through the merge gate: run it at the head of a command, not in a string, a subshell or another tool "
+deny("a merge goes through gh pr merge and its merge gate: run it at the head of a command, not in a string, a subshell or another tool "
      . "(a commit message that quotes it is written in a heredoc).", $rule)
     if $merge_anywhere > $merge_seen;
 exit 0

@@ -1,5 +1,6 @@
 #!/bin/sh
-# Tells ci.yaml which checks already passed on this exact content, so a merge doesn't run them again.
+# Tells ci.yaml which checks already passed on this exact content, so a merge or a deployment doesn't
+# run them again.
 #
 #   reuse.sh <owner/repo> <ref> <commit sha>
 #
@@ -7,7 +8,10 @@
 # - `none`:  run everything;
 # - `tests`: on main, the commit has the same content as the pull request it comes from, and that pull
 #   request's CI passed: `tests` is reused. Not `checks`: it runs on main to refresh the caches the
-#   pull requests start from (dev image, vendor/, php-cs-fixer), and it is the cheaper job.
+#   pull requests start from (dev image, vendor/, php-cs-fixer), and it is the cheaper job;
+# - `all`:   on a v* tag (deploy.yaml), main's CI already passed on this very commit: nothing is run
+#   again. That run may itself have reused its pull request's tests, as above. The vulnerability
+#   audits are not redone either: they never block a deployment, and every pull request runs them.
 #
 # At the slightest doubt (unreadable answer, pull request retargeted, cancelled run), the answer is
 # `none`: being wrong costs one run too many, never a missed check.
@@ -22,7 +26,10 @@ answer() { echo "$2" >&2; echo "$1"; exit 0; }
 
 printf '%s' "$repo" | grep -Eq '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$' || answer none "Unreadable repository ($repo): run everything."
 printf '%s' "$sha" | grep -Eq '^[0-9a-f]{40}$' || answer none "Unreadable commit ($sha): run everything."
-[ "$ref" = refs/heads/main ] || answer none "$ref is not main: run everything."
+case "$ref" in
+    refs/heads/main | refs/tags/v*) ;;
+    *) answer none "$ref is neither main nor a version tag: run everything." ;;
+esac
 
 # Reads GitHub's API, in three attempts: the runner's connection can be flaky.
 read_api() {
@@ -32,6 +39,21 @@ read_api() {
     done
     return 1
 }
+
+# A tag: every run of main's CI on this commit, started by the push or by hand, must have passed. A
+# commit that was never at the tip of main, or whose runs GitHub has deleted, has none.
+case "$ref" in
+    refs/tags/*)
+        runs=$(read_api "actions/workflows/ci.yaml/runs?branch=main&head_sha=$sha&per_page=100" \
+            '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")]
+             | if length == 0 then "no run"
+               elif all(.[]; .status == "completed" and .conclusion == "success") then "ok"
+               else "a cancelled, running or failed run" end') \
+            || answer none "Cannot read main's CI on $sha: run everything."
+        [ "$runs" = ok ] || answer none "main's CI did not fully pass on $sha ($runs): run everything."
+        answer all "main's CI already passed on $sha: nothing is run again."
+        ;;
+esac
 
 # The pull request this commit is the result of. Right after the merge, GitHub can take a few seconds
 # to attach it to the commit.

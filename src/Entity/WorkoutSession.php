@@ -56,6 +56,9 @@ class WorkoutSession
     public const int DURATION_MAX = 300;
     public const int NOTE_MAX_LENGTH = 2000;
 
+    /** How long after its end its athlete may still correct it (§6.2 A6). */
+    public const int CORRECTION_HOURS = 24;
+
     /** 1–10, given on the session summary (A5). */
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $sessionRpe = null;
@@ -69,6 +72,10 @@ class WorkoutSession
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $coachComment = null;
+
+    /** When its athlete last corrected it after its end (A6): their coach sees it marked "corrected". */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $correctedAt = null;
 
     /** 1-based index of the block on screen. */
     #[ORM\Column(type: Types::SMALLINT, options: ['default' => 1])]
@@ -179,6 +186,46 @@ class WorkoutSession
         }
 
         return $this;
+    }
+
+    /**
+     * Until when its athlete may correct it (§6.2 A6); null when it is not completed.
+     */
+    public function getCorrectableUntil(): ?\DateTimeImmutable
+    {
+        return $this->isCompleted() ? $this->finishedAt?->modify(\sprintf('+%d hours', self::CORRECTION_HOURS)) : null;
+    }
+
+    /**
+     * Whether its athlete may still correct it at $now: completed less than 24 h ago. It is frozen afterwards.
+     */
+    public function isCorrectable(\DateTimeImmutable $now): bool
+    {
+        $until = $this->getCorrectableUntil();
+
+        return $until instanceof \DateTimeImmutable && $now < $until;
+    }
+
+    /**
+     * Something logged was changed at $at. Before the end of the session, that is only playing it: no mark.
+     */
+    public function markCorrected(\DateTimeImmutable $at): static
+    {
+        if ($this->isCompleted()) {
+            $this->correctedAt = $at;
+        }
+
+        return $this;
+    }
+
+    public function getCorrectedAt(): ?\DateTimeImmutable
+    {
+        return $this->correctedAt;
+    }
+
+    public function isCorrected(): bool
+    {
+        return $this->correctedAt instanceof \DateTimeImmutable;
     }
 
     /**

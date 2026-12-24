@@ -88,25 +88,27 @@
     --popover-foreground: oklch(0.145 0 0);
     --primary: oklch(0.205 0 0);
     --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
+    /* A fill, a selected or a hovered control: it shows on a white block and on --grouped (the kit's 0.97 vanishes there). */
+    --secondary: oklch(0.94 0 0);
     --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
+    --muted: oklch(0.94 0 0);
     /* 4.5:1 on --muted and on --grouped too, not only on white. */
     --muted-foreground: oklch(0.52 0 0);
-    --accent: oklch(0.97 0 0);
+    --accent: oklch(0.94 0 0);
     --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
+    /* An error's text: 4.5:1 on --grouped too, where a field out of a block shows its own. */
+    --destructive: oklch(0.55 0.245 27.325);
     /* Text on a solid destructive button (a confirmation's): 4.5:1 on --destructive. */
     --destructive-foreground: oklch(1 0 0);
-    /* What went well, what is worth knowing, what needs care: 4.5:1 on the page and on their own 10 % tint. */
-    --success: oklch(0.5 0.13 150);
-    --info: oklch(0.52 0.17 255);
-    --warning: oklch(0.53 0.12 65);
-    /* The page behind grouped lists (iOS's systemGroupedBackground); the groups are --card. */
+    /* What went well, what is worth knowing, what needs care: 4.5:1 on the page (--grouped too) and on their own 10 % tint over it. */
+    --success: oklch(0.49 0.13 150);
+    --info: oklch(0.51 0.17 255);
+    --warning: oklch(0.51 0.12 65);
+    /* The signed-in pages (iOS's systemGroupedBackground), their content on --card blocks; theme_color in layout/app.html.twig follows it. */
     --grouped: oklch(0.965 0 0);
     --border: oklch(0.922 0 0);
-    /* A field's outline: 3:1 against the page (WCAG 1.4.11), so an empty field still reads as one. */
-    --input: oklch(0.65 0 0);
+    /* A field's outline: 3:1 against the page, --grouped too (WCAG 1.4.11), so an empty field still reads as one. */
+    --input: oklch(0.64 0 0);
     --ring: oklch(0.708 0 0);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
@@ -206,6 +208,14 @@
 }
 
 /*
+ * Turbo's blue bar: a page slow to answer shows a skeleton or dims the page left instead
+ * (page_loading_controller.js), and a form being sent dims its disabled button.
+ */
+.turbo-progress-bar {
+    display: none;
+}
+
+/*
  * A focus page (a session its athlete is playing, `data-focus-mode`) is played full screen: its own
  * heading and its "Pause" button stand in for the app bar, so its title shows once, and the sidebar a tablet or a
  * computer would show beside it goes too (the app bar held its only touch toggle), and so does a
@@ -219,12 +229,37 @@ body:has([data-focus-mode]) [data-slot='tab-bar'] {
 }
 
 /*
- * A page of grouped lists (Item:Group) takes the grouped background, its pinned header included, so the
- * groups stand out without an outline, as in iOS's Settings. Outside any layer, to win over `bg-background`.
+ * The signed-in pages are on the grouped background (layout/app.html.twig): the window's own follows, which
+ * Safari shows when a page is pulled past its end.
  */
-[data-slot='sidebar-inset']:has([data-slot='item-group']),
-[data-slot='sidebar-inset']:has([data-slot='item-group']) > header {
+body:has([data-slot='sidebar-inset']) {
     background-color: var(--grouped);
+}
+
+/*
+ * A field the keyboard reaches scrolls into view above a phone's tab bar, not behind it (AppTabBar: 56 px
+ * and its border, plus the home indicator; 8 px more for the focus ring). Safari needs tab_bar_controller.js too.
+ */
+@media (width < 48rem) {
+    html:has([data-slot='tab-bar']):not(:has([data-focus-mode])) {
+        scroll-padding-bottom: calc(4rem + 1px + env(safe-area-inset-bottom));
+    }
+}
+
+/*
+ * The same above a session's pinned bar (12 px, its 44 px buttons, 12 px or the home indicator, and its
+ * border), 56 px taller while it shows a rest (RestTimerBar), and above a phone's tab bar outside focus mode.
+ */
+html:has([data-workout-nav]) {
+    scroll-padding-bottom: calc(4rem + 1px + max(0.75rem, env(safe-area-inset-bottom)));
+}
+html:has([data-workout-nav] [data-rest-shown]) {
+    scroll-padding-bottom: calc(7.5rem + 1px + max(0.75rem, env(safe-area-inset-bottom)));
+}
+@media (width < 48rem) {
+    html:has([data-workout-nav]):not(:has([data-focus-mode])) {
+        scroll-padding-bottom: calc(8.25rem + 2px + env(safe-area-inset-bottom));
+    }
 }
 
 /*
@@ -246,6 +281,12 @@ body:has([data-focus-mode]) [data-slot='tab-bar'] {
 tr:has([data-row-link]:focus-visible) {
     outline: 2px solid var(--muted-foreground);
     outline-offset: -2px;
+}
+
+/* The last row follows the corners of its table's block, which would cut a square ring. */
+[data-slot='table-container'] tbody:last-child tr:last-child:has([data-row-link]:focus-visible) {
+    border-end-start-radius: var(--radius-xl);
+    border-end-end-radius: var(--radius-xl);
 }
 
 /*

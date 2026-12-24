@@ -6,6 +6,8 @@
     class: 'fixed inset-x-0 bottom-0 z-20 border-t bg-background pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] md:hidden',
     'aria-label': 'tab_bar.label'|trans,
     'data-slot': 'tab-bar',
+    'data-controller': 'tab-bar',
+    'data-action': 'focusin@document->tab-bar#reveal',
     'data-test': 'tab-bar',
 }) }}>
     <ul class="flex">

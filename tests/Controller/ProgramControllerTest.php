@@ -19,6 +19,7 @@ use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
@@ -122,6 +123,10 @@ final class ProgramControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorExists('#program_day_name[aria-invalid="true"]');
         self::assertSelectorTextContains('[data-test="day-unsaved"]', 'Non enregistré');
+        // The tab and the removal's question keep the stored name: never a blank tab.
+        self::assertSelectorTextSame(\sprintf('[data-test="day-tab-%d"]', $third->getId()), 'Arms');
+        self::assertSelectorTextContains('[data-test="program-days"]', "Supprimer «\u{a0}Arms\u{a0}» ?");
+        self::assertSelectorTextSame(\sprintf('[data-test="day-tab-%d"]', $first->getId()), 'Full Body / Upper');
         self::assertSame(['Full Body / Upper', 'Lower', 'Arms'], $this->dayNames($program));
 
         $days = $this->daysComponent($this->week($program));
@@ -141,7 +146,7 @@ final class ProgramControllerTest extends WebTestCase
 
         // Removing is confirmed first (a dialog), then selects the neighbour, not day 1: the last day's
         // removal selects the one before it…
-        self::assertSelectorTextContains('[data-test="program-days"]', 'Supprimer « Full Body / Upper » ?');
+        self::assertSelectorTextContains('[data-test="program-days"]', "Supprimer «\u{a0}Full Body / Upper\u{a0}» ?");
         $days->call('remove', ['day' => $second->getId()]);
         self::assertSame(['Full Body / Upper', 'Full Body / Upper', 'Bras'], $this->dayNames($program));
         self::assertSame([1, 2, 3], array_map(static fn (ProgramDay $day): int => $day->getPosition(), $this->week($program)->getOrderedDays()));
@@ -226,8 +231,9 @@ final class ProgramControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/programs');
         self::assertSelectorExists('[data-test="program-new"]');
         self::assertSelectorTextContains('[data-test="program-table"]', 'Camille Coach');
-        // The whole row opens the program; its button says what the athlete may do there.
-        self::assertSelectorTextContains('[data-test="program-open-button"]', 'Voir');
+        // The whole row opens the program: a chevron says so, and nothing else to do for its athlete.
+        self::assertSelectorExists('[data-test="program-table"] tbody [data-slot="row-chevron"]');
+        self::assertSelectorNotExists('[data-test="program-edit"]');
         self::assertCount(0, $crawler->filter('[data-test="program-archive"]'), 'The athlete does not archive their coach’s program.');
     }
 
@@ -295,7 +301,7 @@ final class ProgramControllerTest extends WebTestCase
         $this->client->submit($crawler->filter('[data-test="day-start"]')->form());
         $session = self::getContainer()->get(EntityManagerInterface::class)->getRepository(WorkoutSession::class)->findOneBy(['programDay' => $lower->getId()]);
         self::assertInstanceOf(WorkoutSession::class, $session);
-        self::assertResponseRedirects('/sessions/'.$session->getId(), 303);
+        self::assertResponseRedirects(\sprintf('/sessions/%d/check-in', $session->getId()), 303);
         self::assertSame($this->athlete->getId(), $session->getAthlete()->getId());
 
         // While it is paused, every day offers to resume it rather than launch another one.
@@ -522,6 +528,24 @@ final class ProgramControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="day-tabs"]', 'Upper');
     }
 
+    #[TestWith(['q=program&status=draft'])]
+    #[TestWith(['athlete='])]
+    public function testTheEditorsActionsKeepTheWayBack(string $query): void
+    {
+        $program = $this->createProgram($this->athlete, $this->coach);
+        $edit = \sprintf('/programs/%d/edit?', $program->getId());
+        $query = 'athlete=' === $query ? $query.$this->athlete->getId() : $query;
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', $edit.$query);
+        $this->client->submit($crawler->filter('[data-test="week-publish"]')->form());
+        self::assertResponseRedirects($edit.$query.'&week=1');
+        $this->client->submit($this->client->followRedirect()->filter('[data-test="week-duplicate"]')->form());
+        self::assertResponseRedirects($edit.$query.'&week=2');
+        $this->client->submit($this->client->followRedirect()->filter('[data-test="program-publish"]')->form());
+        self::assertResponseRedirects($edit.$query);
+    }
+
     public function testTheAthleteReplaysTheLastPublishedWeekWhileTheCurrentOneIsNotReady(): void
     {
         // Started 15 days ago: week 3 is the current one, still a draft.
@@ -619,6 +643,7 @@ final class ProgramControllerTest extends WebTestCase
         $this->client->request('GET', '/programs/new');
         self::assertResponseStatusCodeSame(403);
         self::assertSelectorTextContains('[data-test="program-quota"]', 'Les programmes créés par votre coach ne comptent pas');
+        self::assertSelectorExists('[data-test="program-back"][href="/programs"]');
 
         $this->programForm()->submitForm(['program' => [
             'name' => 'Deuxième programme',

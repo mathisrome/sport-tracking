@@ -119,6 +119,8 @@ final class ProfileType extends AbstractType
     {
         // Read by the form theme's file_widget (templates/form/shadcn_layout.html.twig).
         $view['avatar']->vars['button_label'] = 'profile.action.choose_avatar';
+        $view['avatar']->vars['max_size'] = ProfileData::AVATAR_MAX_SIZE;
+        $view['avatar']->vars['max_size_message'] = 'profile.avatar.too_large';
     }
 
     public function configureOptions(OptionsResolver $resolver): void

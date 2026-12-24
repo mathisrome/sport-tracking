@@ -70,7 +70,7 @@ services:
       disable: true
     restart: unless-stopped
 
-  # Consumes the "async" Messenger transport (mails, to Mailpit: MAILER_DSN in .env.dev). Restarts
+  # Consumes the "async" Messenger transport (mails, to Mailpit: MAILER_DSN in .env.dev; ends of rests). Restarts
   # every hour to pick up code changes; after editing a message handler, `docker compose restart worker`.
   worker:
     # The image the php service builds.

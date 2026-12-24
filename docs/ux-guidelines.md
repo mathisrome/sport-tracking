@@ -38,9 +38,10 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
 - Under 768 px, a tab bar pinned at the bottom (`AppTabBar`, its tabs from `TabBarProvider`) holds the
   user's top-level sections, at most five, home first and their profile last (Apple HIG, Tab bars); it
   is the only navigation there, an iPad mini in portrait (744 px) included: no sidebar nor toggle, so an
-  entry without a tab is reached from a page (the home cards, "Se déconnecter" at the end of the
-  profile), but the coach and admin dashboards, left out while they are "coming soon" pages. A focus page
-  (a session played) hides it for its own bar. The page header stays pinned at the top while the page
+  entry without a tab is reached from a page (the home cards, the coach dashboard's included, "Se déconnecter" at the end of the
+  profile), but the admin dashboard, left out while it is a "coming soon" page. A focus page
+  (a session played) hides it for its own bar. What the keyboard reaches scrolls above it, never behind
+  (`scroll-padding-bottom` in `app.css`, `tab_bar_controller.js`; `tab-bar-focus.spec.mjs`). The page header stays pinned at the top while the page
   scrolls.
 - On a phone, a list row whose item has its own page with the same actions keeps only its main one
   (edit, or open): the others (duplicate, archive) come back in the row from 48rem (`ProgramList`). A
@@ -70,9 +71,9 @@ points; on the web, 1 pt is 1 CSS px.
   | `text-3xl` | Large Title | 34 / 41 | a page's title, through `<twig:PageTitle>` only |
   | `text-2xl` | Title 1 | 28 / 34 | the same title from 1024 px, the login page's |
   | `text-xl` | Title 2 | 22 / 28 | a title inside a card, a played session's compact title |
-  | `text-lg` | Title 3 | 20 / 25 | a section's title, a figure |
+  | `text-lg` | Title 3 | 20 / 25 | a figure |
   | `text-base` | Body, Headline | 17 / 22 | a card's or a sheet's title, a field on a phone |
-  | `text-sm` | Subheadline | 15 / 20 | the text of the app: rows, labels, buttons, help |
+  | `text-sm` | Subheadline | 15 / 20 | the text of the app: rows, labels, buttons, help, a section's title (`<twig:SectionTitle>`) |
   | `text-xs` | Caption 1 | 12 / 16 | a badge, a row's summary line, a tab's label |
 - **Colours**: semantic tokens only (`bg-background`, `text-foreground`, `text-muted-foreground`,
   `bg-destructive/10`, `border-input`…), defined once in `assets/styles/app.css` for the light and the
@@ -108,11 +109,13 @@ points; on the web, 1 pt is 1 CSS px.
 | Rule | Where | When |
 |---|---|---|
 | semantic colours, type scale, system font in classes and stylesheets | `tests/Architecture/DesignTokensTest.php` | after Claude writes a template, a controller or a stylesheet (`.claude/hooks/design-tokens.sh`), at each commit that stages one (`.githooks/pre-commit`), in the CI |
-| type scale at iOS's sizes, a dark value for each colour token, a large title on each signed-in page | the same test | the same |
+| type scale at iOS's sizes, a dark value for each colour token, a large title on each signed-in page, `<twig:SectionTitle>` for each section's title, no outlined empty state | the same test | the same |
+| the grouped background on every signed-in page, its header included | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
+| badges with a meaning, a chevron on the rows that open a page, the back link above the title, two corner radii | `tests/Architecture/PageStructureTest.php` | in the CI |
 | 8 px grid | `tests/Architecture/SpacingScaleTest.php` | the same |
-| system font and no text under 11 px as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
+| system font, no text under 11 px nor off the type scale as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
 | 44 × 44 px targets, 16 px fields, no table scrolling sideways | the same, on the 375 px and 768 px touch walks | in the CI |
-| navigation, sheets, hierarchy, what no code measures | `/ux-review` (its "Apple HIG" pass) | before each PR that changes the UI |
+| navigation, sheets, hierarchy, what no code measures | `/ux-review` (its "Apple HIG" pass) | on each PR that changes the UI, once its CI is green, before the merge |
 
 An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with its reason.
 
@@ -124,20 +127,31 @@ An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with
   and a tablet, Title 1 from 1024 px), say the same thing; the header
   shows that title only once the `<h1>` has scrolled away (`page_title_controller.js`), like a large
   title collapsing into the navigation bar. A greeting is a subtitle under the `<h1>`, not the title.
-- A page reached from another (a session's recap, a session read by its coach) leads back with a
-  labelled link at its top (`lucide:arrow-left` and the destination's name); a close button (an X) only
+- A page reached from another (a session's recap, a program, a form on a page of its own) leads back with
+  `<twig:BackLink>`, always the first thing of the page, at its top left, above the title: an arrow and the
+  destination's name (what it leads to do, when that page has the same title: "View the program", from its editor). A form keeps its Cancel button too. A close button (an X) only
   closes a dialog or a sheet. A focus page names its way out by what it does ("Pause").
 - The page's primary action is a `<twig:Button>` with an icon at the top right of the header
   (`flex flex-wrap items-center justify-between gap-2`, so it wraps under the title on a phone); one
   primary action per page.
+- Every signed-in page is on the grouped background (`--grouped`, light grey, set once by
+  `layout/app.html.twig`, its pinned header and a session's pinned bar included), with or without data. Its content sits on white blocks
+  (`bg-card`, `rounded-xl`) without an outline: a grouped list, a table, a form on a page of its own
+  (`<twig:Card>`), a chart, an empty state. On the grey itself: titles, help, the filters and sort of a list, the tabs, the
+  one-line day form of the program editor; a field is white wherever it is. The pages reached without
+  an account stay on the plain background (`--background`).
 - Settings, a menu of links and a read-only summary are grouped lists, as in iOS's Settings
   (the kit's `<twig:Item:Group>`, an `Item` per row and an `Item:Separator` between two): a title
-  (`<h2>`) above the group, its explanation below, rows of 44 px at least split by an inset separator, on the grouped background
-  (`--grouped`), which the page takes by itself. No outline, no card around a group. A list the user
-  filters or sorts stays a table ("3. Lists").
+  above the group, its explanation below, rows of 44 px at least split by an inset separator. No card
+  around a group. A list the user filters or sorts stays a table ("3. Lists").
+- A section's title is `<twig:SectionTitle>` (an `<h2>`, small and grey, starting where the text of the
+  block under it does), the one style on every page.
+- From 768 px, a page starts at the left, beside the sidebar: lists and dashboards take the whole width, the
+  others stop at `max-w-3xl` (768 px). Only a focus page (a session played, the check-in before it) is
+  a centred `max-w-xl` column.
 - Text is aligned to the start (left in French and English), at every width: a title, a paragraph,
   a list, a dialog, an empty state. Only a button's label is centred. A kit component that centres its
-  text is fixed locally (`docs/live-components.md`). A list keeps its bullets inside the text's margin.
+  text is fixed locally (`docs/ui-kit.md`). A list keeps its bullets inside the text's margin.
 - A link or a menu entry a user may not use isn't shown (the sidebar is filtered by role); an URL
   they reach anyway answers 403 with a page in their language that says what happened and leads back
   home, never a broken page.
@@ -160,7 +174,7 @@ siblings or a `space-x-*` / `space-y-*` class; no arbitrary value (`p-[22px]`;
   between two fields side by side (`gap-2` in the editor's one-line day form, a dense editor part).
 - `gap-6` between the rows of a form and between stacked cards; `gap-4` between a field and an option
   that belongs to it (the avatar and "remove the photo").
-- Table-like rows (list tables): `px-2 py-2`, one 15 px line, about 44 px high with a mouse,
+- Table-like rows (list tables): `px-2 py-2` (16 px at both ends of the row, on the block's edge), one 15 px line, about 44 px high with a mouse,
   columns `gap-x-2`.
 - An inner level is never more spaced than its container. The 44 px touch targets (Apple's 44 pt)
   go under `pointer-coarse:` only, and the page keeps a 16 px margin on a phone.
@@ -175,6 +189,28 @@ margin or gap length off the grid in `assets/styles/` (px, rem or `--spacing()`)
 back the kit's 4 px steps: move them to the grid again (the test lists the classes; it does not read
 the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`).
 
+### Corners
+
+Two radii: `rounded-xl` (14 px) for a block on the page (a list, a card, an alert, an empty state), `rounded-lg`
+(10 px) for a control and for a box inside a block (a coach's note, a video). A small control (the kit's `sm` and `xs` sizes: 8 px), a mark of 28 px or less (an exercise's
+letter) and a part inside a control (a segment, a menu's entry) may be `rounded-md`, a dot or a bar `rounded-full`.
+
+### Badges
+
+A badge is for a status or a count, and its colour says what the status means, the same one on every page. Its label
+always says it too. A status's variant comes from its enum (`badgeVariant()`).
+
+| Variant | Meaning | Used for |
+|---|---|---|
+| `success` | in force, achieved | an active program or account, a published week, a completed session, a day done, a record |
+| `info` | under way | a session in progress |
+| `warning` | not done as planned | an exercise skipped, a session abandoned |
+| `destructive` | blocked | a deactivated account |
+| `outline` | not started yet | a draft program or week |
+| `secondary` | put away, or a neutral note | an archived program, a corrected session |
+
+The solid `default` is left to buttons. A role, a muscle or a library is no status: plain text.
+
 ### Appearance
 
 - Light and dark follow the system's appearance (`prefers-color-scheme`, Apple HIG Dark Mode); no
@@ -187,24 +223,42 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
 
 - Filters and sort as in `docs/live-components.md`; their state is in the URL, so back, reload and
   sharing a link keep it, and so does coming back from a form (save, delete or cancel).
-- An empty list shows `<twig:Empty>` with an icon and a title, and tells **"nothing yet"** apart from
+- An empty list shows `<twig:Empty>` (a white block as high as its text, not stretched to the bottom of the page) with an icon and a title, and tells **"nothing yet"** apart from
   **"nothing matches the filters"** (`ProgramList`, `AthleteList`). When the user can fix it, add the
   action (create the first one, clear the filters).
 - Row actions sit in the last column, right-aligned, as icon buttons with an `aria-label`.
+- A row that opens a page (`data-row-link`) ends with `<twig:RowChevron>`, after its actions, at every width; a row that
+  opens nothing has none.
+- A name typed by a user wraps (`wrap-anywhere whitespace-normal`) at every width: it never pushes the row's actions out of view.
+
+### Charts
+
+- Charts are drawn with Symfony UX Chart.js: a service builds the `Chart` in PHP
+  (`App\Service\ProgressChartFactory`), the template shows it with `render_chart()`.
+- Chart.js draws on a canvas, which ignores the stylesheets: a Stimulus controller gives it the colours of
+  the design tokens and the system font, and again when the appearance changes
+  (`progress_chart_controller.js`).
+- Two measures of different units or sizes are two plots on the same time axis (stacked axes), never two
+  vertical axes over one plot. Bars start at zero; a line may start higher, its graduations say where.
+- The values of the point under the finger, the mouse or the arrow keys show above the chart (its date,
+  then each measure), on an element with `role="slider"`, never in a tooltip alone: a canvas says nothing to
+  a screen reader. A table below gives the figures.
 
 ## 4. Forms
 
 - Forms are Live Components: a field is validated as soon as it is left, the error under the field
   in the user's language (`form_errors` → `Field:Error`), the label turning red.
-- The submit button is disabled while saving (`data-loading="addAttribute(disabled)"`) so a double tap
-  doesn't save twice; an autosaved form shows its state (saving / saved at / not saved), like
+- The submit button is disabled while saving (`data-loading="action(save)|addAttribute(disabled)"`) so a double
+  tap doesn't save twice, but not while a field is being validated: a click right after an edit would be
+  lost (`docs/live-components.md`, "Forms"); an autosaved form shows its state (saving / saved at / not saved), like
   `ProgramExerciseForm`.
 - Buttons: the primary submit first, then a `variant="outline"` Cancel link back to where the user
   came from. Their text says what happens ("Create", "Save", "Send the invitation"), not "OK".
 - Every constraint on a typed field carries its own message, which says what to enter ("Donnez un nom
   au programme."), never Symfony's default ("Cette valeur ne doit pas être vide."):
   `tests/Architecture/ValidationMessageArchitectureTest.php` fails on a `NotBlank` or an `Email`
-  without `message:`, and on a form's `Range` (`src/Dto/`) without `notInRangeMessage:`. The test
+  without `message:`, on a form's `Range` (`src/Dto/`) without `notInRangeMessage:`, and on a `File` or an
+  `Image` without `maxSizeMessage:` and `uploadIniSizeErrorMessage:` (PHP's own limit). The test
   doesn't require a message on a `Length`: Symfony's already gives the limit, and a field may still
   have its own (`user.password.too_short`).
 - After a refused submit, the focus goes to the first invalid field, scrolled into view
@@ -219,8 +273,15 @@ the `--spacing()` values inside a CSS variable such as `Card`'s `--card-spacing`
   or a removal, **Destructive** for a deletion or an action refused (with why, and what to do).
 - An action that takes time shows it is working (disabled button, spinner, dimmed area). A list
   filtered or sorted by a Live Component shows it is reloading.
+- A page slow to answer (over 300 ms) shows a skeleton in place of the page left (`layout/_page_skeleton.html.twig`,
+  `page_loading_controller.js`), never a progress bar; the login and invitation pages are dimmed. A page already
+  seen shows its last copy at once instead, except the session screen (`turbo-cache-control: no-preview`), where a
+  value typed on that copy would be lost.
 - An error message says what went wrong and how to fix it, in the user's words: never an exception
   message, a code or "An error occurred".
+- An action the server refuses on a page out of date (left open across a deployment, a record deleted
+  meanwhile) or fails on opens one short dialog that offers to reload the page
+  (`layout/_live_error.html.twig`), never the error page over the page.
 
 ## 6. Destructive and irreversible actions
 

@@ -1,0 +1,1062 @@
+- name: PROG 1
+  start: '2026-09-21'
+  weeks:
+    # Week 1
+    -
+      - name: 'FULL BODY : UPPER FOCUS'
+        played: '2026-09-22'
+        exercises:
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[8, '10', '10']]
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[10, '7.5', '10'], [10, '5', '10']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[10, '40', '8.5']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[12, '35', '7'], [12, '35', '8.5']]
+          - prescription: { exercise: 'DB Lateral Raise', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[15, '5', '9'], [13, '5', '9.5'], [11, '5', '10']]
+          - prescription: { exercise: 'BB Ez Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '2.5', '10'], [12, '2.5', '10'], [11, '2.5', '10']]
+          - prescription: { exercise: 'Press Down Cable', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[12, '10', '9'], [11, '10', '10'], [10, '10', '10']]
+          - prescription: { exercise: 'Horizontal Leg Press', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[13, '90', '9.5'], [12, '90', '10'], [11, '90', '10']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, tempo: 'control', rest: 15 }
+            coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
+            done: [[100, 'PDC', ~]]
+            athleteNote: 'Temps : 7.5'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, tempo: 'control', rest: 30 }
+            coachNotes: 'Faire le nombre de rep le + rapidement possible'
+            done: [[50, 'PDC', ~]]
+            athleteNote: 'J''ai pas chrono :('
+      - name: 'FULL BODY : LOWER FOCUS'
+        played: '2026-09-25'
+        exercises:
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'top_set', warmup: '2-3', sets: 1, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[11, '30', '9']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 2, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[12, '25', '9'], [10, '20', '9']]
+          - prescription: { exercise: 'Machine Belt Squat', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[10, '25', '8']]
+          - prescription: { exercise: 'Machine Belt Squat', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[14, '20', '7.5'], [14, '20', '7.5']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Prendre la machine GymLeco'
+            done: [[10, '12.5', '8'], [12, '12.5', '9'], [10, '12.5', '9.5']]
+          - prescription: { exercise: 'Wide Grip Pull Down', muscle: 'back', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '30', '8.5'], [12, '30', '9'], [10, '30', '9']]
+          - prescription: { exercise: 'High Incline DB Press', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '10', '8.5'], [10, '10', '9.5'], [8, '10', '9.5']]
+          - prescription: { exercise: 'Hammer DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[8, '12.5', '9.5'], [10, '10', '9.5'], [11, '10', '10']]
+          - prescription: { exercise: 'BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[12, '2.5', '8.5'], [11, '2.5', '9.5'], [11, '2.5', '9.5']]
+          - prescription: { exercise: 'Toes To Bar', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 30, tempo: 'control', rest: 120 }
+            coachNotes: 'Faire le nombre de rep avec le moins de série possible'
+    # Week 2
+    -
+      - name: 'FULL BODY : UPPER FOCUS'
+        played: '2026-09-29'
+        exercises:
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[8, '12.5', '9.5']]
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[12, '7.5', '8'], [10, '7.5', '10']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[10, '45', '8.5']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[12, '40', '9.5'], [10, '40', '9.5']]
+          - prescription: { exercise: 'DB Lateral Raise', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[15, '6', '9'], [14, '6', '9.5'], [11, '5', '9']]
+          - prescription: { exercise: 'BB Ez Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '2.5', '8'], [15, '2.5', '8.5'], [14, '2.5', '9.5']]
+            athleteNote: 'Série 3 : RPE 9-9,5'
+          - prescription: { exercise: 'Press Down Cable', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[15, '10', '9'], [14, '10', '9.5'], [12, '10', '9.5']]
+          - prescription: { exercise: 'Horizontal Leg Press', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[15, '90', '8'], [14, '90', '8.5']]
+            athleteNote: 'Série 3 : Leg extension à la place 25kg, 10-12 reps, RPE 9-9,5'
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, tempo: 'control', rest: 15 }
+            coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
+            done: [[100, 'PDC', ~]]
+            athleteNote: '5m14'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, tempo: 'control', rest: 30 }
+            coachNotes: 'Faire le nombre de rep le + rapidement possible'
+            done: [[50, 'PDC', ~]]
+            athleteNote: '2m51'
+      - name: 'FULL BODY : LOWER FOCUS'
+        played: '2026-10-02'
+        exercises:
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'top_set', warmup: '2-3', sets: 1, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[10, '30', '8.5']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 2, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[15, '25', '9.5'], [12, '20', '10'], [12, '15', '8.5']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[20, '20', ~], [15, '30', ~], [10, '35', ~], [10, '40', ~]]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Prendre la machine GymLeco'
+            done: [[12, '12.5', '8'], [12, '15', '8.5'], [10, '15', '8.5']]
+          - prescription: { exercise: 'Wide Grip Pull Down', muscle: 'back', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '35', '8'], [10, '35', '8.5'], [12, '40', '8.5'], [10, '45', '9.5']]
+          - prescription: { exercise: 'High Incline DB Press', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '10', '8.5'], [12, '10', '8.5'], [10, '12.5', '9.5']]
+          - prescription: { exercise: 'Hammer DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[8, '12.5', '8.5'], [10, '7.5', '9.5'], [10, '7.5', '9.5']]
+          - prescription: { exercise: 'BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[8, '5', '9.5'], [10, '3.75', '8.5'], [12, '3.75', '9.5']]
+          - prescription: { exercise: 'Toes To Bar', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 30, tempo: 'control', rest: 120 }
+            coachNotes: 'Faire le nombre de rep avec le moins de série possible'
+            done: [[30, 'PDC', ~]]
+            athleteNote: '2m30 (3x10)'
+    # Week 3
+    -
+      - name: 'FULL BODY : UPPER FOCUS'
+        played: '2026-10-06'
+        exercises:
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[7, '12.5', '9.5']]
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[10, '7.5', '8.5'], [8, '7.5', '9']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[11, '50', '9.5']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[13, '40', '8.5'], [10, '40', '9']]
+          - prescription: { exercise: 'DB Lateral Raise', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[15, '6', '9.5'], [12, '6', '9.5'], [14, '5', '9.5']]
+          - prescription: { exercise: 'BB Ez Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '3.75', '9'], [14, '3.75', '9.5'], [12, '3.75', '10']]
+          - prescription: { exercise: 'Press Down Cable', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[15, '10', '8.5'], [15, '10', '9'], [15, '10', '9']]
+          - prescription: { exercise: 'Horizontal Leg Press', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[11, '35', '9'], [12, '35', '9.5'], [10, '25', '10']]
+            athleteNote: 'Leg Press'
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, tempo: 'control', rest: 15 }
+            coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
+            done: [[100, 'PDC', ~]]
+            athleteNote: '4m40'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, tempo: 'control', rest: 30 }
+            coachNotes: 'Faire le nombre de rep le + rapidement possible'
+            done: [[50, 'PDC', ~]]
+            athleteNote: '1m22 (2x20 et 1x10) il en manquait 20 je suis un bouffon'
+          - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: '3-0-3-0', rest: 120 }
+            done: [[11, 'PDC', '8.5'], [10, 'PDC', '9.5']]
+            athleteNote: 'Lombaire'
+      - name: 'FULL BODY : LOWER FOCUS'
+        played: '2026-10-09'
+        exercises:
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'top_set', warmup: '2-3', sets: 1, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[14, '30', '9']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 2, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[13, '25', '9.5'], [13, '25', '9.5']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[11, '40', '9.5']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[13, '35', '9'], [13, '35', '9.5']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Prendre la machine GymLeco'
+            done: [[8, '17.5', '9'], [10, '17.5', '9'], [8, '17.5', '10']]
+          - prescription: { exercise: 'Wide Grip Pull Down', muscle: 'back', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '40', '8.5'], [11, '40', '9.5'], [10, '40', '9.5']]
+          - prescription: { exercise: 'High Incline DB Press', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[10, '12.5', '9.5'], [8, '12.5', '10'], [10, '10', '9']]
+          - prescription: { exercise: 'Hammer DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '7.5', '8.5'], [15, '7.5', '9'], [15, '7.5', '9.5']]
+          - prescription: { exercise: 'BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[12, '3.75', '9.5'], [12, '3.75', '10'], [11, '3.75', '10']]
+          - prescription: { exercise: 'Toes To Bar', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 30, tempo: 'control', rest: 120 }
+            coachNotes: 'Faire le nombre de rep avec le moins de série possible'
+            done: [[30, 'PDC', ~]]
+            athleteNote: '1m55 (15 - 8 - 7)'
+    # Week 4
+    -
+      - name: 'FULL BODY : UPPER FOCUS'
+        played: '2026-10-13'
+        exercises:
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[9, '12.5', '9.5']]
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[8, '10', '9'], [9, '10', '9.5']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[7, '55', '9']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[10, '45', '9'], [11, '45', '9']]
+          - prescription: { exercise: 'DB Lateral Raise', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 4, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[7, '12', '8.5'], [7, '12', '9'], [6, '12', '9']]
+          - prescription: { exercise: 'BB Ez Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '3.75', ~], [10, '3.75', ~], [12, '2.5', ~]]
+            athleteNote: 'Correction de la technique : pensez à garder les biceps et triceps le long du corps. A la remonte, ne pas aller jusqu''en haut et lors de la descnetre, contrôler et défléchir les bras jusqu''au bout'
+          - prescription: { exercise: 'Press Down Cable', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[10, '12.5', ~], [10, '10', ~], [7, '10', ~]]
+            athleteNote: 'Correction de la technique. Pensez à bien les coudes en arrière et pas les remonter… prochaine séance pense à réduire la masse'
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[16, '25', '8'], [16, '25', '8.5'], [16, '25', '9']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 125, tempo: 'control', rest: 15 }
+            coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
+            done: [[125, 'PDC', ~]]
+            athleteNote: '4m30 pour les 100, 5.55 pour les 125'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 65, tempo: 'control', rest: 30 }
+            coachNotes: 'Faire le nombre de rep le + rapidement possible'
+            done: [[60, 'PDC', ~]]
+            athleteNote: '25+15+10+5+10, 3m42'
+          - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: '3-0-3-0', rest: 120 }
+            done: [[11, 'PDC', ~], [11, 'PDC', ~]]
+            athleteNote: 'Lombaire'
+      - name: 'FULL BODY : LOWER FOCUS'
+        played: '2026-10-16'
+        exercises:
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'top_set', warmup: '2-3', sets: 1, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[10, '35', '9']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 2, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[16, '20', '8.5'], [15, '20', '9.5']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[10, '55', '8.5']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[14, '45', '8.5'], [14, '45', '8.5']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'straight_set', warmup: '2-3', sets: 4, reps: '8-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Prendre la machine GymLeco'
+            done: [[12, '17.5', '8.5'], [11, '17.5', '9'], [10, '17.5', '9.5'], [8, '17.5', '10']]
+          - prescription: { exercise: 'Wide Grip Pull Down', muscle: 'back', technique: 'straight_set', warmup: '2-3', sets: 4, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '40', '8'], [12, '40', '8.5'], [10, '40', '9'], [8, '40', '10']]
+          - prescription: { exercise: 'High Incline DB Press', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '10', '8'], [11, '12.5', '9'], [10, '12.5', '9']]
+          - prescription: { exercise: 'Hammer DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '7.5', '8'], [10, '9', '9.5'], [6, '9', '10']]
+            athleteNote: 'Douleur au niveau des poignées zz'
+          - prescription: { exercise: 'BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[14, '3.75', '8.5'], [12, '3.75', '9.5'], [13, '2.5', '9']]
+          - prescription: { exercise: 'Toes To Bar', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 30, tempo: 'control', rest: 120 }
+            coachNotes: 'Faire le nombre de rep avec le moins de série possible'
+            done: [[30, 'PDC', ~]]
+            athleteNote: '2m50, 12+8+10, J''ai essayé de bien montée les genoux en courbant le 2 mais purée ça tue (j''étais rincé de la séance aussi je pense)'
+    # Week 5
+    -
+      - name: 'FULL BODY : UPPER FOCUS'
+        played: '2026-10-20'
+        exercises:
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[9, '12.5', '9']]
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[10, '10', '9'], [7, '10', '10']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[9, '55', '9.5']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[12, '45', '9'], [11, '45', '9.5']]
+          - prescription: { exercise: 'DB Lateral Raise', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 4, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[10, '8', '9'], [13, '7', '8.5'], [12, '7', '9'], [12, '6', '9']]
+            athleteNote: 'Série 2 : RPE 89'
+          - prescription: { exercise: 'BB Ez Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '2.5', ~], [13, '3.75', '9'], [10, '3.75', '9.5']]
+          - prescription: { exercise: 'Press Down Cable', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[15, '10', ~], [13, '12.5', '9'], [11, '12.5', '10']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[20, '25', '9'], [17, '25', '9'], [17, '25', '9']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 125, tempo: 'control', rest: 15 }
+            coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
+            done: [[125, 'PDC', ~]]
+            athleteNote: '100=4m40 et 125=6m06'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 65, tempo: 'control', rest: 30 }
+            coachNotes: 'Faire le nombre de rep le + rapidement possible'
+            done: [[65, 'PDC', ~]]
+            athleteNote: '4m30, Prendre le temps sur cet exo, pas grave si le temps ne s''améliore car mauvais technique pour le moment. Se mettre un peu plus haut sur la balle'
+          - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'straight_set', warmup: '0-1', sets: 3, reps: 'AMRAP', tempo: '3-0-3-0', rest: 120 }
+            coachNotes: 'Uniquement au pdc'
+            done: [[12, 'PDC', '9'], [12, 'PDC', '9'], [12, 'PDC', '9']]
+      - name: 'FULL BODY : LOWER FOCUS'
+        played: '2026-10-23'
+        exercises:
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'top_set', warmup: '2-3', sets: 1, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[11, '35', '9.5']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 2, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[18, '20', '9.5'], [17, '20', '9.5']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[10, '65', '8.5']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[11, '55', '9'], [10, '55', '9']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'straight_set', warmup: '2-3', sets: 4, reps: '8-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Prendre la machine GymLeco'
+            done: [[12, '17.5', '8'], [12, '17.5', '8'], [12, '17.5', '9'], [10, '17.5', '9.5']]
+          - prescription: { exercise: 'Wide Grip Pull Down', muscle: 'back', technique: 'straight_set', warmup: '2-3', sets: 4, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '40', '8'], [12, '40', '8'], [12, '40', '8.5'], [12, '40', '9.5']]
+          - prescription: { exercise: 'High Incline DB Press', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '12.5', '8'], [11, '12.5', '9'], [11, '12.5', '9.5']]
+          - prescription: { exercise: 'Hammer DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[13, '9', '8.5'], [12, '9', '9'], [11, '9', '9.5']]
+          - prescription: { exercise: 'BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[15, '2.5', '8.5'], [15, '2.5', '8.5'], [15, '2.5', '9']]
+          - prescription: { exercise: 'Toes To Bar', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 40, tempo: 'control', rest: 120 }
+            coachNotes: 'Faire le nombre de rep avec le moins de série possible'
+            done: [[40, 'PDC', ~]]
+            athleteNote: '4m, 10x4, Toujours autant merguez, je sens pas mes abdos sur cet exo et j''ai l''impression de m''épuiser de fou…'
+    # Week 6
+    -
+      - name: 'FULL BODY : UPPER FOCUS'
+        played: '2026-10-27'
+        exercises:
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[7, '13.75', '9']]
+          - prescription: { exercise: 'Low Incline Smith Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[11, '11.25', '9'], [8, '11.25', '10']]
+            athleteNote: 'Pensez à pousser avec les jambes comme sur une chaise roulante (leg drive), Mettre 32% en inclinaison'
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[8, '55', '8.5']]
+          - prescription: { exercise: 'Close Grip Cable Row', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[11, '45', '9'], [10, '45', '9.5']]
+          - prescription: { exercise: 'DB Lateral Raise', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 4, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[14, '6', '8.5'], [13, '6', '9'], [10, '6', '10'], [11, '5', '9.5']]
+          - prescription: { exercise: 'BB Ez Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '3.75', '8.5'], [15, '3.75', '9'], [13, '3.75', '9']]
+          - prescription: { exercise: 'Press Down Cable', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[12, '12.5', '9.5'], [13, '12.5', '9.5'], [11, '12.5', '9.5']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[18, '25', '9'], [18, '25', '9'], [16, '25', '9']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 140, tempo: 'control', rest: 15 }
+            coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
+            done: [[140, 'PDC', ~]]
+            athleteNote: '100 4m40 et 6m21 au total'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 70, tempo: 'control', rest: 30 }
+            coachNotes: 'Faire le nombre de rep le + rapidement possible'
+            done: [[70, 'PDC', ~]]
+            athleteNote: '5m47 problème pour respirer je comprends pas a quel moment expirer et inspirer par contre j''ai plus senti mes abdos en me mettant haut comme tu le demandais'
+          - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'straight_set', warmup: '0-1', sets: 3, reps: 'AMRAP', tempo: '3-0-3-0', rest: 120 }
+            coachNotes: 'Uniquement au pdc'
+            done: [[12, 'PDC', '9'], [11, 'PDC', '9'], [11, 'PDC', '9']]
+            athleteNote: 'Légère douleur sur le lombaire droit lors de la remonte'
+      - name: 'FULL BODY : LOWER FOCUS'
+        played: '2026-10-30'
+        exercises:
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'top_set', warmup: '2-3', sets: 1, reps: '10-15', tempo: 'control', rest: 120 }
+            done: [[13, '30', '9']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 2, reps: '15-20', tempo: 'control', rest: 120 }
+            done: [[20, '20', '8.5'], [18, '20', '9']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-10', tempo: 'control', rest: 120 }
+            done: [[13, '70', '9']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[14, '65', '8.5'], [13, '65', '9']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'straight_set', warmup: '2-3', sets: 4, reps: '8-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Prendre la machine GymLeco'
+            done: [[12, '17.5', '8'], [12, '18.75', '8.5'], [11, '18.75', '9'], [9, '18.75', '9.5']]
+          - prescription: { exercise: 'Wide Grip Pull Down', muscle: 'back', technique: 'straight_set', warmup: '2-3', sets: 4, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '40', '8'], [12, '45', '8.5'], [10, '45', '9'], [10, '45', '9.5']]
+          - prescription: { exercise: 'High Incline DB Press', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            done: [[12, '15', '8'], [11, '12.5', '9'], [9, '12.5', '9.5']]
+            athleteNote: 'Ne pas me mettre en angle droit par rapport à mes bras'
+          - prescription: { exercise: 'Hammer DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            coachNotes: 'Enchainement des 2 exercices avec 1mins de rest'
+            done: [[15, '7.5', '8.5'], [15, '7.5', '8.5'], [15, '7.5', '9']]
+          - prescription: { exercise: 'BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 60 }
+            done: [[15, '3.75', '8.5'], [15, '2.5', '8.5'], [13, '3.75', '9.5']]
+          - prescription: { exercise: 'Toes To Bar', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 40, tempo: 'control', rest: 120 }
+            coachNotes: 'Faire le nombre de rep avec le moins de série possible'
+            done: [[40, 'PDC', ~]]
+            athleteNote: '3m35, 10x4, Toujours autant merguez, je sens pas mes abdos sur cet exo et j''ai l''impression de m''épuiser de fou… + j''arrive pas à ralentir mon mouvement à la descente j''ai aucun contrôle'
+- name: PROG 2
+  start: '2026-11-02'
+  weeks:
+    # Week 1
+    -
+      - name: 'FULL BODY / UPPER'
+        played: '2026-11-03'
+        exercises:
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '8-12', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Faire avec 2 elastiques rouges + noir'
+            done: [[10, '1 noir + 1 rouge', ~], [12, '1 noir + 2 rouges', ~]]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Prendre la chest press GYMLECO mettre trois au niveau du siège et 4 au niveau de la profondeur'
+            done: [[8, '15', '8']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'control', rest: 120, rpe: 8 }
+            done: [[10, '12.5', '8']]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'top_set', warmup: '1-2', sets: 1, reps: '6-8', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: '1s de pause en contraction - Banc 30 deg avec coude ouvert'
+            done: [[8, '12', ~]]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[12, '10', '8']]
+          - prescription: { exercise: 'High Incline Smith Press', muscle: 'shoulders', technique: 'top_set', warmup: '1-2', sets: 1, reps: '8-10', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Banc à 60° mettre la barre juste en dessous du menton'
+            done: [[6, '10', ~]]
+            athleteNote: 'J''ai trop chargé'
+          - prescription: { exercise: 'High Incline Smith Press', muscle: 'shoulders', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120, rpe: 8 }
+            done: [[10, '5', '9']]
+            athleteNote: 'Sensation merguez réduire'
+          - prescription: { exercise: 'Hammer Cable Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[15, '15', '7'], [15, '20', '7'], [15, '25', '8']]
+          - prescription: { exercise: 'Overhead Cable Extension', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60, rpe: 8 }
+            coachNotes: '1s de pause en étirement'
+            done: [[11, '15', '9'], [15, '10', '8']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: '1s de pause en contraction 3 en bas 2 en haut'
+            done: [[13, '25', '8'], [12, '25', '8']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'control', rest: 120, rpe: 8 }
+            done: [[15, '25', '8'], [13, '25', '8']]
+          - prescription: { exercise: '45° Hip Extension', muscle: 'hamstrings', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 60, rpe: 8 }
+            done: [[14, 'PDC', ~], [12, 'PDC', ~]]
+      - name: 'FULL BODY / LOWER'
+        played: '2026-11-06'
+        exercises:
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[8, '75', '8']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120, rpe: 8 }
+            done: [[10, '70', '8'], [10, '70', '8']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '20-34', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: '1 pas = 1 rep'
+            done: [[34, '16', ~], [34, '12.5', ~]]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '8-10', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Banc à 30° max'
+            done: [[10, '12.5', '8']]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120, rpe: 8 }
+            done: [[14, '10', '8']]
+          - prescription: { exercise: 'D Handle Lat Pull Down', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-14', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Prise neutre noire'
+            done: [[14, '30', '8']]
+          - prescription: { exercise: 'Machine Fly', muscle: 'chest', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '14-20', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Ce mettre sur le cran du fond (au niveau des 3 crans) + relève un peu les coudes'
+            done: [[14, '20', '8'], [14, '20', '8']]
+          - prescription: { exercise: 'Chest supported Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: '10-15', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: 'Banc quasiment droit'
+            done: [[12, '5', '8'], [10, '5', '9']]
+          - prescription: { exercise: 'Partials DB Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Continuer debout en partials'
+            done: [[8, '5', ~], [6, '5', '10']]
+          - prescription: { exercise: 'Incline DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60, rpe: 8 }
+            coachNotes: 'Banc à 45°'
+            done: [[18, '5', ~], [12, '5', '7'], [12, '7.5', '8']]
+          - prescription: { exercise: 'Incline BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60, rpe: 8 }
+            coachNotes: 'Banc à 30°'
+            done: [[12, '2.5', ~], [14, '2.5', '7'], [12, '3.75', '8']]
+          - prescription: { exercise: 'ABMAT Crunch', muscle: 'abs', technique: 'straight_set', warmup: '0', sets: 3, reps: 'AMRAP', tempo: 'control', rest: 120, rpe: 8 }
+            done: [[20, 'PDC', ~], [20, 'PDC', ~], [20, 'PDC', ~]]
+    # Week 2
+    -
+      - name: 'FULL BODY / UPPER'
+        played: '2026-11-10'
+        exercises:
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '8-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Faire avec 2 elastiques rouges + noir'
+            done: [[15, '1 noir + 2 rouges', ~], [9, '1 rouge + 1 noir', ~]]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'control', rest: 120 }
+            coachNotes: "Prendre la chest press GYMLECO\nSiège = 3\nProfondeur = 4"
+            done: [[10, '15', '9']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            done: [[11, '12.5', '9']]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'top_set', warmup: '1-2', sets: 1, reps: '6-8', tempo: 'paused', rest: 120 }
+            coachNotes: "1s de pause en contraction -\nBanc 30° + coudes ouverts"
+            done: [[12, '12', '8'], [15, '15', ~], [12, '15', ~]]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[10, '12', '8.5']]
+          - prescription: { exercise: 'High Incline Smith Press', muscle: 'shoulders', technique: 'top_set', warmup: '1-2', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Banc à 60° mettre la barre juste en dessous du menton + penser à ancrer les pieds dans le sol'
+            done: [[8, '7.5', '9.5']]
+          - prescription: { exercise: 'High Incline Smith Press', muscle: 'shoulders', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[10, '5', '9.5']]
+          - prescription: { exercise: 'Hammer Cable Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60 }
+            coachNotes: '1s de pause en contraction'
+            done: [[15, '25', '8.5'], [14, '25', '9'], [13, '25', '9.5']]
+          - prescription: { exercise: 'Overhead Cable Extension', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60 }
+            coachNotes: '1s de pause en étirement'
+            done: [[13, '15', '9.5'], [11, '15', '9.5'], [11, '15', '9.5']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[15, '25', '8.5'], [18, '25', ~], [15, '35', '8']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'control', rest: 120 }
+            coachNotes: 'Prochaine semaine faire 30 et ensuite 25'
+            done: [[11, '35', '9.5'], [12, '35', '9.5']]
+          - prescription: { exercise: '45° Hip Extension', muscle: 'hamstrings', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 60 }
+            done: [[14, 'PDC', '9.5'], [12, 'PDC', '9.5']]
+      - name: 'FULL BODY / LOWER'
+        played: '2026-11-13'
+        exercises:
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[8, '85', '8']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120 }
+            done: [[10, '80', '8']]
+            athleteNote: 'J''aurais pu mettre plus mais sensation de fatigue ce matin (j''ai déjeuné mais peut être pas assez attendu pour la digestion)'
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '20-34', tempo: 'control', rest: 120 }
+            coachNotes: '1 pas = 1 rep'
+            done: [[24, '12.5', ~], [26, '10', ~]]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Banc à 30° max'
+            done: [[11, '10', '9']]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[10, '8.75', '9']]
+          - prescription: { exercise: 'D Handle Lat Pull Down', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            coachNotes: 'Prise neutre noire'
+            done: [[18, '35', '8'], [10, '45', '9.5']]
+          - prescription: { exercise: 'Machine Fly', muscle: 'chest', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '14-20', tempo: 'control', rest: 120 }
+            coachNotes: 'Ce mettre sur le cran du fond (au niveau des 3 crans) + relève un peu les coudes'
+            done: [[16, '20', '8'], [15, '20', '9']]
+          - prescription: { exercise: 'Chest supported Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: '10-15', tempo: 'control', rest: 0 }
+            coachNotes: 'Banc quasiment droit'
+            done: [[15, '5', '9'], [13, '5', '10']]
+          - prescription: { exercise: 'Partials DB Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 120 }
+            coachNotes: 'Continuer debout en partials'
+            done: [[8, '5', '9'], [7, '5', '10']]
+          - prescription: { exercise: 'Incline DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60 }
+            coachNotes: 'Banc à 45°'
+            done: [[15, '7.5', '8.5'], [14, '7.5', '8.5'], [12, '7.5', ~]]
+          - prescription: { exercise: 'Incline BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60 }
+            coachNotes: 'Banc à 30°'
+            done: [[14, '3.75', '8.5'], [13, '3.75', '9'], [12, '3.75', ~]]
+          - prescription: { exercise: 'ABMAT Crunch', muscle: 'abs', technique: 'straight_set', warmup: '0', sets: 3, reps: 'AMRAP', tempo: 'control', rest: 120 }
+            done: [[23, 'PDC', ~], [24, 'PDC', ~], [18, 'PDC', ~]]
+    # Week 3
+    -
+      - name: 'FULL BODY / UPPER'
+        played: '2026-11-17'
+        exercises:
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Faire avec 2 elastiques rouges + noir'
+            done: [[12, '1 rouge + 1 noir', '8.5'], [8, '1 rouge + 1 noir', '10'], [10, '2 rouge + 1 noir', '10']]
+            athleteNote: 'Série 3 : 10,5 reps'
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'control', rest: 120 }
+            coachNotes: "Prendre la chest press GYMLECO\nSiège = 3\nProfondeur = 4"
+            done: [[9, '17.5', '10']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            done: [[10, '15', '10']]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'top_set', warmup: '1-2', sets: 1, reps: '6-8', tempo: 'paused', rest: 120 }
+            coachNotes: "1s de pause en contraction -\nBanc 30° + coudes ouverts"
+            done: [[11, '15', '8'], [9, '17.5', '9.5']]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[12, '15', ~]]
+          - prescription: { exercise: 'High Incline Smith Press', muscle: 'shoulders', technique: 'top_set', warmup: '1-2', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Banc à 60° mettre la barre juste en dessous du menton + penser à ancrer les pieds dans le sol'
+            done: [[11, '7.5', '10']]
+          - prescription: { exercise: 'High Incline Smith Press', muscle: 'shoulders', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[12, '5', '9']]
+          - prescription: { exercise: 'Hammer Cable Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60 }
+            coachNotes: '1s de pause en contraction'
+            done: [[14, '25', '9'], [15, '25', '8.5'], [13, '25', '9']]
+          - prescription: { exercise: 'Overhead Cable Extension', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60 }
+            coachNotes: '1s de pause en étirement'
+            done: [[13, '15', '8.5'], [13, '15', '9'], [11, '15', '9']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[14, '35', '9'], [16, '35', '9']]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'control', rest: 120 }
+            coachNotes: 'Prochaine semaine faire 30 et ensuite 25'
+            done: [[10, '35', ~], [13, '25', '8.5'], [13, '25', '9']]
+          - prescription: { exercise: '45° Hip Extension', muscle: 'hamstrings', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 60 }
+            done: [[15, 'PDC', ~], [14, 'PDC', ~]]
+      - name: 'FULL BODY / LOWER'
+        played: '2026-11-20'
+        exercises:
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[16, '95', '7'], [12, '120', '8'], [10, '120', ~]]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120 }
+            done: [[10, '115', '8']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '20-34', tempo: 'control', rest: 120 }
+            coachNotes: '1 pas = 1 rep'
+            done: [[40, '10', '8'], [22, '12', '9']]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Banc à 30° max'
+            done: [[11, '10', '9'], [8, '11.25', '9']]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[10, '8.75', '10']]
+          - prescription: { exercise: 'D Handle Lat Pull Down', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            coachNotes: 'Prise neutre noire'
+            done: [[10, '50', '9.5'], [12, '45', '9.5']]
+          - prescription: { exercise: 'Machine Fly', muscle: 'chest', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '14-20', tempo: 'control', rest: 120 }
+            coachNotes: 'Ce mettre sur le cran du fond (au niveau des 3 crans) + relève un peu les coudes'
+            done: [[20, '20', '9'], [11, '25', '10']]
+          - prescription: { exercise: 'Chest supported Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: '10-15', tempo: 'control', rest: 0 }
+            coachNotes: 'Banc quasiment droit'
+            done: [[15, '5', '8'], [18, '5', '10']]
+          - prescription: { exercise: 'Partials DB Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 120 }
+            coachNotes: 'Continuer debout en partials'
+            done: [[6, '5', '10'], [6, '5', '10']]
+          - prescription: { exercise: 'Incline DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60 }
+            coachNotes: 'Banc à 45°'
+            done: [[10, '10', '8'], [9, '10', '8.5'], [7, '9', ~]]
+          - prescription: { exercise: 'Incline BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60 }
+            coachNotes: 'Banc à 30°'
+            done: [[15, '2.75', '8'], [11, '3.75', '9'], [10, '3.75', ~]]
+          - prescription: { exercise: 'ABMAT Crunch', muscle: 'abs', technique: 'straight_set', warmup: '0', sets: 3, reps: 'AMRAP', tempo: 'control', rest: 120 }
+            done: [[16, 'PDC', ~], [19, 'PDC', ~], [14, 'PDC', ~]]
+    # Week 4
+    -
+      - name: 'FULL BODY / UPPER'
+        played: '2026-11-24'
+        exercises:
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'top_set', warmup: '1-2', sets: 1, reps: '5-7', tempo: 'control', rest: 120 }
+            coachNotes: 'Faire avec 1 elastique noir'
+            done: [[6, '1 élastique noir', '10']]
+            athleteNote: '6,5 reps'
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '7-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Faire avec 1 elastiques rouges + noir'
+            done: [[11, '1 rouge + 1 noir', '9.5']]
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Faire avec 2 elastiques rouges + noir'
+            done: [[17, '2 rouge + 1 noir', '9']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'control', rest: 120 }
+            coachNotes: "Prendre la chest press GYMLECO\nSiège = 3\nProfondeur = 4"
+            done: [[10, '17.5', '9.5']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            done: [[9, '16.25', '9']]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'top_set', warmup: '1-2', sets: 1, reps: '6-8', tempo: 'paused', rest: 120 }
+            coachNotes: "1s de pause en contraction -\nBanc 30° + coudes ouverts"
+            done: [[10, '17.5', '10']]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[14, '16', '10']]
+          - prescription: { exercise: 'High Incline Smith Press', muscle: 'shoulders', technique: 'top_set', warmup: '1-2', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Banc à 60° mettre la barre juste en dessous du menton + penser à ancrer les pieds dans le sol'
+            done: [[10, '7.5', '9']]
+          - prescription: { exercise: 'High Incline Smith Press', muscle: 'shoulders', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[10, '6.25', '9']]
+          - prescription: { exercise: 'Hammer Cable Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60 }
+            coachNotes: '1s de pause en contraction'
+            done: [[18, '25', ~], [14, '30', '8'], [14, '30', '9']]
+          - prescription: { exercise: 'Overhead Cable Extension', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60 }
+            coachNotes: '1s de pause en étirement'
+            done: [[15, '15', ~], [13, '20', '10'], [10, '20', '10']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[15, '35', ~], [14, '35', ~]]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'control', rest: 120 }
+            coachNotes: 'Prochaine semaine faire 30 et ensuite 25'
+            done: [[14, '25', ~], [13, '25', ~]]
+          - prescription: { exercise: '45° Hip Extension', muscle: 'hamstrings', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 60 }
+            done: [[15, 'PDC', ~], [15, 'PDC', ~]]
+      - name: 'FULL BODY / LOWER'
+        played: '2026-11-27'
+        exercises:
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '2-3', sets: 1, reps: '15-20', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[17, '100', '8']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '0', sets: 1, reps: '12-15', tempo: 'paused', rest: 120 }
+            done: [[15, '110', '8.5']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '0', sets: 1, reps: '10-12', tempo: 'paused', rest: 120 }
+            done: [[13, '120', '9']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '18-26', tempo: 'control', rest: 120 }
+            coachNotes: '1 pas = 1 rep'
+            done: [[32, '10', '7']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '26-34', tempo: 'control', rest: 120 }
+            done: [[48, '9', '8']]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Banc à 30° max'
+            done: [[12, '10', '8.5']]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[12, '11.25', '10'], [6, '7.5', ~]]
+          - prescription: { exercise: 'D Handle Lat Pull Down', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            coachNotes: 'Prise neutre noire'
+            done: [[14, '45', '9'], [10, '45', '9.5']]
+          - prescription: { exercise: 'Machine Fly', muscle: 'chest', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '14-20', tempo: 'control', rest: 120 }
+            coachNotes: "Cran du fond (au niveau des 3 crans)\n+ coudes quasi hauteur épaule\nFaire 1 drop sur la dernière série."
+            done: [[18, '20', '9'], [15, '20', '10']]
+          - prescription: { exercise: 'Chest supported Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: '10-15', tempo: 'control', rest: 0 }
+            coachNotes: 'Banc quasiment droit'
+            done: [[15, '5', '8.5'], [15, '5', '10']]
+          - prescription: { exercise: 'Partials DB Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 120 }
+            coachNotes: 'Continuer debout en partials et garder les bras tendus'
+            done: [[5, '5', ~], [10, '5', ~]]
+          - prescription: { exercise: 'Incline DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60 }
+            coachNotes: 'Banc à 45°'
+            done: [[10, '9', '9'], [11, '9', '10']]
+          - prescription: { exercise: 'Incline BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60 }
+            coachNotes: 'Banc à 30°'
+            done: [[12, '3.75', ~]]
+          - prescription: { exercise: 'ABMAT Crunch', muscle: 'abs', technique: 'straight_set', warmup: '0', sets: 3, reps: 'AMRAP', tempo: 'control', rest: 120 }
+            done: [[20, 'PDC', ~], [21, 'PDC', ~], [20, 'PDC', ~]]
+    # Week 5
+    -
+      - name: 'FULL BODY / UPPER'
+        played: '2026-12-01'
+        exercises:
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'top_set', warmup: '1-2', sets: 1, reps: '5-7', tempo: 'control', rest: 120 }
+            coachNotes: 'Faire avec 1 elastique noir'
+            done: [[10, '1 élastique noir', ~]]
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '7-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Faire avec 2 elastiques rouges'
+            done: [[11, '2 élastiques rouges', ~]]
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-12', tempo: 'control', rest: 120 }
+            coachNotes: 'Faire avec 1 elastique rouge + 1 noir'
+            done: [[11, '1 rouge + 1 noir', ~]]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'control', rest: 120 }
+            coachNotes: "Prendre la chest press GYMLECO\nSiège = 3\nProfondeur = 4"
+            done: [[9, '20', ~]]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'rest_pause', warmup: '0', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Prendre 45s de pause en re partir sur un max rep'
+            done: [[8, '17.5', ~]]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'top_set', warmup: '1-2', sets: 1, reps: '6-8', tempo: 'paused', rest: 120 }
+            coachNotes: "1s de pause en contraction -\nBanc 30° + coudes ouverts"
+            done: [[8, '20', ~]]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'rest_pause', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120 }
+            coachNotes: 'Prendre 45s de pause en re partir sur un max rep'
+            done: [[10, '17.5', ~]]
+          - prescription: { exercise: 'Reverse Band High Incline Smith Press', muscle: 'shoulders', technique: 'top_set', warmup: '1-2', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: "Banc à 60° - barre juste en dessous du menton\n+ penser à ancrer les pieds dans le sol"
+            done: [[8, '12.5', ~]]
+          - prescription: { exercise: 'Reverse Band High Incline Smith Press', muscle: 'shoulders', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[13, '10', ~]]
+          - prescription: { exercise: 'Hammer Cable Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60 }
+            coachNotes: '1s de pause en contraction'
+            done: [[15, '30', ~], [14, '30', ~], [14, '30', ~]]
+          - prescription: { exercise: 'Overhead Cable Extension', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60 }
+            coachNotes: '1s de pause en étirement'
+            done: [[13, '20', ~], [11, '20', ~], [14, '15', ~]]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[19, '35', ~], [14, '40', ~]]
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'control', rest: 120 }
+            coachNotes: 'Prochaine semaine faire 30 et ensuite 25'
+            done: [[12, '30', ~], [15, '25', ~]]
+          - prescription: { exercise: '45° Hip Extension', muscle: 'hamstrings', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 60 }
+            done: [[15, 'PDC', ~], [12, 'PDC', ~]]
+      - name: 'FULL BODY / LOWER'
+        played: '2026-12-04'
+        exercises:
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '2-3', sets: 1, reps: '15-20', tempo: 'paused', rest: 120 }
+            coachNotes: '1s de pause en contraction'
+            done: [[18, '115', ~]]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '0', sets: 1, reps: '12-15', tempo: 'paused', rest: 120 }
+            done: [[15, '120', ~]]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '0', sets: 1, reps: '10-12', tempo: 'paused', rest: 120 }
+            done: [[13, '120', ~]]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '18-26', tempo: 'control', rest: 120 }
+            coachNotes: '1 pas = 1 rep'
+            done: [[30, '12.5', ~]]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'drop_set', warmup: '0', sets: 1, reps: '26-34', tempo: 'control', rest: 120 }
+            coachNotes: 'Continuer au pdc une fois la série terminée'
+            done: [[60, '10', ~]]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '8-10', tempo: 'control', rest: 120 }
+            coachNotes: 'Banc à 30° max'
+            done: [[9, '11.25', ~]]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120 }
+            done: [[9, '10', ~]]
+          - prescription: { exercise: 'D Handle Lat Pull Down', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-14', tempo: 'control', rest: 120 }
+            coachNotes: 'Prise neutre noire'
+            done: [[13, '45', ~], [11, '45', ~]]
+          - prescription: { exercise: 'Machine Fly', muscle: 'chest', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '14-20', tempo: 'control', rest: 120 }
+            coachNotes: "Cran du fond (au niveau des 3 crans)\n+ coudes quasi hauteur épaule\nFaire 1 drop sur la dernière série."
+            done: [[21, '20', ~], [18, '20', ~]]
+          - prescription: { exercise: 'Chest supported Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: '10-15', tempo: 'control', rest: 0 }
+            coachNotes: 'Banc quasiment droit'
+            done: [[15, '5', '8'], [18, '5', '10']]
+          - prescription: { exercise: 'Partials DB Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 120 }
+            coachNotes: 'Continuer debout en partials et garder les bras tendus'
+            done: [[8, '5', '9'], [8, '5', '10']]
+          - prescription: { exercise: 'Incline DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60 }
+            coachNotes: 'Banc à 45°'
+            done: [[9, '9', ~], [11, '7.51', ~], [12, '7.5', ~]]
+          - prescription: { exercise: 'Incline BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60 }
+            coachNotes: 'Banc à 30°'
+            done: [[13, '3.75', ~], [12, '3.75', ~], [10, '3.75', ~]]
+          - prescription: { exercise: 'ABMAT Crunch', muscle: 'abs', technique: 'straight_set', warmup: '0', sets: 3, reps: 'AMRAP', tempo: 'control', rest: 120 }
+            done: [[25, 'PDC', ~]]
+      - name: 'RUN 1'
+        exercises:
+          - prescription: { exercise: 'Run', muscle: 'quadriceps', technique: 'straight_set', sets: 1, reps: 1, rest: 0 }
+            coachNotes: "Echauffement : 5' à 8km/h\n5' à 9km/h"
+          - prescription: { exercise: 'Run', muscle: 'quadriceps', technique: 'straight_set', sets: 1, reps: 1, rest: 0 }
+            coachNotes: "Fractionné :\n30s à 14km/h\n30s à 6,5km/h\npendant 10' donc x10"
+          - prescription: { exercise: 'Run', muscle: 'quadriceps', technique: 'straight_set', sets: 1, reps: 1, rest: 0 }
+            coachNotes: 'Course 10'' à 9,5km/h'
+          - prescription: { exercise: 'Run', muscle: 'quadriceps', technique: 'straight_set', sets: 1, reps: 1, rest: 0 }
+            coachNotes: "Retour au calme :\n10' à 5km/h"
+      - name: 'RUN 2'
+        exercises:
+          - prescription: { exercise: 'Run', muscle: 'quadriceps', technique: 'straight_set', sets: 1, reps: 1, rest: 0 }
+            coachNotes: "Echauffement : 5' à 7km/h\n5' à 8km/h"
+          - prescription: { exercise: 'Run', muscle: 'quadriceps', technique: 'straight_set', sets: 1, reps: 1, rest: 0 }
+            coachNotes: 'Course 30'' à 9,5km/h'
+          - prescription: { exercise: 'Run', muscle: 'quadriceps', technique: 'straight_set', sets: 1, reps: 1, rest: 0 }
+            coachNotes: "Retour au calme :\n10' à 5km/h"
+    # Week 6
+    -
+      - name: 'FULL BODY / UPPER'
+        played: '2026-12-08'
+        exercises:
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'top_set', warmup: '1-2', sets: 1, reps: '5-7', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Faire avec 1 elastique noir'
+            done: [[9, '1 élastique noir', '10']]
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '7-10', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Faire avec 2 elastiques rouges'
+            done: [[11, '2 rouges', '10']]
+            athleteNote: '11,5 reps'
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-12', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Faire avec 1 elastique rouge + 1 noir'
+            done: [[12, '1 rouge + 1 noir', '10']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '6-8', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: "Prendre la chest press GYMLECO\nSiège = 3\nProfondeur = 4"
+            done: [[9, '21.25', '10']]
+          - prescription: { exercise: 'Machine Chest Press', muscle: 'chest', technique: 'rest_pause', warmup: '0', sets: 1, reps: '8-10', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Prendre 45s de pause en re partir sur un max rep'
+            done: [[10, '20', '10']]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'top_set', warmup: '1-2', sets: 1, reps: '6-8', tempo: 'paused', rest: 120, rpe: 10 }
+            coachNotes: "1s de pause en contraction -\nBanc 30° + coudes ouverts"
+            done: [[13, '20', '10']]
+          - prescription: { exercise: 'KB Chest Supported Row', muscle: 'traps', technique: 'rest_pause', warmup: '0', sets: 1, reps: '8-10', tempo: 'paused', rest: 120, rpe: 10 }
+            coachNotes: 'Prendre 45s de pause en re partir sur un max rep'
+            done: [[11, '20', '10']]
+          - prescription: { exercise: 'Reverse Band High Incline Smith Press', muscle: 'shoulders', technique: 'top_set', warmup: '1-2', sets: 1, reps: '8-10', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: "Banc à 60° - barre juste en dessous du menton\n+ penser à ancrer les pieds dans le sol"
+            done: [[10, '15', '10']]
+          - prescription: { exercise: 'Reverse Band High Incline Smith Press', muscle: 'shoulders', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120, rpe: 10 }
+            done: [[10, '12.5', '10']]
+          - prescription: { exercise: 'Hammer Cable Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60, rpe: 10 }
+            coachNotes: '1s de pause en contraction'
+            done: [[16, '30', '10'], [13, '30', '10'], [15, '30', '10']]
+          - prescription: { exercise: 'Overhead Cable Extension', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'paused', rest: 60, rpe: 10 }
+            coachNotes: '1s de pause en étirement'
+            done: [[14, '15', '10'], [14, '15', '10'], [11, '15', '10']]
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120, rpe: 10 }
+            coachNotes: 'Faire 1 drop - 15/20% directement'
+            done: [[14, '40', '10'], [10, '45', ~]]
+            athleteNote: 'Série 1 : 14+5 à 40+30. Série 2 : 10+6 à 45+30.'
+          - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Faire 1 drop - 15/20% directement'
+            done: [[14, '25', '10'], [7, '30', ~]]
+            athleteNote: 'Série 1 : 14+6 à 25+20. Série 2 : 7+7 à 30+25.'
+          - prescription: { exercise: '45° Hip Extension', muscle: 'hamstrings', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 60, rpe: 10 }
+            done: [[13, 'PDC', ~]]
+      - name: 'FULL BODY / LOWER'
+        played: '2026-12-11'
+        exercises:
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '2-3', sets: 1, reps: '15-20', tempo: 'paused', rest: 120, rpe: 10 }
+            coachNotes: '1s de pause en contraction'
+            done: [[17, '120', '8.5']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '0', sets: 1, reps: '12-15', tempo: 'paused', rest: 120, rpe: 10 }
+            done: [[15, '120', '10']]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'straight_set', warmup: '0', sets: 1, reps: '10-12', tempo: 'paused', rest: 120, rpe: 10 }
+            done: [[14, '120', '10']]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '18-26', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: '1 pas = 1 rep'
+            done: [[33, '15', ~]]
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'drop_set', warmup: '0', sets: 1, reps: '26-34', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Continuer au pdc une fois la série terminée'
+            done: [[18, '12.5', ~]]
+            athleteNote: 'J''ai give up trop mal au poignée'
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '8-10', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Banc à 30° max'
+            done: [[10, '10', ~]]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120, rpe: 10 }
+            done: [[12, '7.5', ~]]
+            athleteNote: 'J''ai réduit les fentes + hiptrust ma lessive'
+          - prescription: { exercise: 'D Handle Lat Pull Down', muscle: 'back', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-14', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Prise neutre noire'
+            done: [[15, '45', '10'], [10, '50', '10']]
+          - prescription: { exercise: 'Machine Fly', muscle: 'chest', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '14-20', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: "Cran du fond (au niveau des 3 crans)\n+ coudes quasi hauteur épaule\nFaire 1 drop sur la dernière série."
+            done: [[17, '25', '8.5'], [15, '25', ~]]
+          - prescription: { exercise: 'Chest supported Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: '10-15', tempo: 'control', rest: 0, rpe: 10 }
+            coachNotes: 'Banc quasiment droit'
+            done: [[18, '5', ~], [16, '7', ~]]
+          - prescription: { exercise: 'Partials DB Lateral Raise', muscle: 'shoulders', technique: 'bi_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 120, rpe: 10 }
+            coachNotes: 'Continuer debout en partials et garder les bras tendus'
+            done: [[8, '5', ~], [7, '5', ~]]
+          - prescription: { exercise: 'Incline DB Curl', muscle: 'biceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60, rpe: 10 }
+            coachNotes: 'Banc à 45°'
+            done: [[15, '7.5', ~], [11, '9', ~], [10, '9', ~]]
+          - prescription: { exercise: 'Incline BB Ez Skullcrusher', muscle: 'triceps', technique: 'aps', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 60, rpe: 10 }
+            coachNotes: 'Banc à 30°'
+            done: [[14, '3.75', ~], [13, '3.75', ~]]
+          - prescription: { exercise: 'ABMAT Crunch', muscle: 'abs', technique: 'straight_set', warmup: '0', sets: 3, reps: 'AMRAP', tempo: 'control', rest: 120, rpe: 10 }
+            done: [[25, 'PDC', ~], [25, 'PDC', ~], [20, 'PDC', ~]]
+- name: PROG 3
+  start: '2026-12-14'
+  weeks:
+    # Week 1
+    -
+      - name: 'PULL'
+        played: '2026-12-14'
+        exercises:
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'top_set', warmup: '2-3', sets: 1, reps: '4-6', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: '1 elastique rouge'
+            done: [[7, '1 rouge', ~]]
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '6-10', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: '1 elastique noir'
+            done: [[9, '1 noir', ~]]
+          - prescription: { exercise: 'Machine Low Row', muscle: 'traps', technique: 'top_set', warmup: '1-2', sets: 1, reps: '7-10', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: 'Machine Panatta'
+            done: [[10, '22.5', ~]]
+          - prescription: { exercise: 'Machine Low Row', muscle: 'traps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 0, rpe: 8 }
+            done: [[13, '22', ~]]
+          - prescription: { exercise: 'Cable Lat Pull Around', muscle: 'back', technique: 'top_set', warmup: '1-2', sets: 1, reps: '7-10', tempo: 'paused', rest: 0, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[10, '32', ~], [10, '37.5', ~], [10, '43', ~]]
+          - prescription: { exercise: 'Cable Lat Pull Around', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'paused', rest: 0, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[12, '37.5', ~]]
+          - prescription: { exercise: 'Machine Reverse Fly', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '15-25', tempo: 'paused', rest: 0, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[18, '15', ~], [15, '10', ~]]
+          - prescription: { exercise: 'Nunez Curl', muscle: 'biceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-15', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: 'Sur poulie Watson'
+            done: [[15, '15.5', ~], [12, '19.2', ~]]
+          - prescription: { exercise: 'Banded BB EZ Curl', muscle: 'biceps', technique: 'bi_set', warmup: '1-2', sets: 3, reps: '8-10', tempo: 'paused', rest: 0, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[6, '5', ~], [8, '3.75', ~]]
+            athleteNote: 'Pour la prochaine fois 2.5 et faire 10 et 5-6'
+          - prescription: { exercise: 'BB Ez Curl', muscle: 'biceps', technique: 'bi_set', warmup: '0', sets: 3, reps: 'AMRAP', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: "Enlever la bande et continuer l'effort sans la pause\n= max de rep."
+            done: [[1, '5', ~], [3, '3.75', ~]]
+          - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 30, tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: 'Faire le nombre de rep en un minimum de série.'
+            done: [[30, 'PDC', ~]]
+            athleteNote: '1m45, 17-22-30'
+      - name: 'PUSH'
+        played: '2026-12-15'
+        exercises:
+          - prescription: { exercise: 'Unilateral Cable Lateral Raise', muscle: 'shoulders', technique: 'top_set', warmup: '2-3', sets: 1, reps: '9-12', tempo: 'paused', rest: 60, rpe: 8 }
+            coachNotes: "Poulie entre genou / hanche : Repos entre les bras\n+ 1s de pause en stretch"
+            done: [[7, '1.85*2', ~]]
+          - prescription: { exercise: 'Unilateral Cable Lateral Raise', muscle: 'shoulders', technique: 'back_off_set', warmup: '0', sets: 1, reps: '12-16', tempo: 'paused', rest: 60, rpe: 8 }
+            done: [[10, '1.85', ~]]
+          - prescription: { exercise: 'Bench Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '7-10', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: '1s de pause en bas'
+            done: [[12, '7.5', ~]]
+          - prescription: { exercise: 'Bench Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'paused', rest: 120, rpe: 8 }
+            done: [[16, '5', ~]]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'top_set', warmup: '1-2', sets: 1, reps: '7-10', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Banc à 30°'
+            done: [[10, '7.5', ~]]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120, rpe: 8 }
+            done: [[14, '5', ~]]
+          - prescription: { exercise: 'Rollers Fly', muscle: 'chest', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-15', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Poulie Watson'
+            done: [[15, '15.5', '10'], [12, '15.5', '10']]
+          - prescription: { exercise: 'Cross Over Cable Triceps Extension', muscle: 'triceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[15, '2*1,85', ~]]
+          - prescription: { exercise: 'Incline BB Ez Skullcrusher', muscle: 'triceps', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '8-12', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Banc à 30°'
+            done: [[12, '3.75', ~], [12, '3.75', ~]]
+          - prescription: { exercise: 'Cable Crunch', muscle: 'abs', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-20', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: "Partir sur un haut rep range et laisser les reps\ndrop au fil des séries avec la même charge."
+            done: [[15, '21', ~], [10, '32', ~], [10, '33', ~]]
+            athleteNote: 'Je peux mettre bien plus je pense faudra qu''on revoit la technique ensemble on m''a dit y''avait pas de box'
+      - name: 'LEGS'
+        played: '2026-12-18'
+        exercises:
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '10-15', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: "En condition pour aller chercher l'effort\n1s de pause en contraction."
+            done: [[15, '45', ~], [13, '50', ~], [12, '50', ~]]
+          - prescription: { exercise: 'Pendulum Squat', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '7-10', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Machine Panatta.'
+            done: [[14, '5', ~], [6, '7.5', ~]]
+            athleteNote: 'Série 2 : douleur psoas'
+          - prescription: { exercise: 'Pendulum Squat', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120, rpe: 8 }
+          - prescription: { exercise: 'RDL', muscle: 'hamstrings', technique: 'top_set', warmup: '2-3', sets: 1, reps: '7-10', tempo: '3-0-X-0', rest: 120, rpe: 8 }
+            coachNotes: 'Voir avec moi pour la technique'
+            done: [[13, '10', ~], [12, '10', ~], [14, '10', ~]]
+          - prescription: { exercise: 'RDL', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: '3-0-X-0', rest: 120, rpe: 8 }
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'top_set', warmup: '1-2', sets: 1, reps: '7-10', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: "Prendre la machine Laroq\n+ 1s de pause en contraction"
+            done: [[10, '120', ~], [14, '40', ~], [12, '50', ~]]
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'paused', rest: 120, rpe: 8 }
+          - prescription: { exercise: 'Abductors Machine', muscle: 'glutes', technique: 'myo_reps', warmup: '0-1', sets: 1, reps: 20, tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: "Faire entre 15 et 25 rep\nPrendre 15s de pause et re faire 8 rep 2x"
+            done: [[25, '30', ~]]
+            athleteNote: '25+8+8. Faire des demies squats, un petit peu relevé'
+          - prescription: { exercise: 'Standing Calves Raise', muscle: 'calves', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Amplitude complète'
+            done: [[13, '45', ~], [12, '45', ~], [12, '45', ~]]
+          - prescription: { exercise: 'Cable Crunch', muscle: 'abs', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-20', tempo: 'control', rest: 120, rpe: 8 }
+            done: [[14, '60', ~], [13, '60', ~], [12, '60', ~]]
+    # Week 2
+    -
+      - name: 'PULL'
+        played: '2026-12-21'
+        exercises:
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'top_set', warmup: '2-3', sets: 1, reps: '4-6', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: '1 elastique rouge'
+            done: [[2, 'PDC', ~]]
+            athleteNote: '2.3 reps'
+          - prescription: { exercise: 'Wide Grip Pull Up', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '6-10', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: '1 elastique noir'
+            done: [[11, '1 élastique noir', ~]]
+          - prescription: { exercise: 'Machine Low Row', muscle: 'traps', technique: 'top_set', warmup: '1-2', sets: 1, reps: '7-10', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: 'Machine Panatta'
+            done: [[11, '25', '8'], [10, '27.5', '8']]
+          - prescription: { exercise: 'Machine Low Row', muscle: 'traps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 0, rpe: 8 }
+            done: [[13, '25', '10']]
+          - prescription: { exercise: 'Cable Lat Pull Around', muscle: 'back', technique: 'top_set', warmup: '1-2', sets: 1, reps: '7-10', tempo: 'paused', rest: 0, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[11, '46.7', '8.5']]
+            athleteNote: 'RPE 8-9'
+          - prescription: { exercise: 'Cable Lat Pull Around', muscle: 'back', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'paused', rest: 0, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[13, '44.85', '9.5']]
+          - prescription: { exercise: 'Machine Reverse Fly', muscle: 'shoulders', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '15-25', tempo: 'paused', rest: 0, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[16, '15', '10'], [24, '10', '10']]
+          - prescription: { exercise: 'Nunez Curl', muscle: 'biceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-15', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: 'Sur poulie Watson'
+            done: [[15, '19.2', ~]]
+          - prescription: { exercise: 'Banded BB EZ Curl', muscle: 'biceps', technique: 'bi_set', warmup: '1-2', sets: 2, reps: '8-10', tempo: 'paused', rest: 0, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[12, '2.5+elas rouge', ~], [8, '3,75elastique rouge', ~]]
+            athleteNote: 'Pour la prochaine fois 2.5 et faire 10 et 5-6'
+          - prescription: { exercise: 'BB Ez Curl', muscle: 'biceps', technique: 'bi_set', warmup: '0', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: "Enlever la bande et continuer l'effort sans la pause\n= max de rep."
+            done: [[10, '2.5', ~], [2, '3.75', ~]]
+          - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 30, tempo: 'control', rest: 0, rpe: 8 }
+            coachNotes: 'Faire le nombre de rep en un minimum de série.'
+            done: [[30, 'PDC', ~]]
+            athleteNote: '20+10. J''ai oublié de chrono :('
+      - name: 'PUSH'
+        played: '2026-12-22'
+        exercises:
+          - prescription: { exercise: 'Unilateral Cable Lateral Raise', muscle: 'shoulders', technique: 'top_set', warmup: '2-3', sets: 1, reps: '9-12', tempo: 'paused', rest: 60, rpe: 8 }
+            coachNotes: "Poulie entre genou / hanche : Repos entre les bras\n+ 1s de pause en stretch"
+            done: [[9, '1.85*2', ~]]
+          - prescription: { exercise: 'Unilateral Cable Lateral Raise', muscle: 'shoulders', technique: 'back_off_set', warmup: '0', sets: 1, reps: '12-16', tempo: 'paused', rest: 60, rpe: 8 }
+            done: [[12, '1.85', ~]]
+          - prescription: { exercise: 'Bench Press', muscle: 'chest', technique: 'top_set', warmup: '2-3', sets: 1, reps: '7-10', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: '1s de pause en bas'
+            done: [[12, '10', '8']]
+          - prescription: { exercise: 'Bench Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'paused', rest: 120, rpe: 8 }
+            done: [[10, '10', '9']]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'top_set', warmup: '1-2', sets: 1, reps: '7-10', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Banc à 30°'
+            done: [[10, '10', ~]]
+          - prescription: { exercise: 'Low Incline DB Press', muscle: 'chest', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120, rpe: 8 }
+            done: [[13, '7.5', ~]]
+          - prescription: { exercise: 'Rollers Fly', muscle: 'chest', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '10-15', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Poulie Watson'
+            done: [[15, '15.5', ~], [12, '15.5', ~]]
+          - prescription: { exercise: 'Cross Over Cable Triceps Extension', muscle: 'triceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: '1s de pause en contraction'
+            done: [[15, '2*1,85', ~], [15, '15.5', ~]]
+          - prescription: { exercise: 'Incline BB Ez Skullcrusher', muscle: 'triceps', technique: 'straight_set', warmup: '1-2', sets: 2, reps: '8-12', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Banc à 30°'
+            done: [[13, '3.75', ~], [11, '5', ~], [10, '5', ~]]
+          - prescription: { exercise: 'Cable Crunch', muscle: 'abs', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-20', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: "Partir sur un haut rep range et laisser les reps\ndrop au fil des séries avec la même charge."
+            done: [[20, '60', ~]]
+      - name: 'LEGS'
+        exercises:
+          - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '10-15', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: "En condition pour aller chercher l'effort\n1s de pause en contraction."
+          - prescription: { exercise: 'Pendulum Squat', muscle: 'quadriceps', technique: 'top_set', warmup: '2-3', sets: 1, reps: '7-10', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Machine Panatta.'
+          - prescription: { exercise: 'Pendulum Squat', muscle: 'quadriceps', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'control', rest: 120, rpe: 8 }
+          - prescription: { exercise: 'RDL', muscle: 'hamstrings', technique: 'top_set', warmup: '2-3', sets: 1, reps: '7-10', tempo: '3-0-X-0', rest: 120, rpe: 8 }
+            coachNotes: 'Voir avec moi pour la technique'
+          - prescription: { exercise: 'RDL', muscle: 'hamstrings', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: '3-0-X-0', rest: 120, rpe: 8 }
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'top_set', warmup: '1-2', sets: 1, reps: '7-10', tempo: 'paused', rest: 120, rpe: 8 }
+            coachNotes: "Prendre la machine Laroq\n+ 1s de pause en contraction"
+          - prescription: { exercise: 'Machine Hip Thrust', muscle: 'glutes', technique: 'back_off_set', warmup: '0', sets: 1, reps: '10-14', tempo: 'paused', rest: 120, rpe: 8 }
+          - prescription: { exercise: 'Abductors Machine', muscle: 'glutes', technique: 'myo_reps', warmup: '0-1', sets: 1, reps: 20, tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: "Faire entre 15 et 25 rep\nPrendre 15s de pause et re faire 8 rep 2x"
+          - prescription: { exercise: 'Standing Calves Raise', muscle: 'calves', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-15', tempo: 'control', rest: 120, rpe: 8 }
+            coachNotes: 'Amplitude complète'
+          - prescription: { exercise: 'Cable Crunch', muscle: 'abs', technique: 'straight_set', warmup: '1-2', sets: 3, reps: '10-20', tempo: 'control', rest: 120, rpe: 8 }

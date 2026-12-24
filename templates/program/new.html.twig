@@ -3,7 +3,12 @@
 {% block title %}{{ 'program.new.title'|trans }}{% endblock %}
 
 {% block main %}
+    <twig:BackLink href="{{ back.url }}" label="{{ back.athlete ? back.athlete.displayName : 'program.index.title'|trans }}" data-test="program-back" />
     <twig:PageTitle>{{ 'program.new.title'|trans }}</twig:PageTitle>
     <p class="text-sm text-muted-foreground">{{ 'program.new.intro'|trans }}</p>
-    <twig:ProgramForm :athlete="athlete" />
+    <twig:Card class="max-w-3xl">
+        <twig:Card:Content>
+            <twig:ProgramForm :athlete="athlete" cancelUrl="{{ back.url }}" />
+        </twig:Card:Content>
+    </twig:Card>
 {% endblock %}

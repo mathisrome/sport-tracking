@@ -4,19 +4,21 @@ Symfony app for coaches and athletes (training programs). Stack: Symfony (versio
 Doctrine ORM + migrations, Twig + Symfony UX (Live Components, shadcn kit), SecurityBundle with a
 form login, Messenger, AssetMapper + Tailwind v4, FR/EN. Everything runs in Docker.
 
+Rules for one kind of file are in `.claude/rules/`: they load by themselves when Claude reads or edits a
+matching file with its tools, not when a shell command changes it (`sed -i`): read them first then.
 More detail, read when the task touches it:
 
-- `docs/dev-environment.md`: Docker stacks, worktree URLs, cloud sessions (`.claude/cloud/stack.sh up`
-  starts the stack there), mail, test DB, troubleshooting.
-- `docs/live-components.md`: forms, lists, the UI kit and its local fixes, testing Live Components.
+- `docs/dev-environment.md`: Docker stacks, worktree URLs, Messenger worker, mail, test DB,
+  troubleshooting.
+- `docs/live-components.md`: forms, lists, testing Live Components.
+- `docs/ui-kit.md`: the shadcn kit and its local fixes.
 - `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
   languages, accessibility); read it before building a page.
-- `docs/writing-fr.md`: writing French (punctuation, quotes, numbers, style, words to avoid); read it
-  before writing French UI text (`messages.fr.yaml`), a French doc or an issue.
+- `.claude/rules/writing-fr.md`: writing French; read it before writing an issue, which no file
+  triggers.
 - `REVIEW.md`: what a review of this repo checks, and the risk grid; read it before reviewing or
   opening a PR.
-- `docs/pr-workflow.md`: after a PR is opened (follow-up, merge, what the CI does); read it before
-  merging.
+- `docs/ci.md`: what the CI does, Claude's review included.
 
 ## Before saying it's done
 
@@ -25,51 +27,43 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 
 | Changed | Run |
 |---|---|
-| any PHP | `bin/phpunit` (the whole suite before a PR), `vendor/bin/phpstan analyse --memory-limit=1G` and `vendor/bin/rector --dry-run` |
+| any PHP | `bin/phpunit` (the tests concerned while working, the whole suite once before a PR), `vendor/bin/phpstan analyse --memory-limit=1G` and `vendor/bin/rector --dry-run` |
 | services, config | `bin/console lint:container` and `lint:yaml config/` |
 | templates | `bin/console lint:twig templates/` |
 | translations or UI text | `bin/console lint:translations` and `debug:translation fr --only-missing` (then `en`) |
 | entities | `bin/console doctrine:schema:validate` and a migration from `make:migration` |
-| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/`, `docs/pr-workflow.md`) |
+| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/`, `docs/ci.md`); run only the browser specs the change concerns, the whole walk runs on GitHub |
 | a new icon | `bin/console ux:icons:lock` |
+
+Several sessions share this machine: the whole PHPUnit suite, browser tests and the UX review go one at
+a time, whatever the worktree. The tests go through `.claude/bin/heavy-queue run <command>` (in the
+background: it may wait for its turn); `guard-bash.sh` refuses them otherwise, and the whole browser
+walk altogether. `/ux-review` takes its turn itself (`heavy-queue acquire`).
 
 On a large change (a new page, a new service), `/simplify` can run first: it looks for code that
 rewrites an existing component or service and applies its own fixes. Read its diff like a human's and
 run the checks of the table again. It isn't a local review: nothing to publish on the PR.
 
-Then review, one after the other, each on the code the previous one's fixes left:
+Then review before opening the PR, one after the other, each on the code the previous one's fixes left:
 
 1. Have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
    `REVIEW.md`), and fix what it finds or answer a finding with a reason.
 2. Then run `/security-review` on the branch's changes, fixes included, and fix or answer.
-3. **Then** run `/ux-review`, once those fixes are made, since a fix can change what users see:
-   **always** (a real-browser check against `docs/ux-guidelines.md`, in the `ux-reviewer` subagent,
-   which doesn't see the conversation), without deciding yourself that the UI didn't change: a
-   behaviour change in a shared PHP class (a list, a form, a service) changes what users see; with no
-   UI touched, the review says so and stops. A hook refuses the commit and the PR while UI files
-   changed without a passed `/ux-review`, and only that review can record it (in a cloud session it
-   only warns, see below; a Stop hook then reminds the session until a review covers the UI).
 
-**UX review on the Mac (cloud session).** A cloud session does all the work itself (code, checks,
-fixes, commits, PR); only `/ux-review` may go to the user's Mac, where it runs faster. When it is time
-for `/ux-review`:
+Fix what they find, or answer a finding with a reason, and only then open the PR: an open
+security finding blocks the PR.
 
-- **Mac reachable** (the session can start a Remote Control session on it, in this repository's
-  folder, and it starts): push the branch, then start that local session with this brief: fetch the
-  branch, check it out in a new worktree (`git worktree add ../wt-ux-<slug> origin/<branch>`), start
-  its stack there, run `/ux-review` there, hand back the full report verbatim with the reviewed
-  commit's sha (`git rev-parse HEAD` in that worktree), then stop the stack (`docker compose down -v`)
-  and remove the worktree. It edits, commits and pushes nothing. The cloud session then fixes the
-  findings itself, pushes, runs the review again the same way if needed, and publishes the report on
-  the PR as usual, with `<!-- local-review:ux -->` first and `Commit <sha>` of the commit the Mac
-  reviewed (never a later one). Here the commit, the push and the PR may come before `/ux-review`:
-  the task is done only once its report is published and covers the head commit's UI.
-- **Mac not reachable** (no tool to reach it, device offline, approval not given right away, or the
-  local session fails or hands back no report): run `/ux-review` here in the cloud, as for any
-  session. Don't wait for the Mac, don't block, don't leave the task half done.
+Once the PR is open and **its CI is green**, run `/ux-review`, once (a real-browser check against
+`docs/ux-guidelines.md`, in the `ux-reviewer` subagent, which doesn't see the conversation). Skip it only
+when `.claude/hooks/ux-review-gate.sh --files` lists nothing and neither `src/Service/` nor `src/Dto/`
+changed: a behaviour change in a shared PHP class changes what users see (no hook checks these two
+folders, which would ask for a review of every service: it is up to you). Fix everything it finds in one
+push, then run it a second time, on the fixes only. An **important** finding still there after that
+second pass goes to the user, with what was tried: no third pass without their word (a merge of `main`
+that changes the PR's UI files doesn't count as one). A hook refuses the merge while the UI has no passed
+`/ux-review`, and only that review can record it.
 
-Fix what they find, or answer a finding with a reason, and only then commit or open the PR: an open
-security finding blocks the PR. A feature isn't done until it has a test that exercises it the way a
+A feature isn't done until it has a test that exercises it the way a
 caller would: an HTTP request for a controller, a Live action for a component, a service call for a
 service, not just "it didn't throw".
 
@@ -81,9 +75,9 @@ away, without asking (if turning it on is refused, say so and carry on), follow 
 publish each local review's report as a PR comment starting with its marker
 (`<!-- local-review:code -->`, `<!-- local-review:security -->`, `<!-- local-review:ux -->`), then merge
 it yourself only through the command `.claude/hooks/merge-gate.sh` checks. A `risk:sensitive` PR, or
-one with no risk label, is merged by a human. The details (merge conditions, what the CI does, Claude's
-review in the CI) are in `docs/pr-workflow.md`: read it before merging. Tags and releases are a
-human's call.
+one with no risk label, is merged by a human. The `follow-pr` skill has the
+details (merge conditions included): use it once the PR is open and before merging. Tags and releases
+are a human's call.
 
 When a review flags the same kind of issue a second time, fix it at the source: a rule here, in
 `REVIEW.md` or `docs/`, or an automated check, not only the line.
@@ -94,18 +88,14 @@ Subagents (the `Agent` tool) are allowed, without asking: a wide search of the c
 independent tasks run in parallel, a review with fresh context. Pages, Live Components and Stimulus
 controllers can go to the project's agent `shadcn-symfony-ux-frontend` (`.claude/agents/`). A
 subagent that develops follows the same rules as the session: it reads this file,
-`docs/live-components.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
+`docs/live-components.md`, `docs/ui-kit.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
 (`isolation: "worktree"`), runs its stack, checks and reviews there, `/ux-review` included, and stops
-its stack (`docker compose down -v`) before handing back. In a cloud session, `isolation: "worktree"`
-is refused and the VM has one stack, on the main checkout: the subagent creates its folder with
-`git worktree add ../wt-<slug> -b <branch> origin/main`, commits and pushes there without a stack; for
-the checks that need one, the main session removes that folder (`git worktree remove ../wt-<slug>`),
-checks the branch out in its own copy and runs them there. A subagent that can't run a review itself
+its stack (`docker compose down -v`) before handing back. A subagent that can't run a review itself
 says so, and the main session runs it on its branch. It hands back the text of each local review it
 ran, with its findings and what it did about them, so the PR publishes them as comments with their
 markers. `ux-reviewer` is started by `/ux-review` only, to review without seeing the conversation. A
-subagent only knows its brief: give it the goal, the files concerned and what is expected, then check
-what it reports before using it. Two subagents never edit the same files at the same time.
+subagent only knows its brief: give it the goal, the files concerned and what is expected, then
+check what it reports before using it. Two subagents never edit the same files at the same time.
 
 ## Conventions
 
@@ -126,21 +116,11 @@ Follow https://symfony.com/doc/current/best_practices.html:
   a library. New capability = `composer require <package>` and its Flex recipe, never a hand-edited
   `config/bundles.php`. Contrib recipes are on: if a bundle isn't registered, look for "IGNORING" and
   run `composer recipes:install <package> --force`.
-- Bind request data with `#[MapRequestPayload]` / `#[MapQueryString]`, never `json_decode()`; a list's
-  filters read back from the URL go through `#[ValueResolver(ListQueryValueResolver::class)]`, which
-  drops a value typed by hand instead of a 404.
-- Constructor property promotion; `readonly` for DTOs and value objects.
-- Name an injected repository after its class (`ExerciseRepository $exerciseRepository`), never
-  `$exercises`/`$links`.
-- Mutual exclusion with `symfony/lock` (`LockFactory`), never a hand-built flag or lock file.
-- `UserChecker` runs at login only (an open session is closed by `User::isEqualTo()`, which must keep
-  Symfony's default password / roles / identifier checks); only a
-  `CustomUserMessageAccountStatusException` reaches the login page.
-- `User::$roles` is a JSON column that DQL can't search: filter roles in PHP.
 - Schema changes go through migrations (`make:migration`, `doctrine:migrations:migrate`), never
   `doctrine:schema:update` or hand-written SQL.
 - A classic route that changes data is POST-only and carries `#[IsCsrfTokenValid]` (see
   `ProgramController`); nothing changes data on GET.
+- PHP details (request data, naming, locks, `UserChecker`, roles): `.claude/rules/php.md`.
 - `.env` holds defaults only; secrets in `.env.local` or `secrets:set`, read via `%env(...)%`.
 
 ## Directory structure
@@ -173,35 +153,21 @@ the class name (`ExerciseLibrary`, `ProfileEditor`).
 
 ## Front-end
 
-- Twig only renders, never logic: data, filtering, `is_granted` checks and derived state live in PHP
-  (a service exposed by an `#[AsTwigComponent]` class or the controller), e.g.
-  `App\Service\SidebarProvider` → `AppSidebar`.
-- UI from the shadcn kit (`templates/components/`, `<twig:Button>`) before custom UI.
-- The Symfony UX skills in `.claude/skills/` are generic upstream copies: where their examples
-  persist through the EntityManager or leave out `#[IsGranted]`, this file's conventions win.
-- Forms that create or edit data, and lists, are Live Components; they re-check access themselves
-  (`#[IsGranted]` on the class, voters in each `#[LiveAction]`). How: `docs/live-components.md`.
-- Icons are Lucide (`symfony/ux-icons`), locked in `assets/icons/` with `ux:icons:lock`.
+- Twig only renders, never logic; UI from the shadcn kit (`templates/components/`) before custom UI.
+- Forms that create or edit data, and lists, are Live Components, which re-check access themselves
+  (`#[IsGranted]` on the class, voters in each `#[LiveAction]`).
+- The rest: `.claude/rules/front-end.md`.
 
 ## Internationalisation (FR / EN)
 
-- No hardcoded UI text: keys in `translations/messages.{fr,en}.yaml` (`'key'|trans` in Twig,
-  `new TranslatableMessage('key')` in PHP). Every key in both files.
-- Free-text user content (notes, program/day names) is displayed as-is, never translated.
-- Locale is sticky in the session (`App\EventListener\LocaleListener`): login-page choice, overwritten
-  at login by `User::$locale`, else `Accept-Language`, then `fr`. Anything that changes
-  `User::$locale` must also write the session key. Supported locales: `App\Enum\Locale`.
-- Numbers/dates: `format_number` / `format_date`.
-- Test requests default to `Accept-Language: en`: tests asserting French text use
-  `App\Tests\Support\CreatesFrenchClient`. `loginUser()` skips `LoginSuccessEvent`: test the profile
-  language through the real login form.
+No hardcoded UI text: keys in `translations/messages.{fr,en}.yaml` (`'key'|trans` in Twig,
+`new TranslatableMessage('key')` in PHP), every key in both files. Free-text user content (notes,
+program/day names) is displayed as-is, never translated. The rest: `.claude/rules/translations.md`.
 
 ## Testing
 
-Functional tests extend `WebTestCase`, service tests `KernelTestCase`; run `bin/phpunit`.
-The test DB is shared and never purged: a test asserting a list's exact rows only reads its own data
-(delete its `%@<class>.test` accounts in `setUp()`, filter on that domain). Live Component tests:
-`docs/live-components.md`.
+Functional tests extend `WebTestCase`, service tests `KernelTestCase`; run `bin/phpunit`. The rest:
+`.claude/rules/testing.md`.
 
 ## Git: Conventional Commits
 
@@ -215,10 +181,6 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
   stays on the same branch. Questions, reviews and reads stay in the current folder.
 - Right after entering the worktree, rename its branch to the format above with
   `git branch -m <type>/<issue>-<slug>`: a generated name (`claude/…`, `worktree-…`) never stays.
-- **Cloud session**: no worktree for the session; work in the checkout on a branch in the format above
-  created from `origin/main` (`git checkout -b <type>/<issue>-<slug> origin/main`), and push that one:
-  the `claude/…` branch the session was given is not used, and the git hooks refuse it there too.
-  What changes there (`gh pr`, merge, UX review): `docs/dev-environment.md`, "Cloud session".
 - The git hooks (enabled by the session-start hook) refuse, in a Claude Code session, a commit on
   `main` or on a branch outside the format, a push to `main`, any tag push, and a message that isn't a
   Conventional Commit.
@@ -226,10 +188,10 @@ The test DB is shared and never purged: a test asserting a list's exact rows onl
   "sport tracking" (https://github.com/users/mathisrome/projects/7): Backlog, Ready, In progress,
   In review, then Done. The board follows the work by itself (`.github/workflows/move-issues.yaml`):
   pushing `<type>/<issue>-<slug>` moves the issue to In progress, opening its PR (not a draft) to
-  In review, merging it to Done. So name the branch after the issue you work on and write `Closes #n`
-  in the PR body: nothing to move by hand, and a cloud session can't reach the board anyway. A need
-  described by a coach or an athlete goes through `/besoin` (`.claude/skills/besoin/`): an interview
-  in French that ends with the stories created in Backlog.
+  In review, merging it to Done. So name the branch after the issue you work on and write
+  `Closes #n` in the PR body: nothing to move by hand. A need described by a coach or an athlete goes
+  through `/besoin` (`.claude/skills/besoin/`): an interview in French that ends with the stories
+  created in Backlog.
 
 ## Code style
 
@@ -252,28 +214,9 @@ extensions).
   skipped in `withSkip()` with its reason, without touching the rest of the set.
 - Fix PHPStan errors rather than ignoring them. A justified ignore is inline and specific:
   `// @phpstan-ignore <identifier> (reason)`. No baseline.
-- Architecture and access rules are checked by code, in `tests/Architecture/`:
-  - `ArchitectureRules.php` (phpat, run by PHPStan): controllers extend `AbstractController`, nothing
-    outside `Service/`, `Repository/` and `DataFixtures/` touches the EntityManager,
-    `Controller/Admin/` controllers carry `#[IsGranted]`, repositories and
-    voters extend their base class, value objects are readonly, entities don't depend on the layers
-    above them.
-  - `AccessControlArchitectureTest.php` (PHPUnit): `ROLE_ADMIN` on every `/admin` route, every route
-    declares its methods (login and logout excepted) and a POST route is POST-only with `#[IsCsrfTokenValid]`, `#[IsGranted]` on
-    every Live Component, `src/` organised by type.
-  - `SpacingScaleTest.php` (PHPUnit): every template, the kit's included, and every stylesheet keep to
-    the 8 px grid of `docs/ux-guidelines.md` (gaps and margins on the grid, no `space-*`, no arbitrary
-    spacing value; paddings are free).
-  - `DesignTokensTest.php` (PHPUnit): the same files keep to the design tokens of Apple's HIG in
-    `docs/ux-guidelines.md`: semantic colour tokens only (no palette colour, no colour literal outside
-    a token), the type scale, the system font. A Claude hook and the pre-commit hook run it with
-    `SpacingScaleTest` as soon as a template, a controller or a stylesheet changes.
-  - `SymfonyVersionTest.php` (PHPUnit): every Symfony component stays on the minor of
-    `extra.symfony.require`, the indirect ones held by a line in `conflict` (`composer.json`), since
-    Dependabot runs Composer without Flex.
-
-  An exception is declared there with its reason. A rule of this file that code can check goes
-  there rather than staying text.
+- Architecture, access, design and loading rules are checked by code in `tests/Architecture/` (the
+  list: `docs/architecture-tests.md`). An exception is declared there with its reason. A rule of this
+  file that code can check goes there rather than staying text.
 
 ## Discover, don't guess
 

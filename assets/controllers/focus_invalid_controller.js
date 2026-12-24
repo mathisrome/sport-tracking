@@ -36,10 +36,21 @@ export default class extends Controller {
             return;
         }
         const component = await getComponent(root);
+        // Not the render of a field's validation still under way, which the action waits for. The action may
+        // also have left already: getComponent() answers a few milliseconds later.
+        let sent = component.backendRequest?.actions.length > 0;
+        const onRequest = ({ actions }) => {
+            sent ||= actions.length > 0;
+        };
         const onRender = () => {
+            if (!sent) {
+                return;
+            }
+            component.off('request:started', onRequest);
             component.off('render:finished', onRender);
             this.#focusFirstInvalid(root);
         };
+        component.on('request:started', onRequest);
         component.on('render:finished', onRender);
     }
 

@@ -1,8 +1,90 @@
+{#- C1 · The coach's dashboard (App\Service\CoachDashboardProvider): their active athletes, then the latest
+    sessions those completed, side by side once the page has the room. -#}
 {% extends 'layout/app.html.twig' %}
 
-{% block title %}{{ 'coaching.title'|trans }}{% endblock %}
+{% block title %}{{ 'coaching.dashboard.title'|trans }}{% endblock %}
 
 {% block main %}
-    <twig:PageTitle>{{ 'coaching.title'|trans }}</twig:PageTitle>
-    <twig:ComingSoon icon="lucide:users" description="{{ 'coaching.coming_soon'|trans }}" />
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <twig:PageTitle>{{ 'coaching.dashboard.title'|trans }}</twig:PageTitle>
+        <twig:Button as="a" href="{{ path('app_coaching_athlete_invite') }}" data-test="dashboard-invite">
+            <twig:ux:icon name="lucide:user-plus" data-icon="inline-start" />
+            {{ 'coaching.athletes.invite.title'|trans }}
+        </twig:Button>
+    </div>
+
+    {% if dashboard.athletes is empty %}
+        <twig:Empty data-test="dashboard-no-athlete">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon">
+                    <twig:ux:icon name="lucide:users" />
+                </twig:Empty:Media>
+                <twig:Empty:Title>{{ 'coaching.athletes.empty'|trans }}</twig:Empty:Title>
+                <twig:Empty:Description>{{ 'coaching.dashboard.empty_help'|trans }}</twig:Empty:Description>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% else %}
+        <div class="@container">
+            <div class="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-2">
+                <section class="flex min-w-0 flex-col gap-2" data-test="dashboard-athletes">
+                    <twig:SectionTitle>{{ 'coaching.athletes.section.athletes'|trans }}</twig:SectionTitle>
+                    <twig:Item:Group>
+                        {% for row in dashboard.athletes %}
+                            {% if not loop.first %}<twig:Item:Separator />{% endif %}
+                            <div role="listitem" data-test="dashboard-athlete-{{ row.athleteId }}">
+                                <twig:Item as="a" href="{{ path('app_coaching_athlete_show', {id: row.athleteId}) }}">
+                                    <twig:Item:Content class="gap-0">
+                                        <p class="font-medium break-words" data-test="athlete-name">{{ row.name }}</p>
+                                        <p class="break-words text-muted-foreground" data-test="athlete-program">{{ row.programName ?? 'coaching.dashboard.no_program'|trans }}</p>
+                                        {% if row.hasPlannedDays %}
+                                            <p class="text-xs text-muted-foreground" data-test="athlete-week">{{ 'coaching.dashboard.week'|trans({'%done%': row.week.done, '%planned%': row.week.planned}) }}</p>
+                                        {% elseif row.programName is not null %}
+                                            <p class="text-xs text-muted-foreground" data-test="athlete-week">{{ 'coaching.dashboard.no_planned_day'|trans }}</p>
+                                        {% endif %}
+                                        <p class="text-xs text-muted-foreground" data-test="athlete-last-session">{{ row.lastSessionAt ? 'coaching.dashboard.last_session'|trans({'%date%': row.lastSessionAt|format_date('medium')}) : 'coaching.dashboard.no_session'|trans }}</p>
+                                    </twig:Item:Content>
+                                    <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                                </twig:Item>
+                            </div>
+                        {% endfor %}
+                    </twig:Item:Group>
+                </section>
+
+                <section class="flex min-w-0 flex-col gap-2" data-test="dashboard-sessions">
+                    <twig:SectionTitle>{{ 'coaching.dashboard.sessions'|trans }}</twig:SectionTitle>
+                    {% if dashboard.sessions is empty %}
+                        <twig:Empty data-test="dashboard-no-session">
+                            <twig:Empty:Header>
+                                <twig:Empty:Media variant="icon">
+                                    <twig:ux:icon name="lucide:dumbbell" />
+                                </twig:Empty:Media>
+                                <twig:Empty:Title>{{ 'coaching.dashboard.no_session'|trans }}</twig:Empty:Title>
+                            </twig:Empty:Header>
+                        </twig:Empty>
+                    {% else %}
+                        <twig:Item:Group>
+                            {% for session in dashboard.sessions %}
+                                {% if not loop.first %}<twig:Item:Separator />{% endif %}
+                                <div role="listitem" data-test="dashboard-session-{{ session.id }}">
+                                    <twig:Item as="a" href="{{ path('app_workout_session_recap', {id: session.id}) }}">
+                                        <twig:Item:Content class="gap-0">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <p class="min-w-0 font-medium break-words">{{ session.athlete.displayName }}</p>
+                                                {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
+                                            </div>
+                                            <p class="break-words text-muted-foreground">{{ session.programDay.name }}</p>
+                                            <p class="text-xs break-words text-muted-foreground">
+                                                {{- session.finishedAt|format_date('medium') }}, {{ session.program.name }}, {{ 'workout.week'|trans({'%number%': session.programWeekNumber}) -}}
+                                            </p>
+                                        </twig:Item:Content>
+                                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                                    </twig:Item>
+                                </div>
+                            {% endfor %}
+                        </twig:Item:Group>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+    {% endif %}
 {% endblock %}

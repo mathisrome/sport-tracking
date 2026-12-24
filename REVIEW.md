@@ -1,7 +1,11 @@
 # REVIEW.md
 
-What a review of this repo looks for. It complements `CLAUDE.md` (the conventions): a change that
-breaks a rule written there is a finding, and so is a change that makes a rule there out of date.
+What a review of this repo looks for. It complements `CLAUDE.md` (the conventions) and
+`.claude/rules/` (those of one kind of file): a change that breaks a rule written there is a finding,
+and so is a change that makes a rule there out of date.
+
+Before judging, read every file of `.claude/rules/` whose `paths` match a file of the diff: reading the
+diff doesn't load them. In the CI, the base branch's are in `.base-rules/.claude/rules/`.
 
 ## What counts as a failure here
 
@@ -18,13 +22,13 @@ Report these first; each is a real bug, not a matter of taste:
    `orphanRemoval` that deletes more than intended, a missing transaction around multi-step writes.
 3. **Untranslated or one-sided text.** Hardcoded UI text, or a key added to only one of
    `messages.fr.yaml` / `messages.en.yaml`. User content (notes, program/day names) passed through
-   `|trans`. French text (`messages.fr.yaml`, a French doc or skill) that breaks `docs/writing-fr.md`:
+   `|trans`. French text (`messages.fr.yaml`, a French doc or skill) that breaks `.claude/rules/writing-fr.md`:
    `.claude/hooks/french-typography.sh --diff origin/main` spots dashes, arrows, `...` and emoji;
    straight quotes, spacing, typos and anglicisms are read.
 4. **A Live Component that stops working in the browser.** An unknown `data-action` /
    `data-loading` modifier (it stops the whole controller), a `PasswordType` without
    `'always_empty' => false`, a file input not sent with `data-live-action-param="files|…"`, a kit
-   file overwritten without its local fix (see `docs/live-components.md`).
+   file overwritten without its local fix (see `docs/ui-kit.md`).
 5. **No test for the behaviour.** A feature or a fix without a test that exercises it as a caller
    would (HTTP request, Live Component action, service call). A bug fix's test fails without the fix.
 6. **Docs that lie.** `CLAUDE.md`, `REVIEW.md`, `docs/`, `.claude/` or a docblock that no longer matches the code.
@@ -69,8 +73,9 @@ reason when it is a false positive. A finding is closed when a later commit fixe
 
 ## UX review
 
-Every pull request also gets `/ux-review`, even when the UI seems unchanged (it stops by itself when
-no UI is touched; the UI files are listed in `.claude/hooks/ux-review-gate.sh`): a real-browser walk
+Every pull request that changes the UI (the files listed in `.claude/hooks/ux-review-gate.sh`) or a
+shared PHP class (`src/Service/`, `src/Dto/`) also gets `/ux-review`, once its CI is green, then once more
+on the fixes: its report may not be there yet when this review runs, which isn't a finding. It is a real-browser walk
 through the changed pages, at 375 px, on a tablet and on desktop, in both languages, against
 `docs/ux-guidelines.md`, in a subagent that doesn't see the conversation. It reports in the format
 below, and its report is published on the PR (`<!-- local-review:ux -->`, ending with `Commit <sha>`).
@@ -88,7 +93,7 @@ only the file touched but the kind of change made there.
    `security.yaml`, CSRF, `User`, sessions and services config, bundles), secrets and `.env*`,
    sign-up through an invitation and anything that handles a token, uploads (`AvatarStorage`), users
    and roles (`src/Controller/Admin/`, `UserAdministration`), what frames merging (workflows, CI
-   scripts, PR template, these lists, this file, `docs/pr-workflow.md`), all of `.claude/` (hooks, settings, skills and
+   scripts, PR template, these lists, this file), all of `.claude/` (hooks, settings, rules, skills and
    subagents, which can declare hooks), the git hooks, a sub-folder's `CLAUDE.md`, and production
    (`Dockerfile`, `frankenphp/`, `compose.prod.yaml`). Any change there gives `sensitive`, whatever its
    size, and `merge-gate.sh` refuses to merge it. Same, outside the list, for an `#[IsGranted]` or a
@@ -122,7 +127,7 @@ optional a rule, whatever it is (merge, review, tests, access, security, archite
 Docs describing what the PR adds or fixes are judged like the code they describe. A `sensitive`
 change gets a thorough review, and the author reads it themself before merging. When in doubt between
 two levels, the review takes the higher one. Claude's review in the CI reads these rules, `CLAUDE.md`,
-`docs/` and the path lists from the base branch, never from the PR.
+`.claude/`, `docs/` and the path lists from the base branch, never from the PR.
 
 ## What not to report
 
@@ -130,7 +135,7 @@ two levels, the review takes the higher one. Claude's review in the CI reads the
   what they would catch, nor what the rules of `tests/Architecture/` check. An exception added to one
   of those rules (or to `rector.php`'s `withSkip()`) is a finding when its reason doesn't hold.
 - Naming, comment wording, or "could be cleaner" with no behaviour behind it, unless it breaks a
-  rule written in `CLAUDE.md`.
+  rule written in `CLAUDE.md` or `.claude/rules/`.
 - Ignore: `vendor/`, `assets/vendor/`, `assets/icons/` (generated by `ux:icons:lock`),
   `var/`, `public/assets/`, `composer.lock`, `importmap.php` version bumps, `symfony.lock`.
 - Kit files in `templates/components/` and `assets/controllers/` copied by `ux:install`: review only

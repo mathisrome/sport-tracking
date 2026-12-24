@@ -160,7 +160,7 @@ suggéré (optionnel, ex. lundi).
 | muscle ciblé (slot) | enum, défaut = muscle de l'exo | Chest |
 | technique* | enum `SetTechnique` | Top Set |
 | groupe | identifiant de groupe liant des exercices consécutifs (APS, Bi Set, Giant Set, Superset) | H+I = APS |
-| warm-up | texte court | 2-3 |
+| warm-up | nombre de séries ou fourchette (0 à 10), sans repos | 2-3 |
 | séries* | int 1–10 | 1 |
 | reps min / reps max / AMRAP | int, int, bool | 6 – 8 |
 | tempo | texte (Control, Paused, 3-1-1) | Control |
@@ -182,8 +182,9 @@ les modifications du coach n'altèrent pas l'historique), ordre, note athlète, 
 valeur telle que tapée), unité de saisie (`kg` | `lb`, pour réafficher exactement ce que
 l'athlète a tapé sans arrondi parasite), libellé de charge (texte, nullable : « PDC »,
 « 1 noir + 2 rouges »), RPE (décimal), type (`warmup` | `work`). Les séries
-d'échauffement sont **optionnelles** (bouton « + Échauffement ») et sont exclues du
-volume, des stats, des records et de la « semaine précédente ».
+d'échauffement se saisissent comme les autres : autant de lignes que le minimum prescrit
+(2 pour « 2-3 »), les suivantes avec le bouton « + Échauffement ». Elles n'ont pas de repos
+et sont exclues du volume, des stats, des records et de la « semaine précédente ».
 
 **WellnessCheckIn** : séance, humeur, sommeil, énergie, courbatures haut, courbatures bas,
 nutrition, stress, motivation (1–5 chacun), note.
@@ -213,16 +214,16 @@ serveur.
    prescrite. **Démarrage manuel par défaut** ; une préférence du profil (« Lancer le repos
    automatiquement après chaque série », désactivée par défaut) le démarre dès la
    validation.
-2. `POST /seance/{id}/repos` crée un `RestTimer` (`endsAt = now + durée`) et envoie un
-   message Messenger `RestTimerElapsed` avec un `DelayStamp` de la durée.
+2. L'action `start` du Live Component `RestTimerBar` (comme toute la saisie de la séance, pas de route
+   dédiée) crée un `RestTimer` (`endsAt = now + durée`) et envoie un message Messenger `RestTimerElapsed` avec un `DelayStamp` de la durée.
 3. L'écran affiche le compte à rebours calculé depuis `endsAt` (heure serveur), donc il
    reste juste après un retour dans l'appli ou un rechargement de la page.
 4. +15 s / Passer modifient `endsAt` ou le statut. Le handler vérifie à l'exécution que le
    minuteur est toujours `running` et que `endsAt` est atteint ; sinon il ignore le message
    (un nouveau message est envoyé lors d'un +15 s).
 5. **Deux notifications Web Push** : un rappel **10 s avant** la fin (« Plus que 10 s »),
-   puis la fin (« Repos terminé, à toi : I · Overhead Cable Extension, série 2 ») +
-   vibration/son si l'appli est au premier plan. Deux messages différés sont donc envoyés
+   puis la fin (« Repos terminé, à vous », suivi de « I, Overhead Cable Extension, série 2 »).
+   Une vibration et un son les remplacent si la séance est à l'écran. Deux messages différés sont donc envoyés
    (`RestTimerReminder` à `endsAt - 10 s`, `RestTimerElapsed` à `endsAt`), chacun revérifié
    à l'exécution. Pas de rappel si le repos dure 20 s ou moins.
 
@@ -233,11 +234,10 @@ Contraintes techniques :
   (`PushSubscription` : user, endpoint, clés, userAgent). L'app doit devenir une **PWA**
   (manifest) : sur iPhone, les notifications web ne fonctionnent que si l'app est ajoutée à
   l'écran d'accueil (iOS 16.4+).
-- Envoi : vérifier si un bridge Symfony Notifier couvre le Web Push dans la version
-  installée ; sinon la bibliothèque `minishlink/web-push` (licence MIT) branchée dans un
-  service dédié.
+- Envoi : bibliothèque `minishlink/web-push` (licence MIT) branchée dans un service dédié
+  (`PushNotifier`), car aucun bridge Symfony Notifier ne couvre le Web Push.
 - Demande de permission de notification au premier lancement de séance, pas à
-  l'inscription.
+  l'inscription. Le profil permet ensuite de les couper ou de les remettre, appareil par appareil.
 
 ### 5.8 « Semaine précédente »
 Pour chaque exercice d'une séance, on affiche les séries de la **dernière séance terminée**
@@ -255,7 +255,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 - **Profil** : nom, prénom, email, mot de passe, langue (FR/EN), **unité de charge
   (kg/lb)**, photo ; préférences de séance : repos automatique après chaque série (off
   par défaut), notifications activées sur cet appareil ; préférences de notification :
-  push et/ou mail pour « nouvelle semaine publiée » et « commentaire du coach ».
+  push et/ou mail pour « semaine ou programme publié » et « commentaire du coach ».
 - **Acceptation d'invitation coach** (lien mail → création de compte ou liaison).
 
 ### 6.2 Athlète
@@ -289,7 +289,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 |---|---|---|
 | Programme | nom, athlète, objectif, date de début, nb semaines | nom 3–100 car. ; athlète ∈ athlètes du coach ; quota athlète autonome |
 | Jour | nom, jour de semaine | 1 à 7 jours par programme, positions uniques |
-| Exercice prescrit | cf. §5.4 | séries 1–10 ; repsMin ≤ repsMax ; AMRAP exclut les reps ; RPE 1–10 pas 0,5 ; repos 0–600 s |
+| Exercice prescrit | cf. §5.4 | échauffement 0–10, nombre ou fourchette ; séries 1–10 ; repsMin ≤ repsMax ; AMRAP exclut les reps ; RPE 1–10 pas 0,5 ; repos 0–600 s |
 | Exercice (bibliothèque) | nom, muscle, muscles secondaires, URL YouTube, consignes | URL YouTube valide (watch, youtu.be, shorts) ; nom unique par propriétaire |
 | Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE 1–10 pas 0,5 (facultatif pour l'échauffement) |
 | Check-in | 8 notes 1–5, note | tous optionnels |
@@ -331,6 +331,9 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   | Commentaire du coach sur une séance | athlète | push + mail |
   | Séance terminée | coach | dans le tableau de bord (push/mail ❓ V1.1) |
   | Invitation coach | athlète invité | mail |
+  « Semaine publiée » couvre aussi la publication du programme. Une semaine publiée dans un programme encore
+  en brouillon n'est pas annoncée : la publication du programme l'est. Rien n'est envoyé à qui publie son
+  propre programme. Le push passe par `PushNotifier` (§5.7), l'e-mail par Symfony Mailer.
 - **Minuteur de repos côté serveur** + notification Web Push (§5.7) ; l'app est
   installable en PWA.
 - Vidéo via `youtube-nocookie.com` (RGPD), chargée à la demande.
@@ -364,7 +367,7 @@ Plus aucune question bloquante pour la V1. Décisions prises (26/11/2026) :
 | Correction d'une séance terminée | Possible pendant 24 h |
 | Langue | Toute l'application en **français et anglais** |
 | Démarrage du repos | Manuel par défaut, option « auto » dans le profil |
-| Séries d'échauffement | Saisie optionnelle, exclues des stats |
+| Séries d'échauffement | Le minimum prescrit est proposé à la saisie, le reste s'ajoute ; sans repos, exclues des stats |
 | Notifications de repos | Rappel 10 s avant + fin |
 | Unité de charge | kg ou lb au choix (stockage valeur + unité saisies) |
 | Semaine publiée / commentaire coach | Push + mail |

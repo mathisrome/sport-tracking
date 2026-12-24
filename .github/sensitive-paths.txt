@@ -30,8 +30,9 @@
 ^src/Service/UserAdministration\.php$
 # What frames the merge: workflows (CI, review), CI scripts, PR template, these lists. And everything
 # that guides or guards the agents: Claude Code hooks (including the merge gate, and guard-bash.sh
-# which calls it), settings and permissions, cloud session setup, and also skills and subagents,
-# whose frontmatter can declare hooks and permissions that run outside guard-bash.sh; git hooks.
+# which calls it), settings and permissions, rules, and also skills and subagents
+# (the merge rules Claude follows are one, follow-pr), whose frontmatter can declare hooks and
+# permissions that run outside guard-bash.sh; git hooks.
 ^\.github/
 ^\.claude/
 ^\.githooks/
@@ -42,8 +43,6 @@
 /\.claude/
 # The review's own rules.
 ^REVIEW\.md$
-# The merge rules Claude follows (the merge gate checks them, but a change to them is a human's).
-^docs/pr-workflow\.md$
 # Production: image, startup (the entrypoint migrates the database and may load fixtures) and
 # composition. A startup failure costs more to repair than a bug in a page.
 ^Dockerfile

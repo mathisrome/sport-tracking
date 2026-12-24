@@ -1,0 +1,20 @@
+{#- A3 · Before a session, how its athlete feels (WorkoutSessionController::checkIn(), WellnessCheckInForm). Full screen, like the session it leads to: "Skip" is the way out. -#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'wellness.title'|trans }}{% endblock %}
+
+{% block meta %}
+    {#- Back reads the page again: Turbo's copy would show the sliders as left over a form that no longer holds their values. -#}
+    <meta name="turbo-cache-control" content="no-cache">
+{% endblock %}
+
+{% block main %}
+    <div class="mx-auto flex w-full max-w-xl flex-col gap-4" data-focus-mode data-test="wellness-check-in">
+        <div>
+            <twig:PageTitle id="wellness-title">{{ 'wellness.title'|trans }}</twig:PageTitle>
+            <p class="text-sm break-words text-muted-foreground">{{ session.programDay.name }}</p>
+        </div>
+        <p class="text-sm">{{ 'wellness.description'|trans }}</p>
+        <twig:WellnessCheckInForm :session="session" />
+    </div>
+{% endblock %}

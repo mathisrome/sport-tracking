@@ -21,9 +21,11 @@ use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
+use App\ValueObject\Load;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
 
@@ -71,18 +73,20 @@ final class WorkoutSessionControllerTest extends WebTestCase
 
         $this->client->submit($crawler->filter(\sprintf('[data-test="workout-day-%d"] form', $this->day->getId()))->form());
         $session = $this->sessionInProgress();
-        self::assertResponseRedirects('/sessions/'.$session->getId(), 303);
+        self::assertResponseRedirects(\sprintf('/sessions/%d/check-in', $session->getId()), 303);
         self::assertSame(1, $session->getProgramWeekNumber());
         self::assertCount(3, $session->getExercises());
 
-        $this->client->followRedirect();
+        // The check-in (A3) comes first: skipped here.
+        $crawler = $this->client->followRedirect();
+        $this->client->click($crawler->filter('a[data-test="wellness-skip"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 1/3');
         self::assertSelectorExists('[data-controller~="wake-lock"]');
         // Played full screen: the day's name shows once, in the page's heading, and moving on is pinned to the bottom.
         self::assertSelectorExists('[data-slot="sidebar-inset"] [data-focus-mode]');
         self::assertSelectorTextContains('h1[data-test="workout-day"]', 'Haut du corps');
-        self::assertSelectorExists('nav.sticky.bottom-0 [data-test="workout-next"]');
+        self::assertSelectorExists('.sticky.bottom-0 nav [data-test="workout-next"]');
         $card = \sprintf('[data-test="session-exercise-%d"]', $session->getExercises()[0]->getId());
         self::assertSelectorTextContains($card.' [data-test="exercise-letter"]', 'A');
         self::assertSelectorTextContains($card.' [data-test="exercise-name"]', 'Développé machine');
@@ -96,6 +100,10 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains($card.' [data-test="exercise-rest"]', '2 min');
         self::assertSelectorTextContains($card.' [data-test="exercise-target-rpe"]', '8,5');
         self::assertSelectorTextContains($card.' [data-test="exercise-coach-notes"]', 'Siège = 3');
+        // Its warm-up "2-3": the two expected are asked for, the third is up to the athlete.
+        self::assertSelectorExists($card.' [data-test="set-warmup-2"] input[data-test="set-reps"]');
+        self::assertSelectorNotExists($card.' [data-test="set-warmup-3"]');
+        self::assertSelectorNotExists($card.' [data-test^="set-remove-warmup-"]');
         // Three work rows (the prescribed sets), numeric keyboards.
         self::assertSelectorExists($card.' [data-test="set-work-3"]');
         self::assertSelectorNotExists($card.' [data-test="set-work-4"]');
@@ -172,7 +180,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
 
         $card = $this->card($press);
         $card->call('addWarmup');
-        self::assertSelectorExists('[data-test="set-warmup-1"]');
+        self::assertSelectorExists('[data-test="set-warmup-3"]');
         $card->call('addSet');
         self::assertSelectorExists('[data-test="set-work-4"]');
 
@@ -185,11 +193,11 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->setRow($press, SetType::Work, 4)->submitForm([$this->formName($press, SetType::Work, 4) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
 
         // A logged added row is counted once: the next one added is the next number, no phantom row.
-        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'warmupRows' => 1, 'workRows' => 4], $this->client);
+        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'warmupRows' => 3, 'workRows' => 4], $this->client);
         $this->client->catchExceptions(true);
         $card->call('addWarmup');
-        self::assertSelectorExists('[data-test="set-warmup-2"]');
-        self::assertSelectorNotExists('[data-test="set-warmup-3"]');
+        self::assertSelectorExists('[data-test="set-warmup-4"]');
+        self::assertSelectorNotExists('[data-test="set-warmup-5"]');
         self::assertSelectorExists('[data-test="set-work-4"]');
         self::assertSelectorNotExists('[data-test="set-work-5"]');
 
@@ -205,7 +213,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 1);
         $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '8']], 'save');
         self::assertFalse($this->reloadExercise($press)->isSkipped());
-        $this->assertComponentEmitEvent($row, 'set:logged');
+        $this->assertComponentEmitEvent($row, 'exercise:skip-changed');
 
         $card = $this->card($press);
         $card->set('note', '  Siège trop bas  ');
@@ -215,6 +223,133 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('saveNote');
         $capped = $this->reloadExercise($press);
         self::assertSame(SessionExercise::NOTE_MAX_LENGTH, mb_strlen((string) $capped->getAthleteNote()), 'Capped on the server.');
+    }
+
+    public function testAGroupedBlockIsEnteredRoundByRound(): void
+    {
+        $this->groupSquatAndCurl();
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        [, $squat, $curl] = $session->getExercises();
+
+        // An exercise alone keeps its sets on its card.
+        $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertCount(0, $crawler->filter('[data-test="session-rounds"]'));
+
+        $this->player($session)->call('next');
+        $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 2/2');
+        // One compact card per exercise, without its work sets.
+        self::assertCount(2, $crawler->filter('[data-test^="session-exercise-"]'));
+        self::assertCount(0, $crawler->filter('[data-test^="session-exercise-"] [data-test^="set-work-"]'));
+        self::assertSame('Superset', $crawler->filter('[data-test="exercise-technique"]')->first()->text());
+        // B S1, C S1, B S2, C S2, then B alone: C only has two sets.
+        self::assertSame(
+            ['Tour 1' => ['B Squat', 'C Curl'], 'Tour 2' => ['B Squat', 'C Curl'], 'Tour 3' => ['B Squat'], 'Tour 4' => ['B Squat']],
+            $this->rounds($crawler),
+        );
+        self::assertCount(1, $crawler->filter('[data-test="round-step-2-4"] [data-test="set-work-4"]'));
+        // The rest after each exercise: none after the squat, a minute after the curl.
+        self::assertSame(
+            ['Enchaîner avec C', 'Repos : 1 min', 'Enchaîner avec C', 'Repos : 1 min'],
+            $crawler->filter('[data-test="round-step-transition"]')->each(static fn (Crawler $text): string => $text->text()),
+        );
+
+        // A set of the round is stored on its own exercise.
+        $this->setRow($curl, SetType::Work, 1)->submitForm([$this->formName($curl, SetType::Work, 1) => ['reps' => '10', 'load' => '15', 'rpe' => '8']], 'save');
+        self::assertSame(10, $this->reloadExercise($curl)->getSetLog(SetType::Work, 1)?->getReps());
+        self::assertNull($this->reloadExercise($squat)->getSetLog(SetType::Work, 1));
+
+        // The coach reads the same rounds, without any action.
+        $this->client->loginUser($this->coach);
+        $view = $this->roundsOf($session)->render()->crawler();
+        self::assertCount(4, $view->filter('section'));
+        self::assertCount(0, $view->filter('input, button'));
+        self::assertSame(403, $this->roundsOf($session)->call('addSet', ['position' => 2])->response()->getStatusCode());
+        $this->client->loginUser($this->otherCoach);
+        self::assertSame(403, $this->roundsOf($session)->response()->getStatusCode());
+    }
+
+    public function testASetIsAddedToOrRemovedFromTheRounds(): void
+    {
+        $this->groupSquatAndCurl();
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $curl = $session->getExercises()[2];
+
+        $rounds = $this->roundsOf($session);
+        self::assertCount(0, $rounds->render()->crawler()->filter('[data-test^="round-remove-"]'));
+        $rounds->call('addSet', ['position' => 3])->call('addSet', ['position' => 3]);
+        self::assertSelectorExists('[data-test="round-4"] [data-test="round-step-3-4"]');
+        self::assertSelectorExists('[data-test="round-remove-3-4"][aria-label="Supprimer la série 4"]');
+        self::assertSelectorNotExists('[data-test="round-remove-3-3"]');
+        self::assertSelectorNotExists('[data-focus-after-render]');
+        // Only the last empty added row goes, the focus following.
+        $rounds->call('removeRow', ['position' => 3, 'number' => 2])->call('removeRow', ['position' => 1, 'number' => 3]);
+        self::assertSelectorExists('[data-test="round-step-3-4"]');
+        $rounds->call('removeRow', ['position' => 3, 'number' => 4]);
+        self::assertSelectorNotExists('[data-test="round-step-3-4"]');
+        self::assertSelectorExists('[data-test="round-remove-3-3"][data-focus-after-render]');
+        $rounds->call('removeRow', ['position' => 3, 'number' => 3]);
+        self::assertSelectorNotExists('[data-test="round-step-3-3"]');
+        self::assertSelectorExists('[data-test="round-add-3"][data-focus-after-render]');
+        // An exercise of another block is not added to.
+        $rounds->call('addSet', ['position' => 1]);
+        self::assertSelectorNotExists('[data-test^="round-step-1-"]');
+
+        // Logged, the added set is only erased by its own row, which tells the rounds.
+        $this->setRow($curl, SetType::Work, 3)->submitForm([$this->formName($curl, SetType::Work, 3) => ['reps' => '10', 'load' => '15', 'rpe' => '8']], 'save');
+        $rounds = $this->roundsOf($session, [3 => 3]);
+        $rounds->call('removeRow', ['position' => 3, 'number' => 3]);
+        self::assertSelectorExists('[data-test="round-step-3-3"]');
+        self::assertSelectorNotExists('[data-test="round-remove-3-3"]');
+        $row = $this->setRow($curl, SetType::Work, 3);
+        $row->call('edit');
+        $row->call('remove');
+        $this->assertComponentEmitEvent($row, 'set:removed')->withData(['type' => 'work', 'number' => 3, 'position' => 3]);
+        $this->roundsOf($session, [3 => 3])->call('onSetRemoved', ['type' => 'work', 'number' => 3, 'position' => 3]);
+        self::assertSelectorNotExists('[data-test="round-step-3-3"]');
+    }
+
+    public function testAPrescribedWarmUpIsAskedForOnTheCardOfAGroupedExercise(): void
+    {
+        $this->groupSquatAndCurl();
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->reloadDay()->getOrderedExercises()[1]->getPrescription()->setWarmup('1-2');
+        $em->flush();
+        $this->client->loginUser($this->athlete);
+
+        $rows = $this->groupedCard($this->start()->getExercises()[1])->render()->crawler()->filter('[data-test^="set-w"]');
+        self::assertSame(['set-warmup-1'], $rows->extract(['data-test']), 'The work sets are in the rounds.');
+    }
+
+    public function testASkippedExerciseLeavesTheRoundsAndItsWarmupStaysOnItsCard(): void
+    {
+        $this->groupSquatAndCurl();
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $squat = $session->getExercises()[1];
+
+        $card = $this->groupedCard($squat);
+        self::assertCount(1, $card->render()->crawler()->filter('[role="menuitem"][data-test="exercise-skip"]'));
+        $card->call('addWarmup');
+        self::assertSelectorExists('[data-test="set-warmup-1"]');
+        self::assertSelectorNotExists('[data-test^="set-work-"]');
+        $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
+        self::assertSelectorExists('[data-test="exercise-menu"][data-focus-after-render]');
+
+        $card->call('skip');
+        $this->assertComponentEmitEvent($card, 'exercise:skip-changed');
+        self::assertSelectorExists('[data-test="exercise-unskip"]');
+        $rounds = $this->roundsOf($session);
+        self::assertSame(['Tour 1' => ['C Curl'], 'Tour 2' => ['C Curl']], $this->rounds($rounds->render()->crawler()));
+        self::assertCount(0, $rounds->render()->crawler()->filter('[data-test="round-add-2"]'));
+
+        $this->groupedCard($session->getExercises()[2])->call('skip');
+        self::assertSame('Tous les exercices de ce bloc sont ignorés.', $this->roundsOf($session)->render()->crawler()->filter('[data-test="rounds-empty"]')->text());
+
+        $this->groupedCard($squat)->call('unskip');
+        self::assertCount(4, $this->rounds($this->roundsOf($session)->render()->crawler()));
     }
 
     public function testTheVideoAndInstructionsOpenInADrawerThePlayerOnlyOnceOpened(): void
@@ -285,13 +420,24 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-test^="set-remove-"]');
         // None left: the focus goes to "Add a set".
         self::assertSelectorExists('[data-test="exercise-add-set"][data-focus-after-render]');
-        // A warm-up row too: none is prescribed. Its French label agrees with "échauffement".
+        // A warm-up row too, past the two prescribed ("2-3"). Its French label agrees with "échauffement".
         $card->call('addWarmup');
-        self::assertSelectorExists('[data-test="set-remove-warmup-1"][aria-label="Supprimer l\'échauffement 1"]');
-        $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
-        self::assertSelectorNotExists('[data-test="set-warmup-1"]');
+        self::assertSelectorExists('[data-test="set-remove-warmup-3"][aria-label="Supprimer l\'échauffement 3"]');
+        $card->call('removeRow', ['type' => 'warmup', 'number' => 3]);
+        self::assertSelectorNotExists('[data-test="set-warmup-3"]');
         self::assertSelectorExists('[data-test="exercise-add-warmup"][data-focus-after-render]');
         self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
+        $card->call('removeRow', ['type' => 'warmup', 'number' => 2]);
+        self::assertSelectorExists('[data-test="set-warmup-2"]');
+
+        // A prescribed row whose logged set is deleted stays, and so does the focus.
+        $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'warmupRows' => 2, 'workRows' => 3], $this->client);
+        $this->client->catchExceptions(true);
+        foreach ([['warmup', 2], ['work', 3]] as [$type, $number]) {
+            $card->call('onSetRemoved', ['type' => $type, 'number' => $number]);
+            self::assertSelectorExists(\sprintf('[data-test="set-%s-%d"]', $type, $number));
+            self::assertSelectorNotExists('[data-focus-after-render]');
+        }
 
         // Logging an added row tells the card, which no longer offers "Delete" under it.
         $card->call('addSet');
@@ -310,7 +456,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 4);
         $row->call('edit');
         $row->call('remove');
-        $this->assertComponentEmitEvent($row, 'set:removed')->withData(['type' => 'work', 'number' => 4]);
+        $this->assertComponentEmitEvent($row, 'set:removed')->withData(['type' => 'work', 'number' => 4, 'position' => 1]);
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 4));
         // The card hears it and drops the row.
         $card = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($press), 'workRows' => 4], $this->client);
@@ -400,7 +546,10 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // The coach reviewing the session: no such menu item, nothing read.
         $this->client->loginUser($this->coach);
         $coachView = $this->card($press)->render()->crawler();
+        self::assertCount(0, $coachView->filter('[data-test^="set-warmup-"]'), 'No empty warm-up row: nothing to read.');
         self::assertCount(0, $coachView->filter('[data-test="exercise-previous-open"], [data-test="exercise-previous-drawer"]'));
+        $done = $this->card($this->reloadExercise($last->getExercises()[0]))->render()->crawler()->filter('[data-test^="set-warmup-"]');
+        self::assertSame(['set-warmup-1'], $done->extract(['data-test']), 'The warm-up done, not the second one asked for and left empty.');
     }
 
     public function testASessionLeftInProgressOnAnEarlierDayIsAbandonedAtTheNextLaunch(): void
@@ -417,7 +566,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // Not offered any more: the home page offers the days again.
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('[data-test="workout-resume"]');
-        self::assertSelectorExists('[data-test="workout-days"]');
+        self::assertSelectorExists('[data-test="workout-suggested"]');
         self::assertAnySelectorTextContains('[data-test="today-workout"] p', 'Force, semaine 1');
 
         $new = $this->start();
@@ -442,7 +591,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->request('GET', '/sessions/'.$session->getId());
         self::assertSelectorExists('a[data-test="workout-pause"][href="/"]');
         $crawler = $this->client->request('GET', '/');
-        self::assertSelectorNotExists('[data-test="workout-days"]');
+        self::assertSelectorNotExists('[data-test="workout-start"]');
         $this->client->click($crawler->filter('[data-test="workout-resume"]')->link());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="workout-progress"]', 'Bloc 2/3');
@@ -525,7 +674,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="workout-finish"]', 'Fin de séance');
         self::assertSelectorTextSame('[data-test="workout-finish-confirm"]', 'Terminer la séance');
         // Confirmed first: what follows is said, the session can go on.
-        self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Vous ne pourrez plus saisir de série');
+        self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Vous pourrez encore corriger la séance pendant 24 h');
         self::assertSelectorTextContains('[data-test="workout-finish-dialog"]', 'Continuer la séance');
 
         $crawler = $this->client->request('GET', '/sessions/'.$session->getId());
@@ -542,8 +691,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', 'Récap de séance');
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Séance terminée');
-        // Its athlete goes back home from it (a page, not a modal view: no close button).
-        self::assertSelectorTextContains('a[data-test="workout-recap-back"][href="/"]', 'Accueil');
+        // Its athlete goes to their history from it (a page, not a modal view: no close button).
+        self::assertSelectorTextContains('a[data-test="workout-recap-back"][href="/sessions"]', 'Mes séances');
         self::assertSelectorTextContains('[data-test="workout-recap-session"]', 'Haut du corps, Force, semaine 1');
         self::assertSelectorTextContains('[data-test="workout-recap-finished"]', 'Terminée le ');
         self::assertSelectorTextSame('[data-test="workout-recap-sets"]', '2');
@@ -551,17 +700,16 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="workout-recap-record-count"]', '0');
         self::assertSelectorNotExists('[data-test="workout-recap-records"]');
         $row = \sprintf('[data-test="workout-recap-exercise-%d"]', $press->getId());
-        self::assertSame(['8 × 80 kg', '6 × PDC'], $this->client->getCrawler()->filter($row.' [data-test="workout-recap-set"]')->each(static fn ($set): string => trim($set->text())));
+        self::assertSame(['8 × 80 kg (RPE 8)', '6 × PDC (RPE 9)'], $this->client->getCrawler()->filter($row.' [data-test="workout-recap-set"]')->each(static fn ($set): string => trim($set->text())));
         self::assertSelectorTextContains(\sprintf('[data-test="workout-recap-exercise-%d"]', $session->getExercises()[1]->getId()), 'Aucune série enregistrée.');
         // The elapsed time is the duration's placeholder: left empty, it stays.
         self::assertSelectorExists('input#session_feedback_durationMinutes[inputmode="numeric"][placeholder="1"]');
 
-        // Over: nothing more to log, nor to end again.
+        // Over: corrected at most (SessionCorrectionTest), not played nor ended again.
         $this->client->request('GET', '/sessions/'.$session->getId());
         self::assertSelectorNotExists('[data-test="workout-finish"]');
         self::assertSelectorNotExists('[data-controller~="wake-lock"]');
         self::assertSelectorExists(\sprintf('a[data-test="workout-recap-link"][href="/sessions/%d/recap"]', $session->getId()));
-        self::assertSame(403, $this->setRow($press, SetType::Work, 3)->call('save')->response()->getStatusCode());
         // A second tap on "Fin de séance" (or a resent form) lands on the summary, ending nothing again.
         $this->client->request('POST', \sprintf('/sessions/%d/finish', $session->getId()), ['_token' => $finish->get('_token')->getValue()]);
         self::assertResponseRedirects(\sprintf('/sessions/%d/recap', $session->getId()), 303);
@@ -708,6 +856,109 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTheCoachReviewsACompletedSessionAgainstThePreviousOne(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->coach->setWeightUnit(WeightUnit::Lb);
+        // A later week: "Adjust the program" still opens the week of the session.
+        $program = $this->day->getWeek()->getProgram();
+        $program->duplicateWeek($this->day->getWeek());
+        $this->completedSession('2026-06-01 10:00', [[8, '80', '8'], [8, '80', '8'], [8, '80', '8']]);
+        $session = $this->completedSession('2026-06-08 10:00', [[8, '82.5', '8'], [7, '80', '8.5'], [8, '80', '8.5'], [10, 'PDC', null]]);
+        [$press, $squat, $curl] = $session->getExercises();
+        $press->logSet(SetType::Warmup, 1, 12, Load::fromInput('40', WeightUnit::Kg), null, null, new \DateTimeImmutable());
+        $press->setAthleteNote('Siège trop bas');
+        $squat->setSkipped(true);
+        $curl->logSet(SetType::Work, 1, 12, Load::fromInput('10', WeightUnit::Kg), null, null, new \DateTimeImmutable());
+        $session->recordFeedback(9, 45, 'Dure');
+        $em->flush();
+        $url = \sprintf('/sessions/%d/recap', $session->getId());
+
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Revue de séance');
+        self::assertSelectorNotExists('[data-test="workout-recap"]');
+        self::assertSelectorExists(\sprintf('a[data-test="workout-recap-back"][href="/coaching/athletes/%d?tab=sessions"]', $this->athlete->getId()));
+        // The stats, without the warm-up, and what the athlete felt.
+        self::assertSelectorTextSame('[data-test="workout-review-sets"]', '5');
+        self::assertSelectorTextSame('[data-test="workout-review-reps"]', '45');
+        self::assertSelectorTextSame('[data-test="workout-review-rpe"]', '8,3');
+        self::assertSelectorTextSame('[data-test="workout-review-duration"]', '45 min');
+        self::assertSelectorTextSame('[data-test="workout-review-duration-corrected"]', 'corrigée');
+        self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', '9');
+        self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', 'Dure');
+
+        // The press: its prescription, its sets in the coach's unit with their change, the note.
+        $card = \sprintf('[data-test="workout-review-exercise-%d"]', $press->getId());
+        self::assertSelectorTextSame($card.' [data-test="workout-review-name"]', 'A Développé machine');
+        self::assertSelectorTextSame($card.' [data-test="exercise-sets-reps"]', '3 × 6–8');
+        self::assertSelectorTextSame($card.' [data-test="exercise-target-rpe"]', '8,5');
+        self::assertSelectorTextSame($card.' [data-test="exercise-coach-notes"]', 'Siège = 3');
+        self::assertSame([
+            ['1', '8', '181,9 lb', '8', 'En hausse'],
+            ['2', '7', '176,4 lb', '8,5', 'En baisse'],
+            ['3', '8', '176,4 lb', '8,5', 'Identique'],
+            ['4', '10', 'PDC', '—', '—Pas de comparaison'],
+        ], $crawler->filter($card.' tbody tr')->each(static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => trim($cell->text()))));
+        // Never colour alone: an icon hidden from screen readers, and its text.
+        self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-1"] [data-test="workout-review-change-up"] svg[aria-hidden="true"]'));
+        self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-2"] [data-test="workout-review-change-down"] svg[aria-hidden="true"]'));
+        self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-3"] [data-test="workout-review-change-equal"] svg[aria-hidden="true"]'));
+        self::assertSelectorTextSame($card.' [data-test="workout-review-previous"]', 'Évolution par rapport à la séance du 1 juin 2026.');
+        self::assertSelectorTextContains($card.' [data-test="workout-review-note"]', 'Siège trop bas');
+        self::assertSelectorNotExists($card.' [data-test="workout-review-skipped"]');
+
+        // The squat, skipped; the curl, done for the first time: no change column.
+        $card = \sprintf('[data-test="workout-review-exercise-%d"]', $squat->getId());
+        self::assertSelectorTextSame($card.' [data-test="workout-review-skipped"]', 'Ignoré');
+        self::assertSelectorTextSame($card.' [data-test="workout-review-no-set"]', 'Aucune série enregistrée.');
+        self::assertSelectorNotExists($card.' table');
+        self::assertSelectorNotExists($card.' [data-test="workout-review-note"]');
+        $card = \sprintf('[data-test="workout-review-exercise-%d"]', $curl->getId());
+        self::assertSelectorTextSame($card.' [data-test="workout-review-previous"]', 'Aucune séance précédente avec cet exercice.');
+        self::assertCount(4, $crawler->filter($card.' thead th'));
+
+        // "Adjust the program": the editor, on the week and day played.
+        $adjust = $crawler->filter('a[data-test="workout-review-adjust"]');
+        self::assertSame('Ajuster le programme', trim($adjust->text()));
+        self::assertSame(\sprintf('/programs/%d/edit?week=1&day=%d', $program->getId(), $this->day->getId()), $adjust->attr('href'));
+        $this->client->click($adjust->link());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists(\sprintf('[data-test="day-tab-%d"][aria-selected="true"]', $this->day->getId()));
+
+        // From the blocks, the same page under the same name.
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorTextSame(\sprintf('a[data-test="workout-recap-link"][href="%s"]', $url), 'Voir la revue');
+
+        // The athlete keeps their summary, in their own unit.
+        $this->client->loginUser($this->athlete);
+        $this->client->request('GET', $url);
+        self::assertSelectorTextSame('h1', 'Récap de séance');
+        self::assertSelectorNotExists('[data-test="workout-review"], [data-test="workout-review-adjust"]');
+        self::assertSelectorTextContains('[data-test="workout-recap-set"]', '82,5 kg');
+        $this->client->request('GET', '/sessions/'.$session->getId());
+        self::assertSelectorTextSame('a[data-test="workout-recap-link"]', 'Voir le récap');
+
+        $this->client->loginUser($this->otherCoach);
+        $this->client->request('GET', $url);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheReviewOffersNoAdjustmentOfAnArchivedProgramNorAnAverageWithoutRpe(): void
+    {
+        $session = $this->completedSession('2026-06-01 10:00', [[8, '80', null]]);
+        $this->day->getWeek()->getProgram()->archive();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-test="workout-review-adjust"]');
+        self::assertSelectorTextSame('[data-test="workout-review-rpe"]', 'Non renseigné');
+        self::assertSelectorTextSame('[data-test="workout-recap-feedback-empty"]', "L'athlète n'a pas encore donné son ressenti.");
+    }
+
     public function testAPlayedDayCannotBeRemovedFromTheEditor(): void
     {
         $this->client->loginUser($this->athlete);
@@ -753,6 +1004,28 @@ final class WorkoutSessionControllerTest extends WebTestCase
         return $day;
     }
 
+    /**
+     * A session of the day completed an hour after $startedAt, written straight to the database, with these
+     * work sets on its first exercise.
+     *
+     * @param list<array{int, string, numeric-string|null}> $sets reps, load (kg, or a label) and RPE
+     */
+    private function completedSession(string $startedAt, array $sets): WorkoutSession
+    {
+        $start = new \DateTimeImmutable($startedAt);
+        $session = WorkoutSession::start($this->day, 1, $start);
+        foreach ($sets as $index => [$reps, $load, $rpe]) {
+            $value = Load::tryFromInput($load, WeightUnit::Kg);
+            $session->getExercises()[0]->logSet(SetType::Work, $index + 1, $reps, $value, $value instanceof Load ? null : $load, $rpe, $start);
+        }
+        $session->finish($start->modify('+1 hour'));
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($session);
+        $em->flush();
+
+        return $session;
+    }
+
     private function start(): WorkoutSession
     {
         $this->client->request('POST', '/sessions/start/'.$this->day->getId(), ['_token' => $this->startToken()]);
@@ -769,7 +1042,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
     {
         if (null === $this->startToken) {
             $crawler = $this->client->request('GET', '/');
-            $this->startToken = (string) $crawler->filter('[data-test="workout-days"] form input[name="_token"]')->first()->attr('value');
+            $this->startToken = (string) $crawler->filter('[data-test="today-workout"] form input[name="_token"]')->first()->attr('value');
         }
 
         return $this->startToken;
@@ -828,6 +1101,49 @@ final class WorkoutSessionControllerTest extends WebTestCase
     private function card(SessionExercise $exercise): TestLiveComponent
     {
         $component = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($exercise)], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    /**
+     * The day's second and third exercises (B, C) in a superset: 4 squats straight to 2 curls, then a minute.
+     */
+    private function groupSquatAndCurl(): void
+    {
+        [, $squat, $curl] = $this->day->getOrderedExercises();
+        $squat->getPrescription()->setRestSeconds(0);
+        $this->day->groupExercises([$squat, $curl], SetTechnique::Superset);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+    }
+
+    /**
+     * @return array<string, list<string>> letter and name of each step, by round title
+     */
+    private function rounds(Crawler $crawler): array
+    {
+        $rounds = [];
+        $crawler->filter('[data-test="session-rounds"] section')->each(static function (Crawler $round) use (&$rounds): void {
+            $rounds[$round->filter('h2')->text()] = $round->filter('[role="group"] > p[id$="-name"]')->each(static fn (Crawler $name): string => $name->text());
+        });
+
+        return $rounds;
+    }
+
+    /**
+     * @param array<int, int> $workRows
+     */
+    private function roundsOf(WorkoutSession $session, array $workRows = []): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('SessionBlockRounds', ['session' => $this->reloadSession($session), 'blockNumber' => 2, 'workRows' => $workRows], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function groupedCard(SessionExercise $exercise): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('SessionExerciseCard', ['exercise' => $this->reloadExercise($exercise), 'grouped' => true], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;

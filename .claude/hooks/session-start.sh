@@ -3,11 +3,7 @@
 # core.hooksPath is set (a chosen setting, even another one, is kept); they carry the branch rules and
 # the UX review gate, even without Docker. Updates origin/main and, in a checkout on main, moves main
 # up to it (fast-forward only: a local commit or file is never overwritten); elsewhere, only says how
-# far behind the branch is. Then:
-# - in a cloud session (CLAUDE_CODE_REMOTE=true), the VM is new and this checkout's stack is its only
-#   one: starts it in the background, detached from the hook (a few minutes the first time, under 20
-#   seconds once the setup script prepared it), and tells Claude how to wait for it;
-# - elsewhere, tells Claude where the checkout's stack answers, and whether it runs.
+# far behind the branch is. Then tells Claude where the checkout's stack answers, and whether it runs.
 # What it writes on standard output enters the session's context.
 set -u
 
@@ -73,28 +69,12 @@ update_main() {
 }
 update_main
 
-# Cloud session: started once main is up to date, so that the checkout no longer changes during the
-# build.
-if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
-    [ -x "$top/.claude/cloud/stack.sh" ] || exit 0
-    log=/tmp/sport-tracking-cloud.log
-    # Appended: the hook also runs on a resume or /clear, possibly while a start is in progress
-    # (stack.sh waits for it, then only redoes what is missing).
-    (cd "$top" && date && exec setsid nohup .claude/cloud/stack.sh up) >> "$log" 2>&1 < /dev/null &
-    cat <<TEXT
-Cloud session: this checkout's Docker stack is starting in the background (log: $log).
-Before using it, wait until it answers: run .claude/cloud/stack.sh up (in the background, or with a 10-minute timeout); it waits for the start in progress, then prints the URL.
-Here, work directly in this checkout, without a worktree, on a <type>/<issue>-<slug> branch created from origin/main (not the claude/… branch the session was given: the git hooks refuse it), and push that one. What changes in the cloud: docs/dev-environment.md, "Cloud session".
-TEXT
-    exit 0
-fi
-
 # Each checkout is its own compose project, named after its folder, behind the shared Traefik.
 url="http://$(basename "$top" | tr '[:upper:]' '[:lower:]').localhost"
 if ! limited 15 docker info >/dev/null; then
-    # What .githooks/pre-commit does without Docker: the UX review gate refuses, only the PHP checks
-    # (style, Rector, PHPStan) are left to the CI.
-    echo "Docker doesn't answer: no stack here. A commit touching the UI will be refused (the UX review needs the stack and a browser); only the commit's PHP checks (style, Rector, PHPStan) are left to the CI."
+    # Without Docker, .githooks/pre-commit leaves the PHP checks (style, Rector, PHPStan) to the CI, and
+    # the UX review gate refuses the merge.
+    echo "Docker doesn't answer: no stack here. A commit's PHP checks (style, Rector, PHPStan) are left to the CI; the merge of a PR touching the UI will be refused (the UX review needs the stack and a browser)."
     echo "For the UI, start Docker, then the stack: docker compose up -d --wait. Without Docker, leave that change to the user."
 elif ! php=$(limited 15 docker compose --project-directory "$top" ps -q --status running php); then
     echo "This checkout's stack: state unknown, docker compose didn't answer. Check with docker compose ps ($url if it runs)."

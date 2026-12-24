@@ -1,0 +1,96 @@
+{#- A7 · An athlete's progression on an exercise (App\Twig\Components\AthleteProgress): the exercise to pick,
+    its curves, then the sessions behind them. -#}
+{%- set exercises = this.exercises -%}
+{%- set exercise = this.exercise -%}
+{%- set progress = this.progress -%}
+{%- set unit = this.unit -%}
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
+    {% if exercise is null %}
+        <twig:Empty data-test="progress-empty">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon">
+                    <twig:ux:icon name="lucide:chart-line" />
+                </twig:Empty:Media>
+                <twig:Empty:Title>{{ 'progress.empty'|trans }}</twig:Empty:Title>
+                <twig:Empty:Description>{{ 'progress.empty_help'|trans }}</twig:Empty:Description>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% else %}
+        {%- set name = exercises[exercise.id] -%}
+        <form method="get" class="flex max-w-xl flex-col gap-2" data-model="*" data-test="progress-filters">
+            <twig:Label for="progress-exercise">{{ 'progress.exercise'|trans }}</twig:Label>
+            <twig:NativeSelect id="progress-exercise" name="exerciseId" class="w-full" data-test="progress-exercise">
+                {% for id, label in exercises %}
+                    <twig:NativeSelect:Option value="{{ id }}" :selected="id is same as(exercise.id)">{{ label }}</twig:NativeSelect:Option>
+                {% endfor %}
+            </twig:NativeSelect>
+        </form>
+
+        <div class="flex flex-col gap-4" data-loading="addClass(opacity-50)">
+            <section class="flex flex-col gap-2">
+                {#- The whole name: the closed select cuts a long one on a phone. -#}
+                <twig:SectionTitle class="wrap-anywhere" data-test="progress-exercise-name">{{ name }}</twig:SectionTitle>
+                {% if progress.chart %}
+                    {{ include('progress/_chart.html.twig', {chart: progress.chart, drawing: this.draw(progress.chart), exercise: exercise, name: name, unit: unit}, with_context: false) }}
+                {% else %}
+                    <p class="rounded-xl bg-card p-4 text-sm text-muted-foreground" data-test="progress-no-chart">{{ 'progress.chart.none'|trans }}</p>
+                {% endif %}
+            </section>
+
+            <section class="flex flex-col gap-2">
+                <twig:SectionTitle>{{ 'progress.sessions.title'|trans }}</twig:SectionTitle>
+                <twig:Table data-test="progress-sessions">
+                    <twig:Table:Header>
+                        <twig:Table:Row>
+                            <twig:Table:Head>{{ 'progress.sessions.field.date'|trans }}</twig:Table:Head>
+                            <twig:Table:Head class="hidden @3xl:table-cell">{{ 'progress.sessions.field.sets'|trans }}</twig:Table:Head>
+                            <twig:Table:Head class="hidden text-end @3xl:table-cell">{{ 'progress.sessions.field.load'|trans }}</twig:Table:Head>
+                            <twig:Table:Head class="hidden text-end @3xl:table-cell">{{ 'progress.sessions.field.volume'|trans }}</twig:Table:Head>
+                            <twig:Table:Head><span class="sr-only">{{ 'progress.sessions.field.actions'|trans }}</span></twig:Table:Head>
+                        </twig:Table:Row>
+                    </twig:Table:Header>
+                    <twig:Table:Body>
+                        {% for row in progress.sessions %}
+                            {%- set recap_url = path('app_workout_session_recap', {id: row.session.id, exercise: exercise.id}) -%}
+                            {%- set load = row.topLoad ? row.topLoad|load : '—' -%}
+                            {%- set volume = row.volume is null ? '—' : row.volume|format_number ~ ' ' ~ unit -%}
+                            {%- set sets -%}
+                                {%- for set in row.sets -%}
+                                    {%- set set_load = set.load ? set.load|load : set.loadLabel -%}
+                                    <span>{{ set.reps ?? '—' }}{% if set_load %} × {{ set_load }}{% endif %}{% if not loop.last %},{% endif %}</span>
+                                {% endfor -%}
+                            {%- endset -%}
+                            {#- The whole row opens the session's recap, which leads back here (?exercise=): the date's link stretches over it, one link per row. -#}
+                            <twig:Table:Row class="relative cursor-pointer" data-test="progress-session-{{ row.session.id }}">
+                                <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                                    <a
+                                        href="{{ recap_url }}"
+                                        class="underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
+                                        data-row-link
+                                        data-test="progress-session-open"
+                                    >{{ row.session.startedAt|format_date('medium') }}</a>
+                                    {#- Under 48rem the other columns fold into these lines (docs/ux-guidelines.md, mobile first). -#}
+                                    <div class="mt-2 flex flex-col gap-0 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="progress-session-summary">
+                                        <p class="flex flex-wrap gap-x-4">
+                                            <span>{{ 'progress.chart.load'|trans }} {{ load }}</span>
+                                            <span>{{ 'progress.chart.volume'|trans }} {{ volume }}</span>
+                                        </p>
+                                        <p class="flex flex-wrap gap-x-2 wrap-anywhere">{{ sets }}</p>
+                                    </div>
+                                </twig:Table:Cell>
+                                <twig:Table:Cell class="hidden whitespace-normal @3xl:table-cell">
+                                    <div class="flex flex-wrap gap-x-2 wrap-anywhere tabular-nums" data-test="progress-session-sets">{{ sets }}</div>
+                                </twig:Table:Cell>
+                                <twig:Table:Cell class="hidden text-end tabular-nums @3xl:table-cell" data-test="progress-session-load">{{ load }}</twig:Table:Cell>
+                                <twig:Table:Cell class="hidden text-end tabular-nums @3xl:table-cell" data-test="progress-session-volume">{{ volume }}</twig:Table:Cell>
+                                <twig:Table:Cell class="w-8">
+                                    <twig:RowChevron />
+                                </twig:Table:Cell>
+                            </twig:Table:Row>
+                        {% endfor %}
+                    </twig:Table:Body>
+                </twig:Table>
+            </section>
+        </div>
+    {% endif %}
+</div>

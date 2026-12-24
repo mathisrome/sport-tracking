@@ -1,0 +1,45 @@
+{#- What was prescribed for an exercise of a session, `row` (App\Dto\PrescribedExerciseRow), and the coach's notes: on the session (A4) and on its review (C4). `compact`: each value beside its label, for the cards of a grouped block. -#}
+{%- set compact = compact ?? false -%}
+{%- set item = compact ? 'flex items-baseline gap-2' : '' -%}
+{%- set p = row.prescription -%}
+<dl class="{{ compact ? 'flex flex-wrap gap-x-4' : 'grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3' }} text-sm" data-test="exercise-prescription">
+    <div class="{{ item }}">
+        <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.sets_reps'|trans }}</dt>
+        <dd class="font-medium tabular-nums" data-test="exercise-sets-reps">{{ row.volume|trans }}</dd>
+    </div>
+    <div class="{{ item }}">
+        <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.rest'|trans }}</dt>
+        <dd class="font-medium" data-test="exercise-rest">{{ row.rest|trans }}</dd>
+    </div>
+    {% if p.warmup %}
+        <div class="{{ item }}">
+            <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.warmup'|trans }}</dt>
+            <dd class="font-medium" data-test="exercise-warmup">{{ p.warmup }}</dd>
+        </div>
+    {% endif %}
+    {% if p.tempo %}
+        <div class="{{ item }}">
+            <dt class="text-xs text-muted-foreground">{{ 'prescription.field.tempo'|trans }}</dt>
+            <dd class="font-medium" data-test="exercise-tempo">{{ p.tempo|trans }}</dd>
+        </div>
+    {% endif %}
+    {% if p.targetRpe %}
+        <div class="{{ item }}">
+            <dt class="text-xs text-muted-foreground">{{ 'prescription.field.target_rpe'|trans }}</dt>
+            <dd class="font-medium tabular-nums" data-test="exercise-target-rpe">{{ p.targetRpe|format_number }}</dd>
+        </div>
+    {% endif %}
+    {% if p.percentRm %}
+        <div class="{{ item }}">
+            <dt class="text-xs text-muted-foreground">{{ 'prescription.field.percent_rm'|trans }}</dt>
+            <dd class="font-medium tabular-nums">{{ p.percentRm }} %</dd>
+        </div>
+    {% endif %}
+</dl>
+{% if p.coachNotes %}
+    <p class="flex gap-2 rounded-lg bg-muted/50 p-3 text-sm" data-test="exercise-coach-notes">
+        <twig:ux:icon name="lucide:sticky-note" class="h-5 w-4 shrink-0 text-muted-foreground" aria-label="{{ 'workout.prescription.coach_notes'|trans }}" />
+        {#- pre-line on the text alone: the template's own line breaks must not show. -#}
+        <span class="whitespace-pre-line">{{- p.coachNotes -}}</span>
+    </p>
+{% endif %}

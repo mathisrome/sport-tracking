@@ -1,0 +1,100 @@
+{#- A6 · The logged-in athlete's sessions by week (App\Twig\Components\SessionHistory). -#}
+{%- set weeks = this.weeks -%}
+{%- set filtered = this.filtered -%}
+{%- set statuses = this.statuses -%}
+{%- set programs = this.programs -%}
+{%- set list_query = this.listQuery -%}
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
+    <form method="get" class="flex flex-wrap items-center gap-2" data-model="*" data-test="history-filters">
+        <twig:NativeSelect name="status" aria-label="{{ 'workout.history.field.status'|trans }}">
+            <twig:NativeSelect:Option value="">{{ 'workout.history.filter.all_statuses'|trans }}</twig:NativeSelect:Option>
+            {% for option in statuses %}
+                <twig:NativeSelect:Option value="{{ option.value }}" :selected="option is same as(status)">{{ option|trans }}</twig:NativeSelect:Option>
+            {% endfor %}
+        </twig:NativeSelect>
+        <twig:NativeSelect name="program" class="max-w-full" aria-label="{{ 'workout.history.field.program'|trans }}">
+            <twig:NativeSelect:Option value="">{{ 'workout.history.filter.all_programs'|trans }}</twig:NativeSelect:Option>
+            {% for option in programs %}
+                <twig:NativeSelect:Option value="{{ option.id }}" :selected="option.id is same as(program)">{{ option.name }}</twig:NativeSelect:Option>
+            {% endfor %}
+        </twig:NativeSelect>
+    </form>
+
+    <div data-loading="addClass(opacity-50)">
+        {% if weeks is empty %}
+            <twig:Empty data-test="history-empty">
+                <twig:Empty:Header>
+                    <twig:Empty:Media variant="icon">
+                        <twig:ux:icon name="lucide:history" />
+                    </twig:Empty:Media>
+                    <twig:Empty:Title>{{ (filtered ? 'workout.history.no_match' : 'workout.history.empty')|trans }}</twig:Empty:Title>
+                    {% if not filtered %}
+                        <twig:Empty:Description>{{ 'workout.history.empty_help'|trans }}</twig:Empty:Description>
+                    {% endif %}
+                </twig:Empty:Header>
+                {% if filtered %}
+                    <twig:Empty:Content>
+                        <twig:Button as="a" href="{{ path('app_workout_session_index') }}" variant="outline" data-test="history-clear">{{ 'workout.history.filter.clear'|trans }}</twig:Button>
+                    </twig:Empty:Content>
+                {% endif %}
+            </twig:Empty>
+        {% else %}
+            <twig:Table data-test="history-table">
+                <twig:Table:Header class="hidden @3xl:table-header-group">
+                    <twig:Table:Row>
+                        <twig:Table:Head>{{ 'workout.history.field.day'|trans }}</twig:Table:Head>
+                        <twig:Table:Head class="hidden @3xl:table-cell">{{ 'workout.history.field.program'|trans }}</twig:Table:Head>
+                        <twig:Table:Head class="hidden @3xl:table-cell">{{ 'workout.history.field.date'|trans }}</twig:Table:Head>
+                        <twig:Table:Head class="hidden @3xl:table-cell">{{ 'workout.history.field.status'|trans }}</twig:Table:Head>
+                        <twig:Table:Head><span class="sr-only">{{ 'workout.history.field.actions'|trans }}</span></twig:Table:Head>
+                    </twig:Table:Row>
+                </twig:Table:Header>
+                {% for week in weeks %}
+                    <twig:Table:Body data-test="history-week-{{ week.monday|date('Y-m-d') }}">
+                        <twig:Table:Row class="hover:bg-transparent">
+                            <twig:Table:Head scope="rowgroup" colspan="5" class="pt-4 text-muted-foreground" data-test="history-week-title">{{ 'workout.history.week'|trans({'%date%': week.monday|format_date('long')}) }}</twig:Table:Head>
+                        </twig:Table:Row>
+                        {% for session in week.sessions %}
+                            {#- A completed session opens on its summary, which leads to its blocks; the filters go with it. -#}
+                            {%- set session_url = path(session.completed ? 'app_workout_session_recap' : 'app_workout_session_show', {id: session.id}|merge(list_query)) -%}
+                            {#- The whole row opens the session: the day's link stretches over it, one link per row. -#}
+                            <twig:Table:Row class="relative cursor-pointer" data-test="history-row-{{ session.id }}">
+                                <twig:Table:Cell class="font-medium whitespace-normal">
+                                    <a
+                                        href="{{ session_url }}"
+                                        data-turbo-prefetch="false"
+                                        class="wrap-anywhere underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none"
+                                        data-row-link
+                                        data-test="history-open"
+                                    >{{ session.programDay.name }}</a>
+                                    {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                                    <div class="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="history-summary">
+                                        <span>{{ session.startedAt|format_date('medium') }}</span>
+                                        <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
+                                        {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
+                                        <span class="wrap-anywhere">{{ session.program.name }}</span>
+                                        <span>{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
+                                    </div>
+                                </twig:Table:Cell>
+                                <twig:Table:Cell class="hidden whitespace-normal @3xl:table-cell">
+                                    <span class="wrap-anywhere">{{ session.program.name }}</span>
+                                    <span class="ms-2 text-muted-foreground">{{ 'workout.week'|trans({'%number%': session.programWeekNumber}) }}</span>
+                                </twig:Table:Cell>
+                                <twig:Table:Cell class="hidden @3xl:table-cell">{{ session.startedAt|format_date('medium') }}</twig:Table:Cell>
+                                <twig:Table:Cell class="hidden @3xl:table-cell">
+                                    <div class="flex flex-wrap gap-2">
+                                        <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
+                                        {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
+                                    </div>
+                                </twig:Table:Cell>
+                                <twig:Table:Cell class="w-8">
+                                    <twig:RowChevron />
+                                </twig:Table:Cell>
+                            </twig:Table:Row>
+                        {% endfor %}
+                    </twig:Table:Body>
+                {% endfor %}
+            </twig:Table>
+        {% endif %}
+    </div>
+</div>

@@ -2,7 +2,7 @@
 <div {{ attributes }}>
     {#- Inside the <twig:Button> blocks below, "this" is the button. -#}
     {%- set is_new = this.new -%}
-    {%- set cancel_url = is_new ? this.cancelUrl : null -%}
+    {%- set cancel_url = cancelUrl -%}
     {{ form_start(form, {attr: {
         class: 'flex max-w-3xl flex-col gap-6',
         novalidate: 'novalidate',
@@ -21,7 +21,7 @@
         </div>
         {{ form_rest(form) }}
         <div class="flex gap-2">
-            <twig:Button type="submit" data-loading="addAttribute(disabled)">
+            <twig:Button type="submit" data-loading="action(save)|addAttribute(disabled)">
                 {{ (is_new ? 'program.action.create' : 'program.action.save')|trans }}
             </twig:Button>
             {% if is_new %}

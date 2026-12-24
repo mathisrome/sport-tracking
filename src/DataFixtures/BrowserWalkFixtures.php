@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace App\DataFixtures;
 
+use App\Dto\SetLogData;
+use App\Dto\WellnessCheckInData;
 use App\Entity\CoachAthlete;
 use App\Entity\Exercise;
+use App\Entity\ProgramDay;
 use App\Entity\User;
+use App\Entity\WorkoutSession;
 use App\Enum\Muscle;
+use App\Enum\SetTechnique;
+use App\Enum\SetType;
+use App\Enum\WeightUnit;
+use App\Enum\WellnessRating;
 use App\Service\ProgramEditor;
+use App\Service\WellnessCheckInRecorder;
 use App\Service\WorkoutSessionRecorder;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Bundle\FixturesBundle\FixtureGroupInterface;
@@ -19,9 +28,15 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Accounts and data of the CI's page walk (tests/Browser/pages.spec.mjs), kept apart from the
  * developer and claude.* accounts so that nothing else depends on them: browser.coach coaches
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
- * private library, with a video and French instructions), with one session completed on it and one
- * started. The program is built by ProgramEditor and the sessions by WorkoutSessionRecorder, as the app
- * does.
+ * private library, with a video and French instructions), with two sessions completed on it (the coach's
+ * review, C4, compares the second with the first and shows the check-in given before it, A3;
+ * corrected after its end, A6) and one started,
+ * with no check-in yet, so that their home page offers to resume it and the session links to the check-in.
+ * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
+ * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
+ * (tests/Browser/grouped-block.spec.mjs, which logs sets on it), browser.rest one on an exercise with a 90 s
+ * rest (tests/Browser/rest-timer.spec.mjs), after a completed one of two blocks (tests/Browser/tab-bar-focus.spec.mjs). The programs are built by ProgramEditor and the sessions by
+ * WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
  * nothing done when the accounts are there): bin/console doctrine:fixtures:load --group=browser --append -n
@@ -30,12 +45,15 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
 {
     public const string ADMIN = 'browser.admin@sport-tracking.test';
     public const string COACH = 'browser.coach@sport-tracking.test';
+    public const string SUPERSET = 'browser.superset@sport-tracking.test';
+    public const string REST = 'browser.rest@sport-tracking.test';
     public const string ATHLETE = 'browser.sportif@sport-tracking.test';
 
     public function __construct(
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly ProgramEditor $programEditor,
         private readonly WorkoutSessionRecorder $workoutSessionRecorder,
+        private readonly WellnessCheckInRecorder $wellnessCheckInRecorder,
     ) {
     }
 
@@ -60,18 +78,126 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $manager->persist($exercise);
         $manager->flush();
 
-        $data = $this->programEditor->newData($coach);
+        [$day] = $this->publishedDays($coach, $athlete, 'Browser check', $exercise, 1);
+        $day->getOrderedExercises()[0]->getPrescription()->setWarmup('1-2');
+        // Two sessions completed (the second reviewed against the first, C4), then one in progress (the session screen, A4).
+        $this->complete($day, [[8, '80', '8'], [8, '80', '8,5'], [10, 'PDC', '9']]);
+        $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', '9'], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn());
+        // The second one corrected since: marked for the coach and in the athlete's history (A6).
+        $this->workoutSessionRecorder->saveNote($reviewed->getExercises()[0], 'Épaule un peu raide au début, puis plus rien.');
+        $this->workoutSessionRecorder->start($day);
+        // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
+        $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
+        $this->startSuperset($manager);
+        $this->startWithRest($manager);
+    }
+
+    /**
+     * browser.rest's session in progress: an exercise with 90 s of rest after each set. Before it, one of two blocks
+     * just completed, still open to corrections (A6).
+     */
+    private function startWithRest(ObjectManager $manager): void
+    {
+        $athlete = $this->user($manager, self::REST, User::ROLE_COACH, 'Repos');
+        $row = new Exercise($athlete, Muscle::Back)->setNameEn('Seated row')->setNameFr('Tirage assis');
+        $manager->persist($row);
+        $manager->flush();
+
+        $days = $this->publishedDays($athlete, $athlete, 'Browser check (rest)', $row, 2);
+        $day = $days[0];
+        $completed = $days[1] ?? throw new \LogicException('Two days were asked for.');
+        $day->getOrderedExercises()[0]->getPrescription()->setSets(3)->setRestSeconds(90);
+        $this->programEditor->addExercise($completed, $row);
+        $this->complete($completed, [[10, '40', '8']]);
+        $this->workoutSessionRecorder->start($day);
+    }
+
+    /**
+     * browser.superset's session in progress: a block of two exercises, 3 sets straight to 2 sets, then a rest, and a
+     * block of one.
+     */
+    private function startSuperset(ObjectManager $manager): void
+    {
+        $athlete = $this->user($manager, self::SUPERSET, User::ROLE_COACH, 'Superset');
+        $curl = new Exercise($athlete, Muscle::Biceps)->setNameEn('Hammer curl')->setNameFr('Curl marteau');
+        $extension = new Exercise($athlete, Muscle::Triceps)->setNameEn('Overhead extension')->setNameFr('Extension au-dessus de la tête');
+        $manager->persist($curl);
+        $manager->persist($extension);
+        $manager->flush();
+
+        [$day] = $this->publishedDays($athlete, $athlete, 'Browser check (superset)', $curl, 1);
+        $first = $day->getOrderedExercises()[0];
+        $second = $this->programEditor->addExercise($day, $extension);
+        $this->programEditor->addExercise($day, $curl);
+        $first->getPrescription()->setSets(3)->setRestSeconds(0);
+        $second->getPrescription()->setSets(2)->setRestSeconds(90);
+        $this->programEditor->groupExercises($day, [$first, $second], SetTechnique::Superset);
+        $this->workoutSessionRecorder->start($day);
+    }
+
+    /**
+     * A program written by $author and followed by $athlete, its week 1 published with $count days of one
+     * exercise.
+     *
+     * @return non-empty-list<ProgramDay>
+     */
+    private function publishedDays(User $author, User $athlete, string $name, Exercise $exercise, int $count): array
+    {
+        $data = $this->programEditor->newData($author);
         $data->athlete = $athlete;
-        $data->name = 'Browser check';
-        $program = $this->programEditor->create($coach, $data);
+        $data->name = $name;
+        $program = $this->programEditor->create($author, $data);
         $week = $program->getWeeks()->first() ?: throw new \LogicException('A new program has its week 1.');
-        $day = $this->programEditor->addDay($week);
-        $this->programEditor->addExercise($day, $exercise);
+        $days = [];
+        do {
+            $day = $this->programEditor->addDay($week);
+            $this->programEditor->addExercise($day, $exercise);
+            $days[] = $day;
+        } while (\count($days) < $count);
         $this->programEditor->publishWeek($week);
         $this->programEditor->publish($program);
-        // One session completed (its summary, A5), then one in progress (the session screen, A4).
-        $this->workoutSessionRecorder->finish($this->workoutSessionRecorder->start($day));
-        $this->workoutSessionRecorder->start($day);
+
+        return $days;
+    }
+
+    /**
+     * A session of $day played to its end: a warm-up, then the work sets of its exercise, $note on it, $checkIn before it.
+     *
+     * @param list<array{int, string, string}> $sets reps, load and RPE of each work set, as typed
+     */
+    private function complete(ProgramDay $day, array $sets, ?string $note = null, ?WellnessCheckInData $checkIn = null): WorkoutSession
+    {
+        $session = $this->workoutSessionRecorder->start($day);
+        if ($checkIn instanceof WellnessCheckInData) {
+            $this->wellnessCheckInRecorder->save($session, $checkIn);
+        }
+        $exercise = $session->getExercises()[0];
+        foreach ([[SetType::Warmup, [[12, '40', '']]], [SetType::Work, $sets]] as [$type, $typed]) {
+            foreach ($typed as $index => [$reps, $load, $rpe]) {
+                $data = new SetLogData($type);
+                $data->reps = $reps;
+                $data->load = $load;
+                $data->rpe = $rpe;
+                $this->workoutSessionRecorder->logSet($exercise, $type, $index + 1, $data, WeightUnit::Kg);
+            }
+        }
+        $this->workoutSessionRecorder->saveNote($exercise, $note);
+        $this->workoutSessionRecorder->finish($session);
+
+        return $session;
+    }
+
+    private function checkIn(): WellnessCheckInData
+    {
+        $data = new WellnessCheckInData();
+        $data->mood = WellnessRating::Good;
+        $data->sleep = WellnessRating::Bad;
+        $data->energy = WellnessRating::Average;
+        $data->sorenessUpper = WellnessRating::VeryGood;
+        $data->stress = WellnessRating::Good;
+        $data->note = 'Nuit courte.';
+
+        return $data;
     }
 
     private function user(ObjectManager $manager, string $email, string $role, string $lastName): User

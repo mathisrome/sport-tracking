@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Dto\ProgramFilter;
 use App\Entity\Program;
 use App\Entity\User;
+use App\Entity\WorkoutSession;
 use App\Enum\ProgramSort;
 use App\Enum\ProgramStatus;
 use App\Util\LikePattern;
@@ -37,6 +38,49 @@ class ProgramRepository extends ServiceEntityRepository
     public function findActiveFor(User $athlete): ?Program
     {
         return $this->findOneBy(['athlete' => $athlete, 'status' => ProgramStatus::Active]);
+    }
+
+    /**
+     * The programs the athlete played at least one session of, the latest started first: the history's filter (A6).
+     *
+     * @return list<Program>
+     */
+    public function findPlayedBy(User $athlete): array
+    {
+        /* @var list<Program> */
+        return $this->createQueryBuilder('p')
+            ->where('p.athlete = :athlete')
+            ->andWhere(\sprintf('EXISTS (SELECT 1 FROM %s s JOIN s.programDay d JOIN d.week w WHERE w.program = p)', WorkoutSession::class))
+            ->setParameter('athlete', $athlete)
+            ->orderBy('p.startDate', 'DESC')
+            ->addOrderBy('p.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The active program of each of the coach's active athletes, by athlete id, with its weeks and days.
+     *
+     * @return array<int, Program>
+     */
+    public function findActiveByAthleteOf(User $coach): array
+    {
+        $qb = $this->createQueryBuilder('p')
+            ->addSelect('w', 'd')
+            ->leftJoin('p.weeks', 'w')
+            ->leftJoin('w.days', 'd')
+            ->where('p.status = :status')
+            ->setParameter('status', ProgramStatus::Active);
+
+        /** @var list<Program> $programs */
+        $programs = CoachAthleteRepository::whereActiveAthleteOf($qb, 'p.athlete', $coach)->getQuery()->getResult();
+
+        $byAthlete = [];
+        foreach ($programs as $program) {
+            $byAthlete[(int) $program->getAthlete()->getId()] = $program;
+        }
+
+        return $byAthlete;
     }
 
     /**

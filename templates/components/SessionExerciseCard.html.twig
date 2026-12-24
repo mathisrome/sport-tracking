@@ -7,6 +7,8 @@
     {%- set exercise_id = exercise.id -%}
     {%- set can_log = this.canLog -%}
     {%- set skipped = exercise.skipped -%}
+    {#- One of a block's exercises: compact, its sets are in the rounds below (SessionBlockRounds). -#}
+    {%- set grouped = this.grouped -%}
     {%- set set_rows = this.setRows -%}
     {%- set focus_target = this.focusTarget -%}
     {%- set technique = row.technique -%}
@@ -16,6 +18,8 @@
     {%- set instructions = this.instructions -%}
     {%- set has_video = video or instructions -%}
     {%- set previous = this.previous -%}
+    {#- Not while the note is saved (its field just left): the button pressed would lose its click. -#}
+    {%- set busy = 'action(removeRow)|action(addWarmup)|action(addSet)|action(skip)|action(unskip)|addAttribute(disabled)' -%}
     {#- Its items open the drawers, then hide: a closed drawer gives the focus back to the menu's button. -#}
     {#- The kit's ids (Drawer: 'drawer-' ~ id, DropdownMenu: 'dropdown-menu-' ~ id ~ '-trigger'), named once here. -#}
     {%- set menu_id = 'exercise-menu-' ~ exercise_id -%}
@@ -25,22 +29,23 @@
     {%- set previous_drawer = 'exercise-previous-' ~ exercise_id -%}
     {%- set previous_drawer_id = 'drawer-' ~ previous_drawer -%}
 
-    <twig:Card class="{{ skipped ? 'opacity-70' : '' }}" data-controller="focus-after-render">
+    {#- Skipped: its content fades, not its header, whose badge must stay readable. -#}
+    <twig:Card data-controller="focus-after-render">
         <twig:Card:Header>
             <div class="flex items-start gap-2">
-                <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-base font-semibold" data-test="exercise-letter">{{ row.letter }}</span>
                 <div class="min-w-0 flex-1">
                     <twig:Card:Title class="text-base break-words" data-test="exercise-name">{{ row.name }}</twig:Card:Title>
                     <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         <span data-test="exercise-muscle">{{- p.targetMuscle|trans -}}{%- if technique %}, <span data-test="exercise-technique">{{ technique|trans }}</span>{% endif -%}</span>
-                        {% if skipped %}<twig:Badge variant="destructive" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
+                        {% if skipped %}<twig:Badge variant="warning" data-test="exercise-skipped">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
                     </div>
                 </div>
                 {% if has_video or can_log %}
                     {#- One menu per card (§6.2 A4): what depends on the exercise, kept off the set rows. Its items open the drawers below (command / commandfor). -#}
                     <twig:DropdownMenu id="{{ menu_id }}" align="end" class="shrink-0">
                         <twig:DropdownMenu:Trigger>
-                            <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" title="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...dropdown_menu_trigger_attrs }}>
+                            <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" title="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...(grouped and focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }} {{ ...dropdown_menu_trigger_attrs }}>
                                 <twig:ux:icon name="lucide:ellipsis" class="size-5" />
                             </twig:Button>
                         </twig:DropdownMenu:Trigger>
@@ -54,6 +59,14 @@
                                 <twig:DropdownMenu:Item class="min-h-11" command="show-modal" commandfor="{{ previous_drawer_id }}" aria-haspopup="dialog" data-controller="dialog-invoker" data-action="click->dialog-invoker#open" data-test="exercise-previous-open">
                                     <twig:ux:icon name="lucide:history" />{{ 'workout.previous.open'|trans }}
                                 </twig:DropdownMenu:Item>
+                                {% if grouped %}
+                                    <twig:DropdownMenu:Item class="min-h-11" data-action="click->dropdown-menu#closeFromItem live#action" data-live-action-param="addWarmup" data-loading="{{ busy }}" data-test="exercise-add-warmup">
+                                        <twig:ux:icon name="lucide:plus" />{{ 'workout.action.add_warmup_long'|trans }}
+                                    </twig:DropdownMenu:Item>
+                                    <twig:DropdownMenu:Item class="min-h-11" data-action="click->dropdown-menu#closeFromItem live#action" data-live-action-param="{{ skipped ? 'unskip' : 'skip' }}" data-loading="{{ busy }}" data-test="{{ skipped ? 'exercise-unskip' : 'exercise-skip' }}" {{ ...(skipped ? {} : {'data-workout-leave': 'true', 'data-workout-leave-rows': 'set_' ~ exercise_id ~ '_work_'}) }}>
+                                        <twig:ux:icon name="{{ skipped ? 'lucide:undo-2' : 'lucide:skip-forward' }}" />{{ (skipped ? 'workout.action.unskip' : 'workout.action.skip')|trans }}
+                                    </twig:DropdownMenu:Item>
+                                {% endif %}
                             {% endif %}
                         </twig:DropdownMenu:Content>
                     </twig:DropdownMenu>
@@ -153,108 +166,65 @@
                 {% endif %}
             </div>
         </twig:Card:Header>
-        <twig:Card:Content class="flex flex-col gap-4">
-            <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3" data-test="exercise-prescription">
-                <div>
-                    <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.sets_reps'|trans }}</dt>
-                    <dd class="font-medium tabular-nums" data-test="exercise-sets-reps">{{ row.volume|trans }}</dd>
+        <twig:Card:Content class="flex flex-col gap-4 {{ skipped ? 'opacity-70' : '' }}">
+            {{ include('workout_session/_prescription.html.twig', {row: row, compact: grouped}, with_context: false) }}
+
+            {% if set_rows is not empty %}
+                <div class="flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
+                    {{ include('workout_session/_set_header.html.twig') }}
+                    {% for set_row in set_rows %}
+                        <twig:SetLogForm :exercise="session_exercise" :type="set_row.type" :number="set_row.number" key="set-{{ exercise_id }}-{{ set_row.type.value }}-{{ set_row.number }}" />
+                        {% if set_row.removable %}
+                            {#- The card's own action: the row before it, then the last one, shows "Delete" without a request of its own. -#}
+                            {%- set set_label = set_row.type.rowObject(set_row.number)|trans -%}
+                            {%- set focus_attrs = set_row.focused ? {'data-focus-after-render': 'true'} : {} -%}
+                            <div class="flex justify-end">
+                                <twig:Button type="button" variant="ghost" size="lg" class="h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="{{ busy }}" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
+                                    <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
+                                    {{ 'workout.set.remove_short'|trans }}
+                                </twig:Button>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
                 </div>
-                <div>
-                    <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.rest'|trans }}</dt>
-                    <dd class="font-medium" data-test="exercise-rest">{{ row.rest|trans }}</dd>
-                </div>
-                {% if p.warmup %}
-                    <div>
-                        <dt class="text-xs text-muted-foreground">{{ 'workout.prescription.warmup'|trans }}</dt>
-                        <dd class="font-medium" data-test="exercise-warmup">{{ p.warmup }}</dd>
-                    </div>
-                {% endif %}
-                {% if p.tempo %}
-                    <div>
-                        <dt class="text-xs text-muted-foreground">{{ 'prescription.field.tempo'|trans }}</dt>
-                        <dd class="font-medium" data-test="exercise-tempo">{{ p.tempo|trans }}</dd>
-                    </div>
-                {% endif %}
-                {% if p.targetRpe %}
-                    <div>
-                        <dt class="text-xs text-muted-foreground">{{ 'prescription.field.target_rpe'|trans }}</dt>
-                        <dd class="font-medium tabular-nums" data-test="exercise-target-rpe">{{ p.targetRpe|format_number }}</dd>
-                    </div>
-                {% endif %}
-                {% if p.percentRm %}
-                    <div>
-                        <dt class="text-xs text-muted-foreground">{{ 'prescription.field.percent_rm'|trans }}</dt>
-                        <dd class="font-medium tabular-nums">{{ p.percentRm }} %</dd>
-                    </div>
-                {% endif %}
-            </dl>
-            {% if p.coachNotes %}
-                <p class="flex gap-2 rounded-md bg-muted/50 p-3 text-sm" data-test="exercise-coach-notes">
-                    <twig:ux:icon name="lucide:sticky-note" class="h-5 w-4 shrink-0 text-muted-foreground" aria-label="{{ 'workout.prescription.coach_notes'|trans }}" />
-                    {#- pre-line on the text alone: the template's own line breaks must not show. -#}
-                    <span class="whitespace-pre-line">{{- p.coachNotes -}}</span>
-                </p>
             {% endif %}
 
-            <div class="flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.table'|trans({'%name%': row.name}) }}">
-                {#- Visual headers: each field has its own (hidden) label. -#}
-                <div class="grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] gap-2 px-0.5 text-xs text-muted-foreground" aria-hidden="true">
-                    <span>{{ 'workout.set.column.number'|trans }}</span>
-                    <span>{{ 'workout.set.field.reps'|trans }}</span>
-                    <span>{{ 'workout.set.column.load'|trans({'%unit%': app.user.weightUnit.value}) }}</span>
-                    <span>{{ 'workout.set.field.rpe'|trans }}</span>
-                    <span class="sr-only">{{ 'workout.set.column.action'|trans }}</span>
-                </div>
-                {% for set_row in set_rows %}
-                    <twig:SetLogForm :exercise="session_exercise" :type="set_row.type" :number="set_row.number" key="set-{{ exercise_id }}-{{ set_row.type.value }}-{{ set_row.number }}" />
-                    {% if set_row.removable %}
-                        {#- The card's own action: the row before it, then the last one, shows "Delete" without a request of its own. -#}
-                        {%- set set_label = set_row.type.rowObject(set_row.number)|trans -%}
-                        {%- set focus_attrs = set_row.focused ? {'data-focus-after-render': 'true'} : {} -%}
-                        <div class="flex justify-end">
-                            <twig:Button type="button" variant="ghost" size="lg" class="h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeRow" data-live-type-param="{{ set_row.type.value }}" data-live-number-param="{{ set_row.number }}" data-loading="addAttribute(disabled)" aria-label="{{ 'workout.set.remove'|trans({'%set%': set_label}) }}" data-test="set-remove-{{ set_row.type.value }}-{{ set_row.number }}" {{ ...focus_attrs }}>
-                                <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
-                                {{ 'workout.set.remove_short'|trans }}
-                            </twig:Button>
-                        </div>
-                    {% endif %}
-                {% endfor %}
-            </div>
-
             {% if can_log %}
-                <div class="flex flex-wrap gap-2">
-                    <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addWarmup" data-loading="addAttribute(disabled)" data-test="exercise-add-warmup" {{ ...(focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }}>
-                        <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
-                        {{ 'workout.action.add_warmup'|trans }}
-                    </twig:Button>
-                    <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addSet" data-loading="addAttribute(disabled)" data-test="exercise-add-set" {{ ...(focus_target == 'add-work' ? {'data-focus-after-render': 'true'} : {}) }}>
-                        <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
-                        {{ 'workout.action.add_set'|trans }}
-                    </twig:Button>
-                    {% if skipped %}
-                        <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="unskip" data-loading="addAttribute(disabled)" data-test="exercise-unskip">
-                            <twig:ux:icon name="lucide:undo-2" data-icon="inline-start" />
-                            {{ 'workout.action.unskip'|trans }}
+                {% if not grouped %}
+                    <div class="flex flex-wrap gap-2">
+                        <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addWarmup" data-loading="{{ busy }}" data-test="exercise-add-warmup" {{ ...(focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }}>
+                            <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
+                            {{ 'workout.action.add_warmup'|trans }}
                         </twig:Button>
-                    {% else %}
-                        <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="skip" data-loading="addAttribute(disabled)" data-test="exercise-skip">
-                            <twig:ux:icon name="lucide:skip-forward" data-icon="inline-start" />
-                            {{ 'workout.action.skip'|trans }}
+                        <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addSet" data-loading="{{ busy }}" data-test="exercise-add-set" {{ ...(focus_target == 'add-work' ? {'data-focus-after-render': 'true'} : {}) }}>
+                            <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
+                            {{ 'workout.action.add_set'|trans }}
                         </twig:Button>
-                    {% endif %}
-                </div>
+                        {% if skipped %}
+                            <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="unskip" data-loading="{{ busy }}" data-test="exercise-unskip">
+                                <twig:ux:icon name="lucide:undo-2" data-icon="inline-start" />
+                                {{ 'workout.action.unskip'|trans }}
+                            </twig:Button>
+                        {% else %}
+                            <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11" data-action="live#action" data-live-action-param="skip" data-loading="{{ busy }}" data-test="exercise-skip">
+                                <twig:ux:icon name="lucide:skip-forward" data-icon="inline-start" />
+                                {{ 'workout.action.skip'|trans }}
+                            </twig:Button>
+                        {% endif %}
+                    </div>
+                {% endif %}
 
-                <div class="grid gap-2">
+                <div class="{{ grouped ? 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2' : 'grid gap-2' }}">
                     <twig:Label for="note-{{ exercise_id }}">{{ 'workout.exercise.note'|trans }}</twig:Label>
                     {#- Stored when the field is left: the model goes with the action, without a re-render per key.
                         A plain textarea with the kit's classes: <twig:Textarea> reads data-model as a parent→child binding. -#}
                     <textarea
                         id="note-{{ exercise_id }}"
                         name="note"
-                        rows="2"
+                        rows="{{ grouped ? 1 : 2 }}"
                         maxlength="{{ constant('App\\Entity\\SessionExercise::NOTE_MAX_LENGTH') }}"
-                        class="flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
-                        placeholder="{{ 'workout.exercise.note_placeholder'|trans }}"
+                        class="flex field-sizing-content {{ grouped ? 'min-h-11' : 'min-h-16' }} w-full rounded-lg border border-input bg-card px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
+                        placeholder="{{ grouped ? '' : 'workout.exercise.note_placeholder'|trans }}"
                         data-model="norender|note"
                         data-action="change->live#action"
                         data-live-action-param="saveNote"

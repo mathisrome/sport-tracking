@@ -11,6 +11,7 @@ export default class extends Controller {
 
     connect() {
         this._activeThumb = null;
+        this._pressedAt = null;
         this._abortController = new AbortController();
         const { signal } = this._abortController;
 
@@ -18,7 +19,8 @@ export default class extends Controller {
             thumb.addEventListener('pointerdown', (e) => this._onThumbDown(e, index), { signal });
             thumb.addEventListener('keydown', (e) => this._onThumbKey(e, index), { signal });
         });
-        this.trackTarget.addEventListener('pointerdown', (e) => this._onTrackDown(e), { signal });
+        // Local fix: the whole height of the slider, not only its 4 px track.
+        this.element.addEventListener('pointerdown', (e) => this._onTrackDown(e), { signal });
 
         this.update();
     }
@@ -35,8 +37,14 @@ export default class extends Controller {
         this._dragAbortController?.abort();
         this._dragAbortController = new AbortController();
         const { signal } = this._dragAbortController;
+        const values = this.inputTargets.map((i) => Number(i.value));
         window.addEventListener('pointermove', (e) => this._onPointerMove(e), { signal });
-        window.addEventListener('pointerup', () => this._onPointerUp(), { signal });
+        window.addEventListener('pointerup', (e) => this._onPointerUp(e), { signal });
+        // Local fix: the browser took the gesture to scroll the page, the thumb goes back where it was.
+        window.addEventListener('pointercancel', () => {
+            if (this._activeThumb !== null) this._setThumbValue(this._activeThumb, values[this._activeThumb]);
+            this._endDrag();
+        }, { signal });
     }
 
     _onThumbDown(event, index) {
@@ -48,24 +56,47 @@ export default class extends Controller {
     }
 
     _onTrackDown(event) {
-        if (this._isDisabled()) return;
+        if (this._isDisabled() || this.thumbTargets.some((thumb) => thumb.contains(event.target))) return;
         event.preventDefault();
+        // Local fix: a finger may only be scrolling the page past the slider. Its value waits for a tap
+        // (pointerup) or a sideways move.
+        if (event.pointerType === 'touch' && this.orientationValue !== 'vertical') {
+            this._pressedAt = { x: event.clientX, y: event.clientY };
+            this._startDrag();
+            return;
+        }
+        this._pick(event);
+        this._startDrag();
+    }
+
+    _pick(event) {
         const ratio = this._pointerRatio(event);
         const value = this._ratioToValue(ratio);
         const index = this._nearestThumbIndex(value);
         this._setThumbValue(index, value);
         this._activeThumb = index;
         this.thumbTargets[index].focus();
-        this._startDrag();
     }
 
     _onPointerMove(event) {
+        if (this._pressedAt) {
+            const x = Math.abs(event.clientX - this._pressedAt.x);
+            if (x < 8 || x <= Math.abs(event.clientY - this._pressedAt.y)) return;
+            this._pressedAt = null;
+            this._pick(event);
+        }
         if (this._activeThumb === null) return;
         const ratio = this._pointerRatio(event);
         this._setThumbValue(this._activeThumb, this._ratioToValue(ratio));
     }
 
-    _onPointerUp() {
+    _onPointerUp(event) {
+        if (this._pressedAt) this._pick(event);
+        this._endDrag();
+    }
+
+    _endDrag() {
+        this._pressedAt = null;
         this._activeThumb = null;
         this._dragAbortController?.abort();
         this._dragAbortController = null;

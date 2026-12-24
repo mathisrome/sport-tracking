@@ -4,6 +4,9 @@
 {% block title %}{{ program.name }}{% endblock %}
 
 {% block main %}
+    {#- Back to the program as its athlete sees it: the published weeks only. -#}
+    <twig:BackLink href="{{ path('app_program_show', back.query|merge({id: program.id})) }}" label="{{ 'program.edit.back'|trans }}" data-test="program-view" />
+
     <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="flex flex-col gap-2">
             <div class="flex flex-wrap items-center gap-2">
@@ -13,14 +16,9 @@
             {{ include('program/_people.html.twig') }}
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            {#- Back to the program as its athlete sees it: the published weeks only. -#}
-            <twig:Button as="a" href="{{ path('app_program_show', {id: program.id}) }}" variant="outline" size="sm" class="me-2" data-test="program-view">
-                <twig:ux:icon name="lucide:arrow-left" />
-                {{ 'program.action.view_as_athlete'|trans }}
-            </twig:Button>
             {% if can_publish %}
                 {#- Refused (flash message) while no week is published, or when the athlete follows another program. -#}
-                <form method="post" action="{{ path('app_program_publish', {id: program.id}) }}" class="me-2">
+                <form method="post" action="{{ path('app_program_publish', back.query|merge({id: program.id})) }}" class="me-2">
                     <input type="hidden" name="_token" value="{{ csrf_token(publish_token_id) }}">
                     <twig:Button type="submit" size="sm" data-test="program-publish">
                         <twig:ux:icon name="lucide:rocket" />
@@ -49,7 +47,7 @@
     {#- Folded once the program has days: the days and their exercises are what the author works on. -#}
     <twig:Collapsible
         :open="not has_days"
-        class="group/collapsible max-w-3xl rounded-xl border"
+        class="group/collapsible max-w-3xl rounded-xl bg-card"
         data-controller="fold"
         data-action="program:first-day@window->fold#fold"
         data-test="program-general"
@@ -59,7 +57,7 @@
             <twig:Button
                 type="button"
                 variant="ghost"
-                class="h-auto w-full justify-start gap-2 rounded-[inherit] px-4 py-3 text-start aria-expanded:rounded-b-none aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
+                class="h-auto pointer-coarse:h-auto w-full justify-start gap-2 rounded-[inherit] px-4 py-3 text-start aria-expanded:rounded-b-none aria-expanded:bg-transparent hover:bg-muted/50 aria-expanded:hover:bg-muted/50 dark:hover:bg-muted/50"
                 data-test="program-general-toggle"
                 {{ ...collapsible_trigger_attrs }}
             >
@@ -85,6 +83,7 @@
                 :weeks="weeks"
                 :week="week"
                 :playedWeek="played_week"
+                :backQuery="back.query"
                 :editable="true"
                 route="app_program_edit"
                 duplicateTokenId="{{ duplicate_week_token_id }}"

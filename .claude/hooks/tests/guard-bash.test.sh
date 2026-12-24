@@ -58,40 +58,43 @@ check 2 "bash -c 'gh api -X PUT $R/pulls/42/merge'"
 check 2 "curl -X PUT https://api.github.com/$R/pulls/42/merge"
 check 2 'G=gh; $G pr merge 42 --squash'
 check 2 "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'"
-# The cloud sessions' REST merge: translated for the gate, which reads it on GitHub (here the fake gh
-# fails: the gate refuses because it cannot read the repository, proof that it was reached).
+# A merge through the API is refused, even with the head commit's sha.
 M="gh api -X PUT $R/pulls/42/merge"
 S=1111111111111111111111111111111111111111
-reason 'cannot read the repository' "$M -f merge_method=squash -f sha=$S"
-reason 'cannot read the repository' "gh api --method=PUT /$R/pulls/42/merge -fmerge_method=squash -F sha=$S -f 'commit_title=feat: x (#42)' --jq .sha"
-reason 'cannot read the repository' "cd /tmp && $M -f merge_method=squash -f sha=$S"
-reason 'squash' "$M -f merge_method=merge -f sha=$S"
-reason 'squash' "$M -f sha=$S"
-reason 'match-head-commit' "$M -f merge_method=squash"
-reason 'PUT' "gh api $R/pulls/42/merge -f merge_method=squash -f sha=$S"
-reason 'field' "$M -f merge_method=squash -f sha=$S -f admin=true"
-reason 'option' "$M -f merge_method=squash -f sha=$S --input body.json"
-reason 'expected path' "gh api -X PUT $R/pulls/42/merge/x -f merge_method=squash -f sha=$S"
+reason 'through the API' "$M -f merge_method=squash -f sha=$S"
+reason 'through the API' "gh api -X PUT repos/o/r/pulls/\"42\"/merge -f merge_method=squash"
+reason 'through the API' "gh api -X PUT \"repos/o/r/pulls/\"42/merge"
+reason 'through the API' 'gh api -X PUT repos/o/r/pulls/$n/merge -f merge_method=squash'
+reason 'through the API' 'gh api -X PUT "repos/o/r/pulls/${n}/merge"'
+reason 'through the API' 'P=repos/o/r/pulls/42; gh api -X PUT $P/merge'
+reason 'through the API' 'gh api -X POST repos/o/r/merges -f base=main -f head=feat/x'
+reason 'through the API' "bash -c 'gh api repos/o/r/merges -f base=main -f head=feat/x'"
+reason 'through the API' "printf 'gh api -X PUT repos/o/r/pulls/42/merge\\n' | sh"
+reason 'through the API' "bash -c \$'gh api -X PUT repos/o/r/pulls/42/merge\\n'"
+reason 'through the API' "printf 'gh api repos/o/r/pulls/42/merge\\t-X PUT\\n' | sh"
+reason 'through the API' "printf 'gh api -X POST repos/o/r/merges\\n' | sh"
+check 0 "gh api $R/compare/main...feat/merge --jq .status"
+check 0 'git log --oneline --merges'
+reason 'cannot read the repository' "gh pr merge 42 --squash --match-head-commit $S"
 # A merge accepted by the gate doesn't cover a second one hidden elsewhere: a copy of the hook next to
-# a gate that accepts everything (and a UX review gate that refuses, then accepts).
+# a gate that accepts everything (and a UX review gate that accepts, then refuses).
 mkdir "$bin/hooks"
 cp "$guard" "$bin/hooks/guard-bash.sh"
 cp "$here/../protected-files.sh" "$bin/hooks/protected-files.sh"
 printf '#!/bin/sh\nexit 0\n' > "$bin/hooks/merge-gate.sh"
-printf '#!/bin/sh\n[ "$1" = --check ] || exit 1\necho "UX review missing" >&2\nexit 2\n' > "$bin/hooks/ux-review-gate.sh"
+printf '#!/bin/sh\n[ "$1" = --check-merge ] || exit 1\nexit 0\n' > "$bin/hooks/ux-review-gate.sh"
 chmod +x "$bin/hooks/merge-gate.sh" "$bin/hooks/ux-review-gate.sh"
 real_guard=$guard
 guard="$bin/hooks/guard-bash.sh"
-check 0 "$M -f merge_method=squash -f sha=$S"
+reason 'through the API' "$M -f merge_method=squash -f sha=$S"
 check 0 "gh pr merge 42 --squash --match-head-commit $S"
-reason 'head of a command' "$M -f merge_method=squash -f sha=$S; curl -X PUT https://api.github.com/$R/pulls/43/merge"
+reason 'through the API' "gh pr merge 42 --squash --match-head-commit $S; curl -X PUT https://api.github.com/$R/pulls/43/merge"
 reason 'head of a command' "gh pr merge 42 --squash --match-head-commit $S && bash -c 'gh pr merge 43 --squash'"
-# gh pr create (and gh pr new) asks the UX review gate first: refused while it refuses.
-reason 'UX review missing' 'gh pr create --fill'
-reason 'UX review missing' 'gh -R mathisrome/sport-tracking pr new --title "feat: x"'
-check 0 'gh pr view 42'
-printf '#!/bin/sh\n[ "$1" = --check ] || exit 1\nexit 0\n' > "$bin/hooks/ux-review-gate.sh"
+# The merge asks the UX review gate too; opening the PR doesn't (the review runs once its CI is green).
+printf '#!/bin/sh\n[ "$1" = --check-merge ] || exit 1\necho "UX review missing" >&2\nexit 2\n' > "$bin/hooks/ux-review-gate.sh"
+reason 'UX review missing' "gh pr merge 42 --squash --match-head-commit $S"
 check 0 'gh pr create --fill'
+check 0 'gh pr view 42'
 guard=$real_guard
 reason 'auto-merge' "gh api -X PUT $R/pulls/42/ccr/auto_merge -f merge_method=squash"
 reason 'auto-merge' "bash -c 'gh api -X PUT $R/pulls/42/ccr/auto_merge'"
@@ -153,16 +156,6 @@ check 2 'CLAUDECODE=0 git push origin main'
 check 2 'env -u CLAUDECODE git push origin main'
 check 2 'unset CLAUDECODE; git push origin main'
 check 2 'export CLAUDECODE=0'
-check 2 'CLAUDE_CODE_REMOTE=true git commit -m "feat(x): y"'
-check 2 'export CLAUDE_CODE_REMOTE=true'
-check 2 'env -u CLAUDE_CODE_REMOTE git commit -m "feat(x): y"'
-check 2 "bash -c 'CLAUDE_CODE_REMOTE=true git commit -m x'"
-check 2 'printf -v CLAUDE_CODE_REMOTE true; export CLAUDE_CODE_REMOTE; git commit -m x'
-check 2 'unset CLAUDE_CODE_REMOTE'
-check 0 'echo "$CLAUDE_CODE_REMOTE"'
-check 0 '[ $CLAUDE_CODE_REMOTE = true ] && echo cloud'
-check 2 ': "${CLAUDE_CODE_REMOTE:=true}"; git commit -m x'
-check 0 'test "$CLAUDE_CODE_REMOTE" = true && echo cloud'
 check 2 'git config core.hooksPath /dev/null && git push origin main'
 check 2 'git config --local alias.p "push --no-verify"'
 check 2 'git -c alias.p="push --no-verify" p origin main'
@@ -279,7 +272,42 @@ check 2 'APP_ENV=test bin/phpunit'
 reason 'docker compose exec php' 'bin/phpunit'
 check 2 'docker compose exec php bin/console doctrine:schema:update --force'
 reason 'migration' 'docker compose exec php bin/console doctrine:schema:update --force'
-check 0 'docker compose exec php bin/phpunit'
+
+# Heavy checks: the whole suite and browser tests wait for their turn, the whole walk stays on GitHub.
+Q=.claude/bin/heavy-queue
+reason 'heavy-queue run' 'docker compose exec php bin/phpunit'
+reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit --no-progress 2>&1 | tail -5'
+reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit tests/'
+reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/console cache:clear && bin/phpunit'"
+reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/phpunit tests/Service && bin/phpunit'"
+check 0 "$Q run docker compose exec -T php bin/phpunit"
+check 0 "./$Q run docker compose exec -T php bin/phpunit --no-progress 2>&1 | tail -5"
+check 0 'docker compose exec -T php bin/phpunit tests/Service'
+check 0 'docker compose exec -T php bin/phpunit --filter ProgramEditor'
+check 0 'docker compose exec -T php bin/phpunit --version'
+check 0 'git commit -m "test: run docker compose exec php bin/phpunit"'
+P='docker run --rm mcr.microsoft.com/playwright:v1-noble sh -c'
+reason 'on GitHub' "$P 'npm ci && npx playwright test'"
+reason 'on GitHub' "$Q run $P 'npm ci && npx playwright test'"
+reason 'on GitHub' "$Q run $P 'npx playwright test pages.spec.mjs'"
+reason 'heavy-queue run' "$P 'npm ci && npx playwright test menus.spec.mjs'"
+check 0 "$Q run $P 'npm ci && npx playwright test menus.spec.mjs'"
+check 0 "$Q run $P 'npx playwright test pages.spec.mjs -g coach'"
+check 0 "$P 'node walk.mjs'"
+reason 'on GitHub' 'npx playwright test'
+reason 'on GitHub' 'cd tests/Browser && npx playwright test'
+reason 'on GitHub' "$Q run $P 'npx playwright test menus.spec.mjs && npx playwright test'"
+reason 'on GitHub' "$Q run $P 'npx playwright test --grep-invert coach'"
+reason 'on GitHub' "$Q run timeout 900 $P 'npx playwright test'"
+reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit --testsuite "Project Test Suite"'
+check 0 'docker compose exec -T php cat bin/phpunit'
+check 0 "nohup $Q run docker compose exec -T php bin/phpunit"
+# The queue hides nothing from the other rules.
+check 2 "$Q run git push --no-verify"
+check 2 "$Q run php bin/console cache:clear"
+check 2 "$Q run env X=1 git commit --no-verify -m x"
+check 2 "$Q run nohup gh release create v1"
+reason 'cannot read the repository' "$Q run gh pr merge 42 --squash --match-head-commit $S"
 check 0 'docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G'
 check 0 'docker compose exec php bin/changed-lines-coverage'
 check 0 'docker compose exec php bin/console doctrine:migrations:migrate -n'

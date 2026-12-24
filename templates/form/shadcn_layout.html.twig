@@ -62,10 +62,11 @@
     <twig:Input type="{{ type|default('text') }}" {{ ...widget_attrs }} />
 {%- endblock form_widget_simple -%}
 
-{#- The button's text is the view's "button_label" (a form type's finishView()), else "Choose a file". -#}
+{#- From the view (a form type's finishView()): the button's text, "button_label", else "Choose a file"; and, to refuse a
+    file too big before sending it, "max_size" (bytes) with its validation message, "max_size_message". -#}
 {%- block file_widget -%}
     {%- set widget_attrs = attr|merge({name: full_name, disabled: disabled, required: required, 'aria-invalid': valid ? false : 'true'}) -%}
-    <twig:FileInput id="{{ id }}" label="{{ button_label|default('file_input.choose')|trans }}" {{ ...widget_attrs }} />
+    <twig:FileInput id="{{ id }}" label="{{ button_label|default('file_input.choose')|trans }}" :maxSize="max_size|default(null)" :maxSizeMessage="max_size_message|default('')|trans({}, 'validators')" {{ ...widget_attrs }} />
 {%- endblock file_widget -%}
 
 {%- block textarea_widget -%}
@@ -112,3 +113,19 @@
     {%- if value is defined -%}{%- set widget_attrs = widget_attrs|merge({value: value}) -%}{%- endif -%}
     <twig:Checkbox {{ ...widget_attrs }} />
 {%- endblock checkbox_widget -%}
+
+{#- App\Form\WellnessRatingType: its name and what its position says on one line, then the slider, whose first
+    position is "not set". The slider is named by aria-label (its thumb is a <span>, which a <label> can't name). -#}
+{%- block wellness_rating_row -%}
+    {%- set texts = position_labels|map(text => text|trans) -%}
+    {%- set name = label|trans -%}
+    <div class="group/field grid gap-2 pointer-coarse:gap-0" data-slot="field" data-invalid="{{ errors|length > 0 ? 'true' : 'false' }}" data-controller="rating" data-rating-texts-value="{{ texts|json_encode }}" data-test="rating-{{ form.vars.name }}">
+        <div class="flex items-baseline justify-between gap-2 text-sm">
+            <span class="font-medium">{{ name }}</span>
+            <span class="text-muted-foreground" aria-hidden="true" data-rating-target="output">{{ texts[value] ?? '' }}</span>
+        </div>
+        <twig:Slider name="{{ full_name }}" :min="0" :max="texts|length - 1" :value="value" :labels="[name]" data-action="change->rating#update" />
+        {{- form_errors(form) -}}
+    </div>
+    {%- do form.setRendered() -%}
+{%- endblock wellness_rating_row -%}

@@ -6,7 +6,7 @@ merged with `compose.yaml` (the dev stack). It runs two containers:
 | Service | What it does |
 |---|---|
 | `php` (`sport-tracking-php`) | FrankenPHP, image `frankenphp_prod` of the `Dockerfile`, plain HTTP on port 80; migrates the database at start (`frankenphp/docker-entrypoint.sh`) |
-| `worker` | `messenger:consume async`: sends the mails (invitations) |
+| `worker` | `messenger:consume async`: sends the mails (invitations, publications), ends the rests between sets and notifies the athletes' devices |
 
 The database is not in the stack: it is a managed MariaDB at OVH, reached through `DATABASE_URL`.
 Dev, tests and CI run MariaDB 11.8 in a container (`compose.yaml`).
@@ -43,14 +43,29 @@ DATABASE_URL=mysql://<user>:<password>@<host>:<port>/<database>?serverVersion=<v
 MERCURE_JWT_SECRET=<openssl rand -hex 32>
 MAILER_DSN=smtp://user:pass@smtp.example.com:587
 MAILER_FROM="Sport Tracking <no-reply@sport-tracking.mathisrome.fr>"
+VAPID_PUBLIC_KEY=<see below>
+VAPID_PRIVATE_KEY=<see below>
 ```
 
-`DEFAULT_URI` is used for the absolute links of mails sent by the worker. `DATABASE_URL` takes the host,
+`DEFAULT_URI` is used for the absolute links of mails sent by the worker, and tells the push services who sends the
+notifications: Apple refuses them all unless it is a real HTTPS address. `DATABASE_URL` takes the host,
 port, user and database given by OVH; percent-encode the password if it isn't URL-safe, and set
 `<version>` to the exact version of the OVH database (`SELECT VERSION();`, e.g. `11.4.5`, giving `serverVersion=11.4.5-MariaDB`).
 The server's IP must be allowed in the OVH database's authorised IPs. Compose refuses to start without
 `APP_SECRET`, `DATABASE_URL` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
+
+The two `VAPID_*` keys sign the notifications sent to the athletes' devices (end of a rest, publications). Without both,
+the app works but offers no notification. Print a pair with `bin/console app:push:create-keys` and paste both
+lines into `.env`. On the server, once a version that has the command is deployed:
+
+```sh
+docker compose run --rm --no-deps --entrypoint docker-php-entrypoint php php bin/console app:push:create-keys
+docker compose up -d --wait php && docker compose up -d worker   # after editing .env
+```
+
+The private key stays in that file: never in the repository. Keep the same pair from then on: a device subscribes
+with the public key, so a new pair cuts off every device already registered until its owner's next visit to the app. The worker must be able to reach the push services over HTTPS (Google, Mozilla, Apple, Microsoft).
 
 ## Deploy (a tag)
 
@@ -61,7 +76,8 @@ beta, so versions stay at `0.x` (`v0.1.0`, then `v0.2.0` for new features, `v0.1
 git tag v0.1.0 origin/main && git push origin v0.1.0
 ```
 
-`.github/workflows/deploy.yaml` then checks that the commit is on `main`, runs the CI, builds the image
+`.github/workflows/deploy.yaml` then checks that the commit is on `main`, runs the CI (skipped when
+`main`'s already passed on that commit: `docs/ci.md`), builds the image
 (`frankenphp_prod`, `linux/amd64`) and pushes it to GHCR as `ghcr.io/mathisrome/sport-tracking/php:<tag>`
 and `latest`. Over SSH, it copies `compose.prod.yaml` to `<PROJECT_DIR>/compose.yaml` with
 `.github/deploy/deploy.sh`, which pulls the image, migrates the database in a throwaway container (on a

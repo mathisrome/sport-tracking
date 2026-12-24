@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Enum\Locale;
 use App\Enum\NotificationEvent;
 use App\EventListener\LocaleListener;
+use App\EventListener\PushDeviceListener;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -27,6 +28,7 @@ final readonly class ProfileEditor
         private UserPasswordHasherInterface $passwordHasher,
         private AvatarStorage $avatarStorage,
         private RequestStack $requestStack,
+        private PushDevices $pushDevices,
     ) {
     }
 
@@ -55,6 +57,11 @@ final readonly class ProfileEditor
         }
 
         $this->entityManager->flush();
+
+        if (null !== $data->newPassword) {
+            // The other sessions are closed (User::isEqualTo()): a lost phone must not go on being notified.
+            $this->pushDevices->forgetOthers($user, $this->requestStack->getSession()->get(PushDeviceListener::SESSION_KEY));
+        }
 
         // The interface switches language from the next request on (LocaleListener).
         if ($data->locale instanceof Locale) {

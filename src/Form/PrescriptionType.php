@@ -9,6 +9,7 @@ use App\Enum\Muscle;
 use App\Enum\SetTechnique;
 use App\Enum\TempoPreset;
 use App\ValueObject\Tempo;
+use App\ValueObject\WarmupSets;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -17,7 +18,9 @@ use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\NotNull;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -25,7 +28,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * its rules are the constraints of App\Entity\Prescription (§7).
  *
  * Sets are a required integer: a cleared field is reported (NotNull) and not written, the setter taking
- * an int. A cleared rest is 0, "no rest" (§5.6). The tempo is shown and typed as a translated preset ("Contrôlé") or a notation,
+ * an int. The warm-up is checked here, not on the entity (see its field). A cleared rest is 0, "no rest" (§5.6). The tempo is shown and typed as a translated preset ("Contrôlé") or a notation,
  * the RPE with the locale's decimal separator. No placeholder: a greyed example reads like a value.
  *
  * @extends AbstractType<Prescription>
@@ -39,6 +42,8 @@ final class PrescriptionType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $storedWarmup = $options['data']?->getWarmup();
+
         $builder
             ->add('targetMuscle', EnumType::class, [
                 'class' => Muscle::class,
@@ -56,6 +61,13 @@ final class PrescriptionType extends AbstractType
             ->add('warmup', TextType::class, [
                 'label' => 'prescription.field.warmup',
                 'required' => false,
+                'help' => 'prescription.help.warmup',
+                // A free text stored before the range existed ("2 light sets") stays until the coach changes it.
+                'constraints' => [new Callback(static function (?string $warmup, ExecutionContextInterface $context) use ($storedWarmup): void {
+                    if (null !== $warmup && $warmup !== $storedWarmup && !WarmupSets::tryFromString($warmup) instanceof WarmupSets) {
+                        $context->addViolation('prescription.warmup_invalid');
+                    }
+                })],
                 'attr' => ['maxlength' => 30],
             ])
             ->add('sets', IntegerType::class, [

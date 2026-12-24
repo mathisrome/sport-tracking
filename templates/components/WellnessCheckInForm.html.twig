@@ -1,0 +1,29 @@
+{#- A3 · How the athlete feels before a session (App\Twig\Components\WellnessCheckInForm): 8 sliders and a note, all optional. "Skip" is a plain link to the session. -#}
+{%- set given = this.given -%}
+<div {{ attributes }}>
+    {{ form_start(form, {attr: {
+        class: 'flex flex-col gap-4',
+        novalidate: 'novalidate',
+        'data-test': 'wellness-form',
+        'data-action': 'live#action:prevent',
+        'data-live-action-param': 'save',
+    }}) }}
+        <twig:Item:Group role="group" aria-labelledby="wellness-title">
+            <twig:Item>
+                <twig:Item:Content class="gap-4">
+                    {% for criterion in form.children|filter(child => child.vars.name != 'note' and child.vars.name != '_token') %}
+                        {{ form_row(criterion) }}
+                    {% endfor %}
+                    {{ form_row(form.note) }}
+                    {{ form_rest(form) }}
+                </twig:Item:Content>
+            </twig:Item>
+        </twig:Item:Group>
+
+        {#- Pinned to the bottom, like the session's own bar: skipping or going on stays one tap away. -#}
+        <div data-workout-nav class="sticky bottom-0 z-10 -mx-4 grid grid-cols-2 gap-2 border-t bg-grouped px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <twig:Button as="a" href="{{ path('app_workout_session_show', {id: this.session.id}) }}" data-turbo-prefetch="false" variant="outline" size="lg" class="h-11" data-test="wellness-skip">{{ (given ? 'wellness.action.cancel' : 'wellness.action.skip')|trans }}</twig:Button>
+            <twig:Button type="submit" size="lg" class="h-11" data-loading="action(save)|addAttribute(disabled)" data-test="wellness-save">{{ 'wellness.action.save'|trans }}</twig:Button>
+        </div>
+    {{ form_end(form) }}
+</div>

@@ -19,12 +19,13 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * A4 · A session, one block at a time (§5.6): progression ("3/11"), the block's exercises (children
- * SessionExerciseCard, keyed by exercise), previous / next block, and "Fin de séance" on the last block
+ * SessionExerciseCard, keyed by exercise, then SessionBlockRounds when they are several), previous / next block, and "Fin de séance" on the last block
  * (a classic POST form, WorkoutSessionController::finish()). The block on screen is stored on each
- * move, so that a paused session resumes there.
+ * move, so that a paused session resumes there. A session that is over opens on its first block, to be read
+ * or corrected (A6).
  *
  * Its requests go to /_components: each one needs WorkoutSessionVoter::VIEW; a move is stored for
- * whoever may LOG, and only browsed (not stored) for the coach.
+ * whoever may PLAY, and only browsed (not stored) for the coach, or once the session is over.
  */
 #[AsLiveComponent]
 #[IsGranted(User::ROLE_ATHLETE)]
@@ -35,13 +36,19 @@ final class WorkoutPlayer extends AbstractController
     #[LiveProp]
     public WorkoutSession $session;
 
-    /** The block shown to a viewer who may not log (the coach): not stored, they only browse. */
+    /** The block shown to a viewer who doesn't play (the coach, or a session that is over): not stored, they only browse. */
     #[LiveProp]
     public ?int $browsed = null;
 
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
     ) {
+    }
+
+    public function mount(WorkoutSession $session): void
+    {
+        $this->session = $session;
+        $this->browsed = $session->isInProgress() ? null : 1;
     }
 
     #[LiveAction]
@@ -83,6 +90,14 @@ final class WorkoutPlayer extends AbstractController
         return $this->session->getBlocks()[$this->getBlockNumber() - 1] ?? [];
     }
 
+    /**
+     * Several exercises performed in alternation (Bi Set, Superset…): their sets are entered round by round.
+     */
+    public function isGrouped(): bool
+    {
+        return \count($this->getExercises()) > 1;
+    }
+
     public function isFirst(): bool
     {
         return 1 === $this->getBlockNumber();
@@ -93,24 +108,24 @@ final class WorkoutPlayer extends AbstractController
         return $this->getBlockNumber() >= $this->getBlockCount();
     }
 
-    public function canLog(): bool
+    public function canPlay(): bool
     {
-        return $this->isGranted(WorkoutSessionVoter::LOG, $this->session);
+        return $this->isGranted(WorkoutSessionVoter::PLAY, $this->session);
     }
 
     /**
-     * "Fin de séance" is offered on the last block only, to whoever may log (§4 journey 2).
+     * "Fin de séance" is offered on the last block only, to whoever plays (§4 journey 2).
      */
     public function canFinish(): bool
     {
-        return $this->isLast() && $this->canLog();
+        return $this->isLast() && $this->canPlay();
     }
 
     private function move(int $offset): void
     {
         $number = $this->getBlockNumber() + $offset;
 
-        if ($this->canLog()) {
+        if ($this->canPlay()) {
             $this->recorder->goToBlock($this->session, $number);
         } else {
             $this->browsed = max(1, min($number, $this->getBlockCount()));

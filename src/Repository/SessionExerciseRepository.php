@@ -39,8 +39,9 @@ class SessionExerciseRepository extends ServiceEntityRepository implements Exerc
 
     /**
      * The latest occurrence of $current's library exercise, with work sets logged, in a completed
-     * session of the same athlete (§5.8 "semaine précédente"). With $sameSlot, only in the same
-     * program, on the same day (its position in the week) and at the same letter: a Top Set and a
+     * session of the same athlete launched before $current's (§5.8 "semaine précédente"): $current's may
+     * be over, on the coach's review. The id settles two launches in the same second. With $sameSlot,
+     * only in the same program, on the same day (its position in the week) and at the same letter: a Top Set and a
      * Back Off Set of one exercise in a day each find their own. Without, in any program and day; the
      * first letter of the latest session then.
      */
@@ -50,11 +51,12 @@ class SessionExerciseRepository extends ServiceEntityRepository implements Exerc
         $qb = WorkoutSessionRepository::whereAthlete($this->createQueryBuilder('se')->join('se.session', 's'), 's', $session->getAthlete())
             ->andWhere('se.exercise = :exercise')
             ->andWhere('s.status = :completed')
-            ->andWhere('s <> :session')
+            ->andWhere('s.startedAt < :startedAt OR (s.startedAt = :startedAt AND s.id < :session)')
             ->andWhere(\sprintf('EXISTS (SELECT 1 FROM %s l WHERE l.sessionExercise = se AND l.type = :work)', SetLog::class))
             ->setParameter('exercise', $current->getExercise())
             ->setParameter('completed', WorkoutSessionStatus::Completed)
-            ->setParameter('session', $session)
+            ->setParameter('startedAt', $session->getStartedAt())
+            ->setParameter('session', $session->getId())
             ->setParameter('work', SetType::Work)
             ->orderBy('s.finishedAt', \SortDirection::Descending)
             ->addOrderBy('s.id', \SortDirection::Descending)

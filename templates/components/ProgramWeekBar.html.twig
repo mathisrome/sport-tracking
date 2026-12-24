@@ -14,6 +14,8 @@
     editable = false,
     ## string Route of the week links: the read view (A2) or the editor (C3).
     route = 'app_program_show',
+    ## array What the week links and actions carry for the page's way back (ProgramController::back()).
+    backQuery = {},
     ## string CSRF token id of the duplicate form.
     duplicateTokenId = '',
     ## string CSRF token id of the publish form.
@@ -26,7 +28,7 @@
                 {%- set current = w is same as(week) -%}
                 <twig:Button
                     as="a"
-                    href="{{ path(route, {id: program.id, week: w.number}) }}"
+                    href="{{ path(route, backQuery|merge({id: program.id, week: w.number})) }}"
                     variant="{{ current ? 'secondary' : 'ghost' }}"
                     size="sm"
                     aria-current="{{ current ? 'page' : 'false' }}"
@@ -41,15 +43,15 @@
             {% endfor %}
         </nav>
     {% else %}
-        <h2 class="text-lg font-semibold">{{ 'program.week.title'|trans({'%number%': week.number}) }}</h2>
-        <twig:Badge variant="{{ week.published ? 'default' : 'outline' }}" data-test="week-status">
+        <twig:SectionTitle class="pe-0">{{ 'program.week.title'|trans({'%number%': week.number}) }}</twig:SectionTitle>
+        <twig:Badge variant="{{ week.published ? 'success' : 'outline' }}" data-test="week-status">
             {{- ('program.week.' ~ (week.published ? 'published' : 'draft'))|trans|capitalize -}}
         </twig:Badge>
     {% endif %}
 
     {% if editable %}
         <div class="ms-auto flex flex-wrap items-center gap-2">
-            <form method="post" action="{{ path('app_program_week_duplicate', {id: program.id, number: week.number}) }}">
+            <form method="post" action="{{ path('app_program_week_duplicate', backQuery|merge({id: program.id, number: week.number})) }}">
                 <input type="hidden" name="_token" value="{{ csrf_token(duplicateTokenId) }}">
                 <twig:Button type="submit" variant="outline" size="sm" data-test="week-duplicate">
                     <twig:ux:icon name="lucide:copy" />
@@ -57,7 +59,7 @@
                 </twig:Button>
             </form>
             {% if not week.published %}
-                <form method="post" action="{{ path('app_program_week_publish', {id: program.id, number: week.number}) }}">
+                <form method="post" action="{{ path('app_program_week_publish', backQuery|merge({id: program.id, number: week.number})) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(publishTokenId) }}">
                     <twig:Button type="submit" size="sm" data-test="week-publish">
                         <twig:ux:icon name="lucide:send" />

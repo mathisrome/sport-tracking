@@ -18,7 +18,7 @@ use Symfony\Component\Finder\Finder;
  *   and the CSS system colours (`Canvas`, `CanvasText`) follow the appearance and are allowed;
  * - text sizes: the type scale's steps only (TEXT_SIZES), iOS's text styles, no arbitrary size
  *   (`text-[13px]`) and no `font-size` in a stylesheet outside a token; a signed-in page's <h1> is the
- *   large title (`PageTitle`);
+ *   large title (`PageTitle`), a section's <h2> the one style of `SectionTitle`;
  * - fonts: the system font (San Francisco on Apple devices) of the theme, `font-mono` for code; no
  *   other family (`font-serif`, `font-[…]`, a `font-family` outside a token).
  *
@@ -54,6 +54,17 @@ final class DesignTokensTest extends TestCase
      */
     private const array OWN_TITLE = [
         'workout_session/show.html.twig' => 'A session is played full screen, between two sets: a compact title (Title 2) leaves the room to the exercises.',
+    ];
+
+    /**
+     * Templates of the signed-in pages with an <h2> that isn't a <twig:SectionTitle> (path => reason).
+     *
+     * @var array<string, string>
+     */
+    private const array OWN_SECTION_TITLE = [
+        'components/SectionTitle.html.twig' => 'The component itself.',
+        'components/SessionBlockRounds.html.twig' => 'A round\'s title inside the card, not above a block.',
+        'workout_session/_push_prompt.html.twig' => 'The question\'s title inside its block, not above it.',
     ];
 
     /**
@@ -148,6 +159,34 @@ final class DesignTokensTest extends TestCase
         foreach (array_keys(self::OWN_TITLE) as $path) {
             self::assertStringContainsString('<h1', $templates[$path] ?? '', \sprintf('%s no longer has its own title: remove it from OWN_TITLE.', $path));
         }
+    }
+
+    /**
+     * Signed-in pages are on the grouped background (the page walk checks it as rendered): one style of
+     * section title above the white blocks, and an empty state is one of them, without an outline.
+     */
+    public function testTheSignedInPagesShareTheirSectionTitlesAndEmptyStates(): void
+    {
+        $breaches = [];
+        $found = [];
+        foreach ($this->templates() as $path => $contents) {
+            // The kit's own parts (components/Card/Title.html.twig) and the pages without an account.
+            if (1 === preg_match('#^components/[^/]+/|^invitation/#', $path)) {
+                continue;
+            }
+            if (str_contains($contents, '<h2')) {
+                $found[$path] = true;
+                if (!isset(self::OWN_SECTION_TITLE[$path])) {
+                    $breaches[] = $path.' has an <h2> of its own: <twig:SectionTitle>.';
+                }
+            }
+            if (1 === preg_match('/<twig:Empty [^>]*\bborder\b/', $contents)) {
+                $breaches[] = $path.' outlines an empty state: <twig:Empty> is a white block by itself.';
+            }
+        }
+
+        self::assertSame([], $breaches, 'docs/ux-guidelines.md, "Page structure".');
+        self::assertSame([], array_keys(array_diff_key(self::OWN_SECTION_TITLE, $found)), 'No longer has an <h2>: remove it from OWN_SECTION_TITLE.');
     }
 
     public function testTheRuleCatchesWhatItShould(): void

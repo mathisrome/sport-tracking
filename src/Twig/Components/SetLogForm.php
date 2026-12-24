@@ -29,10 +29,10 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 /**
  * A4 · One set row of an exercise (§7 "Série réalisée"): reps, load (profile unit, or a label such as
  * "PDC") and RPE, saved by "Validate" the moment it is done (§8: nothing is lost if the phone sleeps).
- * A logged set is then locked; "Edit" opens it to be corrected while the session is in progress. Read-only values for
+ * A logged set is then locked; "Edit" opens it to be corrected while the session is in progress, or for 24 h after its end (A6). Read-only values for
  * whoever may not log (the coach).
  *
- * Rendered by SessionExerciseCard, keyed by exercise, type and number. Its requests go to /_components:
+ * Rendered by SessionExerciseCard, or SessionBlockRounds for the work sets of a grouped block, keyed by exercise, type and number. Its requests go to /_components:
  * each one needs WorkoutSessionVoter::VIEW, saving needs LOG.
  */
 #[AsLiveComponent]
@@ -86,13 +86,20 @@ final class SetLogForm extends AbstractController
         /** @var SetLogData $data */
         $data = $this->getForm()->getData();
         $wasSkipped = $this->exercise->isSkipped();
-        $prescribed = SetType::Work === $this->type ? $this->exercise->getPrescription()->getSets() : 0;
+        $isNew = !$this->getSetLog() instanceof SetLog;
         $this->recorder->logSet($this->exercise, $this->type, $this->number, $data, $this->viewer()->getWeightUnit());
         $this->saved = true;
         $this->editing = false;
-        if ($wasSkipped || $this->number > $prescribed) {
-            // Logging un-skips the exercise, and an added row logged no longer offers its card's "Delete".
+        if ($this->exercise->isAddedRow($this->type, $this->number)) {
+            // An added row logged no longer offers the "Delete" shown under it.
             $this->emitUp('set:logged');
+        }
+        if ($wasSkipped) {
+            // Logging un-skips the exercise: its card shows it, and so do the rounds of its block, which are not its parent.
+            $this->emit('exercise:skip-changed');
+        }
+        if ($isNew) {
+            $this->refreshRest(true);
         }
     }
 
@@ -105,8 +112,8 @@ final class SetLogForm extends AbstractController
     }
 
     /**
-     * A set logged by mistake: deletes it, and tells the card, which drops the row if it was added.
-     * An empty added row is removed by its card (SessionExerciseCard::removeRow()).
+     * A set logged by mistake: deletes it, and tells the card (or the rounds), which drops the row if it was added.
+     * An empty added row is removed by what holds it (removeRow() of SessionExerciseCard or SessionBlockRounds).
      */
     #[LiveAction]
     public function remove(): void
@@ -116,7 +123,8 @@ final class SetLogForm extends AbstractController
         $this->editing = false;
         $this->saved = false;
         $this->resetForm();
-        $this->emitUp('set:removed', ['type' => $this->type->value, 'number' => $this->number]);
+        $this->emitUp('set:removed', ['type' => $this->type->value, 'number' => $this->number, 'position' => $this->exercise->getPosition()]);
+        $this->refreshRest(false);
     }
 
     /**
@@ -179,6 +187,16 @@ final class SetLogForm extends AbstractController
         }
 
         return str_replace('.', $this->decimalSeparator(), rtrim(rtrim($rpe, '0'), '.'));
+    }
+
+    /**
+     * The rest bar follows the last work set: one was logged, or deleted.
+     */
+    private function refreshRest(bool $logged): void
+    {
+        if (SetType::Work === $this->type) {
+            $this->emit(RestTimerBar::CHANGED, ['logged' => $logged], 'RestTimerBar');
+        }
     }
 
     /**

@@ -163,6 +163,41 @@ class SessionExercise
     }
 
     /**
+     * How many rows of $type the session screen shows: the prescribed sets, or as many as were logged, or $shown when rows were added on the screen.
+     */
+    public function countSetRows(SetType $type, int $shown = 0): int
+    {
+        return max($this->prescribedRows($type), $this->getLastSetNumber($type), $shown);
+    }
+
+    /**
+     * The row of $type that may be removed from the screen: the last of its countSetRows(), when it is empty
+     * and past the prescribed sets.
+     */
+    public function getRemovableRow(SetType $type, int $shown = 0): ?int
+    {
+        $last = $this->countSetRows($type, $shown);
+
+        return $this->isAddedRow($type, $last) && !$this->getSetLog($type, $last) instanceof SetLog ? $last : null;
+    }
+
+    /**
+     * Whether row $number of $type is past the prescribed sets: added by the athlete.
+     */
+    public function isAddedRow(SetType $type, int $number): bool
+    {
+        return $number > $this->prescribedRows($type);
+    }
+
+    /**
+     * For a warm-up range ("2-3"), its minimum: the athlete adds the optional ones.
+     */
+    private function prescribedRows(SetType $type): int
+    {
+        return SetType::Work === $type ? $this->prescription->getSets() : $this->prescription->getWarmupSets()->min ?? 0;
+    }
+
+    /**
      * Logs set $number of $type, or corrects it when it was already logged. A logged set means the
      * exercise is done after all: it is no longer skipped.
      *

@@ -6,6 +6,8 @@
     {%- set saved = this.saved -%}
     {%- set unsaved = this.unsaved -%}
     {%- set selected = this.selectedDay -%}
+    {#- Not while a day is saved (its field just left): the tab or button pressed would lose its click. -#}
+    {%- set busy = 'action(select)|action(add)|action(duplicate)|action(move)|action(remove)|addAttribute(disabled)' -%}
     {%- set max_days = constant('App\\Entity\\ProgramWeek::MAX_DAYS') -%}
 
     <div class="flex flex-wrap items-center gap-2 border-b">
@@ -22,13 +24,13 @@
                     data-live-action-param="select"
                     data-live-day-param="{{ day.id }}"
                     {#- One action at a time: a quick second click would act on a re-rendered tab. -#}
-                    data-loading="addAttribute(disabled)"
+                    data-loading="{{ busy }}"
                     data-test="day-tab-{{ day.id }}"
-                >{{ day.name }}</button>
+                >{{ this.dayName(day) }}</button>
             {% endfor %}
         </div>
         {#- At 7 days the button goes (a disabled one would not say why): the counter says the week is full.
-            No :disabled here: data-loading="addAttribute(disabled)" removes the attribute once the request ends. -#}
+            No :disabled here: data-loading removes the attribute once the request ends. -#}
         {% if editable and not full %}
             <twig:Button
                 type="button"
@@ -37,7 +39,7 @@
                 class="mb-2"
                 data-action="live#action"
                 data-live-action-param="add"
-                data-loading="addAttribute(disabled)"
+                data-loading="{{ busy }}"
                 data-test="day-add"
             >
                 <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
@@ -58,11 +60,12 @@
     {% endif %}
 
     {% if selected is null %}
-        <p class="rounded-lg border border-dashed p-6 text-sm text-muted-foreground" data-test="days-empty">
+        <p class="rounded-xl bg-card p-4 text-sm text-muted-foreground" data-test="days-empty">
             {{ (editable ? 'program.day.empty_editable' : 'program.day.empty')|trans }}
         </p>
     {% else %}
         {%- set selected_id = selected.id -%}
+        {%- set selected_name = this.dayName(selected) -%}
         <section class="flex flex-col gap-2" role="tabpanel" data-test="day-{{ selected_id }}">
             {% if editable %}
                 <div class="flex flex-wrap items-start gap-2">
@@ -77,8 +80,8 @@
                         {{ form_row(form.suggestedWeekday, {row_attr: {class: 'w-full sm:w-52'}}) }}
                         {{ form_rest(form) }}
                     {{ form_end(form) }}
-                    {#- Centred on the inputs (22 px under the row top, 32 px high) with a grid step: 16 px down, 44 px high (56 px on a touch screen, whose inputs are 44 px), so an error under a field moves nothing. -#}
-                    <div class="flex items-center gap-2 sm:mt-4 sm:h-11 pointer-coarse:sm:h-14">
+                    {#- Centred on the inputs (28 px under the row top: the label and its gap; 32 px high, 44 px on a touch screen) with a grid step: 24 px down, 40 px high (52 px on a touch screen), so an error under a field moves nothing. -#}
+                    <div class="flex items-center gap-2 sm:mt-6 sm:h-10 pointer-coarse:sm:h-13">
                         <span class="flex items-center gap-2 text-xs text-muted-foreground empty:-me-2" aria-live="polite" data-test="day-saved">
                             {%- if saved %}
                                 <twig:ux:icon name="lucide:check" class="size-3" />
@@ -120,12 +123,12 @@
                             </twig:AlertDialog:Trigger>
                             <twig:AlertDialog:Content>
                                 <twig:AlertDialog:Header>
-                                    <twig:AlertDialog:Title>{{ 'program.day.remove.title'|trans({'%name%': selected.name}) }}</twig:AlertDialog:Title>
+                                    <twig:AlertDialog:Title>{{ 'program.day.remove.title'|trans({'%name%': selected_name}) }}</twig:AlertDialog:Title>
                                     <twig:AlertDialog:Description>{{ 'program.day.remove.description'|trans({'%count%': selected.exercises|length}) }}</twig:AlertDialog:Description>
                                 </twig:AlertDialog:Header>
                                 <twig:AlertDialog:Footer>
                                     <twig:AlertDialog:Cancel type="button">{{ 'confirm_dialog.cancel'|trans }}</twig:AlertDialog:Cancel>
-                                    <twig:AlertDialog:Action type="button" variant="destructive" data-action="live#action" data-live-action-param="remove" data-live-day-param="{{ selected_id }}" data-test="day-remove-confirm">
+                                    <twig:AlertDialog:Action type="button" variant="destructive" data-action="live#action" data-live-action-param="remove" data-live-day-param="{{ selected_id }}" data-loading="{{ busy }}" data-test="day-remove-confirm">
                                         {{ 'program.day.action.remove'|trans }}
                                     </twig:AlertDialog:Action>
                                 </twig:AlertDialog:Footer>
@@ -145,7 +148,7 @@
                             {% if resumable %}
                                 {#- One session at a time: the paused one is resumed, whatever the day shown. -#}
                                 <div class="flex w-full flex-col items-stretch gap-2 sm:ms-auto sm:w-auto sm:items-end">
-                                    <twig:Button as="a" href="{{ path('app_workout_session_show', {id: resumable.id}) }}" size="lg" class="h-11 w-full sm:w-auto" data-test="day-resume">
+                                    <twig:Button as="a" href="{{ path('app_workout_session_show', {id: resumable.id}) }}" data-turbo-prefetch="false" size="lg" class="h-11 w-full sm:w-auto" data-test="day-resume">
                                         <twig:ux:icon name="lucide:play" data-icon="inline-start" />
                                         {{ 'home.workout.resume'|trans }}
                                     </twig:Button>

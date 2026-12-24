@@ -55,23 +55,24 @@
 
     <div class="@container flex min-w-0 flex-col gap-2">
         {% if rows is empty %}
-            <p class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground" data-test="exercises-empty">
+            <p class="rounded-xl bg-card p-4 text-sm text-muted-foreground" data-test="exercises-empty">
                 {{ (editable ? 'program.exercise.empty_editable' : 'program.exercise.empty')|trans }}
             </p>
         {% else %}
             {#- Columns: [grip] letter | name | sets × reps | tempo | rest | RPE / %RM | menu; the middle ones fold under the name
                 while the list is narrower than 48rem (a container query: the sidebar and the touch buttons take room the viewport doesn't show). -#}
             {%- set grid = 'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 @3xl:grid-cols-[auto_minmax(0,1fr)_7rem_6rem_5rem_6rem_auto]' -%}
-            <div class="{{ grid }} hidden px-2 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true">
-                <span class="{{ editable ? 'ps-7' : '' }}"></span>
+            <div class="{{ grid }} hidden px-4 text-xs font-medium text-muted-foreground @3xl:grid" aria-hidden="true">
+                {#- As wide as the letter, with its grip in the editor. -#}
+                <span class="{{ editable ? 'w-15 pointer-coarse:w-7' : 'w-7' }}"></span>
                 <span>{{ 'program.exercise.column.exercise'|trans }}</span>
                 <span>{{ 'program.exercise.column.sets_reps'|trans }}</span>
                 <span>{{ 'prescription.field.tempo'|trans }}</span>
                 <span>{{ 'program.exercise.column.rest'|trans }}</span>
                 <span>{{ 'program.exercise.column.intensity'|trans }}</span>
-                <span class="w-8"></span>
+                {% if editable %}<span class="w-7"></span>{% endif %}
             </div>
-            <ol class="flex flex-col divide-y rounded-lg border" {% if editable %}data-controller="sortable" data-sortable-action-value="reorder"{% endif %} data-test="exercise-rows">
+            <ol class="flex flex-col divide-y rounded-xl bg-card" {% if editable %}data-controller="sortable" data-sortable-action-value="reorder"{% endif %} data-test="exercise-rows">
                 {% for row in rows %}
                     {%- set p = row.prescription -%}
                     {%- set first = loop.first -%}
@@ -84,7 +85,7 @@
                     {% if row.startsBlock %}
                         <li
                             id="program-block-{{ row.id }}"
-                            class="{{ grid }} border-b-0 bg-background px-2 pt-2 pb-0 text-xs text-muted-foreground first:rounded-t-lg"
+                            class="{{ grid }} border-b-0 bg-card px-4 pt-2 pb-0 text-xs text-muted-foreground first:rounded-t-xl"
                             title="{{ 'program.exercise.block.hint'|trans }}"
                             data-test="exercise-block"
                         >
@@ -92,7 +93,7 @@
                                 {% if editable %}<span class="w-6 pointer-coarse:hidden"></span>{% endif %}
                                 <span class="relative flex w-7 justify-center self-stretch">
                                     <span class="absolute top-1/2 -bottom-2 left-1/2 w-px -translate-x-1/2 bg-border" aria-hidden="true"></span>
-                                    <span class="relative flex items-center bg-background py-1"><twig:ux:icon name="lucide:link-2" class="size-3.5" /></span>
+                                    <span class="relative flex items-center bg-card py-1"><twig:ux:icon name="lucide:link-2" class="size-3.5" /></span>
                                 </span>
                             </div>
                             {%- set block_technique = row.blockTechnique -%}
@@ -127,7 +128,7 @@
                                 {% else %}
                                     <span class="font-medium text-foreground" data-test="exercise-block-type">{{ block_type }}</span>
                                 {% endif %}
-                                <span class="truncate" data-test="exercise-block-summary">{{ block }} ({{ 'program.exercise.block.alternating'|trans }})</span>
+                                <span class="truncate" data-test="exercise-block-summary">{{ block }}<span class="{{ editable ? 'hidden @3xl:inline' : '' }}"> ({{ 'program.exercise.block.alternating'|trans }})</span></span>
                             </div>
                             {% if editable %}
                                 <twig:Button type="button" variant="ghost" size="xs" class="text-muted-foreground" data-action="live#action" data-live-action-param="ungroupBlock" data-live-id-param="{{ row.id }}" data-test="exercise-ungroup-block">
@@ -140,7 +141,7 @@
                     {% endif %}
                     <li
                         id="program-exercise-{{ row.id }}"
-                        class="{{ grid }} {{ block and not row.endsBlock ? 'border-b-0' : '' }} bg-background px-2 py-2 first:rounded-t-lg last:rounded-b-lg data-[dragging=true]:opacity-50"
+                        class="{{ grid }} {{ block and not row.endsBlock ? 'border-b-0' : '' }} bg-card px-4 py-2 first:rounded-t-xl last:rounded-b-xl data-[dragging=true]:opacity-50"
                         {% if editable %}data-sortable-target="item" data-sortable-id-param="{{ row.id }}" data-action="dragover->sortable#over"{% endif %}
                         data-test="exercise-{{ row.id }}"
                     >
@@ -168,14 +169,14 @@
                             {% if editable %}
                                 <button
                                     type="button"
-                                    class="block max-w-full truncate text-start font-medium pointer-coarse:w-full pointer-coarse:py-2.5 pointer-coarse:whitespace-normal pointer-coarse:break-words hover:underline focus-visible:underline focus-visible:outline-none"
+                                    class="block max-w-full truncate text-start text-sm font-medium pointer-coarse:w-full pointer-coarse:py-3 pointer-coarse:whitespace-normal pointer-coarse:break-words hover:underline focus-visible:underline focus-visible:outline-none"
                                     data-action="live#action"
                                     data-live-action-param="edit"
                                     data-live-id-param="{{ row.id }}"
                                     data-test="exercise-name"
                                 >{{ row.name }}</button>
                             {% else %}
-                                <span class="block truncate font-medium" data-test="exercise-name">{{ row.name }}</span>
+                                <span class="block truncate text-sm font-medium" data-test="exercise-name">{{ row.name }}</span>
                             {% endif %}
                             {#- The muscle in grey text right under the name, without a badge (Apple's two-level list row). -#}
                             <div class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" data-test="exercise-meta">
@@ -192,7 +193,7 @@
                             {% endif %}
                         </div>
 
-                        <span class="hidden font-medium tabular-nums @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
+                        <span class="hidden text-sm font-medium tabular-nums @3xl:block" data-test="exercise-sets-reps">{{ row.volume|trans }}</span>
                         <span class="hidden text-sm @3xl:block">{{ p.tempo ? p.tempo|trans : '—' }}</span>
                         <span class="hidden text-sm @3xl:block" data-test="exercise-rest">{{ row.rest|trans }}</span>
                         <span class="hidden text-sm @3xl:block">{{ intensity is empty ? '—' : intensity|join(' / ') }}</span>
@@ -274,7 +275,7 @@
         {% endif %}
 
         {% if removed_name %}
-            <div class="flex items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2 text-sm" role="status" data-test="exercise-removed">
+            <div class="flex items-center justify-between gap-2 rounded-xl bg-card px-4 py-2 text-sm" role="status" data-test="exercise-removed">
                 <span>{{ 'program.exercise.removed'|trans({'%name%': removed_name}) }}</span>
                 <twig:Button type="button" variant="outline" size="sm" data-action="live#action" data-live-action-param="undoRemove" data-test="exercise-undo">
                     <twig:ux:icon name="lucide:undo-2" data-icon="inline-start" />

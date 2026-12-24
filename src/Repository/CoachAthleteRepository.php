@@ -11,6 +11,7 @@ use App\Enum\AthleteSort;
 use App\Enum\CoachAthleteStatus;
 use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -121,5 +122,18 @@ class CoachAthleteRepository extends ServiceEntityRepository
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * Keeps the rows of $qb whose $athlete (a path to a user, "p.athlete") is one of $coach's active
+     * athletes: a former one or a pending invitation gives nothing. The one place this rule is written
+     * for a query over all of a coach's athletes.
+     */
+    public static function whereActiveAthleteOf(QueryBuilder $qb, string $athlete, User $coach): QueryBuilder
+    {
+        return $qb
+            ->andWhere(\sprintf('%s IN (SELECT IDENTITY(link.athlete) FROM %s link WHERE link.coach = :linkCoach AND link.status = :linkActive)', $athlete, CoachAthlete::class))
+            ->setParameter('linkCoach', $coach)
+            ->setParameter('linkActive', CoachAthleteStatus::Active);
     }
 }

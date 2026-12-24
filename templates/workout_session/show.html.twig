@@ -1,19 +1,20 @@
 {#- A4 · A session, block by block (WorkoutPlayer). "Pause" leaves it in progress, resumed from the home page; a
-    session read by its coach or already over leads back like any page. -#}
+    session read by its coach or already over leads back like any page. For 24 h after its end, its athlete corrects
+    it here (A6, `correction_left`). -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ session.programDay.name }}{% endblock %}
 
+{% block meta %}
+    {#- Opened again, no preview of Turbo's copy: what is typed, or a rest extended, on it would be lost when the page arrives. -#}
+    <meta name="turbo-cache-control" content="no-preview">
+{% endblock %}
+
 {% block main %}
     {#- Outside the Live Component: its re-renders never release the screen lock nor forget the rows typed but not validated. -#}
-    <div class="mx-auto flex w-full max-w-xl flex-col gap-4" {% if focus_mode %}data-focus-mode{% endif %} {% if session.inProgress %}data-controller="wake-lock unsaved-sets" data-unsaved-sets-message-value="{{ 'workout.unsaved_sets'|trans }}"{% endif %}>
+    <div class="flex w-full flex-col gap-4 {{ focus_mode ? 'mx-auto max-w-xl' : 'max-w-3xl' }}" {% if focus_mode %}data-focus-mode{% endif %} {% if session.inProgress or correction_left %}data-controller="{{ session.inProgress ? 'wake-lock rest-cue ' }}unsaved-sets" data-action="click->rest-cue#unlock:capture rest-countdown:nearly-over->rest-cue#remind rest-countdown:over->rest-cue#end" data-unsaved-sets-message-value="{{ 'workout.unsaved_sets'|trans }}"{% endif %}>
         {% if not focus_mode %}
-            <div>
-                <twig:Button as="a" href="{{ back.url }}" variant="ghost" size="sm" class="-ms-2" data-test="workout-back">
-                    <twig:ux:icon name="lucide:arrow-left" data-icon="inline-start" />
-                    {{ back.label|trans }}
-                </twig:Button>
-            </div>
+            <twig:BackLink href="{{ back.url }}" label="{{ back.label|trans }}" data-workout-leave data-test="workout-back" />
         {% endif %}
         <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
@@ -24,6 +25,7 @@
                     {% if not session.inProgress %}
                         <span data-test="workout-status">{{ session.status|trans }}</span>
                     {% endif %}
+                    {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}
                 </p>
             </div>
             {% if focus_mode %}
@@ -36,10 +38,28 @@
         </div>
 
         {% if session.completed %}
-            <twig:Button as="a" href="{{ path('app_workout_session_recap', {id: session.id}) }}" variant="outline" class="self-start" data-test="workout-recap-link">
+            <twig:Button as="a" href="{{ path('app_workout_session_recap', {id: session.id}|merge(list_query)) }}" variant="outline" class="self-start" data-workout-leave data-test="workout-recap-link">
                 <twig:ux:icon name="lucide:circle-check" data-icon="inline-start" />
-                {{ 'workout.recap.open'|trans }}
+                {{ (reviewed ? 'workout.review.open' : 'workout.recap.open')|trans }}
             </twig:Button>
+        {% endif %}
+
+        {% if correction_left %}
+            <twig:Alert data-test="workout-correction">
+                <twig:ux:icon name="lucide:info" />
+                <twig:Alert:Title>{{ 'workout.correction.title'|trans }}</twig:Alert:Title>
+                <twig:Alert:Description>{{ 'workout.correction.left'|trans({'%time%': correction_left|trans}) }}</twig:Alert:Description>
+            </twig:Alert>
+        {% elseif session.completed and not reviewed %}
+            <p class="text-sm text-muted-foreground" data-test="workout-correction-frozen">{{ 'workout.correction.frozen'|trans }}</p>
+        {% endif %}
+
+        {% if focus_mode %}
+            <twig:Button as="a" href="{{ path('app_workout_session_check_in', {id: session.id}) }}" variant="outline" class="self-start" data-workout-leave data-test="wellness-open">{{ (check_in_given ? 'wellness.action.edit' : 'wellness.action.open')|trans }}</twig:Button>
+        {% endif %}
+
+        {% if focus_mode %}
+            {{ include('workout_session/_push_prompt.html.twig', with_context: false) }}
         {% endif %}
 
         <twig:WorkoutPlayer :session="session" />

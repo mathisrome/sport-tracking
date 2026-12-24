@@ -19,7 +19,8 @@
 # Nothing is redone on content already checked: the `reuse` job (.github/ci/reuse.sh) compares, on a
 # push to main, the commit with the pull request it comes from. Same content and the pull request's CI
 # passed: `tests` and `browser` are skipped, and only `checks` runs (and writes the main caches the pull requests
-# start from: image, vendor/, php-cs-fixer). When in doubt, or if `reuse` fails, everything runs. To
+# start from: image, vendor/, php-cs-fixer). On a version tag (deploy.yaml), main's CI already passed on
+# this very commit: the three jobs are skipped. When in doubt, or if `reuse` fails, everything runs. To
 # re-run everything by hand on main: `gh workflow run ci.yaml`.
 name: CI
 
@@ -28,7 +29,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # Run by deploy.yaml on the tag, before the image is built.
+  # Run by deploy.yaml on the tag, before the image is built (`reuse` skips what main already checked).
   workflow_call:
 
 concurrency:
@@ -69,7 +70,7 @@ jobs:
   checks:
     needs: reuse
     # `reuse` only runs on a push: skipped elsewhere, which `!cancelled()` lets through.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -97,7 +98,7 @@ jobs:
         # goes through AssetMapper (importmap.php), without package.json.
         run: docker compose exec -T php composer validate --strict --no-check-publish
 
-      # The two audits block a pull request only. An advisory is published at any time, on code that
+      # The three audits block a pull request only. An advisory is published at any time, on code that
       # hasn't changed: elsewhere it shows as an error on the run without failing it, or it would stop a
       # deployment or a rollback (deploy.yaml runs this workflow on the tag), and turn main red, which
       # makes the merge gate refuse the very pull request that fixes it.
@@ -107,6 +108,17 @@ jobs:
         # Fails on any published security advisory for a locked package, dev ones included. An abandoned
         # package is only reported: it is not a vulnerability.
         run: docker compose exec -T php composer audit --locked --abandoned=report
+
+      - name: Known vulnerabilities (Symfony security checker)
+        if: ${{ !cancelled() }}
+        continue-on-error: ${{ github.event_name != 'pull_request' }}
+        # `symfony security:check`: the same lock file against the FriendsOfPHP/security-advisories database,
+        # dev packages included. It is the image symfonycorp/security-checker-action runs, called directly: an
+        # action's image is pulled before the first step, where a registry failure would escape
+        # continue-on-error and stop a deployment, and the action mounts the whole checkout, token included.
+        run: |
+          docker run --rm -v "$PWD/composer.lock:/app/composer.lock:ro" -w /app \
+            ghcr.io/symfony-cli/symfony-cli:v5 security:check
 
       - name: Known vulnerabilities (importmap)
         if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
@@ -179,7 +191,7 @@ jobs:
 
   tests:
     needs: reuse
-    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' }}
+    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -255,7 +267,7 @@ jobs:
 
   browser:
     needs: reuse
-    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' }}
+    if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

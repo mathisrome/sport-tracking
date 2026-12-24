@@ -1,0 +1,25 @@
+{#- Asks, at the first session, to be told when a rest ends (§5.7): hidden until push_device_controller.js finds there is something to ask on this device, and once answered. -#}
+<twig:Item class="items-start gap-4 rounded-xl bg-card" hidden data-controller="push-device" data-push-device-prompt-value="true" data-test="push-prompt">
+    <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:bell" class="size-5" aria-hidden="true" /></twig:Item:Media>
+    <twig:Item:Content class="gap-4">
+        <div hidden data-push-device-target="panel" data-states="off install">
+            <h2 class="font-medium">{{ 'push.prompt.title'|trans }}</h2>
+            <p class="text-muted-foreground">{{ 'push.prompt.description'|trans }}</p>
+        </div>
+        <p class="text-destructive" role="alert" hidden data-push-device-target="error">{{ 'push.error'|trans }}</p>
+        <div hidden data-push-device-target="panel" data-states="off">
+            <div class="flex flex-wrap gap-2">
+                <twig:Button type="button" size="lg" class="h-11" data-push-device-target="button" data-action="push-device#enable" data-test="push-enable">{{ 'push.prompt.enable'|trans }}</twig:Button>
+                <twig:Button type="button" variant="ghost" size="lg" class="h-11" data-push-device-target="button" data-action="push-device#dismiss" data-test="push-later">{{ 'push.prompt.later'|trans }}</twig:Button>
+            </div>
+        </div>
+        <div role="status" class="contents">
+            <p hidden data-push-device-target="panel" data-states="on" data-test="push-enabled">{{ 'push.prompt.enabled'|trans }}</p>
+            <p hidden data-push-device-target="panel" data-states="install" data-test="push-install">{{ 'push.state.install'|trans }}</p>
+            <p hidden data-push-device-target="panel" data-states="blocked" data-test="push-blocked">{{ 'push.state.blocked'|trans }}</p>
+        </div>
+        <div hidden data-push-device-target="panel" data-states="on install blocked">
+            <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="push-device#dismiss" data-test="push-close">{{ 'push.prompt.close'|trans }}</twig:Button>
+        </div>
+    </twig:Item:Content>
+</twig:Item>

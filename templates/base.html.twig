@@ -10,10 +10,13 @@
         <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
         <link rel="manifest" href="/manifest.webmanifest">
-        {#- Light and dark (app.css follows the system's appearance): Safari tints its bars to match. -#}
+        {#- Light and dark (app.css follows the system's appearance): Safari tints its bars to match
+            (layout/app.html.twig: --grouped, the signed-in pages' background). -#}
         <meta name="color-scheme" content="light dark">
-        <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+        <meta name="theme-color" content="{% block theme_color %}#ffffff{% endblock %}" media="(prefers-color-scheme: light)">
         <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+        {% block meta %}
+        {% endblock %}
         {% block stylesheets %}
         {% endblock %}
 
@@ -28,7 +31,9 @@
         <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
         {% endif %}
     </head>
-    <body class="pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]" data-controller="focus-invalid">
+    {#- page-loading: what shows while the next page is slow to come. turbo:reload is a visit Turbo gives up on,
+        pagehide a page Safari may bring back as it was left. -#}
+    <body class="pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]" data-controller="focus-invalid submit-press single-action page-loading" data-action="turbo:visit@document->page-loading#start turbo:load@document->page-loading#stop turbo:reload@document->page-loading#stop pagehide@window->page-loading#stop">
         {% block body %}{% endblock %}
     </body>
 </html>

@@ -50,14 +50,15 @@ classify .github/ci/risk.sh sensitive
 classify .claude/hooks/merge-gate.sh sensitive
 classify .claude/hooks/guard-bash.sh sensitive
 classify .claude/settings.json sensitive
-classify .claude/cloud/stack.sh sensitive
 classify .claude/skills/ux-review/SKILL.md sensitive
 classify .claude/agents/shadcn-symfony-ux-frontend.md sensitive
 classify .githooks/pre-commit sensitive
 classify src/CLAUDE.md sensitive
 classify src/CLAUDE.local.md sensitive
 classify CLAUDE.local.md sensitive
-classify docs/pr-workflow.md sensitive
+classify .claude/skills/follow-pr/SKILL.md sensitive
+classify .claude/rules/writing-fr.md sensitive
+classify docs/ci.md watched
 classify CLAUDE.md watched
 classify docs/ux-guidelines.md watched
 classify src/.claude/settings.json sensitive

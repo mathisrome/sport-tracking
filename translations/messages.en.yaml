@@ -19,6 +19,7 @@ security:
     logout: Sign out
 
 layout:
+    loading: Loading the page
     skip_to_content: Skip to content
 
 tab_bar:
@@ -28,6 +29,8 @@ tab_bar:
     athletes: Athletes
     users: Users
     exercises: Exercises
+    sessions: Sessions
+    progress: Progress
     profile: Profile
 
 sidebar:
@@ -40,6 +43,8 @@ sidebar:
     item:
         home: Home
         programs: Programs
+        sessions: My sessions
+        progress: My progress
         coaching_dashboard: Coach dashboard
         exercises: Exercise library
         global_exercises: "Global exercise library"
@@ -59,6 +64,7 @@ home:
     coaching:
         title: Coaching
         description: Follow your athletes and prepare their programs.
+        dashboard: Coach dashboard
         athletes: My athletes
         programs: Programs
     admin:
@@ -67,17 +73,34 @@ home:
         users: Users
         exercises: Exercises
     workout:
-        title: My training
+        title: Today's session
         week: "%program%, week %number%"
         paused: "Session paused: %day% (%program%)"
         resume: Resume the session
         start: Start
         exercises: '{0}No exercise|{1}1 exercise|]1,Inf[%count% exercises'
         none: No session to start for now.
+        start_day: Start %day%
+        duration: about %minutes% min
+        week_done: Every day of the week is done. You can do one again.
+        week_title: My week
+        progress: '{0}No day done out of %planned%|{1}1 day done out of %planned%|]1,Inf[%count% days done out of %planned%'
+        progress_label: Progress of the week
+        day_done: Done
+        last_title: Last session
+        last_finished: Finished on %date%
+        coach_comment: Coach comment
 
 coaching:
-    title: Coaching
-    coming_soon: Tracking your athletes is coming soon.
+    dashboard:
+        title: Coach dashboard
+        empty_help: Invite an athlete to follow their program and sessions here.
+        no_program: No active program
+        week: "Days done this week: %done% of %planned%"
+        no_planned_day: No day planned this week
+        last_session: Last session on %date%
+        no_session: No completed session
+        sessions: Latest completed sessions
     athletes:
         title: My athletes
         invite:
@@ -119,6 +142,7 @@ coaching:
         tab:
             programs: Programs
             sessions: Sessions
+            progress: Progress
         sessions:
             empty: No session yet.
             no_match: No session matches this filter.
@@ -130,8 +154,6 @@ coaching:
                 program: Program
                 status: Status
                 actions: Actions
-            action:
-                view: View
 
 form_sheet:
     close: Close
@@ -161,10 +183,8 @@ invitation:
         accepted: Invitation accepted, your coach now follows your training.
     email:
         subject: "%coach% invites you to Sport Tracking"
-        greeting: Hello,
         body: "%coach% invites you to join their coaching on Sport Tracking: they will build your programs and follow your sessions."
         cta: View the invitation
-        link_fallback: "If the button does not work, copy this link into your browser:"
         ignore: If you do not know this person, just ignore this message.
 
 registration:
@@ -224,6 +244,12 @@ error:
     generic:
         title: The page couldn't be shown
         description: The problem is on our side. Try again in a moment.
+
+live_error:
+    title: That didn't go through
+    description: This page may be out of date. Reload it, then try again. Anything not saved will have to be entered again.
+    reload: Reload the page
+    close: Close
 
 list:
     sort_short: Sort
@@ -285,6 +311,8 @@ program:
     new:
         title: New program
         intro: "Week 1 is created with the program: you will then add its days."
+    edit:
+        back: View the program
     show:
         athlete: "Athlete: %name%"
         coach: "Coach: %name%"
@@ -308,12 +336,9 @@ program:
     action:
         new: New program
         edit: Edit
-        view: View
-        view_as_athlete: View the program
         create: Create the program
         save: Save
         cancel: Cancel
-        back: Back to programs
         archive: Archive
         duplicate: Duplicate
         publish: Publish the program
@@ -388,6 +413,7 @@ program:
         rest_none: No rest
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
+        rest_minutes_seconds: "%minutes% min %seconds% s"
         rpe: "RPE %rpe%"
         warmup: "Warm-up %warmup%"
         removed: "“%name%” removed."
@@ -430,6 +456,8 @@ program:
             unsaved: "Not saved: fix the error or discard the changes"
             discard: Discard the changes
             rest_presets: Common rests
+            warmup_presets: Common warm-ups
+            warmup_none: None
             details: Details
             previous: Previous
             next: Next
@@ -445,6 +473,7 @@ program:
 
 prescription:
     help:
+        warmup: "Number of sets or range, no rest. The athlete is asked for the minimum: 0-1 is optional."
         tempo: "Control, Paused, or digits: 3-1-1"
         rest_seconds: "0 or empty: go straight on, no rest."
         technique_block: "The block's type: change it in the block's header."
@@ -458,6 +487,10 @@ prescription:
         percent_rm: "%RM"
         target_rpe: Target RPE
         coach_notes: Notes for the athlete
+
+remaining_time:
+    hours: "%hours% h"
+    minutes: "%minutes% min"
 
 workout:
     unsaved_sets: "Some typed sets were not validated: they will be lost. Continue?"
@@ -479,11 +512,36 @@ workout:
         navigation: Session blocks
         previous: Previous block
         next: Next block
+    round:
+        title: Alternating sets
+        number: Round %number%
+        rest: "Rest: %duration%"
+        chain: Straight to %letter%
+        add_set: Set %letter%
+        add_set_label: "Set %letter%: add one to %name%"
+        empty: Every exercise of this block is skipped.
+    rest:
+        label: "Rest"
+        start: "Start the rest: %duration%"
+        extend: "+15 s"
+        extend_label: "+15 s of rest"
+        skip: "Skip"
+        skip_label: "Skip the rest"
+        running: "Rest started"
+        extended: "15 s added, %time% left"
+        skipped: "Rest skipped"
+        over: "Rest over"
+        push:
+            reminder: "%seconds% s left"
+            over: "Rest over, your turn"
+            next: "%letter%, %name%, set %number%"
+            no_set_left: "All the planned sets are done."
     action:
         pause: Pause the session
         pause_short: Pause
         close: Close
         add_warmup: Warm-up
+        add_warmup_long: Add a warm-up set
         add_set: Set
         skip: Skip
         unskip: Don't skip
@@ -534,12 +592,36 @@ workout:
             rpe: RPE
     back:
         athlete: "%name%'s sessions"
+        athlete_progress: "%name%'s progress"
     finish:
         action: Finish session
         confirm: Finish the session
         title: Finish the session?
-        description: "You will not be able to log sets any more. The recap follows: sets, duration and records."
+        description: "The recap follows: sets, duration and records. You can still correct the session for 24 h."
         cancel: Keep training
+    history:
+        title: My sessions
+        week: Week of %date%
+        empty: No session yet.
+        empty_help: "Your sessions will show here from the first one you start."
+        no_match: No session matches these filters.
+        filter:
+            all_statuses: All statuses
+            all_programs: All programs
+            clear: Clear the filters
+        field:
+            day: Session
+            program: Program
+            date: Date
+            status: Status
+            actions: Open
+    correction:
+        badge: Corrected
+        corrected_on: "on %date%"
+        action: Correct my sets
+        title: Correcting the session
+        left: "%time% left to correct this session. A changed session will be shown as corrected."
+        frozen: "This session can no longer be corrected: it ended more than 24 h ago."
     recap:
         open: See the recap
         title: Session recap
@@ -548,6 +630,11 @@ workout:
         session: "%day%, %program%, week %number%"
         finished_on: "Finished on %date%"
         set: "%reps% × %load%"
+        set_with_rpe: "%reps% × %load% (RPE %rpe%)"
+        prescribed: Prescribed
+        prescribed_rpe: RPE %rpe%
+        prescribed_percent_rm: "%percent%% of max"
+        done: Done
         no_set: No set logged.
         exercises: Exercises
         detail: See the blocks
@@ -566,6 +653,7 @@ workout:
             athlete_title: "Athlete's feedback"
             description: Everything is optional.
             none: "The athlete has not given feedback yet."
+            none_given: "You did not give feedback."
             save: Save feedback
         field:
             rpe: Session RPE
@@ -576,6 +664,46 @@ workout:
         help:
             rpe: From 1 (very easy) to 10 (maximal effort).
             duration: "Calculated: %minutes% min. Correct it if needed, from 1 to 300 min."
+    review:
+        open: See the review
+        title: Session review
+        adjust: Adjust the program
+        stat:
+            reps: Reps
+            rpe: Average RPE
+        change:
+            title: Change
+            up: Up
+            down: Down
+            equal: Same
+            none: Not compared
+        compared_with: "Change since the session of %date%."
+        first_time: No earlier session with this exercise.
+        note: "Athlete's note"
+
+progress:
+    title: My progress
+    description: "Top load and volume per week, in your finished sessions."
+    empty: No set logged in a finished session.
+    empty_help: "Progress shows here from the first finished session."
+    exercise: Exercise
+    chart:
+        label: "Top load and volume per week: %name%"
+        week: Week of %date%
+        week_values: "Week of %date%: top load %load%, volume %volume%"
+        load: Top load
+        volume: Volume
+        help: "Volume: reps × load of the work sets. Warm-ups and sets without a numeric load don't count."
+        truncated: "The curve shows the last year, the table every session."
+        none: "No numeric load on this exercise: there is no curve to draw."
+    sessions:
+        title: Sessions
+        field:
+            date: Date
+            sets: Sets
+            load: Top load
+            volume: Volume
+            actions: Actions
 
 weekday:
     1: Monday
@@ -585,6 +713,43 @@ weekday:
     5: Friday
     6: Saturday
     7: Sunday
+
+wellness:
+    title: How I feel today
+    description: "From 1 (very bad) to 5 (very good). For soreness and stress, 5 means none at all. Everything is optional."
+    criterion:
+        mood: Mood
+        sleep: Sleep
+        energy: Energy
+        soreness_upper: Soreness (upper body)
+        soreness_lower: Soreness (lower body)
+        nutrition: Nutrition
+        stress: Stress
+        motivation: Motivation
+    rating:
+        none: Not set
+        summary: "%value%/5, %label%"
+        1: very bad
+        2: bad
+        3: average
+        4: good
+        5: very good
+    field:
+        note: Note
+        note_placeholder: Pain, short night, skipped meal…
+    action:
+        open: Say how I feel
+        edit: Change how I feel
+        save: Confirm
+        skip: Skip
+        cancel: Cancel
+    flash:
+        saved: How you feel today is saved.
+        removed: How you feel today is cleared.
+    review:
+        title: How they felt before the session
+        scale: "From 1 (very bad) to 5 (very good). For soreness and stress, 5 means none at all."
+        none: The athlete did not say how they felt before this session.
 
 coach_athlete:
     status:
@@ -641,8 +806,23 @@ exercise:
         updated: Exercise updated.
         deleted: Exercise deleted.
 
+email:
+    greeting: Hello,
+    link_fallback: "If the button does not work, copy this link into your browser:"
+
+publication:
+    program:
+        title: "Your program is published"
+        body: "%coach% published your program “%program%”."
+    week:
+        title: "Week %number% published"
+        body: "%coach% published week %number% of your program “%program%”."
+    email:
+        cta: View the program
+        preferences: "To choose how you are told, or to stop, open your profile:"
+
 notification_event:
-    week_published: New week published
+    week_published: Week or program published
     coach_comment: Coach comment
 
 notification_channel:
@@ -652,6 +832,25 @@ notification_channel:
 file_input:
     choose: Choose a file
     clear: Remove the chosen file
+
+push:
+    prompt:
+        title: Get told when your rest ends?
+        description: "A notification 10 s before the end, then at the end, even with your phone locked."
+        enable: Turn on notifications
+        later: Later
+        close: Got it
+        enabled: "Notifications are on. You can turn them off in your profile."
+    device:
+        title: This device
+        enabled: Notifications on this device
+        sound: Sound and vibration
+        help: "For the end of the rests between sets: the sound and vibration when the session is on screen, a notification otherwise. And for the events where “Push notification” is ticked."
+    state:
+        install: "On an iPhone or iPad, first add the app to your Home Screen: in Safari, tap Share, then “Add to Home Screen”. Then open it from its icon to turn on notifications."
+        blocked: "Notifications are blocked for this site. Allow them in your browser or phone settings, then reload the page."
+        unsupported: "This browser doesn't support notifications."
+    error: "The setting couldn't be saved. Check your connection, then try again."
 
 profile:
     title: My profile

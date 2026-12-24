@@ -4,7 +4,7 @@
 // that doesn't exist, a serious accessibility violation (axe-core, WCAG 2.1 AA), in the light appearance
 // and, on the French walk of each role, in the dark one too (contrast), a page wider than the window, and
 // the design rules of docs/ux-guidelines.md ("Apple's Human Interface Guidelines") that only a browser
-// sees: text in the system font, nothing under 11 px (DESIGN below).
+// sees: text in the system font, nothing under 11 px (DESIGN below), the grouped background on every signed-in page.
 // Each role walks its pages again on touch screens, a 375 px phone and a 768 px tablet, where a control
 // under 44 × 44 px (or squeezed to nothing) and a page wider than the screen fail too, and on the phone
 // a text field under 16 px (TOUCH below).
@@ -19,7 +19,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // Accounts of src/DataFixtures/BrowserWalkFixtures.php (password UserFixtures::PASSWORD), the walk's
-// own: browser.coach coaches browser.sportif, who follows a program and has a completed session and one in progress.
+// own: browser.coach coaches browser.sportif, who follows a program and has two completed sessions and one in progress;
+// browser.coach also trains on a program of their own, nothing played yet.
 const PASSWORD = 'password';
 
 // Each role walks the routes whose path starts with one of its areas, but those of its `without`
@@ -27,14 +28,20 @@ const PASSWORD = 'password';
 // visited: the `unreached routes` test says so.
 const ROLES = [
     { label: 'admin', email: 'browser.admin@sport-tracking.test', areas: ['/admin', '/exercises', '/profile', '/'] },
-    { label: 'coach', email: 'browser.coach@sport-tracking.test', areas: ['/coaching', '/exercises', '/programs', '/sessions', '/profile', '/'] },
+    {
+        label: 'coach',
+        email: 'browser.coach@sport-tracking.test',
+        areas: ['/coaching', '/exercises', '/programs', '/sessions', '/progress', '/profile', '/'],
+        without: [
+            { name: /^app_workout_session_check_in$/, reason: 'filled by the session\'s athlete only, who walks it: a coach is sent to the session' },
+        ],
+    },
     {
         label: 'athlete',
         email: 'browser.sportif@sport-tracking.test',
-        areas: ['/programs', '/sessions', '/profile', '/'],
+        areas: ['/programs', '/sessions', '/progress', '/profile', '/'],
         without: [
             { name: /^app_program_edit$/, reason: 'the program editor is its author\'s: browser.sportif follows their coach\'s program, the coach walks the editor' },
-            { name: /^app_workout_session_recap$/, reason: 'no page of the athlete links a completed session yet (history, A6): the coach walks the summary from the athlete\'s sessions' },
         ],
     },
 ];
@@ -209,17 +216,20 @@ async function checkDarkAppearance(page, stats) {
 // The design rules of docs/ux-guidelines.md ("Apple's Human Interface Guidelines") a browser sees:
 // - the system font (San Francisco on Apple devices: the theme's `ui-sans-serif, system-ui`), or the
 //   system's monospace for code and keyboard keys: the first family of any visible text's font-family;
-// - no text under 11 px, iOS's smallest size (Caption 2).
+// - no text under 11 px, iOS's smallest size (Caption 2);
+// - in the page itself, the type scale's sizes only: a text without a size class falls back to the
+//   browser's 16 px, off the scale.
 // DesignTokensTest checks the classes; this checks what they end up as, the kit's styles and the
 // browser's own included.
 const DESIGN = {
     fonts: ['ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont'],
     monospace: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
     minFontSize: 11,
+    scale: [11, 12, 15, 17, 20, 22, 28, 34], // DesignTokensTest::TEXT_SIZES, and Caption 2
 };
 
 async function checkDesign(page) {
-    return page.evaluate(({ fonts, monospace, minFontSize }) => {
+    return page.evaluate(({ fonts, monospace, minFontSize, scale }) => {
         const visible = (el) => {
             const rect = el.getBoundingClientRect();
             return rect.width > 0 && rect.height > 0 && getComputedStyle(el).visibility !== 'hidden' && el.checkVisibility({ opacityProperty: true });
@@ -237,7 +247,13 @@ async function checkDesign(page) {
         const tiny = texts.filter((el) => parseFloat(getComputedStyle(el).fontSize) < minFontSize)
             .map((el) => `${describe(el)} (${getComputedStyle(el).fontSize})`);
 
+        const offScale = texts.filter((el) => el.closest('main') && !scale.includes(parseFloat(getComputedStyle(el).fontSize)))
+            .map((el) => `${describe(el)} (${getComputedStyle(el).fontSize})`);
+
         const problems = [];
+        if (offScale.length > 0) {
+            problems.push(`text off the type scale, add its text-* class (${offScale.length}): ${offScale.slice(0, 3).join(' ; ')}`);
+        }
         if (otherFonts.length > 0) {
             problems.push(`text outside the system font (${otherFonts.length}): ${otherFonts.slice(0, 3).join(' ; ')}`);
         }
@@ -247,6 +263,27 @@ async function checkDesign(page) {
 
         return problems;
     }, DESIGN);
+}
+
+/**
+ * Every signed-in page, its pinned header included, is on the grouped background (--grouped), whatever it
+ * holds, data or none (docs/ux-guidelines.md, "Page structure").
+ */
+async function checkBackground(page) {
+    return page.evaluate(() => {
+        const inset = document.querySelector('[data-slot="sidebar-inset"]');
+        if (!inset) {
+            return []; // a page without an account
+        }
+        const probe = document.body.appendChild(document.createElement('div'));
+        probe.style.backgroundColor = 'var(--grouped)';
+        const grouped = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+
+        return [inset, inset.querySelector(':scope > header')]
+            .filter((el) => getComputedStyle(el).backgroundColor !== grouped)
+            .map((el) => `${el.dataset.slot ?? 'the page header'} isn't on the grouped background: ${getComputedStyle(el).backgroundColor}, ${grouped} expected`);
+    });
 }
 
 /** No page wider than its window, at any width: the desktop walk's 1280 px, a tablet's or a phone's. */
@@ -453,7 +490,7 @@ async function visit(page, errors, url, testInfo, label, stats) {
     }
     errors.length = 0;
     problems.push(...await checkLiveComponents(page, stats), ...errors);
-    problems.push(...await checkAccessibility(page, stats), ...await checkSideScroll(page), ...await checkDesign(page));
+    problems.push(...await checkAccessibility(page, stats), ...await checkSideScroll(page), ...await checkDesign(page), ...await checkBackground(page));
     if (stats.dark) {
         problems.push(...await checkDarkAppearance(page, stats));
     }

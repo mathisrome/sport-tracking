@@ -1,6 +1,6 @@
 ---
 name: ux-review
-description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use before the commit and the PR when the branch changes the UI (a hook refuses them otherwise; in a cloud session it warns, and the review may run on the Mac, see CLAUDE.md), after /code-review, /security-review and their fixes, even when the UI seems unchanged (it stops by itself when no UI is touched); also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
+description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use once the PR is open and its CI is green, when it changes the UI or a shared PHP class (a hook refuses the merge otherwise), then a second and last time on the fixes; also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
 context: fork
 agent: ux-reviewer
 background: false
@@ -8,14 +8,15 @@ background: false
 
 # UX review
 
-The third review before a commit or a PR that changes the UI, after `/code-review` (bugs),
+The last review of a PR that changes the UI, once its CI is green, after `/code-review` (bugs),
 `/security-review` and their fixes, since a fix can change what users see: it checks what a coach, an
 athlete or the admin experiences, in a real browser.
 The rules are in `docs/ux-guidelines.md`; read them first. Report only; fixing is a separate step.
 
 This review runs in a subagent (`ux-reviewer`) that doesn't see the conversation that wrote the
 code: everything it needs comes from the repository (the branch's diff, the docs) and the browser.
-The report goes back to the main conversation, which fixes and runs `/ux-review` again.
+The report goes back to the main conversation, which fixes everything in one push and runs `/ux-review`
+a second time, on the fixes only. There is no third pass without the user's word.
 
 Arguments of the command (a scope given by the caller, empty otherwise): $ARGUMENTS
 
@@ -68,17 +69,23 @@ The first pass, or a whole review:
 
 ## 2. In the browser
 
-Use the Playwright `browser_*` tools (headless), whatever their prefix, never the user's own
-browser. The stack is the one of the checkout or worktree under review (`docker compose up -d --wait`;
-in a cloud session, `.claude/cloud/stack.sh up`), at `http://<checkout folder>.localhost`
-(http://sport-tracking.localhost for the main checkout); http://localhost lists the running ones
-(see `docs/dev-environment.md`).
+**Wait for your turn first.** One heavy check at a time runs on this machine, all sessions included:
+`.claude/bin/heavy-queue acquire "UX review"`, with a 600000 ms timeout. Exit code 75 means another one is
+running: run the same command again until it answers "your turn". Take the turn before starting the
+stack, run the same command again every 20 minutes or so on a long review (a turn not renewed for 30
+minutes goes to the next), and give it back as soon as the browser work is over, before writing the
+report, even when you stop early: `.claude/bin/heavy-queue release`.
 
-Without those MCP tools (a cloud session whose account has no Playwright plugin), walk the same
-path with Playwright scripts written in `.playwright-mcp/` (git-ignored; `var/` is a container-only
-volume, out of reach). This subagent has neither Edit nor Write: write each script through Bash,
-with a heredoc (`cat > .playwright-mcp/walk.mjs <<'JS'`). Run them in the Playwright image on the
-stack's network, where the app answers at `http://php`, screenshots in `.playwright-mcp/` too:
+Use the Playwright `browser_*` tools (headless), whatever their prefix, never the user's own
+browser. The stack is the one of the checkout or worktree under review (`docker compose up -d
+--wait`), at `http://<checkout folder>.localhost` (http://sport-tracking.localhost for the main
+checkout); http://localhost lists the running ones (see `docs/dev-environment.md`).
+
+Without those MCP tools (no Playwright plugin), walk the same path with Playwright scripts written
+in `.playwright-mcp/` (git-ignored; `var/` is a container-only volume, out of reach). This subagent
+has neither Edit nor Write: write each script through Bash, with a heredoc (`cat >
+.playwright-mcp/walk.mjs <<'JS'`). Run them in the Playwright image on the stack's network, where
+the app answers at `http://php`, screenshots in `.playwright-mcp/` too:
 
 ```bash
 docker run --rm --ipc=host --network "$(basename "$PWD")_default" -v "$PWD/.playwright-mcp:/work" -w /work \
@@ -156,11 +163,12 @@ Same format as `REVIEW.md`:
 ## 4. Record the review
 
 When the report has no **important** finding, record the review:
-`.claude/hooks/ux-review-gate.sh --mark`, and say so in the report. The git `pre-commit` hook then
-lets the commit through, and `guard-bash.sh` the `gh pr create` command. A finding this subagent
+`.claude/hooks/ux-review-gate.sh --mark`, and say so in the report. `guard-bash.sh` then
+lets the `gh pr merge` command reach the merge gate. A finding this subagent
 itself dismisses as a false positive, with its reason in the report, doesn't count as important.
 
-Otherwise, don't record it: the main conversation fixes, then runs `/ux-review` again. If it judges
+Otherwise, don't record it: the main conversation fixes, then runs `/ux-review` a second time. On that
+second pass, say that the important findings left go to the user. If it judges
 an important finding a false positive, it runs `/ux-review` again with its reason as the argument;
 this subagent decides. `guard-bash.sh` refuses `--mark` outside this subagent: a guard against
 forgetting, not a barrier against whoever wants to get around it.
@@ -174,5 +182,6 @@ reminder, in two or three lines, addressed to it:
 
 > Publish this report as a comment on the PR: it starts with `<!-- local-review:ux -->` and ends
 > with `Commit <sha>` (the full 40-character sha), the commit holding the reviewed state of the UI
-> files (the one made right after this review). If a UI file changes afterwards, `merge-gate.sh`
+> files (the PR's head commit). Fix every finding in one push, then run `/ux-review` once more, on the
+> fixes only; an important finding left after that second pass goes to the user. If a UI file changes afterwards, `merge-gate.sh`
 > refuses the merge: run `/ux-review` again and publish a new report.
