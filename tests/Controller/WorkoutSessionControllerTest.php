@@ -366,6 +366,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('addWarmup');
         self::assertSelectorExists('[data-test="set-warmup-1"]');
         self::assertSelectorNotExists('[data-test^="set-work-"]');
+        self::assertSelectorExists('[data-test="exercise-menu"][data-focus-after-render]', 'Added from the menu, whose button takes the focus.');
         $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
         self::assertSelectorExists('[data-test="exercise-menu"][data-focus-after-render]');
 
