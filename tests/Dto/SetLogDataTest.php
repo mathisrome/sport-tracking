@@ -13,7 +13,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * §7 "Série réalisée": reps 0–200, a load ≥ 0 with a decimal comma or a free label, an RPE 1–10 by
- * steps of 0.5, optional on a warm-up set only.
+ * steps of 0.5, always optional.
  */
 final class SetLogDataTest extends KernelTestCase
 {
@@ -43,10 +43,10 @@ final class SetLogDataTest extends KernelTestCase
         self::assertSame(['load'], $this->violations($this->data(SetType::Warmup, 10, null, null)));
     }
 
-    public function testTheRpeIsOptionalOnAWarmupSetOnly(): void
+    public function testTheRpeIsOptionalOnEverySet(): void
     {
         self::assertSame([], $this->violations($this->data(SetType::Warmup, 10, '40', null)));
-        self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 10, '40', null)));
+        self::assertSame([], $this->violations($this->data(SetType::Work, 10, '40', null)));
     }
 
     public function testInvalidValuesAreReported(): void

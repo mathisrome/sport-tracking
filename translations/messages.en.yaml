@@ -643,6 +643,10 @@ workout:
             duration_corrected: corrected
             sets: Sets
             records: Records
+        missing_rpe:
+            title: '{1}1 set without RPE|]1,Inf[%count% sets without RPE'
+            description: "RPE is optional. You can fill it in if you remember it."
+            action: Fill in the RPE
         records:
             title: Records
             description: "Heaviest load ever lifted on the exercise, across all finished sessions."
@@ -671,6 +675,7 @@ workout:
         stat:
             reps: Reps
             rpe: Average RPE
+            rpe_coverage: "over %rated% of %total% sets"
         change:
             title: Change
             up: Up

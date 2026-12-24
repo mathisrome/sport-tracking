@@ -21,8 +21,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * A4 · A session, one block at a time (§5.6): progression ("3/11"), the block's exercises (children
  * SessionExerciseCard, keyed by exercise, then SessionBlockRounds when they are several), previous / next block, and "Fin de séance" on the last block
  * (a classic POST form, WorkoutSessionController::finish()). The block on screen is stored on each
- * move, so that a paused session resumes there. A session that is over opens on its first block, to be read
- * or corrected (A6).
+ * move, so that a paused session resumes there. A session that is over opens on its first block, or on
+ * the one its page asks for ($block), to be read or corrected (A6).
  *
  * Its requests go to /_components: each one needs WorkoutSessionVoter::VIEW; a move is stored for
  * whoever may PLAY, and only browsed (not stored) for the coach, or once the session is over.
@@ -45,10 +45,10 @@ final class WorkoutPlayer extends AbstractController
     ) {
     }
 
-    public function mount(WorkoutSession $session): void
+    public function mount(WorkoutSession $session, ?int $block = null): void
     {
         $this->session = $session;
-        $this->browsed = $session->isInProgress() ? null : 1;
+        $this->browsed = $session->isInProgress() ? null : $block ?? 1;
     }
 
     #[LiveAction]

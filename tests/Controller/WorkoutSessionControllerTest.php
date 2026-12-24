@@ -17,6 +17,7 @@ use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Enum\WorkoutSessionStatus;
 use App\Repository\WorkoutSessionRepository;
+use App\Service\RestTimerManager;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
@@ -146,6 +147,33 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertCount(2, $this->reloadExercise($press)->getSetLogs(SetType::Work));
     }
 
+    public function testAWorkSetIsSavedWithoutAnRpeAndItsRestIsOffered(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $session = $this->start();
+        $press = $session->getExercises()[0];
+
+        // The coach's target stays in sight, in the empty field.
+        $row = $this->setRow($press, SetType::Work, 1);
+        $row->render();
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-rpe"][placeholder="8,5"]');
+        $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '']], 'save');
+        self::assertResponseIsSuccessful();
+        $set = $this->reloadExercise($press)->getSetLog(SetType::Work, 1) ?? self::fail('The set was not stored.');
+        self::assertSame([8, null], [$set->getReps(), $set->getRpe()]);
+        self::assertNotNull(self::getContainer()->get(RestTimerManager::class)->current($this->reloadSession($session))->offered, 'Its rest is offered, as after any work set.');
+
+        // Typed, it is still checked.
+        try {
+            $this->setRow($press, SetType::Work, 2)->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '80', 'rpe' => '8,3']], 'save');
+        } catch (\Throwable) {
+            // submitForm() throws on the 422 of an invalid form when exceptions are not caught.
+        }
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-test="set-errors"]', 'Le RPE va de 1 à 10, par pas de 0,5.');
+        self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
+    }
+
     public function testAnInvalidSetIsReportedAndNotStored(): void
     {
         $this->client->loginUser($this->athlete);
@@ -158,7 +186,6 @@ final class WorkoutSessionControllerTest extends WebTestCase
         }
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-test="set-work-1"]', 'La charge est un nombre positif');
-        self::assertSelectorTextContains('[data-test="set-work-1"]', 'Indiquez le RPE');
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 1));
 
         // No load at all (nor a label such as "PDC"): refused too, on a warm-up set as well.
@@ -884,6 +911,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-test="workout-review-sets"]', '5');
         self::assertSelectorTextSame('[data-test="workout-review-reps"]', '45');
         self::assertSelectorTextSame('[data-test="workout-review-rpe"]', '8,3');
+        self::assertSelectorTextSame('[data-test="workout-review-rpe-coverage"]', 'sur 3 des 5 séries');
         self::assertSelectorTextSame('[data-test="workout-review-duration"]', '45 min');
         self::assertSelectorTextSame('[data-test="workout-review-duration-corrected"]', 'corrigée');
         self::assertSelectorTextContains('[data-test="workout-recap-feedback"]', '9');
@@ -899,7 +927,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
             ['1', '8', '181,9 lb', '8', 'En hausse'],
             ['2', '7', '176,4 lb', '8,5', 'En baisse'],
             ['3', '8', '176,4 lb', '8,5', 'Identique'],
-            ['4', '10', 'PDC', '—', '—Pas de comparaison'],
+            ['4', '10', 'PDC', 'Non renseigné', '—Pas de comparaison'],
         ], $crawler->filter($card.' tbody tr')->each(static fn (Crawler $row): array => $row->filter('th, td')->each(static fn (Crawler $cell): string => trim($cell->text()))));
         // Never colour alone: an icon hidden from screen readers, and its text.
         self::assertCount(1, $crawler->filter($card.' [data-test="workout-review-set-1"] [data-test="workout-review-change-up"] svg[aria-hidden="true"]'));
@@ -945,6 +973,20 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testTheReviewShowsTheAverageRpeAloneWhenEveryWorkSetHasOne(): void
+    {
+        $session = $this->completedSession('2026-06-01 10:00', [[8, '80', '8'], [8, '80', '9']]);
+        // A warm-up without an RPE counts in neither number.
+        $session->getExercises()[0]->logSet(SetType::Warmup, 1, 12, Load::fromInput('40', WeightUnit::Kg), null, null, new \DateTimeImmutable('2026-06-01 10:00'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-test="workout-review-rpe"]', '8,5');
+        self::assertSelectorNotExists('[data-test="workout-review-rpe-coverage"]');
+    }
+
     public function testTheReviewOffersNoAdjustmentOfAnArchivedProgramNorAnAverageWithoutRpe(): void
     {
         $session = $this->completedSession('2026-06-01 10:00', [[8, '80', null]]);
@@ -956,6 +998,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('[data-test="workout-review-adjust"]');
         self::assertSelectorTextSame('[data-test="workout-review-rpe"]', 'Non renseigné');
+        self::assertSelectorNotExists('[data-test="workout-review-rpe-coverage"]');
         self::assertSelectorTextSame('[data-test="workout-recap-feedback-empty"]', "L'athlète n'a pas encore donné son ressenti.");
     }
 
