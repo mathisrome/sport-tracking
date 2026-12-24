@@ -11,10 +11,12 @@ use App\Entity\ProgramExercise;
 use App\Entity\User;
 use App\Enum\Muscle;
 use App\Enum\SetTechnique;
+use App\Service\ProgramEditor;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
+use App\Twig\Components\ProgramDayExercises;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -319,6 +321,44 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSame(5, $restored->getPrescription()->getSets());
         self::assertSame('Pieds largeur bassin', $restored->getPrescription()->getCoachNotes());
         self::assertSelectorNotExists('[data-test="exercise-removed"]');
+    }
+
+    public function testTheDayIsToldOfAnExerciseMoreOrLess(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $list = $this->list($day);
+
+        $list->call('add', ['exercise' => $this->press->getId()]);
+        $this->assertComponentEmitEvent($list, ProgramDayExercises::COUNT_CHANGED);
+        $list->call('remove', ['id' => $this->exercises($day)[0]->getId()]);
+        $this->assertComponentEmitEvent($list, ProgramDayExercises::COUNT_CHANGED);
+        $list->call('undoRemove');
+        $this->assertComponentEmitEvent($list, ProgramDayExercises::COUNT_CHANGED);
+
+        // Opening an exercise changes no count: no request more for the day.
+        $list->call('edit', ['id' => $this->exercises($day)[0]->getId()]);
+        $this->assertComponentNotEmitEvent($list, ProgramDayExercises::COUNT_CHANGED);
+    }
+
+    public function testTheDialogThatRemovesADayCountsTheExercisesAddedSince(): void
+    {
+        $this->client->loginUser($this->coach);
+        $day = $this->createDay($this->athlete, $this->coach);
+        $days = $this->days($day);
+        self::assertStringContainsString('Ce jour ne contient aucun exercice.', (string) $days->render());
+
+        // Added by the list, while the day around it stays as it was rendered.
+        $added = $this->reload($day);
+        self::getContainer()->get(ProgramEditor::class)->addExercise($added, self::getContainer()->get(EntityManagerInterface::class)->find(Exercise::class, $this->press->getId()) ?? self::fail('The exercise is gone.'));
+        $days->emit(ProgramDayExercises::COUNT_CHANGED);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Son exercice sera supprimé aussi.', (string) $days->render());
+
+        // The day's own request: refused to whoever may not edit the program.
+        $this->client->loginUser($this->athlete);
+        $this->days($day)->emit(ProgramDayExercises::COUNT_CHANGED);
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testConsecutiveExercisesAreGroupedIntoABlock(): void
@@ -679,6 +719,14 @@ final class ProgramDayExercisesTest extends WebTestCase
     private function list(ProgramDay $day): TestLiveComponent
     {
         $component = $this->createLiveComponent('ProgramDayExercises', ['day' => $this->reload($day), 'editMode' => true], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function days(ProgramDay $day): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('ProgramDays', ['week' => $this->reload($day)->getWeek(), 'editMode' => true], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;

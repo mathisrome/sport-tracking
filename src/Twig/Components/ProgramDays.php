@@ -20,6 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
+use Symfony\UX\LiveComponent\Attribute\LiveListener;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
@@ -171,6 +172,16 @@ final class ProgramDays extends AbstractController
         }
         $this->selected = $neighbour?->getId();
         $this->afterChange();
+    }
+
+    /**
+     * An exercise was added to the selected day or removed from it: re-render, for the count in the dialog
+     * that confirms the day's removal (nothing else to do).
+     */
+    #[LiveListener(ProgramDayExercises::COUNT_CHANGED)]
+    public function refresh(): void
+    {
+        $this->denyUnlessEditable();
     }
 
     /**
