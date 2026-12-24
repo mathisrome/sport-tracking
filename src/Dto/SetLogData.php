@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 /**
  * One set as the athlete types it (§7 "Série réalisée", App\Form\SetLogType): reps, a load that is
  * either a number in the profile unit ("82,5") or a free label ("PDC"), and the RPE, the decimal
- * comma accepted. The load is required ("PDC" for bodyweight); the RPE may be left out on a warm-up set only.
+ * comma accepted. The load is required ("PDC" for bodyweight); the RPE is always optional.
  */
 final class SetLogData
 {
@@ -30,7 +30,6 @@ final class SetLogData
     #[Assert\Length(max: 50)]
     public ?string $load = null;
 
-    #[Assert\When(expression: 'this.type.value === "work"', constraints: [new Assert\NotBlank(message: 'set_log.rpe_required')])]
     #[Assert\Regex(pattern: '/^(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)$/', message: 'set_log.rpe_invalid')]
     public ?string $rpe = null;
 

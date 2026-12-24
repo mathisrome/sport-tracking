@@ -6,7 +6,7 @@ namespace App\Dto;
 
 /**
  * The summary of a completed session (A5): its exercises with their work sets, how many work sets were
- * done, how long it took and the records it set.
+ * done, which ones miss their RPE, how long it took and the records it set.
  */
 final readonly class SessionRecap
 {
@@ -19,6 +19,10 @@ final readonly class SessionRecap
         public ?int $durationMinutes,
         /** Whether the athlete corrected the elapsed time. */
         public bool $durationCorrected,
+        /** How many work sets were logged without their RPE (SessionExercise::getSetsWithoutRpe()). */
+        public int $setsWithoutRpeCount = 0,
+        /** The first block (1-based) with such a set; null without any. */
+        public ?int $blockWithoutRpe = null,
     ) {
     }
 
