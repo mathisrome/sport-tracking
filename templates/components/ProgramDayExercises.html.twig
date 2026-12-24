@@ -177,7 +177,7 @@
                                     data-test="exercise-name"
                                 >{{ row.name }}</button>
                             {% else %}
-                                <span class="block truncate text-sm font-medium" data-test="exercise-name">{{ row.name }}</span>
+                                <span class="block text-sm font-medium break-words" data-test="exercise-name">{{ row.name }}</span>
                             {% endif %}
                             {#- The muscle in grey text right under the name, without a badge (Apple's two-level list row). -#}
                             <div class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" data-test="exercise-meta">

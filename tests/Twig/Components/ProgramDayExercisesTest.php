@@ -233,15 +233,18 @@ final class ProgramDayExercisesTest extends WebTestCase
         $list->call('add', ['exercise' => $this->squat->getId()]);
         [$press, $squat] = $this->exercises($day);
 
-        $invalid = [
-            'warmup' => ['3-2', 'Indiquez un nombre de séries (2) ou une fourchette (2-3), 10 au maximum.'],
-            'sets' => ['11', 'Cette valeur doit être comprise entre 1 et 10.'],
-            'repsMax' => ['4', 'Le maximum de répétitions doit être supérieur ou égal au minimum.'],
-            'tempo' => ['vite', 'tempo'],
-            'targetRpe' => ['8.3', 'Le RPE se règle par pas de 0,5.'],
-            'percentRm' => ['120', 'Cette valeur doit être comprise entre 1 et 100.'],
-        ];
-        foreach ($invalid as $field => [$value, $message]) {
+        foreach ([
+            ['warmup', '3-2', 'Indiquez un nombre de séries (2) ou une fourchette (2-3), 10 au maximum.'],
+            ['sets', '11', 'Indiquez de 1 à 10 séries.'],
+            ['repsMin', '0', 'Indiquez de 1 à 200 répétitions.'],
+            ['repsMax', '201', 'Indiquez de 1 à 200 répétitions.'],
+            ['repsMax', '4', 'Le maximum de répétitions doit être supérieur ou égal au minimum.'],
+            ['tempo', 'vite', 'tempo'],
+            ['targetRpe', '8.3', 'Le RPE se règle par pas de 0,5.'],
+            ['targetRpe', '11', 'Indiquez un RPE de 1 à 10.'],
+            ['percentRm', '120', 'Indiquez un %RM de 1 à 100.'],
+            ['restSeconds', '700', 'Indiquez un repos de 0 à 600 secondes.'],
+        ] as [$field, $value, $message]) {
             $panel = $this->panel($press);
             $panel->submitForm(['prescription' => ['repsMin' => '6', $field => $value]], 'save');
 

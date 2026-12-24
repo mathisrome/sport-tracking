@@ -49,17 +49,17 @@ class Prescription
     private ?string $warmup = null;
 
     #[ORM\Column(type: Types::SMALLINT)]
-    #[Assert\Range(min: 1, max: 10)]
+    #[Assert\Range(notInRangeMessage: 'prescription.sets_range', min: 1, max: 10)]
     private int $sets = 1;
 
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
-    #[Assert\Range(min: 1, max: 200)]
+    #[Assert\Range(notInRangeMessage: 'prescription.reps_range', min: 1, max: 200)]
     #[Assert\Expression('value !== null or this.isAmrap()', message: 'prescription.reps_required')]
     #[Assert\Expression('value === null or !this.isAmrap()', message: 'prescription.amrap_excludes_reps')]
     private ?int $repsMin = null;
 
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
-    #[Assert\Range(min: 1, max: 200)]
+    #[Assert\Range(notInRangeMessage: 'prescription.reps_range', min: 1, max: 200)]
     #[Assert\Expression('value === null or !this.isAmrap()', message: 'prescription.amrap_excludes_reps')]
     #[Assert\Expression(
         'value === null or this.getRepsMin() === null or this.getRepsMin() <= value',
@@ -78,16 +78,16 @@ class Prescription
 
     /** Rest after this exercise; 0 = go straight to the next one (§5.6). */
     #[ORM\Column(type: Types::SMALLINT)]
-    #[Assert\Range(min: 0, max: 600)]
+    #[Assert\Range(notInRangeMessage: 'prescription.rest_range', min: 0, max: 600)]
     private int $restSeconds = 0;
 
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
-    #[Assert\Range(min: 1, max: 100)]
+    #[Assert\Range(notInRangeMessage: 'prescription.percent_rm_range', min: 1, max: 100)]
     private ?int $percentRm = null;
 
     /** @var numeric-string|null 1 to 10, by steps of 0.5 */
     #[ORM\Column(type: Types::DECIMAL, precision: 3, scale: 1, nullable: true)]
-    #[Assert\Range(min: 1, max: 10)]
+    #[Assert\Range(notInRangeMessage: 'prescription.rpe_range', min: 1, max: 10)]
     #[Assert\DivisibleBy(value: 0.5, message: 'prescription.rpe_step')]
     private ?string $targetRpe = null;
 
