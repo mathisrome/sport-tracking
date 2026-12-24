@@ -415,6 +415,7 @@ program:
         rest_minutes: "%minutes% min"
         rest_minutes_seconds: "%minutes% min %seconds%"
         rpe: "RPE %rpe%"
+        percent_rm: "%percent%\u00A0%"
         warmup: "Échauffement %warmup%"
         removed: "« %name% » supprimé."
         column:

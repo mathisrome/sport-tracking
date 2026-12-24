@@ -314,6 +314,9 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSame([$curl->getId(), $press->getId()], $this->ids($day));
         self::assertSame(['A', 'B'], $this->letters($day));
         self::assertSelectorTextContains('[data-test="exercise-removed"]', 'Squat');
+        // The keyboard follows: "Undo" takes the focus of the row gone, then the menu of the row restored.
+        self::assertSelectorExists('[data-test="exercise-undo"][data-focus-after-render]');
+        self::assertSelectorCount(1, '[data-focus-after-render]');
         $list->call('undoRemove');
         $restored = $this->exercises($day)[1];
         self::assertSame($this->squat->getId(), $restored->getExercise()->getId());
@@ -321,6 +324,12 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSame(5, $restored->getPrescription()->getSets());
         self::assertSame('Pieds largeur bassin', $restored->getPrescription()->getCoachNotes());
         self::assertSelectorNotExists('[data-test="exercise-removed"]');
+        self::assertSelectorExists(\sprintf('[data-test="exercise-%d"] [data-test="exercise-menu"][data-focus-after-render]', $restored->getId()));
+        self::assertSelectorCount(1, '[data-focus-after-render]');
+
+        // Any other action leaves the focus where it is.
+        $list->call('move', ['id' => $restored->getId(), 'offset' => 1]);
+        self::assertSelectorNotExists('[data-focus-after-render]');
     }
 
     public function testTheDayIsToldOfAnExerciseMoreOrLess(): void

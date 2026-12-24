@@ -32,7 +32,7 @@
     {% if p.percentRm %}
         <div class="{{ item }}">
             <dt class="text-xs text-muted-foreground">{{ 'prescription.field.percent_rm'|trans }}</dt>
-            <dd class="font-medium tabular-nums">{{ p.percentRm }} %</dd>
+            <dd class="font-medium tabular-nums">{{ 'program.exercise.percent_rm'|trans({'%percent%': p.percentRm}) }}</dd>
         </div>
     {% endif %}
 </dl>
