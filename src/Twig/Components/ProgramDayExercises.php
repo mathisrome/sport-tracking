@@ -76,7 +76,7 @@ final class ProgramDayExercises extends AbstractController
     #[LiveProp]
     public bool $volumeOpen = false;
 
-    /** What takes the focus of the button this request removed: "undo" once an exercise is removed, "menu-12" (its id) once it is restored. */
+    /** What takes the focus of the button this request removed: "undo" once an exercise is removed, "menu-12" (its id) once it is restored or its block undone. */
     private ?string $focusTarget = null;
 
     private ?bool $editable = null;
@@ -195,6 +195,7 @@ final class ProgramDayExercises extends AbstractController
         $this->denyUnlessEditable();
         $this->removed = null;
         $this->editor->ungroupBlock($this->exercise($id));
+        $this->focusTarget = 'menu-'.$id;
     }
 
     /**

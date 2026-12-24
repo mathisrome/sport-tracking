@@ -121,6 +121,42 @@ test('coach: the keyboard keeps its place when an exercise is removed, then rest
     await expect(field).toBeFocused();
     await expect(field).toHaveValue('dev');
     await page.keyboard.press('Escape');
+    await page.unroute(/\/_components\/ProgramDayExercises\/remove/);
+
+    // Already in another exercise's menu when the answer comes: the focus stays there.
+    await undo.click();
+    await expect(menus).toHaveCount(2);
+    let answer;
+    const waiting = new Promise((resolve) => { answer = resolve; });
+    await page.route(/\/_components\/ProgramDayExercises\/remove/, async (route) => {
+        await waiting;
+        await route.continue();
+    });
+    const sent = page.waitForRequest(/\/_components\/ProgramDayExercises\/remove/);
+    await menus.nth(1).click();
+    await page.locator('[data-test="exercise-remove"]').nth(1).click();
+    await sent;
+    await menus.first().focus();
+    await page.keyboard.press('Enter');
+    const edit = page.locator('[data-test="exercise-edit"]').first();
+    await expect(edit).toBeFocused();
+    answer();
+    await expect(undo).toBeVisible();
+    await expect(edit).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.unroute(/\/_components\/ProgramDayExercises\/remove/);
+
+    // A list longer than the screen: "Undo", under it, comes into view with the focus.
+    await undo.click();
+    await expect(menus).toHaveCount(2);
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await menus.first().focus();
+    await menus.first().evaluate((element) => element.scrollIntoView({ block: 'end' }));
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await expect(undo).toBeFocused();
+    await expect(undo).toBeInViewport({ ratio: 1 });
 
     await removeDay(page, count);
 });

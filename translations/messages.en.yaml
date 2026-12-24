@@ -300,6 +300,7 @@ program:
     by: By %name%
     deleted_author: Deleted account
     for: For %name%
+    percent: "%percent%%"
     weeks_count: '{1}%count% week|]1,Inf[%count% weeks'
     index:
         title: Programs
@@ -415,7 +416,6 @@ program:
         rest_minutes: "%minutes% min"
         rest_minutes_seconds: "%minutes% min %seconds% s"
         rpe: "RPE %rpe%"
-        percent_rm: "%percent%%"
         warmup: "Warm-up %warmup%"
         removed: "“%name%” removed."
         column:
@@ -468,7 +468,6 @@ program:
         title: Volume per muscle
         total: '{1}%count% set in total|]1,Inf[%count% sets in total'
         sets: '{1}%count% set|]1,Inf[%count% sets'
-        percent: "%percent%%"
         top: ": %muscles%"
         hint: "Prescribed sets, counted on the target muscle of each exercise."
 

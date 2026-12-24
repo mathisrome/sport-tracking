@@ -300,6 +300,7 @@ program:
     by: Par %name%
     deleted_author: Compte supprimé
     for: Pour %name%
+    percent: "%percent%\u00A0%"
     weeks_count: '{1}%count% semaine|]1,Inf[%count% semaines'
     index:
         title: Programmes
@@ -415,7 +416,6 @@ program:
         rest_minutes: "%minutes% min"
         rest_minutes_seconds: "%minutes% min %seconds%"
         rpe: "RPE %rpe%"
-        percent_rm: "%percent%\u00A0%"
         warmup: "Échauffement %warmup%"
         removed: "« %name% » supprimé."
         column:
@@ -468,7 +468,6 @@ program:
         title: Volume par muscle
         total: '{1}%count% série au total|]1,Inf[%count% séries au total'
         sets: '{1}%count% série|]1,Inf[%count% séries'
-        percent: "%percent% %"
         top: " : %muscles%"
         hint: "Séries prescrites, comptées sur le muscle ciblé de chaque exercice."
 

@@ -45,7 +45,7 @@
                             <span class="truncate">{{ muscle_volume.muscle|trans }}</span>
                             <twig:Progress :value="muscle_volume.scale" class="*:bg-muted-foreground/50!" aria-hidden="true" />
                             <span class="whitespace-nowrap tabular-nums" data-test="day-volume-sets">{{ 'program.volume.sets'|trans({'%count%': muscle_volume.sets}) }}</span>
-                            <span class="text-end text-xs whitespace-nowrap text-muted-foreground tabular-nums" data-test="day-volume-percent">{{ 'program.volume.percent'|trans({'%percent%': muscle_volume.percent|format_number}) }}</span>
+                            <span class="text-end text-xs whitespace-nowrap text-muted-foreground tabular-nums" data-test="day-volume-percent">{{ 'program.percent'|trans({'%percent%': muscle_volume.percent|format_number}) }}</span>
                         </li>
                     {% endfor %}
                 </ul>
@@ -54,7 +54,7 @@
         </twig:Collapsible>
     {% endif %}
 
-    <div class="@container flex min-w-0 flex-col gap-2" {% if editable %}data-controller="focus-after-render"{% endif %}>
+    <div class="@container flex min-w-0 flex-col gap-2" {% if editable %}data-controller="focus-after-render" data-focus-after-render-scroll-value="true"{% endif %}>
         {% if rows is empty %}
             <p class="rounded-xl bg-card p-4 text-sm text-muted-foreground" data-test="exercises-empty">
                 {{ (editable ? 'program.exercise.empty_editable' : 'program.exercise.empty')|trans }}
@@ -82,7 +82,7 @@
                     {%- set technique = row.technique -%}
                     {%- set block = row.block -%}
                     {%- set menu_focus_attrs = focus_target == 'menu-' ~ row.id ? {'data-focus-after-render': 'true'} : {} -%}
-                    {%- set intensity = [p.targetRpe ? 'program.exercise.rpe'|trans({'%rpe%': p.targetRpe|format_number}) : null, p.percentRm ? 'program.exercise.percent_rm'|trans({'%percent%': p.percentRm}) : null]|filter(v => v) -%}
+                    {%- set intensity = [p.targetRpe ? 'program.exercise.rpe'|trans({'%rpe%': p.targetRpe|format_number}) : null, p.percentRm ? 'program.percent'|trans({'%percent%': p.percentRm|format_number}) : null]|filter(v => v) -%}
                     {#- A block (§5.6): a header row, then its exercises with no divider between them, their letters
                         linked by a line, like a timeline. The header is no sortable item: dragging over it does nothing. -#}
                     {% if row.startsBlock %}
