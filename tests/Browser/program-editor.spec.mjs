@@ -87,8 +87,26 @@ test('coach: the keyboard keeps its place when an exercise is removed, then rest
         await page.keyboard.press('Enter');
         await expect(menus).toHaveCount(1);
     };
-    await addExercise(page);
+    // The field, emptied at once, shows that the exercise is being added.
+    let add;
+    const adding = new Promise((resolve) => { add = resolve; });
+    await page.route(/\/_components\/ProgramDayExercises\/add/, async (route) => {
+        await adding;
+        await route.continue();
+    });
+    const spinner = page.locator('[data-test="exercise-adding"]');
+    await expect(spinner).toBeHidden();
+    await field.click();
+    await page.locator('[data-test^="exercise-option-"]').first().click();
+    await expect(spinner).toBeVisible();
     await expect(field).toHaveValue('');
+    add();
+    await expect(page.locator('[name="prescription[sets]"]')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-test="exercise-panel"]')).toHaveCount(0);
+    await expect(spinner).toBeHidden();
+    await expect(field).toHaveValue('');
+    await page.unroute(/\/_components\/ProgramDayExercises\/add/);
     await addExercise(page);
     await expect(field).toHaveValue('');
 
@@ -156,6 +174,14 @@ test('coach: the keyboard keeps its place when an exercise is removed, then rest
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
     await expect(undo).toBeFocused();
+    await expect(undo).toBeInViewport({ ratio: 1 });
+
+    // With a pointer too: it is the only sign of the removal.
+    await undo.click();
+    await expect(menus).toHaveCount(2);
+    await menus.first().evaluate((element) => element.scrollIntoView({ block: 'end' }));
+    await menus.first().click();
+    await page.locator('[data-test="exercise-remove"]').first().click();
     await expect(undo).toBeInViewport({ ratio: 1 });
 
     await removeDay(page, count);

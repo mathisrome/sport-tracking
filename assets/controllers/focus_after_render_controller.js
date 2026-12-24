@@ -12,8 +12,8 @@ const LIVE = '[data-controller~="live"]';
  * The focus is left alone when the user moved it since the request left (a field, another component, another
  * button or menu of this one), and the page does not scroll: on a phone, they may already be at the next set.
  *
- * @value scroll Brings the element into view when the focus shows (the keyboard is used), for a list longer
- *               than the screen.
+ * @value scroll Brings the element into view, for a list longer than the screen: "Undo", under it, is also the
+ *               only sign of the removal.
  */
 export default class extends Controller {
     static values = { scroll: Boolean };
@@ -33,8 +33,8 @@ export default class extends Controller {
             const targets = [...this.element.querySelectorAll('[data-focus-after-render]')];
             const target = targets.find((target) => target.closest(LIVE) === root);
             target?.focus({ preventScroll: true });
-            if (this.scrollValue && target?.matches(':focus-visible')) {
-                target.scrollIntoView({ block: 'nearest' });
+            if (this.scrollValue) {
+                target?.scrollIntoView({ block: 'nearest' });
             }
         };
         this.component.on('loading.state:started', this.onRequest);

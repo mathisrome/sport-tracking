@@ -297,9 +297,9 @@
         {% if editable %}
             {%- set exerciseOptions = this.exerciseOptions -%}
             {#- Under the last row, where the eye ends. Picking an item adds the exercise and opens its panel: its click
-                also empties the field, which holds no choice, and runs live#action (a list, appended to the kit's own
+                also empties the field, which holds no choice (a spinner shows the wait), and runs live#action (a list, appended to the kit's own
                 data-action). Closing a panel focuses it at once (ProgramExerciseForm): a focused input keeps what is typed across re-renders. -#}
-            <twig:Combobox id="add-exercise-{{ day_id }}" class="sm:max-w-md" data-test="exercise-add">
+            <twig:Combobox id="add-exercise-{{ day_id }}" class="sm:max-w-md" data-loading="action(add)|addAttribute(inert)" data-test="exercise-add">
                 <twig:Combobox:Input
                     placeholder="{{ 'program.exercise.add_placeholder'|trans }}"
                     aria-label="{{ 'program.exercise.add'|trans }}"
@@ -307,7 +307,8 @@
                     data-add-exercise
                 >
                     <twig:InputGroup:Addon>
-                        <twig:ux:icon name="lucide:plus" />
+                        <span data-loading="action(add)|hide"><span class="flex"><twig:ux:icon name="lucide:plus" class="size-4" /></span></span>
+                        <span data-loading="action(add)|show" class="hidden" data-test="exercise-adding"><span class="flex"><twig:Spinner /></span></span>
                     </twig:InputGroup:Addon>
                 </twig:Combobox:Input>
                 <twig:Combobox:Content>
