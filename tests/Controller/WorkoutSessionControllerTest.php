@@ -232,8 +232,11 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('skip');
         self::assertTrue($this->reloadExercise($press)->isSkipped());
         self::assertSelectorExists('[data-test="exercise-skipped"]');
+        // Each button takes the other's place, and its focus.
+        self::assertSelectorExists('[data-test="exercise-unskip"][data-focus-after-render]');
         $card->call('unskip');
         self::assertFalse($this->reloadExercise($press)->isSkipped());
+        self::assertSelectorExists('[data-test="exercise-skip"][data-focus-after-render]');
 
         // Logging a set on a skipped exercise un-skips it, and tells its card.
         $this->card($press)->call('skip');
@@ -310,7 +313,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="round-4"] [data-test="round-step-3-4"]');
         self::assertSelectorExists('[data-test="round-remove-3-4"][aria-label="Supprimer la série 4"]');
         self::assertSelectorNotExists('[data-test="round-remove-3-3"]');
-        self::assertSelectorNotExists('[data-focus-after-render]');
+        self::assertSelectorExists('[data-test="round-add-3"][data-focus-after-render]');
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
         // Only the last empty added row goes, the focus following.
         $rounds->call('removeRow', ['position' => 3, 'number' => 2])->call('removeRow', ['position' => 1, 'number' => 3]);
         self::assertSelectorExists('[data-test="round-step-3-4"]');
@@ -362,6 +366,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('addWarmup');
         self::assertSelectorExists('[data-test="set-warmup-1"]');
         self::assertSelectorNotExists('[data-test^="set-work-"]');
+        self::assertSelectorExists('[data-test="exercise-menu"][data-focus-after-render]', 'Added from the menu, whose button takes the focus.');
         $card->call('removeRow', ['type' => 'warmup', 'number' => 1]);
         self::assertSelectorExists('[data-test="exercise-menu"][data-focus-after-render]');
 
@@ -428,7 +433,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // A large touch target on the session screen (about 44 px, docs/ux-guidelines.md).
         self::assertSelectorExists('[data-test="set-remove-work-5"].h-11');
         self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
-        self::assertSelectorNotExists('[data-focus-after-render]', 'No focus moved on an ordinary render.');
+        self::assertSelectorExists('[data-test="exercise-add-set"][data-focus-after-render]', 'The button pressed, disabled meanwhile, keeps the focus.');
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-focus-after-render]'));
         self::assertSelectorNotExists('[data-test="set-work-5"] [data-test="set-remove"]');
         // Removed: the row before it, now the last one, offers "Delete" in the same render.
         $card->call('removeRow', ['type' => 'work', 'number' => 5]);
@@ -497,10 +503,14 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 2);
         $row->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '60', 'rpe' => '8']], 'save');
         self::assertSelectorNotExists('[data-test="set-work-2"] [data-test="set-remove"]');
+        // The focus, gone with the button pressed, stays on the row: "Edit" once locked, else its form.
+        self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-edit"][data-focus-after-render]');
         $row = $this->setRow($press, SetType::Work, 2);
         $row->call('edit');
         self::assertSelectorExists('[data-test="set-work-2"] [data-test="set-remove"].h-11');
+        self::assertSelectorExists('[data-test="set-work-2"] form[tabindex="-1"][data-focus-after-render]');
         $row->call('remove');
+        self::assertSelectorExists('[data-test="set-work-2"] form[data-focus-after-render]');
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
         // The row stays, emptied: its card moves no focus away from it.
         $this->card($press)->call('onSetRemoved', ['type' => 'work', 'number' => 2]);

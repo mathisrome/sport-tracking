@@ -156,7 +156,8 @@
                             </div>
                         </div>
                         <div class="grid grid-cols-2 items-start gap-4">
-                            {{ form_row(form.targetRpe, {attr: {autofocus: focus == 'targetRpe'}}) }}
+                            {#- On one line: in a quarter of a phone's width, "Target RPE" would wrap and push its field down. -#}
+                            {{ form_row(form.targetRpe, {attr: {autofocus: focus == 'targetRpe'}, label_attr: {class: 'whitespace-nowrap'}}) }}
                             {{ form_row(form.percentRm, {attr: {autofocus: focus == 'percentRm'}}) }}
                         </div>
                     </div>

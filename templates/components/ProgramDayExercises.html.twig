@@ -181,10 +181,17 @@
                             {% endif %}
                             {#- The muscle in grey text right under the name, without a badge (Apple's two-level list row). -#}
                             <div class="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground" data-test="exercise-meta">
-                                <span>{{- [p.targetMuscle|trans, technique ? technique|trans : null, p.warmup ? 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) : null]|filter(v => v)|join(', ') -}}</span>
+                                {#- Each value stays in one piece ("Échauffement 1-2", "3-1-1"): the line breaks between two of them. -#}
+                                <span>
+                                    {%- for value in [p.targetMuscle|trans, technique ? technique|trans : null, p.warmup ? 'program.exercise.warmup'|trans({'%warmup%': p.warmup}) : null]|filter(v => v) -%}
+                                        <span class="inline-block">{{ value ~ (loop.last ? '' : ',') }}</span>{{ loop.last ? '' : ' ' }}
+                                    {%- endfor -%}
+                                </span>
                                 {#- Small screens: the summary the columns show on larger ones. -#}
                                 <span class="basis-full @3xl:hidden" data-test="exercise-summary">
-                                    {{- [row.volume|trans, p.tempo ? p.tempo|trans : null, row.rest|trans, intensity is empty ? null : intensity|join(' / ')]|filter(v => v)|join(', ') -}}
+                                    {%- for value in [row.volume|trans, p.tempo ? p.tempo|trans : null, row.rest|trans, intensity is empty ? null : intensity|join(' / ')]|filter(v => v) -%}
+                                        <span class="inline-block">{{ value ~ (loop.last ? '' : ',') }}</span>{{ loop.last ? '' : ' ' }}
+                                    {%- endfor -%}
                                 </span>
                             </div>
                             {% if p.coachNotes %}

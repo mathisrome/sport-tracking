@@ -197,6 +197,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertStringContainsString('3 × AMRAP', $list->filter('[data-test="exercise-sets-reps"]')->text());
         self::assertStringContainsString('Sans repos', $list->filter('[data-test="exercise-rest"]')->text());
         self::assertStringContainsString('Épaules, Top set, Échauffement 2-3', $list->filter('[data-test="exercise-meta"]')->text(), 'The muscle, technique and warm-up are grey text under the name.');
+        self::assertSame('Échauffement 2-3', $list->filter('[data-test="exercise-meta"] .inline-block')->eq(2)->text(), 'A range never breaks at its hyphen.');
         self::assertCount(0, $list->filter('[data-test="exercise-meta"] [data-slot="badge"]'), 'No badge under the name.');
     }
 

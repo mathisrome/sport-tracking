@@ -53,6 +53,9 @@ final class SessionBlockRounds extends AbstractController
     /** Position of the exercise whose row just went away with the focused "Delete": this render moves the focus. */
     private ?int $removedPosition = null;
 
+    /** Position of the exercise a row was just added to: its button, disabled during the request, takes the focus back. */
+    private ?int $addedPosition = null;
+
     public function __construct(
         private readonly BlockRoundPlanner $blockRoundPlanner,
         private readonly LocaleSwitcher $localeSwitcher,
@@ -72,6 +75,7 @@ final class SessionBlockRounds extends AbstractController
         $exercise = $this->exerciseAt($position);
         if ($exercise instanceof SessionExercise) {
             $this->workRows[$position] = $exercise->countSetRows(SetType::Work, $this->shownRows($position)) + 1;
+            $this->addedPosition = $position;
         }
     }
 
@@ -138,10 +142,14 @@ final class SessionBlockRounds extends AbstractController
 
     /**
      * After a removal, what takes the focus that went with the "Delete" pressed: the exercise's row now
-     * removable ("remove-2-4"), else its add button ("add-2"); null on any other render.
+     * removable ("remove-2-4"), else its add button ("add-2"). After an addition, the add button pressed.
+     * Null on any other render.
      */
     public function getFocusTarget(): ?string
     {
+        if (null !== $this->addedPosition) {
+            return 'add-'.$this->addedPosition;
+        }
         $exercise = null === $this->removedPosition ? null : $this->exerciseAt($this->removedPosition);
         if (!$exercise instanceof SessionExercise || !$this->canLog()) {
             return null;

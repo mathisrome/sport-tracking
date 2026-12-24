@@ -72,6 +72,9 @@ final class SessionExerciseCard extends AbstractController
     /** The type of the row that just went away with the focused "Delete": this render moves the focus. A row that stays (a prescribed set emptied) moves nothing. */
     private ?SetType $removedType = null;
 
+    /** The button that takes the focus lost by the one pressed: itself, disabled during the request ("add-work"), or the one in its place ("unskip"). */
+    private ?string $pressedTarget = null;
+
     /** Last time on this exercise, read once per render: false when it was never done. */
     private PreviousPerformance|false|null $previous = null;
 
@@ -99,6 +102,7 @@ final class SessionExerciseCard extends AbstractController
     {
         $this->denyUnlessLogging();
         $this->workRows = \count($this->getWorkNumbers()) + 1;
+        $this->pressedTarget = 'add-work';
     }
 
     #[LiveAction]
@@ -106,6 +110,7 @@ final class SessionExerciseCard extends AbstractController
     {
         $this->denyUnlessLogging();
         $this->warmupRows = \count($this->getWarmupNumbers()) + 1;
+        $this->pressedTarget = 'add-warmup';
     }
 
     /**
@@ -157,6 +162,7 @@ final class SessionExerciseCard extends AbstractController
     {
         $this->denyUnlessLogging();
         $this->changeSkipped(true);
+        $this->pressedTarget = 'unskip';
     }
 
     #[LiveAction]
@@ -164,6 +170,7 @@ final class SessionExerciseCard extends AbstractController
     {
         $this->denyUnlessLogging();
         $this->changeSkipped(false);
+        $this->pressedTarget = 'skip';
     }
 
     #[LiveAction]
@@ -240,11 +247,14 @@ final class SessionExerciseCard extends AbstractController
 
     /**
      * After a removal, what takes the focus that went with the "Delete" pressed: the "Delete" of the row
-     * of the same type now removable ("remove-work-4"), else that type's add button ("add-work"); null
-     * on any other render.
+     * of the same type now removable ("remove-work-4"), else that type's add button ("add-work"). After an
+     * addition, the add button pressed; after "Skip", "Resume" in its place, and back. Null on any other render.
      */
     public function getFocusTarget(): ?string
     {
+        if (null !== $this->pressedTarget) {
+            return $this->pressedTarget;
+        }
         if (!$this->removedType instanceof SetType || !$this->canLog()) {
             return null;
         }

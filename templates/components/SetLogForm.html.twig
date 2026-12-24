@@ -1,6 +1,8 @@
 {#- A4 · One set row (App\Twig\Components\SetLogForm): reps, load, RPE, "Validate"; a logged set's values, locked until "Edit"; read-only for whoever may not log. -#}
-<div {{ attributes.defaults({'data-test': 'set-' ~ type.value ~ '-' ~ number}) }}>
+<div {{ attributes.defaults({'data-controller': 'focus-after-render', 'data-test': 'set-' ~ type.value ~ '-' ~ number}) }}>
     {%- set set_log = this.setLog -%}
+    {#- Read before the button: inside its content, `this` is the kit component. -#}
+    {%- set focus_target = this.focusTarget -%}
     {%- set warmup = type.value == 'warmup' -%}
     {%- set row_label = type.rowLabel(number)|trans -%}
     {%- set row_object = type.rowObject(number)|trans -%}
@@ -15,14 +17,16 @@
     {% if this.open %}
         {%- set label_keyboard = this.hasLoadLabel -%}
         {#- Each field is sent on change (validated as it is left); "Validate" stores the set. -#}
+        {#- The form itself takes the focus once the row opens, not a field: a phone would bring up its keyboard. -#}
         {{ form_start(form, {attr: {
-            class: grid,
+            class: grid ~ ' rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+            tabindex: '-1',
             novalidate: 'novalidate',
             'data-model': 'on(change)|*',
             'data-action': 'submit->live#action:prevent',
             'data-live-action-param': 'save',
             'aria-label': row_label,
-        }}) }}
+        }|merge(focus_target == 'form' ? {'data-focus-after-render': 'true'} : {})}) }}
             {{ number_cell }}
             <div class="grid gap-2">
                 {{ form_label(form.reps, null, {label_attr: {class: 'sr-only'}}) }}
@@ -101,7 +105,7 @@
             <span class="flex h-11 items-center tabular-nums" data-test="set-rpe">{{ set_log and set_log.rpe ? set_log.rpe|format_number : '–' }}</span>
             {% if this.canLog %}
                 {#- Locked once validated: "Edit" opens the fields again. -#}
-                <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" data-action="live#action" data-live-action-param="edit" data-loading="action(edit)|addAttribute(disabled)" aria-label="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" title="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" data-test="set-edit">
+                <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" data-action="live#action" data-live-action-param="edit" data-loading="action(edit)|addAttribute(disabled)" aria-label="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" title="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" data-test="set-edit" {{ ...(focus_target == 'edit' ? {'data-focus-after-render': 'true'} : {}) }}>
                     <twig:ux:icon name="lucide:pencil" class="size-4" />
                 </twig:Button>
             {% else %}
