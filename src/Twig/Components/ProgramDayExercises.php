@@ -29,6 +29,7 @@ use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveListener;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
@@ -50,7 +51,11 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 #[IsGranted(User::ROLE_ATHLETE)]
 final class ProgramDayExercises extends AbstractController
 {
+    use ComponentToolsTrait;
     use DefaultActionTrait;
+
+    /** Told to the parent (ProgramDays) when the day has one exercise more or less. */
+    public const string COUNT_CHANGED = 'day:exercise-count-changed';
 
     #[LiveProp]
     public ProgramDay $day;
@@ -97,6 +102,7 @@ final class ProgramDayExercises extends AbstractController
 
         $this->removed = null;
         $this->editing = $this->editor->addExercise($this->day, $libraryExercise)->getId();
+        $this->emitUp(self::COUNT_CHANGED);
     }
 
     /**
@@ -211,6 +217,7 @@ final class ProgramDayExercises extends AbstractController
         $this->denyUnlessEditable();
         $this->editing = null;
         $this->removed = $this->editor->removeExercise($this->exercise($id));
+        $this->emitUp(self::COUNT_CHANGED);
     }
 
     #[LiveAction]
@@ -219,6 +226,7 @@ final class ProgramDayExercises extends AbstractController
         $this->denyUnlessEditable();
         if ($this->removed instanceof RemovedExercise) {
             $this->editor->restoreExercise($this->day, $this->removed);
+            $this->emitUp(self::COUNT_CHANGED);
         }
         $this->removed = null;
     }
