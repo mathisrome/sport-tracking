@@ -100,6 +100,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorTextContains($card.' [data-test="exercise-tempo"]', '3-1-1');
         self::assertSelectorTextContains($card.' [data-test="exercise-rest"]', '2 min');
         self::assertSelectorTextContains($card.' [data-test="exercise-target-rpe"]', '8,5');
+        self::assertSelectorTextSame($card.' [data-test="exercise-percent-rm"]', "75\u{A0}%");
         self::assertSelectorTextContains($card.' [data-test="exercise-coach-notes"]', 'Siège = 3');
         // Its warm-up "2-3": the two expected are asked for, the third is up to the athlete.
         self::assertSelectorExists($card.' [data-test="set-warmup-2"] input[data-test="set-reps"]');
@@ -1047,6 +1048,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
             ->setTempo('3-1-1')
             ->setRestSeconds(120)
             ->setTargetRpe('8,5')
+            ->setPercentRm(75)
             ->setCoachNotes('Siège = 3');
         $day->addExercise($squat)->getPrescription()->setSets(4)->setReps(5)->setRestSeconds(180);
         $day->addExercise($curl)->getPrescription()->setSets(2)->setReps(10, 12)->setRestSeconds(60);

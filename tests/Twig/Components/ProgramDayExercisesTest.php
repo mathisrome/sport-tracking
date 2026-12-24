@@ -317,6 +317,9 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSame([$curl->getId(), $press->getId()], $this->ids($day));
         self::assertSame(['A', 'B'], $this->letters($day));
         self::assertSelectorTextContains('[data-test="exercise-removed"]', 'Squat');
+        // The keyboard follows: "Undo" takes the focus of the row gone, then the menu of the row restored.
+        self::assertSelectorExists('[data-test="exercise-undo"][data-focus-after-render]');
+        self::assertSelectorCount(1, '[data-focus-after-render]');
         $list->call('undoRemove');
         $restored = $this->exercises($day)[1];
         self::assertSame($this->squat->getId(), $restored->getExercise()->getId());
@@ -324,6 +327,12 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSame(5, $restored->getPrescription()->getSets());
         self::assertSame('Pieds largeur bassin', $restored->getPrescription()->getCoachNotes());
         self::assertSelectorNotExists('[data-test="exercise-removed"]');
+        self::assertSelectorExists(\sprintf('[data-test="exercise-%d"] [data-test="exercise-menu"][data-focus-after-render]', $restored->getId()));
+        self::assertSelectorCount(1, '[data-focus-after-render]');
+
+        // Any other action leaves the focus where it is.
+        $list->call('move', ['id' => $restored->getId(), 'offset' => 1]);
+        self::assertSelectorNotExists('[data-focus-after-render]');
     }
 
     public function testTheDayIsToldOfAnExerciseMoreOrLess(): void
@@ -424,6 +433,8 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame([null, null, null], $this->groupKeys($day));
         self::assertSelectorNotExists('[data-test="exercise-block"]');
+        // The button pressed went away with the block's header.
+        self::assertSelectorExists(\sprintf('[data-test="exercise-%d"] [data-test="exercise-menu"][data-focus-after-render]', $squat->getId()));
     }
 
     public function testABlockTakesOneTechniqueForAllItsExercises(): void
@@ -648,9 +659,9 @@ final class ProgramDayExercisesTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="day-volume-summary"]', '6 séries au total : Quadriceps 3, Pectoraux 3');
         self::assertSelectorExists('[data-test="day-volume"] [data-slot="collapsible-content"][hidden]');
         self::assertSelectorTextContains('[data-test="day-volume-chest"]', 'Pectoraux');
-        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '50 %');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', "50\u{A0}%");
         self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-sets"]', '3 séries');
-        self::assertSelectorTextContains('[data-test="day-volume-quadriceps"] [data-test="day-volume-percent"]', '50 %');
+        self::assertSelectorTextContains('[data-test="day-volume-quadriceps"] [data-test="day-volume-percent"]', "50\u{A0}%");
 
         // A block counts each of its exercises normally (§5.6).
         [$press, $squat] = $this->exercises($day);
@@ -664,8 +675,8 @@ final class ProgramDayExercisesTest extends WebTestCase
         $list = $this->list($day);
         $list->emit('exercise:saved');
         self::assertSelectorTextContains('[data-test="day-volume-total"]', '8 séries au total');
-        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '63 %');
-        self::assertSelectorTextContains('[data-test="day-volume-quadriceps"] [data-test="day-volume-percent"]', '38 %');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', "63\u{A0}%");
+        self::assertSelectorTextContains('[data-test="day-volume-quadriceps"] [data-test="day-volume-percent"]', "38\u{A0}%");
         self::assertSelectorExists('[data-test="day-volume-chest"] + [data-test="day-volume-quadriceps"]');
 
         // Unfolded, it stays so while the day changes.
@@ -677,7 +688,7 @@ final class ProgramDayExercisesTest extends WebTestCase
         $list->call('remove', ['id' => $squat->getId()]);
         self::assertSelectorExists('[data-test="day-volume-toggle"][aria-expanded="true"]');
         self::assertSelectorNotExists('[data-test="day-volume-quadriceps"]');
-        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '100 %');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', "100\u{A0}%");
     }
 
     public function testTheAthleteSeesTheVolumePerMuscleOfTheirProgram(): void
@@ -693,9 +704,9 @@ final class ProgramDayExercisesTest extends WebTestCase
         $this->client->request('GET', '/programs/'.$day->getWeek()->getProgram()->getId());
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="day-volume-total"]', '7 séries au total');
-        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', '57 %');
+        self::assertSelectorTextContains('[data-test="day-volume-chest"] [data-test="day-volume-percent"]', "57\u{A0}%");
         self::assertSelectorTextContains('[data-test="day-volume-biceps"] [data-test="day-volume-sets"]', '3 séries');
-        self::assertSelectorTextContains('[data-test="day-volume-biceps"] [data-test="day-volume-percent"]', '43 %');
+        self::assertSelectorTextContains('[data-test="day-volume-biceps"] [data-test="day-volume-percent"]', "43\u{A0}%");
 
         // Read-only, the athlete unfolds and folds it too.
         $view = $this->createLiveComponent('ProgramDayExercises', ['day' => $this->reload($day)], $this->client);

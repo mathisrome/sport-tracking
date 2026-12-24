@@ -76,6 +76,9 @@ final class ProgramDayExercises extends AbstractController
     #[LiveProp]
     public bool $volumeOpen = false;
 
+    /** What takes the focus of the button this request removed: "undo" once an exercise is removed, "menu-12" (its id) once it is restored or its block undone. */
+    private ?string $focusTarget = null;
+
     private ?bool $editable = null;
 
     public function __construct(
@@ -192,6 +195,7 @@ final class ProgramDayExercises extends AbstractController
         $this->denyUnlessEditable();
         $this->removed = null;
         $this->editor->ungroupBlock($this->exercise($id));
+        $this->focusTarget = 'menu-'.$id;
     }
 
     /**
@@ -217,6 +221,7 @@ final class ProgramDayExercises extends AbstractController
         $this->denyUnlessEditable();
         $this->editing = null;
         $this->removed = $this->editor->removeExercise($this->exercise($id));
+        $this->focusTarget = 'undo';
         $this->emitUp(self::COUNT_CHANGED);
     }
 
@@ -225,7 +230,8 @@ final class ProgramDayExercises extends AbstractController
     {
         $this->denyUnlessEditable();
         if ($this->removed instanceof RemovedExercise) {
-            $this->editor->restoreExercise($this->day, $this->removed);
+            $restored = $this->editor->restoreExercise($this->day, $this->removed);
+            $this->focusTarget = $restored instanceof ProgramExercise ? 'menu-'.$restored->getId() : null;
             $this->emitUp(self::COUNT_CHANGED);
         }
         $this->removed = null;
@@ -278,6 +284,11 @@ final class ProgramDayExercises extends AbstractController
     public function getVolume(): DayVolume
     {
         return $this->muscleVolumeCalculator->forDay($this->day);
+    }
+
+    public function getFocusTarget(): ?string
+    {
+        return $this->focusTarget;
     }
 
     /**
