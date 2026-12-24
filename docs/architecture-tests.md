@@ -11,9 +11,10 @@ A new check is added to this list.
 - `AccessControlArchitectureTest.php` (PHPUnit): `ROLE_ADMIN` on every `/admin` route, every route
   declares its methods (login and logout excepted) and a POST route is POST-only with `#[IsCsrfTokenValid]`, `#[IsGranted]` on
   every Live Component, `src/` organised by type.
-- `SpacingScaleTest.php` (PHPUnit): every template, the kit's included, and every stylesheet keep to
-  the 8 px grid of `docs/ux-guidelines.md` (gaps and margins on the grid, no `space-*`, no arbitrary
-  spacing value; paddings are free).
+- `SpacingScaleTest.php` (PHPUnit): Tailwind's spacing scale stays removed, every spacing or size class
+  (templates, the kit's included, Stimulus controllers, PHP) has its step in `assets/styles/app.css`,
+  gaps and margins stay on the 8 px grid of `docs/ux-guidelines.md`, no `space-*`, no arbitrary spacing
+  value, no `--spacing()`.
 - `DesignTokensTest.php` (PHPUnit): the same files keep to the design tokens of Apple's HIG in
   `docs/ux-guidelines.md`: semantic colour tokens only (no palette colour, no colour literal outside
   a token), the type scale, the system font. A Claude hook and the pre-commit hook run it with

@@ -104,7 +104,7 @@
     data-calendar-fixed-weeks-value="{{ fixedWeeks ? 'true' : 'false' }}"
     {{ attributes.defaults({
         'aria-label': label,
-        class: 'group/calendar w-fit bg-background p-2 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(7)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent'|tailwind_classes,
+        class: 'group/calendar w-fit bg-background p-2 [--cell-radius:var(--radius-md)] [--cell-size:var(--size-7)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent'|tailwind_classes,
         'data-controller': 'calendar',
         'data-action': [
             'keydown->calendar#handleKeydown',
