@@ -9,6 +9,7 @@ use App\Enum\Locale;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -29,6 +30,7 @@ final readonly class InactiveAccounts
 
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private ManagerRegistry $managerRegistry,
         private UserRepository $userRepository,
         private AccountEraser $accountEraser,
         // Not the MailerInterface, which queues: the notice starts once the mail server has taken the mail.
@@ -47,8 +49,10 @@ final readonly class InactiveAccounts
     {
         $limit = $now->modify('-'.self::INACTIVITY)->modify('+'.self::NOTICE);
 
-        return $this->process($limit, function (User $user) use ($now): bool {
-            if ($user->getInactivityWarnedAt() instanceof \DateTimeImmutable) {
+        return $this->process($limit, fn (User $user): bool => $this->entityManager->wrapInTransaction(function () use ($user, $limit, $now): bool {
+            // Read again and locked: a login at the same moment either comes first, and the account is skipped, or waits.
+            $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
+            if (!$this->isInactiveSince($user, $limit) || $user->getInactivityWarnedAt() instanceof \DateTimeImmutable) {
                 return false;
             }
 
@@ -63,7 +67,7 @@ final readonly class InactiveAccounts
             $user->markInactivityWarned($now);
 
             return true;
-        });
+        }));
     }
 
     /**
@@ -73,39 +77,45 @@ final readonly class InactiveAccounts
      */
     public function delete(\DateTimeImmutable $now = new \DateTimeImmutable()): int
     {
+        $limit = $now->modify('-'.self::INACTIVITY);
         $warnedBefore = $now->modify('-'.self::NOTICE);
 
-        return $this->process($now->modify('-'.self::INACTIVITY), function (User $user) use ($warnedBefore): bool {
+        return $this->process($limit, fn (User $user): bool => $this->accountEraser->erase($user, function (User $user) use ($limit, $warnedBefore): bool {
             $warnedAt = $user->getInactivityWarnedAt();
-            if (!$warnedAt instanceof \DateTimeImmutable || $warnedAt > $warnedBefore) {
-                return false;
-            }
 
-            $this->accountEraser->erase($user);
-
-            return true;
-        });
+            return $this->isInactiveSince($user, $limit) && $warnedAt instanceof \DateTimeImmutable && $warnedAt <= $warnedBefore;
+        }));
     }
 
     /**
-     * Runs $action on each account unused since $limit, its row read again and locked: a login at the same
-     * moment either comes first, and the account is skipped, or waits for the end.
+     * Runs $action on each account unused since $limit. One that fails is logged and doesn't stop the others.
      *
      * @param \Closure(User): bool $action whether it did something
      */
     private function process(\DateTimeImmutable $limit, \Closure $action): int
     {
-        $count = 0;
-        foreach ($this->userRepository->findInactiveSince($limit) as $user) {
-            $done = $this->entityManager->wrapInTransaction(function () use ($user, $limit, $action): bool {
-                $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
+        $ids = array_map(static fn (User $user): ?int => $user->getId(), $this->userRepository->findInactiveSince($limit));
 
-                return $user->isActive() && $user->getLastActiveAt() <= $limit && $action($user);
-            });
-            $count += (int) $done;
+        $count = 0;
+        foreach ($ids as $id) {
+            try {
+                $user = $this->userRepository->find($id);
+                if ($user instanceof User && $action($user)) {
+                    ++$count;
+                }
+            } catch (\Throwable $exception) {
+                $this->logger->error('The inactive account {id} could not be handled.', ['id' => $id, 'exception' => $exception]);
+                // A failed transaction closes the entity manager.
+                $this->managerRegistry->resetManager();
+            }
         }
 
         return $count;
+    }
+
+    private function isInactiveSince(User $user, \DateTimeImmutable $limit): bool
+    {
+        return $user->isActive() && $user->getLastActiveAt() <= $limit;
     }
 
     private function warning(User $user, \DateTimeImmutable $now): TemplatedEmail

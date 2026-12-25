@@ -33,6 +33,12 @@ final class ActivityListenerTest extends WebTestCase
         self::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 
+    protected function tearDown(): void
+    {
+        self::deleteUser(self::EMAIL);
+        parent::tearDown();
+    }
+
     public function testTheLoginAloneCancelsTheDeletion(): void
     {
         // The redirect isn't followed: the login itself is enough.

@@ -16,6 +16,13 @@ final class DeleteInactiveAccountsCommandTest extends KernelTestCase
 {
     use CreatesUsers;
 
+    protected function tearDown(): void
+    {
+        self::deleteUser('warned@delete-inactive.test');
+        self::deleteUser('unwarned@delete-inactive.test');
+        parent::tearDown();
+    }
+
     public function testItDeletesTheWarnedAccountsAndWarnsTheOthers(): void
     {
         $application = new Application(self::bootKernel());
@@ -28,12 +35,9 @@ final class DeleteInactiveAccountsCommandTest extends KernelTestCase
         $tester = new CommandTester($application->find('app:accounts:delete-inactive'));
 
         self::assertSame(0, $tester->execute([]));
-        self::assertStringContainsString('1 deleted, 1 warned.', $tester->getDisplay());
         $userRepository = self::getContainer()->get(UserRepository::class);
         self::assertNull($userRepository->findOneBy(['email' => 'warned@delete-inactive.test']));
-        self::assertNotNull($userRepository->findOneBy(['email' => 'unwarned@delete-inactive.test']));
-
-        self::deleteUser('unwarned@delete-inactive.test');
+        self::assertNotNull($userRepository->findOneBy(['email' => 'unwarned@delete-inactive.test'])?->getInactivityWarnedAt());
     }
 
     public function testTheWorkerRunsItEveryDay(): void

@@ -6,22 +6,27 @@ namespace App\Tests\Service;
 
 use App\Entity\User;
 use App\Enum\Locale;
+use App\Repository\UserRepository;
+use App\Service\AccountEraser;
 use App\Service\ActivityRecorder;
 use App\Service\InactiveAccounts;
 use App\Service\UserAdministration;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesUsers;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
+use Psr\Log\NullLogger;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\Transport\TransportInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Deletion of the accounts unused for two years (GDPR): never without a mail 30 days before, never once used again.
  *
- * The shared test database holds the accounts of other tests, all used lately: "now" stays the real one and
- * only the accounts created here are aged.
+ * The service goes through every account of the shared test database: those left by other tests count as used
+ * today, "now" stays the real one, and only the accounts created here are aged.
  */
 final class InactiveAccountsTest extends KernelTestCase
 {
@@ -40,6 +45,7 @@ final class InactiveAccountsTest extends KernelTestCase
         $this->now = new \DateTimeImmutable('today 04:00');
         self::deleteUser(self::EMAIL);
         self::deleteUser(self::COACH);
+        $this->em->createQuery('UPDATE '.User::class.' u SET u.lastActiveAt = :now, u.inactivityWarnedAt = NULL')->execute(['now' => new \DateTimeImmutable()]);
     }
 
     protected function tearDown(): void
@@ -84,6 +90,59 @@ final class InactiveAccountsTest extends KernelTestCase
         self::assertNull($this->reload($id));
     }
 
+    public function testAnOldWarningIsNotEnoughBeforeTheTwoYears(): void
+    {
+        $id = $this->inactiveUser('-2 years +1 day', warnedAt: '-31 days')->getId();
+
+        self::assertSame(0, $this->service()->delete($this->now));
+        self::assertNotNull($this->reload($id));
+    }
+
+    public function testAnAccountUsedWhileTheTaskRunsIsSkipped(): void
+    {
+        $this->inactiveUser('-3 years');
+        $second = $this->inactiveUser('-3 years', email: self::COACH);
+        $sent = 0;
+        $transport = $this->createStub(TransportInterface::class);
+        // While the first mail leaves, the second account, already listed, is used from another process.
+        $transport->method('send')->willReturnCallback(function () use (&$sent, $second): null {
+            ++$sent;
+            $this->em->getConnection()->update('user', ['last_active_at' => $this->now->format('Y-m-d H:i:s')], ['id' => $second->getId()]);
+
+            return null;
+        });
+
+        self::assertSame(1, $this->serviceWith($transport)->warn($this->now));
+        self::assertSame(1, $sent);
+        self::assertNull($this->reload($second->getId())?->getInactivityWarnedAt());
+    }
+
+    public function testAnAccountThatFailsDoesNotStopTheOthers(): void
+    {
+        $first = $this->inactiveUser('-3 years')->getId();
+        $second = $this->inactiveUser('-3 years', email: self::COACH)->getId();
+        $calls = 0;
+        $transport = $this->createStub(TransportInterface::class);
+        $transport->method('send')->willReturnCallback(static function () use (&$calls): null {
+            return 1 === ++$calls ? throw new \RuntimeException('Unexpected.') : null;
+        });
+
+        self::assertSame(1, $this->serviceWith($transport)->warn($this->now));
+        self::assertNull($this->reload($first)?->getInactivityWarnedAt());
+        self::assertNotNull($this->reload($second)?->getInactivityWarnedAt());
+    }
+
+    public function testTheActivityIsWrittenOnceADay(): void
+    {
+        $user = $this->inactiveUser('-1 day');
+        $recorder = self::getContainer()->get(ActivityRecorder::class);
+
+        $recorder->record($user, $this->now);
+        $recorder->record($user, $this->now->modify('+1 hour'));
+
+        self::assertEquals($this->now, $user->getLastActiveAt());
+    }
+
     public function testUsingTheAppCancelsTheDeletion(): void
     {
         $user = $this->inactiveUser('-2 years', warnedAt: '-31 days');
@@ -101,10 +160,10 @@ final class InactiveAccountsTest extends KernelTestCase
         $id = $this->inactiveUser('-3 years')->getId();
         $transport = $this->createStub(TransportInterface::class);
         $transport->method('send')->willThrowException(new TransportException('Mail server down.'));
-        self::getContainer()->set('mailer.transports', $transport);
+        $service = $this->serviceWith($transport);
 
-        self::assertSame(0, $this->service()->warn($this->now));
-        self::assertSame(0, $this->service()->delete($this->now->modify('+31 days')));
+        self::assertSame(0, $service->warn($this->now));
+        self::assertSame(0, $service->delete($this->now->modify('+31 days')));
         self::assertNull($this->reload($id)?->getInactivityWarnedAt());
     }
 
@@ -172,5 +231,12 @@ final class InactiveAccountsTest extends KernelTestCase
     private function service(): InactiveAccounts
     {
         return self::getContainer()->get(InactiveAccounts::class);
+    }
+
+    private function serviceWith(TransportInterface $transport): InactiveAccounts
+    {
+        $container = self::getContainer();
+
+        return new InactiveAccounts($this->em, $container->get(ManagerRegistry::class), $container->get(UserRepository::class), $container->get(AccountEraser::class), $transport, $container->get(TranslatorInterface::class), new NullLogger());
     }
 }

@@ -83,6 +83,7 @@ final class PersonalDataExporterTest extends KernelTestCase
         $exporter = self::getContainer()->get(PersonalDataExporter::class);
         $data = $exporter->data($this->athlete);
 
+        self::assertSame($this->athlete->getLastActiveAt(), $data['profile']['lastActiveAt']);
         self::assertSame(['Export block'], array_column($data['programs'], 'name'));
         $program = $data['programs'][0];
         self::assertFalse($program['writtenByMe']);

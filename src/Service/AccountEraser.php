@@ -13,6 +13,7 @@ use App\Repository\ExerciseRepository;
 use App\Repository\ProgramExerciseRepository;
 use App\Repository\SessionExerciseRepository;
 use App\Repository\UserRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Lock\LockFactory;
 
@@ -54,7 +55,13 @@ final readonly class AccountEraser
         return Role::Admin === $user->getRole() && 0 === $this->userRepository->countActiveAdminsOtherThan($user);
     }
 
-    public function erase(User $user): void
+    /**
+     * @param ?\Closure(User): bool $condition checked just before, on the account read again and locked: false
+     *                                         keeps it
+     *
+     * @return bool whether the account was deleted
+     */
+    public function erase(User $user, ?\Closure $condition = null): bool
     {
         // Two admins deleting their accounts at once would each see the other and leave none.
         $lock = $this->lockFactory->createLock('account-erase');
@@ -65,17 +72,30 @@ final readonly class AccountEraser
                 throw new \LogicException('The last admin cannot delete their account.');
             }
 
-            $this->entityManager->wrapInTransaction(function () use ($user): void {
+            $erased = $this->entityManager->wrapInTransaction(function () use ($user, $condition): bool {
+                if ($condition instanceof \Closure) {
+                    $this->entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
+                    if (!$condition($user)) {
+                        return false;
+                    }
+                }
+
                 $this->handOverPrivateExercises($user);
                 $this->entityManager->remove($user);
                 $this->entityManager->flush();
+
+                return true;
             });
         } finally {
             $lock->release();
         }
 
         // Once the account is gone: a failed deletion keeps its photo.
-        $this->avatarStorage->remove($user);
+        if ($erased) {
+            $this->avatarStorage->remove($user);
+        }
+
+        return $erased;
     }
 
     /**
