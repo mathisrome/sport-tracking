@@ -1,0 +1,44 @@
+#!/bin/bash
+# Starts the dev stack in a Claude Code cloud session (docs/dev-environment.md, "Cloud session"). Run
+# again, it only redoes what is missing.
+#
+# Three things differ from the Mac: Docker is installed but stopped; the network re-signs TLS with the
+# session's own certificates, which the php image has to trust; the checkout belongs to root, so the
+# containers run as root too. The Dockerfile and the compose files don't change for it.
+set -euo pipefail
+
+if [ "${CLAUDE_CODE_REMOTE:-}" != true ]; then
+    echo "cloud-start: only for a cloud session. Here: docker compose up -d --wait." >&2
+    exit 1
+fi
+cd "$(dirname "$0")/../.."
+
+# A session started from a project doesn't run the repository's SessionStart hook, which does this.
+[ -n "$(git config core.hooksPath)" ] || git config core.hooksPath .githooks
+
+if ! docker info >/dev/null 2>&1; then
+    # A resumed VM can keep the pid file of a dockerd that is gone, which stops a new one.
+    pgrep -x dockerd >/dev/null || rm -f /var/run/docker.pid
+    setsid nohup dockerd >/tmp/dockerd.log 2>&1 </dev/null &
+    timeout 60 sh -c 'until docker info >/dev/null 2>&1; do sleep 0.5; done' \
+        || { tail -n 20 /tmp/dockerd.log >&2; echo "cloud-start: Docker doesn't start." >&2; exit 1; }
+fi
+
+# The dev image, on a base that trusts the session's certificates, then switched to root.
+upstream=$(sed -nE 's/^FROM ([^ ]+) AS frankenphp_upstream$/\1/p' Dockerfile)
+[ -n "$upstream" ] || { echo "cloud-start: no frankenphp_upstream stage in the Dockerfile." >&2; exit 1; }
+docker build -q -t cloud-frankenphp -f - /root/.ccr <<DOCKERFILE
+FROM $upstream
+COPY ca-bundle.crt /usr/local/share/ca-certificates/cloud-session.crt
+RUN update-ca-certificates
+DOCKERFILE
+docker build -q -t cloud-php --target frankenphp_dev \
+    --build-context "$upstream=docker-image://cloud-frankenphp" .
+docker build -q -t "$(docker compose config --format json | jq -r .services.php.image)" - <<'DOCKERFILE'
+FROM cloud-php
+USER root
+DOCKERFILE
+
+docker compose -f compose.proxy.yaml up -d --quiet-pull
+docker compose up -d --wait --quiet-pull
+echo "Ready: http://$(basename "$PWD").localhost"
