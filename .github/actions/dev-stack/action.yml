@@ -1,8 +1,8 @@
-# Builds the dev image and starts php + database of compose.yaml + compose.override.yaml, for the jobs
+# Builds the dev image and starts php + database (and the browsers when asked) of compose.yaml + compose.override.yaml, for the jobs
 # of ci.yaml: vendor/ installed, dev database migrated and filled with the fixtures
 # (frankenphp/docker-entrypoint.sh). The job sets COMPOSE_PROJECT_NAME.
 name: Dev stack
-description: Dev image built (GitHub Actions cache) and the php and database services started.
+description: Images built (GitHub Actions cache) and the php and database services started, the browsers too when asked.
 
 inputs:
   cache-to:

@@ -271,7 +271,9 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.phpunit.outcome == 'success' }}
         timeout-minutes: 15
         run: |
-          docker compose exec -T -e GITHUB_ACTIONS php vendor/bin/infection \
+          # As parallel-tests.sh ran the tests: outside debug, with keys for the push notifications.
+          docker compose exec -T -e GITHUB_ACTIONS -e APP_DEBUG=0 php sh -c \
+            'keys=$(bin/console --env=test app:push:create-keys) && export $keys && exec vendor/bin/infection "$@"' infection \
             --git-diff-lines --git-diff-base=HEAD^1 \
             --coverage=var/coverage --skip-initial-tests --only-covering-test-cases \
             --min-covered-msi=80 --logger-github --no-progress

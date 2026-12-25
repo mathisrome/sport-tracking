@@ -15,9 +15,10 @@ work=$(mktemp -d)
 
 # The tests run without Symfony's debug mode, three times faster: the cache is built again, since nothing then checks
 # that it is up to date. Outside debug, the keys of the push notifications are no longer made up (VapidKeys).
-# The console commands below keep the debug mode, and so leave its container ready for Infection.
-keys=$(bin/console app:push:create-keys)
-APP_DEBUG=0 bin/console --env=test cache:clear --quiet
+export APP_DEBUG=0
+bin/console --env=test cache:clear --quiet
+keys=$(bin/console --env=test app:push:create-keys)
+export $keys
 
 bin/phpunit --list-test-ids > "$work/all.txt"
 process=1
@@ -34,7 +35,6 @@ while [ "$process" -le "$processes" ]; do
     [ -z "$reports" ] || set -- "$@" --coverage-php "$work/$process/coverage.php" --log-junit "$work/$process/junit.xml"
     (
         export TEST_TOKEN="$process"
-        export APP_DEBUG=0 $keys
         status=0
         php -d pcov.enabled="$([ -z "$reports" ] && echo 0 || echo 1)" bin/phpunit "$@" > "$work/$process.log" 2>&1 || status=$?
         echo "$status" > "$work/$process.status"
@@ -51,5 +51,10 @@ while [ "$process" -le "$processes" ]; do
     [ "$(cat "$work/$process.status")" = 0 ] || failed=1
     process=$((process + 1))
 done
-[ "$failed" = 0 ] || exit 1
+if [ "$failed" = 1 ]; then
+    # Outside debug, a test that gets an error page doesn't say which exception made it.
+    echo "--- Exceptions logged by the app, expected ones included"
+    grep -hE '\.(CRITICAL|ERROR):' var/log/test.log | tail -n 60 | cut -c 1-1000 || true
+    exit 1
+fi
 [ -z "$reports" ] || php bin/merge-coverage "$reports" "$work"/[0-9]*/
