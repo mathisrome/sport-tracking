@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * The feedback rule of docs/ux-guidelines.md (§ 4 and 5, Apple HIG Writing) checked on the code: a constraint
+ * The feedback rule of docs/DESIGN.md (§ 4 and 5, Apple HIG Writing) checked on the code: a constraint
  * on what a user types says what to enter, in their words, with its own translated message. Symfony's
  * defaults ("This value should not be blank.") say neither which field nor what to do.
  *

@@ -36,7 +36,7 @@
                         <twig:Table:Row data-test="invitation-row-{{ link.id }}">
                             <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
                                 <span class="break-all">{{ link.invitedEmail }}</span>
-                                {#- Under 48rem the dates fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                                {#- Under 48rem the dates fold into this line (docs/DESIGN.md, mobile first). -#}
                                 <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="invitation-summary">
                                     <span>{{ 'coaching.athletes.invited_on'|trans({'%date%': link.invitedAt|format_date('medium')}) }}</span>
                                     {% if link.expired %}

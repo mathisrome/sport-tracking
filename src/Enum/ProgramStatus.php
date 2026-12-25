@@ -19,7 +19,7 @@ enum ProgramStatus: string implements TranslatableInterface
     case Archived = 'archived';
 
     /**
-     * Variant of the Badge component showing the status (docs/ux-guidelines.md, "Badges").
+     * Variant of the Badge component showing the status (docs/DESIGN.md, "Badges").
      */
     public function badgeVariant(): string
     {

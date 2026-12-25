@@ -12,7 +12,7 @@ use Symfony\Component\HttpClient\HttpClient;
  */
 final readonly class PageChecks
 {
-    /** Apple's smallest touch target (docs/ux-guidelines.md). */
+    /** Apple's smallest touch target (docs/DESIGN.md). */
     private const int TOUCH_TARGET = 44;
     /** A text field under this size makes Safari zoom the page in when it is touched, on an iPhone only. */
     private const int PHONE_FIELD_FONT_SIZE = 16;

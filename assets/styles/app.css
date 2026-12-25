@@ -79,7 +79,7 @@
 }
 
 /*
- * Our spacing scale, instead of Tailwind's (docs/ux-guidelines.md, "Spacing"). Tailwind multiplies one
+ * Our spacing scale, instead of Tailwind's (docs/DESIGN.md, "Spacing"). Tailwind multiplies one
  * `--spacing` by any number, so `mt-3` or `gap-1.5` always exist: without it, a class exists only if its step
  * is listed here. A step keeps Tailwind's name (n = n x 4 px). SpacingScaleTest fails on a class that
  * no step backs, which would do nothing.

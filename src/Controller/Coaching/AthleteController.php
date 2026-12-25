@@ -52,7 +52,7 @@ final class AthleteController extends AbstractController
     }
 
     /**
-     * The same lists, with the invite form in a sheet over them (docs/ux-guidelines.md, "Navigation by
+     * The same lists, with the invite form in a sheet over them (docs/DESIGN.md, "Navigation by
      * device"): the InvitationForm Live Component, which sends through its own requests.
      */
     #[Route('/invite', name: 'invite', methods: ['GET'])]
