@@ -10,7 +10,8 @@ rm -f /tmp/.X99-lock
 Xvfb :99 -screen 0 600x1200x24 -nolisten tcp &
 export DISPLAY=:99
 
-chromedriver --port=9515 --allowed-ips= --allowed-origins='*' &
+# Both answer the name `browsers` only, never a web page: OrbStack gives this container a name the host's browser resolves.
+chromedriver --port=9515 --allowed-ips= --allowed-origins=browsers &
 chromedriver=$!
 WebKitWebDriver --host=all --allow-hosts=browsers,localhost --port=4444 &
 webkit=$!
