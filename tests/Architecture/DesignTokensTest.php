@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * The design tokens of docs/ux-guidelines.md ("Apple's Human Interface Guidelines"), checked on every
+ * The design tokens of docs/DESIGN.md ("Apple's Human Interface Guidelines"), checked on every
  * template, Stimulus controller and stylesheet, the kit's included:
  *
  * - colours: semantic tokens only (`bg-background`, `text-muted-foreground`, `bg-destructive/10`), so
@@ -30,7 +30,7 @@ final class DesignTokensTest extends TestCase
     /**
      * The type scale: the text-* steps a template may use, each the size and line height (in px) of one of
      * iOS's text styles at the default size (Apple HIG, Typography), set in assets/styles/app.css. Changing
-     * it is a change to docs/ux-guidelines.md.
+     * it is a change to docs/DESIGN.md.
      *
      * @var array<string, array{int, int}>
      */
@@ -104,7 +104,7 @@ final class DesignTokensTest extends TestCase
             }
         }
 
-        self::assertSame([], $breaches, 'A colour, a text size or a font outside the design tokens of docs/ux-guidelines.md ("Apple\'s Human Interface Guidelines").');
+        self::assertSame([], $breaches, 'A colour, a text size or a font outside the design tokens of docs/DESIGN.md ("Apple\'s Human Interface Guidelines").');
     }
 
     public function testTheExceptionsStillApply(): void
@@ -155,7 +155,7 @@ final class DesignTokensTest extends TestCase
             }
         }
 
-        self::assertSame([], $breaches, 'The large title of docs/ux-guidelines.md, "Page structure".');
+        self::assertSame([], $breaches, 'The large title of docs/DESIGN.md, "Page structure".');
         foreach (array_keys(self::OWN_TITLE) as $path) {
             self::assertStringContainsString('<h1', $templates[$path] ?? '', \sprintf('%s no longer has its own title: remove it from OWN_TITLE.', $path));
         }
@@ -185,7 +185,7 @@ final class DesignTokensTest extends TestCase
             }
         }
 
-        self::assertSame([], $breaches, 'docs/ux-guidelines.md, "Page structure".');
+        self::assertSame([], $breaches, 'docs/DESIGN.md, "Page structure".');
         self::assertSame([], array_keys(array_diff_key(self::OWN_SECTION_TITLE, $found)), 'No longer has an <h2>: remove it from OWN_SECTION_TITLE.');
     }
 
@@ -214,7 +214,7 @@ final class DesignTokensTest extends TestCase
             }
         }
 
-        self::assertSame([], $breaches, 'A colour, a text size or a font outside a token in a stylesheet (docs/ux-guidelines.md, "Apple\'s Human Interface Guidelines").');
+        self::assertSame([], $breaches, 'A colour, a text size or a font outside a token in a stylesheet (docs/DESIGN.md, "Apple\'s Human Interface Guidelines").');
     }
 
     public function testTheStylesheetRuleCatchesWhatItShould(): void

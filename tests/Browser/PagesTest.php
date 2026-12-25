@@ -17,7 +17,7 @@ use Symfony\Component\Routing\RouterInterface;
  * Opens every GET page of the app, signed in with each role, in French and in English, and fails on what no test
  * without a browser sees: a response >= 400 (page or asset), an error of the console, a Live Component that doesn't
  * render again or names an action that doesn't exist, a serious accessibility violation (in the dark appearance too,
- * for the contrast), a page wider than the window, the design rules of docs/ux-guidelines.md. Each role walks its
+ * for the contrast), a page wider than the window, the design rules of docs/DESIGN.md. Each role walks its
  * pages again on a phone and on a tablet, where a control under 44 × 44 px fails too.
  *
  * The routes are the router's: a new page is visited without changing anything here, by every role whose area holds

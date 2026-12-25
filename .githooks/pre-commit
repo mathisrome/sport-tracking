@@ -1,7 +1,7 @@
 #!/bin/sh
 # Before each commit:
 # - in a Claude Code session, the branch rules (lib/claude-rules.sh);
-# - for everyone, in the php container: the design rules of docs/ux-guidelines.md (design tokens and
+# - for everyone, in the php container: the design rules of docs/DESIGN.md (design tokens and
 #   spacing grid: tests/Architecture/DesignTokensTest.php and SpacingScaleTest.php) when a template, a
 #   Stimulus controller or a stylesheet is staged; then the staged PHP files: php-cs-fixer fixes them (and
 #   re-stages them), Rector checks them, then PHPStan analyses the project.
@@ -54,7 +54,7 @@ fi
 # The design rules read the working tree: a hunk left unstaged is checked too, which is stricter.
 if [ -n "$design" ]; then
     out=$(php bin/phpunit --no-progress tests/Architecture/DesignTokensTest.php tests/Architecture/SpacingScaleTest.php 2>&1) || {
-        echo "pre-commit: a template, a Stimulus controller or a stylesheet leaves the design rules of docs/ux-guidelines.md" >&2
+        echo "pre-commit: a template, a Stimulus controller or a stylesheet leaves the design rules of docs/DESIGN.md" >&2
         echo "(a hard-coded colour, a text size off the type scale, another font, a space off the 8 px grid):" >&2
         printf '%s\n' "$out" | grep -E '^\+    [0-9]+ => ' | sed "s/^+    [0-9]* => '/  - /; s/',$//" | head -n 20 >&2
         exit 1

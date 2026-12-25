@@ -418,7 +418,7 @@ final class ProgramControllerTest extends WebTestCase
     }
 
     /**
-     * docs/ux-guidelines.md, §3: archiving from a filtered list comes back to it as it was.
+     * docs/DESIGN.md, §3: archiving from a filtered list comes back to it as it was.
      */
     public function testArchivingComesBackToTheFilteredList(): void
     {

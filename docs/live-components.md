@@ -1,7 +1,7 @@
 # Live Components
 
 Read this before building or changing a form or a list. The kit components they are made of, and their
-local fixes, are in `docs/ui-kit.md`.
+local fixes, are in `docs/DESIGN.md`, "The UI kit (shadcn)".
 
 ## Forms
 
@@ -44,7 +44,7 @@ Lists (tables) are Live Components too (`ExerciseList`, `UserList`, `ProgramList
 - The page's controller renders only the component, which builds the filter DTO and checks access
   itself.
 - A form or an action opened from the list comes back to it as the user left it
-  (`docs/ux-guidelines.md`, §3): the filter DTO's `toQuery()` (the list's `getListQuery()`) goes in the
+  (`docs/DESIGN.md`, §3): the filter DTO's `toQuery()` (the list's `getListQuery()`) goes in the
   query of the row links and actions; the target route reads it back with
   `#[ValueResolver(ListQueryValueResolver::class)]` into the same DTO (a value typed by hand that the
   DTO can't take is dropped, not a 404, unlike `#[MapQueryString]`) and redirects to

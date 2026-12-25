@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * The page rules of docs/ux-guidelines.md that the templates show ("Page structure", "Lists", "Badges",
+ * The page rules of docs/DESIGN.md that the templates show ("Page structure", "Lists", "Badges",
  * "Corners"), on the app's own templates; the kit's parts (components/Card/…) are left out.
  */
 final class PageStructureTest extends TestCase
