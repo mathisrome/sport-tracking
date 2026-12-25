@@ -62,25 +62,25 @@ final readonly class WorkoutSessionRecorder
      * instead; one left in progress on an earlier day is abandoned.
      */
     public function start(ProgramDay $day): WorkoutSession
-    {
-        $program = $day->getWeek()->getProgram();
-        $lock = $this->lockFactory->createLock(self::lockName($program->getAthlete()));
-        $lock->acquire(true);
+    { // x
+        $program = $day->getWeek()->getProgram(); // x
+        $lock = $this->lockFactory->createLock(self::lockName($program->getAthlete())); // x
+        $lock->acquire(true); // x
 
-        try {
-            $session = $this->workoutSessionRepository->findInProgressFor($program->getAthlete());
-            if ($session instanceof WorkoutSession && $session->isStartedOn($this->clock->now())) {
-                return $session;
+        try { // x
+            $session = $this->workoutSessionRepository->findInProgressFor($program->getAthlete()); // x
+            if ($session instanceof WorkoutSession && $session->isStartedOn($this->clock->now())) { // x
+                return $session; // x
             }
-            $session?->abandon($this->clock->now());
+            $session?->abandon($this->clock->now()); // x
 
-            $session = WorkoutSession::start($day, $this->schedule->currentWeekNumber($program), $this->clock->now());
-            $this->entityManager->persist($session);
-            $this->entityManager->flush();
+            $session = WorkoutSession::start($day, $this->schedule->currentWeekNumber($program), $this->clock->now()); // x
+            $this->entityManager->persist($session); // x
+            $this->entityManager->flush(); // x
 
-            return $session;
-        } finally {
-            $lock->release();
+            return $session; // x
+        } finally { // x
+            $lock->release(); // x
         }
     }
 
@@ -89,13 +89,13 @@ final readonly class WorkoutSessionRecorder
      * A new work set ends the rest before it, and may start its own (RestTimerManager); a correction does neither.
      */
     public function logSet(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit): SetLog
-    {
+    { // x
         // Together: a set stored without its rest would pass for a correction at the next try.
-        return $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit): SetLog {
-            $session = $exercise->getSession();
-            $before = $exercise->getSetLog($type, $number)?->getPerformance($unit);
+        return $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit): SetLog { // x
+            $session = $exercise->getSession(); // x
+            $before = $exercise->getSetLog($type, $number)?->getPerformance($unit); // x
             // Logging a set un-skips its exercise: a change by itself.
-            $wasSkipped = $exercise->isSkipped();
+            $wasSkipped = $exercise->isSkipped(); // x
             $set = $exercise->logSet(
                 $type,
                 $number,
@@ -104,45 +104,45 @@ final readonly class WorkoutSessionRecorder
                 $data->loadLabel(),
                 $data->rpeValue(),
                 $this->clock->now(),
-            );
-            $this->flushChange($session, $wasSkipped || $set->getPerformance($unit) !== $before);
+            ); // x
+            $this->flushChange($session, $wasSkipped || $set->getPerformance($unit) !== $before); // x
             // A set added once the session is over corrects it: nobody rests after it.
-            if (null === $before && SetType::Work === $type && $session->isInProgress()) {
-                $this->restTimerManager->onSetLogged($set);
+            if (null === $before && SetType::Work === $type && $session->isInProgress()) { // x
+                $this->restTimerManager->onSetLogged($set); // x
             }
 
-            return $set;
-        });
+            return $set; // x
+        }); // x
     }
 
     public function removeSet(SessionExercise $exercise, SetType $type, int $number): void
-    {
-        $logged = $exercise->getSetLog($type, $number) instanceof SetLog;
-        $exercise->removeSet($type, $number);
-        $this->flushChange($exercise->getSession(), $logged);
+    { // x
+        $logged = $exercise->getSetLog($type, $number) instanceof SetLog; // x
+        $exercise->removeSet($type, $number); // x
+        $this->flushChange($exercise->getSession(), $logged); // x
     }
 
     public function setSkipped(SessionExercise $exercise, bool $skipped): void
-    {
-        $changed = $exercise->isSkipped() !== $skipped;
-        $exercise->setSkipped($skipped);
-        $this->flushChange($exercise->getSession(), $changed);
+    { // x
+        $changed = $exercise->isSkipped() !== $skipped; // x
+        $exercise->setSkipped($skipped); // x
+        $this->flushChange($exercise->getSession(), $changed); // x
     }
 
     public function saveNote(SessionExercise $exercise, ?string $note): void
-    {
-        $before = $exercise->getAthleteNote();
-        $exercise->setAthleteNote($note);
-        $this->flushChange($exercise->getSession(), $exercise->getAthleteNote() !== $before);
+    { // x
+        $before = $exercise->getAthleteNote(); // x
+        $exercise->setAthleteNote($note); // x
+        $this->flushChange($exercise->getSession(), $exercise->getAthleteNote() !== $before); // x
     }
 
     /**
      * Shows block $number (1-based): kept, so that the session resumes there after a pause.
      */
     public function goToBlock(WorkoutSession $session, int $number): void
-    {
-        $session->goToBlock($number);
-        $this->entityManager->flush();
+    { // x
+        $session->goToBlock($number); // x
+        $this->entityManager->flush(); // x
     }
 
     /**
