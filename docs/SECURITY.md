@@ -54,8 +54,8 @@ Not findings, and nothing to build against them unless the owner asks:
 
 ## How to decide
 
-- A finding names one of the people above, the request they send and what they get. Without all three,
-  it is not one (a secret committed to the repository is one by itself).
+- What `REVIEW.md` lists is a finding by itself. Outside its lists, a security finding names one of the people
+  above, the request they send and what they get: without all three, it is not one.
 - A protection that slows down an athlete during a session needs a threat of this file behind it, and the
   owner's agreement.
 - Use what Symfony already provides, set as its documentation says, before writing a protection.

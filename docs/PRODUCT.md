@@ -1,8 +1,7 @@
 # Product principles
 
 How to decide when two needs conflict. What the app does, and for whom, is in
-`docs/cahier-des-charges.md`; how a page looks and behaves, in the design docs. When two principles
-conflict, the first one wins.
+`docs/cahier-des-charges.md`. When two principles conflict, the first one wins.
 
 1. **Nothing typed is ever lost.** A set saved with a gap beats a complete set refused: save first, ask
    for the rest later.
