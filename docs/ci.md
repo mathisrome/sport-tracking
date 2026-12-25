@@ -17,7 +17,7 @@
   admin, the coach and the athlete of the fixtures, in French and in English. It fails on a response
   >= 400, a console error, a Live Component that doesn't re-render or names an unknown action, a
   serious accessibility violation (axe-core, WCAG 2.1 AA), a page wider than its window, text outside the system font or under 11 px
-  (`docs/ux-guidelines.md`, "Apple's Human Interface Guidelines"), and, on each role's French walk, a
+  (`docs/DESIGN.md`, "Apple's Human Interface Guidelines"), and, on each role's French walk, a
   contrast failure in the dark appearance. Each role walks its pages again on touch screens, a 375 px
   phone and a 768 px tablet, in French, which also fail on a control under 44 × 44 px (or squeezed to
   no width), and on the phone on a text field under 16 px. A new page with no link from an existing page, or no data to show, fails it:

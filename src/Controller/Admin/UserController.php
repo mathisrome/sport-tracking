@@ -45,7 +45,7 @@ final class UserController extends AbstractController
         return $this->render('admin/user/index.html.twig', ['form_open' => false]);
     }
 
-    /** The same list, with the form in a sheet over it (docs/ux-guidelines.md, "Navigation by device"). */
+    /** The same list, with the form in a sheet over it (docs/DESIGN.md, "Navigation by device"). */
     #[Route('/new', name: 'new', methods: ['GET'])]
     public function new(#[ValueResolver(ListQueryValueResolver::class)] UserFilter $filter): Response
     {

@@ -67,7 +67,7 @@
                                         data-row-link
                                         data-test="history-open"
                                     >{{ session.programDay.name }}</a>
-                                    {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                                    {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
                                     <div class="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="history-summary">
                                         <span>{{ session.startedAt|format_date('medium') }}</span>
                                         <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>

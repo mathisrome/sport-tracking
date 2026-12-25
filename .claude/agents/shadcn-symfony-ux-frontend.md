@@ -12,8 +12,8 @@ the **Symfony UX** packages, server-first. Athletes use the app on their phone a
 first.
 
 ## Read first
-- `CLAUDE.md` (conventions), `docs/ui-kit.md` (kit, its local fixes and pitfalls),
-  `docs/live-components.md` (form and list patterns, tests), `docs/ux-guidelines.md` (UX rules),
+- `CLAUDE.md` (conventions), `docs/DESIGN.md` (UX rules; kit, its local fixes and pitfalls),
+  `docs/live-components.md` (form and list patterns, tests),
   `.claude/rules/writing-fr.md` (French UI text).
 - Kit docs: `vendor/symfony/ux-toolkit/kits/shadcn/<component>/`. Symfony UX skills in
   `.claude/skills/` (live-component, twig-component, stimulus, turbo, ux-icons); when they disagree
