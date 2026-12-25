@@ -1,6 +1,6 @@
 ---
 name: follow-pr
-description: What to do once a pull request of this repository is open, until it is merged - Auto-fix, waiting for the CI, publishing the local reviews' reports as comments, the conditions to merge it and the only command that may. Use right after opening a PR, after each push to it, and before any merge; also when asked to "follow the PR", "merge", "suis la PR", "merge la PR".
+description: What to do once a pull request of this repository is open, until it is merged - Auto-fix, waiting for the CI, answering the CI's code and security reviews, publishing the UX review's report as a comment, the conditions to merge it and the only command that may. Use right after opening a PR, after each push to it, and before any merge; also when asked to "follow the PR", "merge", "suis la PR", "merge la PR".
 ---
 
 # After a PR is opened: follow-up and merge
@@ -21,23 +21,28 @@ green CI: after opening and after each push, once the new commit's checks show u
 `gh pr checks <n> --watch` in the background. When it ends, read the PR's state again: all green, go to the
 merge conditions below; otherwise fix, without handling twice a failure Auto-fix already reported.
 
+The CI's code and security reviews are the PR's only ones (`docs/ci.md`). Wait for every check to finish,
+then fix the failures and the findings of both reviews together, in one push: each push runs the whole CI
+and both reviews again. Fix a finding, or answer on its thread with the reason it doesn't hold; when only
+answers changed, re-run the review's jobs instead of pushing (`gh run rerun <run id>`). A PR that changes
+`claude-review.yaml` isn't reviewed by the CI: run `/code-review` then `/security-review` in the session, and
+publish what they found and what became of it in a comment, for the human who merges it.
+
 When the checks are green and the PR changes the UI, run `/ux-review`: once, then a second time on its
 fixes only, pushed together (`CLAUDE.md`, "Before saying it's done"). An important finding left after
 the second pass goes to the user. Running it earlier would review a UI the CI's findings may still change.
 
-Publish each local review's report as a PR comment, each starting with its marker on the first line:
-`<!-- local-review:code -->` (`/code-review`), `<!-- local-review:security -->`
-(`/security-review`) and, when the UI changes, `<!-- local-review:ux -->` (`/ux-review`). The UX report
-ends with `Commit <sha>` (the full sha), the commit holding the UI state it reviewed. Reports, like the
-PR itself, are written for someone who didn't follow the session.
+When the UI changes, publish the report of `/ux-review` as a PR comment starting with its marker on the
+first line, `<!-- local-review:ux -->`, and ending with `Commit <sha>` (the full sha), the commit holding the
+UI state it reviewed. The report, like the PR itself, is written for someone who didn't follow the session.
 
 ## Merge
 
 Merge the PR yourself, without asking, only when everything holds on the current head commit:
 
-- every check is green, Claude's CI review included (its summary ends with `Commit <sha>`, to compare
+- every check is green, Claude's code and security reviews included (their summary ends with `Commit <sha>`, to compare
   with the head sha);
-- each finding of the local reviews, the CI review and the comments is fixed or answered with a reason
+- each finding of the CI's reviews, the UX review and the comments is fixed or answered with a reason
   (an **important** finding closed by an answer alone, with no commit fixing it, makes the PR
   `risk:sensitive`: it goes to a human, `REVIEW.md`, "Review rounds");
 - when the UI changes, the UX review passed on its current state, recorded in this checkout

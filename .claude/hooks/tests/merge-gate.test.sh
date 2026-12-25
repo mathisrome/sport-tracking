@@ -65,8 +65,7 @@ reset() {
     FAKE_RUNS_FAIL=''
     FAKE_STATUSES='[]'
     FAKE_COMMENTS=$(jq -n --arg sha "$SHA" '[
-        {body: "<!-- local-review:code -->\nCode review: no finding."},
-        {body: "<!-- local-review:security -->\nSecurity review: no vulnerability."},
+        {body: "A reply from the author."},
         {user: {login: "github-actions[bot]"}, body: "## Claude review\n\nold\n\n<sub>Commit 0000000000000000000000000000000000000000</sub>"},
         {user: {login: "github-actions[bot]"}, body: ("## Claude review\n\n**Risk: medium**\n\n<sub>Commit " + $sha + "</sub>")}
     ]')
@@ -143,9 +142,9 @@ human yes "a PR without a label is a human's"
 reset; FAKE_VIEW=$(printf '%s' "$FAKE_VIEW" | jq '.labels = [{name: "risk:low"}, {name: "risk:sensitive"}]'); merge 2 'risk' "two risk labels" --
 reset; FAKE_VIEW=$(printf '%s' "$FAKE_VIEW" | jq '.labels = [{name: "risk:low"}]'); merge 0 '' "a risk:low PR passes" --
 reset; FAKE_VIEW=$(printf '%s' "$FAKE_VIEW" | jq '.labels = [{name: "risk:low"}, {name: "needs-human"}]'); merge 0 '' "another label next to risk:low passes" --
-reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq 'del(.[3])'); merge 2 'summary' "the summary of an old commit" --
+reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq 'del(.[2])'); merge 2 'summary' "the summary of an old commit" --
 human no "the Claude review not finished: wait, not a human"
-reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '.[3].user.login = "mathisrome"'); merge 2 'summary' "a summary posted by someone other than the CI" --
+reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '.[2].user.login = "mathisrome"'); merge 2 'summary' "a summary posted by someone other than the CI" --
 reset; FAKE_FILES='[{"filename": "src/Security/Voter/ProgramVoter.php"}]'; merge 2 'sensitive paths' "a sensitive path" --
 human yes "a sensitive path is a human's"
 reset; FAKE_FILES='[{"filename": "src/Service/X.php", "previous_filename": ".github/workflows/ci.yaml"}]'; merge 2 'sensitive paths' "a rename from a sensitive path" --
@@ -157,17 +156,15 @@ reset; FAKE_RUNS='[{"status": "in_progress", "conclusion": ""}]'; merge 2 'still
 human no "main's CI in progress: wait, not a human"
 reset; FAKE_RUNS='[{"status": "completed", "conclusion": "cancelled"}, {"status": "completed", "conclusion": "success"}]'; merge 0 '' "a cancelled run on main, the previous one green" --
 reset; FAKE_RUNS='[{"status": "completed", "conclusion": "cancelled"}, {"status": "completed", "conclusion": "failure"}]'; merge 2 'failed' "a cancelled run on main, the previous one red" --
-reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq 'del(.[0])'); merge 2 'code-review' "without a code review report" --
-human no "a local report not published: publish it, not a human"
-reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '.[0].body = "Reply: the report will follow, with <!-- local-review:code --> on top."')
-merge 2 'code-review' "a comment quoting the marker without starting with it is not a report" --
-reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '.[1].body = "See below.\n<!-- local-review:security -->\nSecurity review"')
-merge 2 'security-review' "a security marker on the 2nd line is not a report" --
-reset; FAKE_PAGES=1; merge 0 '' "reports and summary on different pages" --
+reset; FAKE_PAGES=1; merge 0 '' "comments and summary on different pages" --
 reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '. += [{user: {login: "github-actions[bot]"}, body: "## Claude review\n\nnew, in progress"}]')
 FAKE_PAGES=2; merge 2 'summary' "only the latest summary counts, even on another page" --
-reset; FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq 'del(.[1])'); merge 2 'security-review' "without a security review report" --
 reset; FAKE_FILES='[{"filename": "templates/base.html.twig"}]'; merge 2 'ux-review' "the display changes without a UX report" --
+human no "a UX report not published: publish it, not a human"
+FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '.[0].body = "Reply: the report will follow, with <!-- local-review:ux --> on top."')
+merge 2 'ux-review' "a comment quoting the marker without starting with it is not a report" --
+FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '.[0].body = "See below.\n<!-- local-review:ux -->\nUX review"')
+merge 2 'ux-review' "a marker on the 2nd line is not a report" --
 reset; FAKE_FILES='[{"filename": "translations/messages.fr.yaml"}]'; merge 2 'ux-review' "a translation changes without a UX report" --
 reset; FAKE_FILES='[{"filename": "src/Twig/Components/ProgramList.php"}]'; merge 2 'ux-review' "a Twig component changes without a UX report" --
 
@@ -190,7 +187,7 @@ FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '. += [{body: "<!-- local-revi
 merge 2 "doesn't name the reviewed commit" "only the latest UX report counts" --
 reset; ux_report "Commit $SHA"
 FAKE_COMMENTS=$(printf '%s' "$FAKE_COMMENTS" | jq '. += [{body: "<!-- local-review:ux -->\nNew review, without a commit."}]')
-FAKE_PAGES=5; merge 2 "doesn't name the reviewed commit" "the latest UX report on another page than the old one" --
+FAKE_PAGES=4; merge 2 "doesn't name the reviewed commit" "the latest UX report on another page than the old one" --
 reset; ux_report "Commit $UX_SHA"
 FAKE_UX_COMPARE=$(jq -n '{status: "ahead", files: [range(300) | {filename: "src/F\(.).php"}]}')
 merge 2 '300 files' "comparison truncated at 300 files" --
