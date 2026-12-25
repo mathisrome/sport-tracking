@@ -25,7 +25,7 @@ use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Accounts and data of the CI's page walk (tests/Browser/pages.spec.mjs), kept apart from the
+ * Accounts and data of the browser tests (tests/Browser/), kept apart from the
  * developer and claude.* accounts so that nothing else depends on them: browser.coach coaches
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
  * private library, with a video and French instructions), with two sessions completed on it (the coach's
@@ -34,9 +34,9 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * with no check-in yet, so that their home page offers to resume it and the session links to the check-in.
  * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
  * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
- * (tests/Browser/grouped-block.spec.mjs, which logs sets on it), browser.rest one on an exercise with a 90 s
- * rest (tests/Browser/rest-timer.spec.mjs), after a completed one of two blocks (tests/Browser/tab-bar-focus.spec.mjs). The programs are built by ProgramEditor and the sessions by
- * WorkoutSessionRecorder, as the app does.
+ * (tests/Browser/GroupedBlockTest.php, which logs sets on it), browser.rest one on an exercise with a 90 s
+ * rest (tests/Browser/RestTimerTest.php), after a completed one of two blocks (tests/Browser/TabBarFocusTest.php).
+ * The programs are built by ProgramEditor and the sessions by WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
  * nothing done when the accounts are there): bin/console doctrine:fixtures:load --group=browser --append -n

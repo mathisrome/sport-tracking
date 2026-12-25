@@ -20,8 +20,9 @@ services:
       #  from the bind-mount for better performance by enabling the next line:
       #- /app/vendor
     environment:
-      FRANKENPHP_WORKER_CONFIG: watch
-      FRANKENPHP_SITE_CONFIG: hot_reload
+      # Both off in the CI, which changes no code: a test's own files (caches) would restart the workers under it.
+      FRANKENPHP_WORKER_CONFIG: "${FRANKENPHP_WORKER_CONFIG-watch}"
+      FRANKENPHP_SITE_CONFIG: "${FRANKENPHP_SITE_CONFIG-hot_reload}"
       MERCURE_EXTRA_DIRECTIVES: playground
       # See https://xdebug.org/docs/all_settings#mode
       XDEBUG_MODE: "${XDEBUG_MODE:-develop}"
@@ -90,6 +91,15 @@ services:
     healthcheck:
       disable: true
     restart: unless-stopped
+
+  # The browsers of the browser tests and of the UX review (docs/dev-environment.md, "Browser tests"), driven from
+  # php. Started when needed: `docker compose up -d --wait browsers`.
+  browsers:
+    image: ${IMAGES_PREFIX:-}app-browsers-dev
+    build: docker/browsers
+    profiles: [browser]
+    # Chromium and WebKit share memory with their page processes: Docker's 64 MB crash them.
+    shm_size: 1gb
 ###> symfony/mercure-bundle ###
 ###< symfony/mercure-bundle ###
 
