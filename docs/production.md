@@ -70,10 +70,10 @@ with the public key, so a new pair cuts off every device already registered unti
 
 `HEALTH_DATA_KEY` encrypts what athletes say about their body: the check-ins, and their notes on a session or an
 exercise (`HealthDataCipher`). Someone who opens the database, or gets a copy of it, can't read them without the key.
-Create it once, on the server:
+Create it once, on the server (the command leaves an existing key alone):
 
 ```sh
-echo "HEALTH_DATA_KEY=$(openssl rand -base64 32)" >> .env
+grep -q '^HEALTH_DATA_KEY=' .env || printf '\nHEALTH_DATA_KEY=%s\n' "$(openssl rand -base64 32)" >> .env
 ```
 
 **Keep a copy of the key in a password manager, away from the server and from the database backups.** Lost, that
@@ -107,7 +107,8 @@ A version from before the encryption of health data can't read the encrypted col
 migrations with the version still in place, which puts these columns back in clear:
 
 ```sh
-docker compose run --rm --no-deps php php bin/console doctrine:migrations:migrate --no-interaction 'DoctrineMigrations\Version20261223144817'
+docker compose run --rm --no-deps php php bin/console doctrine:migrations:execute --down --no-interaction \
+    'DoctrineMigrations\Version20261225170200' 'DoctrineMigrations\Version20261225170100' 'DoctrineMigrations\Version20261225170000'
 ```
 
 The workflow reads the GitHub environment `production` (Settings, then Environments):
