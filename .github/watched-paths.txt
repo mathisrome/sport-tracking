@@ -26,8 +26,8 @@
 ^tests/Support/
 # Development Docker stack (compose.prod.yaml is in sensitive-paths.txt).
 ^compose[^/]*\.ya?ml$
-# PHP's development settings (the image's other files are in sensitive-paths.txt).
-^frankenphp/
+# PHP's development settings (the rest of frankenphp/ is in sensitive-paths.txt).
+^frankenphp/.*\.dev\.ini$
 # Rules for the agents: CLAUDE.md and docs/ are never `low`, since Claude can merge `medium` itself; the
 # review gives `sensitive` to a diff that removes or loosens a rule there (REVIEW.md, "Risk grid").
 ^CLAUDE\.md$

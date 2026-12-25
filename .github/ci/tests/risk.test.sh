@@ -69,11 +69,13 @@ classify frankenphp/docker-entrypoint.sh sensitive
 classify frankenphp/Caddyfile sensitive
 classify frankenphp/conf.d/10-app.ini sensitive
 classify frankenphp/conf.d/20-app.prod.ini sensitive
+classify frankenphp/conf.d/30-env.ini sensitive
+classify frankenphp/conf.d/20-app-dev.ini sensitive
+classify frankenphp/conf.d/extra/app.conf sensitive
 classify compose.prod.yaml sensitive
 # Watched.
 classify src/Controller/Admin/UserController.php watched
 classify frankenphp/conf.d/20-app.dev.ini watched
-classify frankenphp/conf.d/extra/app.conf watched
 classify src/Entity/Program.php watched
 classify migrations/Version20261219000000.php watched
 classify config/packages/doctrine.yaml watched

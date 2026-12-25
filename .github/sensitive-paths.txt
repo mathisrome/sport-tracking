@@ -49,9 +49,9 @@
 # The review's own rules.
 ^REVIEW\.md$
 # Production: image, startup (the entrypoint migrates the database and may load fixtures) and
-# composition. A startup failure costs more to repair than a bug in a page. PHP's development settings
-# (*.dev.ini) and any other file of frankenphp/ are in watched-paths.txt.
+# composition. A startup failure costs more to repair than a bug in a page. All of
+# frankenphp/ but PHP's development settings (*.dev.ini, in watched-paths.txt): grep -E can't exclude, so
+# the second pattern lists every ending other than ".dev.ini".
 ^Dockerfile
-^frankenphp/[^/]+$
-^frankenphp/conf\.d/.*[^v]\.ini$
+^frankenphp/.*([^i]|[^n]i|[^i]ni|[^.]ini|[^v]\.ini|[^e]v\.ini|[^d]ev\.ini|[^.]dev\.ini)$
 ^compose\.prod\.ya?ml$
