@@ -48,7 +48,9 @@ For a bug fix, look for the root cause: a fix that only hides the symptom is a f
 ## Security review
 
 A review of its own in the CI, on every push of a PR, just before the code review: it takes item 1
-above and this section, the code review takes the rest. What to look for in this app, beyond item 1:
+above and this section, the code review takes the rest. Read `docs/SECURITY.md` first: it says what to
+protect and against whom, and a risk it accepts, as written there, is not a finding. It never excuses a
+break of item 1 or of the list below. What to look for in this app, beyond item 1:
 
 - **Writable LiveProps are user input.** Anything `#[LiveProp(writable: true)]` (filters, sort,
   `day`) can be set to any value by the browser: validate it (enum, known id the user may access)

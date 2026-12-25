@@ -12,6 +12,10 @@ More detail, read when the task touches it:
   test DB, troubleshooting.
 - `docs/live-components.md`: forms, lists, testing Live Components.
 - `docs/ui-kit.md`: the shadcn kit and its local fixes.
+- `docs/PRODUCT.md`: how to decide when two needs conflict; read it before designing a feature or
+  writing an issue.
+- `docs/SECURITY.md`: what to protect, against whom, the accepted risks; read it before adding a
+  protection or judging a risk.
 - `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
   languages, accessibility); read it before building a page.
 - `.claude/rules/writing-fr.md`: writing French; read it before writing an issue, which no file
