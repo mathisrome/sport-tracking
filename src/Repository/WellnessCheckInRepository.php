@@ -38,8 +38,8 @@ class WellnessCheckInRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('c')
             ->addSelect('s')
             ->join('c.session', 's')
-            ->orderBy('s.startedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC');
+            ->orderBy('s.startedAt', \SortDirection::Descending)
+            ->addOrderBy('s.id', \SortDirection::Descending);
 
         /* @var list<WellnessCheckIn> */
         return WorkoutSessionRepository::whereAthlete($qb, 's', $athlete)->addSelect('d', 'w', 'p')->getQuery()->getResult();

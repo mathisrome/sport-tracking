@@ -32,7 +32,7 @@ class WorkoutSessionRepository extends ServiceEntityRepository
         return $this->forAthlete($athlete)
             ->andWhere('s.status = :status')
             ->setParameter('status', WorkoutSessionStatus::InProgress)
-            ->orderBy('s.startedAt', 'DESC')
+            ->orderBy('s.startedAt', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -48,8 +48,8 @@ class WorkoutSessionRepository extends ServiceEntityRepository
             ->addSelect('d')
             ->andWhere('s.status = :status')
             ->setParameter('status', WorkoutSessionStatus::Completed)
-            ->orderBy('s.finishedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC')
+            ->orderBy('s.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('s.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -65,8 +65,8 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     {
         $qb = $this->forAthlete($athlete)
             ->addSelect('d', 'w', 'p')
-            ->orderBy('s.startedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC');
+            ->orderBy('s.startedAt', \SortDirection::Descending)
+            ->addOrderBy('s.id', \SortDirection::Descending);
 
         if ($status instanceof WorkoutSessionStatus) {
             $qb->andWhere('s.status = :status')->setParameter('status', $status);
@@ -135,8 +135,8 @@ class WorkoutSessionRepository extends ServiceEntityRepository
         return $this->completedByAthletesOf($coach)
             ->addSelect('d', 'w', 'p', 'a')
             ->join('p.athlete', 'a')
-            ->orderBy('s.finishedAt', 'DESC')
-            ->addOrderBy('s.id', 'DESC')
+            ->orderBy('s.finishedAt', \SortDirection::Descending)
+            ->addOrderBy('s.id', \SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

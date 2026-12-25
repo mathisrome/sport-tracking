@@ -76,7 +76,7 @@ class CoachAthleteRepository extends ServiceEntityRepository
                 ->setParameter('search', LikePattern::contains($search));
         }
 
-        $direction = $filter->direction->value;
+        $direction = $filter->direction->forQuery();
         match ($filter->sort) {
             AthleteSort::Name => $qb->orderBy('a.lastName', $direction)->addOrderBy('a.firstName', $direction),
             AthleteSort::Email => $qb->orderBy('a.email', $direction),

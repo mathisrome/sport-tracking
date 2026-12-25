@@ -74,7 +74,7 @@ class Program
 
     /** @var Collection<int, ProgramWeek> */
     #[ORM\OneToMany(targetEntity: ProgramWeek::class, mappedBy: 'program', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['number' => 'ASC'])]
+    #[ORM\OrderBy(['number' => \SortDirection::Ascending])]
     #[Assert\Valid]
     private Collection $weeks;
 

@@ -60,13 +60,13 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
                 ->setParameter('search', LikePattern::contains($search));
         }
 
-        $direction = $filter->direction->value;
+        $direction = $filter->direction->forQuery();
         match ($filter->sort) {
             // By surname, as the coach's athletes.
             UserSort::Name => $qb->orderBy('u.lastName', $direction)->addOrderBy('u.firstName', $direction),
             UserSort::Email => $qb->orderBy('u.email', $direction),
             // Active first in ascending order.
-            UserSort::Status => $qb->orderBy('u.active', $filter->direction->opposite()->value),
+            UserSort::Status => $qb->orderBy('u.active', $filter->direction->opposite()->forQuery()),
         };
 
         /** @var list<User> $users */

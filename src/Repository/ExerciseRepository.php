@@ -59,7 +59,7 @@ class ExerciseRepository extends ServiceEntityRepository
 
         $sortName = Locale::En === $locale ? 'COALESCE(e.nameEn, e.nameFr)' : 'COALESCE(e.nameFr, e.nameEn)';
         $qb->addSelect($sortName.' AS HIDDEN sortName');
-        $direction = $filter->direction->value;
+        $direction = $filter->direction->forQuery();
 
         match ($filter->sort) {
             ExerciseSort::Name => $qb->orderBy('sortName', $direction),
@@ -97,7 +97,7 @@ class ExerciseRepository extends ServiceEntityRepository
             ->setParameter('completed', WorkoutSessionStatus::Completed)
             ->setParameter('work', SetType::Work)
             ->groupBy('se.exercise')
-            ->orderBy('lastAt', 'DESC')
+            ->orderBy('lastAt', \SortDirection::Descending)
             ->addOrderBy('exercise')
             ->getQuery()
             ->getSingleColumnResult();

@@ -52,8 +52,8 @@ class ProgramRepository extends ServiceEntityRepository
             ->where('p.athlete = :athlete')
             ->andWhere(\sprintf('EXISTS (SELECT 1 FROM %s s JOIN s.programDay d JOIN d.week w WHERE w.program = p)', WorkoutSession::class))
             ->setParameter('athlete', $athlete)
-            ->orderBy('p.startDate', 'DESC')
-            ->addOrderBy('p.id', 'DESC')
+            ->orderBy('p.startDate', \SortDirection::Descending)
+            ->addOrderBy('p.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
@@ -112,7 +112,7 @@ class ProgramRepository extends ServiceEntityRepository
         }
 
         $qb->addSelect("CASE WHEN p.status = 'archived' THEN 1 ELSE 0 END AS HIDDEN archived")->orderBy('archived');
-        $direction = $filter->direction->value;
+        $direction = $filter->direction->forQuery();
         match ($filter->sort) {
             ProgramSort::Name => $qb->addOrderBy('p.name', $direction),
             // By surname, as the coach's athletes.
@@ -122,8 +122,8 @@ class ProgramRepository extends ServiceEntityRepository
 
         /* @var list<Program> */
         return $qb
-            ->addOrderBy('p.createdAt', 'DESC')
-            ->addOrderBy('p.id', 'DESC')
+            ->addOrderBy('p.createdAt', \SortDirection::Descending)
+            ->addOrderBy('p.id', \SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
