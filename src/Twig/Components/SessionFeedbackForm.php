@@ -48,6 +48,12 @@ final class SessionFeedbackForm extends AbstractController
     #[LiveProp]
     public array $listQuery = [];
 
+    /**
+     * A note was typed on a page left open since before the consent was withdrawn: the save says that it isn't kept.
+     */
+    #[LiveProp]
+    public bool $noteDropped = false;
+
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
     ) {
@@ -59,6 +65,7 @@ final class SessionFeedbackForm extends AbstractController
         $this->denyAccessUnlessGranted(WorkoutSessionVoter::FEEDBACK, $this->session);
         if (!$this->session->getAthlete()->hasHealthDataConsent()) {
             // A page left open since before the withdrawal still sends its note: the rest is saved without it.
+            $this->noteDropped = $this->noteDropped || '' !== trim((string) ($this->formValues['note'] ?? ''));
             unset($this->formValues['note']);
         }
     }
@@ -74,7 +81,7 @@ final class SessionFeedbackForm extends AbstractController
         /** @var SessionFeedbackData $data */
         $data = $this->getForm()->getData();
         $this->recorder->saveFeedback($this->session, $data);
-        $this->addFlash(FlashType::Info->value, 'workout.flash.feedback_saved');
+        $this->addFlash(FlashType::Info->value, $this->noteDropped ? 'workout.flash.feedback_saved_without_note' : 'workout.flash.feedback_saved');
 
         return $this->redirectToRoute('app_workout_session_recap', ['id' => $this->session->getId()] + $this->listQuery, Response::HTTP_SEE_OTHER);
     }

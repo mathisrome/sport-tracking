@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Entity\User;
 use App\Tests\Support\CreatesFrenchClient;
+use App\Tests\Support\CreatesUsers;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class PrivacyControllerTest extends WebTestCase
 {
     use CreatesFrenchClient;
+    use CreatesUsers;
 
     protected function tearDown(): void
     {
@@ -40,6 +43,7 @@ final class PrivacyControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="privacy-controller"]', 'Jeanne Exemple');
         self::assertSelectorExists('[data-test="privacy-controller"] a[href="mailto:privacy@example.test"]');
         self::assertSelectorTextNotContains('main', 'privacy.');
+        self::assertSelectorExists('[data-test="privacy-back"][href="/login"]');
     }
 
     public function testAnInstallationWithoutThemSaysSo(): void
@@ -49,5 +53,22 @@ final class PrivacyControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="privacy-controller"]', "n'est pas renseigné");
+    }
+
+    public function testItLeadsBackToThePageItWasOpenedFrom(): void
+    {
+        $client = self::createFrenchClient();
+        $token = str_repeat('a', 64);
+        $client->request('GET', '/privacy?invitation='.$token);
+        self::assertSelectorExists(\sprintf('[data-test="privacy-back"][href="/invitation/%s"]', $token));
+        $client->request('GET', '/privacy?invitation=https://example.test');
+        self::assertSelectorExists('[data-test="privacy-back"][href="/login"]');
+
+        $client->loginUser(self::createUser('athlete@privacy.test', [User::ROLE_ATHLETE]));
+        foreach (['/profile' => 'profile-privacy', '/health-data' => 'health-data-privacy'] as $page => $link) {
+            $crawler = $client->request('GET', $page);
+            $client->click($crawler->filter(\sprintf('[data-test="%s"]', $link))->link());
+            self::assertSelectorExists(\sprintf('[data-test="privacy-back"][href="%s"]', $page));
+        }
     }
 }

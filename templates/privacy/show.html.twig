@@ -4,6 +4,7 @@
 {% block title %}{{ 'privacy.title'|trans }}{% endblock %}
 
 {% block main %}
+    <twig:BackLink href="{{ back.url }}" label="{{ back.label|trans }}" data-test="privacy-back" />
     <h1 class="text-2xl font-bold">{{ 'privacy.title'|trans }}</h1>
     <section class="flex flex-col gap-2 text-sm" data-test="privacy-controller">
         <twig:SectionTitle class="px-0">{{ 'privacy.controller.title'|trans }}</twig:SectionTitle>

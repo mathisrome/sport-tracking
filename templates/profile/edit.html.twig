@@ -36,8 +36,8 @@
         <twig:SectionTitle id="profile-data-title">{{ 'profile.section.data'|trans }}</twig:SectionTitle>
         <twig:Item:Group role="group" aria-labelledby="profile-data-title">
             {% if can_train %}
-                <twig:Item as="a" href="{{ path('app_health_data') }}" data-test="profile-health-data">
-                    <twig:Item:Content>
+                <twig:Item as="a" href="{{ path('app_health_data', {from: 'profile'}) }}" data-test="profile-health-data">
+                    <twig:Item:Content class="gap-0">
                         <p class="font-medium">{{ 'health_data.title'|trans }}</p>
                         <p class="text-sm text-muted-foreground">{{ ('health_data.status.' ~ (app.user.hasHealthDataConsent ? 'given' : 'none'))|trans }}</p>
                     </twig:Item:Content>

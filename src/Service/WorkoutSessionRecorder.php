@@ -38,8 +38,9 @@ final readonly class WorkoutSessionRecorder
     }
 
     /**
-     * Name of the lock held while an athlete's sessions are started or ended, their check-in saved
-     * (WellnessCheckInRecorder), or one of their days removed.
+     * Name of the lock held while an athlete's sessions are started or ended, one of their days removed, their
+     * check-in, notes or feedback saved, or their consent refused (HealthDataConsent::locked()). Never taken twice
+     * in one request: the second one would wait for the first.
      */
     public static function lockName(User $athlete): string
     {

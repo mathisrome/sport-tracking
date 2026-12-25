@@ -508,6 +508,7 @@ workout:
         other_in_progress: "Another session is already in progress: here it is."
         finished: "Session finished: here is your recap."
         feedback_saved: Feedback saved.
+        feedback_saved_without_note: "Feedback saved without your note: you withdrew your consent to keep it."
     block:
         progress: Block %current%/%total%
         navigation: Session blocks
@@ -920,26 +921,26 @@ health_data:
         check_in: "How you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation)."
         notes: Your notes, where you may mention a pain.
     purpose: They are used to adapt your training. You see them, and so does your coach, for as long as they coach you.
-    refusal: "If you refuse, your programs, sessions and sets stay. Only the check-ins and the notes go away, even those already saved."
+    refusal: "If you refuse, your programs, sessions and sets stay. Only what you say about how you feel and your notes go away, even what is already saved."
     age: You must be at least 15 to agree.
     change: You can change your mind from your profile.
     answered:
         given: You agreed on %date%.
         refused: You refused on %date%.
     status:
-        given: "Check-ins and notes: you agreed"
-        none: "Check-ins and notes: you have not agreed"
+        given: "How you feel and your notes: you agreed"
+        none: "How you feel and your notes: you have not agreed"
     action:
         give: Agree
         refuse: Refuse
         withdraw: Withdraw my consent
     confirm:
-        title: Erase your check-ins and your notes?
-        description: "All those already saved will be erased, for you and for your coach. This cannot be undone. Your sessions and your sets stay. To keep a copy, download your data from your profile first."
+        title: "Erase what you said about how you feel, and your notes?"
+        description: "Everything already saved will be erased, for you and for your coach. This cannot be undone. Your sessions and your sets stay. To keep a copy, download your data from your profile first."
     flash:
-        given: You can now fill in your check-in and write notes.
+        given: You can now say how you feel and write notes.
         refused: Your refusal is saved.
-        erased: Your check-ins and your notes have been erased.
+        erased: What you said about how you feel and your notes have been erased.
     more: All about your data
 
 privacy:
@@ -967,7 +968,7 @@ privacy:
         withdraw: "You can withdraw this consent at any time from your profile, under “My data”. This data is then erased."
     recipients:
         title: Who sees your data
-        coach: "Your coach sees your training and, if you agree, your check-ins and notes, for as long as they coach you. After that, they no longer have access."
+        coach: "Your coach sees your training and, if you agree, how you feel and your notes, for as long as they coach you. After that, they no longer have access."
         admin: "The administrator manages the accounts. The app does not show them your sessions. The people who maintain the server can technically access them."
         providers: "OVH, our host, and Mailjet, which sends our emails, process data for us. We sell nothing and show no advertising."
         youtube: "If you open an exercise's video, YouTube (Google) receives your IP address. Nothing is sent to it before that."
@@ -975,7 +976,7 @@ privacy:
     retention:
         title: For how long
         account: "Your data is kept for as long as your account exists. When you delete it, the data is erased from the app."
-        health: Your check-ins and notes are erased earlier if you withdraw your consent.
+        health: What you said about how you feel and your notes are erased earlier if you withdraw your consent.
         coach: "If you are a coach, your athletes keep the programs you wrote for them, without your name."
     cookies:
         title: Cookies

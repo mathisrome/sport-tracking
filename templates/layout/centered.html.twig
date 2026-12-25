@@ -1,4 +1,4 @@
-{#- Layout for pages reachable without an account (invitation): logo, language switcher, one centered column. -#}
+{#- Layout for pages reachable without an account (invitation, whose `link` the privacy page leads back to): logo, language switcher, one centered column. -#}
 {% extends 'base.html.twig' %}
 
 {% block body %}
@@ -11,8 +11,8 @@
             </div>
         </main>
         {% block footer %}
-            <footer class="flex justify-center">
-                <a href="{{ path('app_privacy') }}" class="inline-flex items-center text-sm text-muted-foreground underline underline-offset-4 pointer-coarse:min-h-11" data-test="privacy-link">{{ 'privacy.title'|trans }}</a>
+            <footer class="mx-auto flex w-full max-w-md">
+                <a href="{{ path('app_privacy', {invitation: link.token|default(null)}) }}" class="inline-flex items-center text-sm text-muted-foreground underline underline-offset-4 pointer-coarse:min-h-11" data-test="privacy-link">{{ 'privacy.title'|trans }}</a>
             </footer>
         {% endblock %}
     </div>

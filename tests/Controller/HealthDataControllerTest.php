@@ -150,6 +150,20 @@ final class HealthDataControllerTest extends WebTestCase
         $form->submitForm(['session_feedback' => ['sessionRpe' => '9', 'note' => 'Fatigué']], 'save');
 
         self::assertSame([null, null, null, 9, 1], $this->healthData($session));
+        $this->client->request('GET', \sprintf('/sessions/%d/recap', $session->getId()));
+        self::assertSelectorTextContains('[data-test="flash-info"]', 'sans votre note');
+    }
+
+    public function testTheFirstAnswerGivenFromTheProfileLeadsBackThere(): void
+    {
+        $this->athlete(consent: null);
+
+        $crawler = $this->client->request('GET', '/profile');
+        $crawler = $this->client->click($crawler->filter('[data-test="profile-health-data"]')->link());
+        self::assertSelectorExists('[data-test="health-data-back"][href="/profile"]');
+        $this->client->submit($crawler->filter('[data-test="health-data-give"]')->form());
+
+        self::assertResponseRedirects('/profile', 303);
     }
 
     public function testTheAdminWhoDoesNotTrainIsNotAsked(): void

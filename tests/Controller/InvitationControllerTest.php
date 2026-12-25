@@ -94,6 +94,7 @@ final class InvitationControllerTest extends WebTestCase
         $link = self::createInvitation($this->coach, self::ATHLETE_EMAIL);
 
         $this->client->request('GET', '/invitation/'.$link->getToken().'/register');
+        self::assertSelectorExists(\sprintf('[data-test="privacy-link"][href="/privacy?invitation=%s"]', $link->getToken()));
         $this->client->submitForm('Créer mon compte et accepter', [
             'registration[firstName]' => 'Sacha',
             'registration[lastName]' => 'Sportif',

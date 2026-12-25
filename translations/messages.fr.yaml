@@ -508,6 +508,7 @@ workout:
         other_in_progress: "Une autre séance est déjà en cours : la voici."
         finished: "Séance terminée : voici votre récap."
         feedback_saved: Ressenti enregistré.
+        feedback_saved_without_note: "Ressenti enregistré, sans votre note : vous avez retiré votre accord pour la garder."
     block:
         progress: Bloc %current%/%total%
         navigation: Blocs de la séance
