@@ -14,7 +14,8 @@
   not a test that runs the line without checking its result. The suite is dealt between 4 processes with a database each
   (`.github/ci/parallel-tests.sh`), whose coverage `bin/merge-coverage` puts together.
   It runs without Symfony's debug mode, three times faster, unlike `bin/phpunit` by itself: to reproduce a failure
-  seen only there, run the script in the php container (`sh .github/ci/parallel-tests.sh 4`);
+  seen only there, run
+  `.claude/bin/heavy-queue run docker compose exec -T php sh .github/ci/parallel-tests.sh 4`;
 - `browser`: the tests that need a real browser (`tests/Browser/`, Symfony Panther; docs/dev-environment.md,
   "Browser tests"), in Chromium and in WebKit. `PagesTest` opens every GET page, logged in as the
   admin, the coach and the athlete of the fixtures, in French and in English. It fails on a response

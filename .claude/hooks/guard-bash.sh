@@ -7,7 +7,7 @@
 #   core.hooksPath or an alias, GIT_CONFIG_*, CLAUDECODE changed or removed): they are what refuses a
 #   commit on main, a branch outside the format and a push to main (.githooks/pre-commit,
 #   .githooks/pre-push), reading the real repository;
-# - the whole PHPUnit suite and any browser test wait for their turn (.claude/bin/heavy-queue run),
+# - the whole PHPUnit suite (parallel-tests.sh included) and any browser test wait for their turn (.claude/bin/heavy-queue run),
 #   and the whole browser suite stays on GitHub: several sessions at once overloaded the machine;
 # - the UX review is only recorded (ux-review-gate.sh --mark) by the ux-reviewer subagent of
 #   /ux-review, which doesn't see the conversation that wrote the code;
@@ -145,6 +145,12 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
     if ($seg =~ m{^(?:\S*/)?(?:docker|sh|bash|zsh)\b}) {
         (my $inner = $seg) =~ s/\x{E000}/ /g;
         my $turn = "Run it in the background (it may wait): .claude/bin/heavy-queue run <the same command>";
+        # The CI's script, which starts the whole suite itself.
+        while ($inner =~ m{([^\x{E001}]*?)\bparallel-tests\.sh\b}g) {
+            next if $1 =~ /(?:^|\s)(?:cat|ls|head|tail|less|grep|sed|wc|stat|file)\s/;
+            deny("the whole PHPUnit suite waits for its turn: one heavy check at a time on this machine.", $turn)
+                if !$queued;
+        }
         while ($inner =~ m{([^\x{E001}]*?)\bbin/phpunit\b([^\x{E001}]*)}g) {
             my ($before, $args) = ($1, $2);
             next if $before =~ /(?:^|\s)(?:cat|ls|head|tail|less|grep|sed|wc|stat|file)\s/;

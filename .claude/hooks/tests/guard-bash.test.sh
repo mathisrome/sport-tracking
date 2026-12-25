@@ -281,6 +281,10 @@ reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit --no-progress 2
 reason 'on GitHub' 'docker compose exec -T php bin/phpunit tests/'
 reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/console cache:clear && bin/phpunit'"
 reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/phpunit tests/Service && bin/phpunit'"
+reason 'heavy-queue run' 'docker compose exec -T php sh .github/ci/parallel-tests.sh 4'
+reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/console tailwind:build && sh .github/ci/parallel-tests.sh 4'"
+check 0 "$Q run docker compose exec -T php sh .github/ci/parallel-tests.sh 4"
+check 0 'docker compose exec -T php cat .github/ci/parallel-tests.sh'
 check 0 "$Q run docker compose exec -T php bin/phpunit"
 check 0 "./$Q run docker compose exec -T php bin/phpunit --no-progress 2>&1 | tail -5"
 check 0 'docker compose exec -T php bin/phpunit tests/Service'
