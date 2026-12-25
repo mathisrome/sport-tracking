@@ -195,7 +195,7 @@ dev image, off unless `php -d pcov.enabled=1`). `src/DataFixtures/` is out of bo
 Locally, on the lines changed by the branch, stack running:
 
 ```bash
-.claude/bin/heavy-queue run docker compose run --rm --no-deps -v "$(git rev-parse --path-format=absolute --git-common-dir):$(git rev-parse --path-format=absolute --git-common-dir)" php sh -c 'bin/console tailwind:build && php -d pcov.enabled=1 bin/phpunit --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml && vendor/bin/infection --git-diff-lines --git-diff-base=origin/main --coverage=var/coverage --skip-initial-tests --only-covering-test-cases --show-mutations'
+.claude/bin/heavy-queue run docker compose run --rm --no-deps -v "$(git rev-parse --path-format=absolute --git-common-dir):$(git rev-parse --path-format=absolute --git-common-dir)" php sh -c 'bin/console tailwind:build && sh .github/ci/parallel-tests.sh 4 var/coverage && vendor/bin/infection --git-diff-lines --git-diff-base=origin/main --coverage=var/coverage --skip-initial-tests --only-covering-test-cases --show-mutations'
 ```
 
 - One container for the whole chain: `var/` is a volume of each container, so a new one first

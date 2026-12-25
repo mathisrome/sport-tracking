@@ -4,10 +4,10 @@
 // checking its result.
 //
 // The CI only mutates the lines the pull request adds or changes (--git-diff-lines), with the
-// coverage already measured by the PHPUnit step (--coverage, --skip-initial-tests), and requires a
-// minimum score on the covered mutants (--min-covered-msi): the coverage of the changed lines is
-// checked separately (bin/changed-lines-coverage). Command: docs/dev-environment.md, "Mutation
-// testing (Infection)".
+// coverage the PHPUnit processes measured, put together by bin/merge-coverage (--coverage,
+// --skip-initial-tests), and requires a minimum score on the covered mutants (--min-covered-msi): the
+// coverage of the changed lines is checked separately (bin/changed-lines-coverage). Command:
+// docs/dev-environment.md, "Mutation testing (Infection)".
 {
     "$schema": "vendor/infection/infection/resources/schema.json",
     "source": {
@@ -20,9 +20,8 @@
     "phpUnit": {
         "configDir": ".",
     },
-    // The test database is shared: few processes in parallel, to limit database locks. A test
-    // failing on a lock or a timeout counts the mutant as killed: a score too high rather than a
-    // wrong failure.
+    // Each thread has its own test database, app_test1 to app_test4, made by .github/ci/parallel-tests.sh: a
+    // thread without one would count its mutants as killed, their tests failing on the connection.
     "threads": 4,
     // A functional test boots the kernel and the database: the default 10 s isn't always enough.
     "timeout": 30,

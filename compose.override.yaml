@@ -105,6 +105,9 @@ services:
 
 ###> doctrine/doctrine-bundle ###
   database:
+    # The log reaches the disk every second, not at each transaction: faster tests, and a power cut loses a second of
+    # dev data at most.
+    command: --innodb-flush-log-at-trx-commit=0
     ports:
       - "3306"
     volumes:

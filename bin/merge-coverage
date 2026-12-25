@@ -1,0 +1,35 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Joins what the PHPUnit processes of .github/ci/parallel-tests.sh measured (CI, on a pull request) into the reports the next steps
+// read: clover.xml (bin/changed-lines-coverage), coverage-xml/ and junit.xml (Infection).
+//
+//   bin/merge-coverage <target folder> <part folder>...
+//
+// A part's folder holds the coverage.php (--coverage-php) and junit.xml (--log-junit) of its tests.
+
+use App\Tests\Coverage\JunitReports;
+use SebastianBergmann\CodeCoverage\Report\Facade;
+use SebastianBergmann\CodeCoverage\Serialization\Merger;
+
+require __DIR__.'/../vendor/autoload.php';
+
+$parts = array_slice($argv, 2);
+if ([] === $parts) {
+    fwrite(\STDERR, "Usage: bin/merge-coverage <target folder> <part folder>...\n");
+    exit(2);
+}
+ini_set('memory_limit', '1G');
+$target = $argv[1];
+if (!is_dir($target)) {
+    mkdir($target, recursive: true);
+}
+
+$report = Facade::fromSerializedData(new Merger()->merge(array_map(static fn (string $part): string => $part.'/coverage.php', $parts)));
+$report->renderClover($target.'/clover.xml');
+$report->renderXml($target.'/coverage-xml');
+file_put_contents($target.'/junit.xml', JunitReports::merge(array_map(static fn (string $part): string => (string) file_get_contents($part.'/junit.xml'), $parts)));
+
+printf("%d parts merged in %s.\n", count($parts), $target);
