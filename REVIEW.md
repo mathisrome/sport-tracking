@@ -47,8 +47,8 @@ For a bug fix, look for the root cause: a fix that only hides the symptom is a f
 
 ## Security review
 
-`/security-review` runs on every branch before its PR, on top of the code review. What to look for
-in this app, beyond item 1 above:
+A review of its own in the CI, on every push of a PR, just before the code review: it takes item 1
+above and this section, the code review takes the rest. What to look for in this app, beyond item 1:
 
 - **Writable LiveProps are user input.** Anything `#[LiveProp(writable: true)]` (filters, sort,
   `day`) can be set to any value by the browser: validate it (enum, known id the user may access)
@@ -155,6 +155,8 @@ two levels, the review takes the higher one. Claude's review in the CI reads the
 
 A review must converge:
 
+- The code and security reviews in the CI are the PR's first ones: the first round reports everything it
+  finds, since each finding kept for later costs a push and a whole CI run.
 - After the first round, re-review only what changed since the last round, and don't re-report a
   finding already raised and answered.
 - After three rounds, stop and question the approach instead of fixing line by line; a session

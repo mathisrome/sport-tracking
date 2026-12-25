@@ -42,16 +42,13 @@ suite altogether. `/ux-review` takes its turn itself (`heavy-queue acquire`).
 
 On a large change (a new page, a new service), `/simplify` can run first: it looks for code that
 rewrites an existing component or service and applies its own fixes. Read its diff like a human's and
-run the checks of the table again. It isn't a local review: nothing to publish on the PR.
+run the checks of the table again.
 
-Then review before opening the PR, one after the other, each on the code the previous one's fixes left:
-
-1. Have the diff reviewed with fresh context (`/code-review`, or a subagent given only the diff and
-   `REVIEW.md`), and fix what it finds or answer a finding with a reason.
-2. Then run `/security-review` on the branch's changes, fixes included, and fix or answer.
-
-Fix what they find, or answer a finding with a reason, and only then open the PR: an open
-security finding blocks the PR.
+The code review and the security review run in the CI, on every push of an open PR (`docs/ci.md`): don't
+run `/code-review` nor `/security-review` in the session, unless the user asks for one. Each push costs a
+whole CI run and both reviews: read your diff once against `REVIEW.md` before opening the PR, then fix
+what the CI and the reviews found together, in one push. Every finding is fixed, or answered on its
+thread with a reason; an open important finding, security included, blocks the merge.
 
 Once the PR is open and **its CI is green**, run `/ux-review`, once (a real-browser check against
 `docs/ux-guidelines.md`, in the `ux-reviewer` subagent, which doesn't see the conversation). Skip it only
@@ -67,13 +64,11 @@ A feature isn't done until it has a test that exercises it the way a
 caller would: an HTTP request for a controller, a Live action for a component, a service call for a
 service, not just "it didn't throw".
 
-Committing, pushing and opening the PR need no permission: once the task is done and those reviews
-have passed (findings fixed or answered), commit, push and open the PR right away, without asking. On
-`main`, branch first.
+Committing, pushing and opening the PR need no permission: once the task is done and the checks of the
+table pass, commit, push and open the PR right away, without asking. On `main`, branch first.
 Once the PR is open: turn on its Auto-fix in the Claude app (CI, conflicts and review comments) right
 away, without asking (if turning it on is refused, say so and carry on), follow it until green,
-publish each local review's report as a PR comment starting with its marker
-(`<!-- local-review:code -->`, `<!-- local-review:security -->`, `<!-- local-review:ux -->`), then merge
+publish the UX review's report as a PR comment starting with its marker (`<!-- local-review:ux -->`), then merge
 it yourself only through the command `.claude/hooks/merge-gate.sh` checks. A `risk:sensitive` PR, or
 one with no risk label, is merged by a human. The `follow-pr` skill has the
 details (merge conditions included): use it once the PR is open and before merging. Tags and releases
@@ -89,11 +84,11 @@ independent tasks run in parallel, a review with fresh context. Pages, Live Comp
 controllers can go to the project's agent `shadcn-symfony-ux-frontend` (`.claude/agents/`). A
 subagent that develops follows the same rules as the session: it reads this file,
 `docs/live-components.md`, `docs/ui-kit.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
-(`isolation: "worktree"`), runs its stack, checks and reviews there, `/ux-review` included, and stops
-its stack (`docker compose --profile '*' down -v`) before handing back. A subagent that can't run a review itself
-says so, and the main session runs it on its branch. It hands back the text of each local review it
-ran, with its findings and what it did about them, so the PR publishes them as comments with their
-markers. `ux-reviewer` is started by `/ux-review` only, to review without seeing the conversation. A
+(`isolation: "worktree"`), runs its stack and its checks there, and stops
+its stack (`docker compose --profile '*' down -v`) before handing back. The code and security reviews run once
+its branch has a PR, and `/ux-review` after them, from the main session if the subagent can't run it: it
+then hands back the report, with what it did about each finding, to publish on the PR with its
+marker. `ux-reviewer` is started by `/ux-review` only, to review without seeing the conversation. A
 subagent only knows its brief: give it the goal, the files concerned and what is expected, then
 check what it reports before using it. Two subagents never edit the same files at the same time.
 

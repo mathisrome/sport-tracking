@@ -23,8 +23,8 @@
 # - the PR carries exactly one risk label, `risk:low` or `risk:medium`;
 # - no file of the PR (old path included) touches a sensitive path, list read on main;
 # - the branch contains main (no commit of main missing) and the latest CI run on main is green;
-# - the local review reports are published as PR comments: code and security always, UX when the
-#   display changes (see CLAUDE.md); the latest UX report names its commit ("Commit <sha>"), an
+# - when the display changes, the UX review's report is published as a PR comment (see CLAUDE.md; the code
+#   and security reviews are the CI's, held by the `review` check); the latest report names its commit ("Commit <sha>"), an
 #   ancestor of the head commit, and no display file of the PR has changed since (a merge of main
 #   that changes one of these files counts too: new UX review).
 set -u
@@ -170,12 +170,9 @@ esac
 
 # A report is a comment whose body starts with its marker: a comment that quotes it further down (a
 # reply, an instruction) isn't one.
-has_report() { printf '%s' "$comments" | jq -e --arg m "<!-- local-review:$1 -->" 'any(.[]; startswith($m))' >/dev/null; }
-has_report code || refuse "the /code-review report is not published on the PR: publish it as a comment whose first line is <!-- local-review:code -->."
-has_report security || refuse "the /security-review report is not published on the PR: publish it as a comment whose first line is <!-- local-review:security -->."
 ui_files=$(printf '%s\n' "$files" | grep -E "$UI_PATTERN" | sort -u)
 if [ -n "$ui_files" ]; then
-    has_report ux || refuse "the display changes and the /ux-review report is not published on the PR: publish it as a comment whose first line is <!-- local-review:ux -->, ending with Commit <sha>."
+    printf '%s' "$comments" | jq -e 'any(.[]; startswith("<!-- local-review:ux -->"))' >/dev/null || refuse "the display changes and the /ux-review report is not published on the PR: publish it as a comment whose first line is <!-- local-review:ux -->, ending with Commit <sha>."
     ux_report=$(printf '%s' "$comments" | jq -r '[.[] | select(startswith("<!-- local-review:ux -->"))] | last // ""' 2>/dev/null) \
         || unreadable "the /ux-review report"
     ux_sha=$(printf '%s' "$ux_report" | grep -oE 'Commit [0-9a-f]{40}' | tail -n 1 | cut -d' ' -f2)
