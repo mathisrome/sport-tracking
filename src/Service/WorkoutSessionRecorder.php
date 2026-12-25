@@ -33,6 +33,7 @@ final readonly class WorkoutSessionRecorder
         private ClockInterface $clock,
         private LockFactory $lockFactory,
         private RestTimerManager $restTimerManager,
+        private HealthDataConsent $consent,
     ) {
     }
 
@@ -134,13 +135,15 @@ final readonly class WorkoutSessionRecorder
      */
     public function saveNote(SessionExercise $exercise, ?string $note): void
     {
-        if (!$exercise->getSession()->getAthlete()->hasHealthDataConsent()) {
-            throw new \LogicException('The athlete has not consented to their health data being kept.');
-        }
+        $this->consent->locked($exercise->getSession()->getAthlete(), function (bool $consented) use ($exercise, $note): void {
+            if (!$consented) {
+                throw new \LogicException('The athlete has not consented to their health data being kept.');
+            }
 
-        $before = $exercise->getAthleteNote();
-        $exercise->setAthleteNote($note);
-        $this->flushChange($exercise->getSession(), $exercise->getAthleteNote() !== $before);
+            $before = $exercise->getAthleteNote();
+            $exercise->setAthleteNote($note);
+            $this->flushChange($exercise->getSession(), $exercise->getAthleteNote() !== $before);
+        });
     }
 
     /**
@@ -179,12 +182,14 @@ final readonly class WorkoutSessionRecorder
      */
     public function saveFeedback(WorkoutSession $session, SessionFeedbackData $data): void
     {
-        $before = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
-        $session->recordFeedback($data->sessionRpe, $data->durationMinutes, $session->getAthlete()->hasHealthDataConsent() ? $data->note : $session->getAthleteNote());
-        $after = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
+        $this->consent->locked($session->getAthlete(), function (bool $consented) use ($session, $data): void {
+            $before = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
+            $session->recordFeedback($data->sessionRpe, $data->durationMinutes, $consented ? $data->note : $session->getAthleteNote());
+            $after = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
 
-        $changed = array_any($before, static fn (int|string|null $answer, int $index): bool => null !== $answer && $answer !== $after[$index]);
-        $this->flushChange($session, $changed);
+            $changed = array_any($before, static fn (int|string|null $answer, int $index): bool => null !== $answer && $answer !== $after[$index]);
+            $this->flushChange($session, $changed);
+        });
     }
 
     /**

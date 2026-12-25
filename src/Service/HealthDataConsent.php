@@ -37,15 +37,31 @@ final readonly class HealthDataConsent
 
     public function refuse(User $athlete): void
     {
-        // The lock of the check-in being saved (WellnessCheckInRecorder).
+        $this->locked($athlete, fn () => $this->entityManager->wrapInTransaction(function () use ($athlete): void {
+            $athlete->answerHealthDataConsent(false, $this->clock->now());
+            $this->erase($athlete);
+        }));
+    }
+
+    /**
+     * Every write of health data goes through here: under the athlete's lock, $write is told whether they consent
+     * now, read again, so that nothing is stored after a withdrawal made meanwhile on another device.
+     *
+     * @template T
+     *
+     * @param callable(bool): T $write
+     *
+     * @return T
+     */
+    public function locked(User $athlete, callable $write): mixed
+    {
         $lock = $this->lockFactory->createLock(WorkoutSessionRecorder::lockName($athlete));
         $lock->acquire(true);
 
         try {
-            $this->entityManager->wrapInTransaction(function () use ($athlete): void {
-                $athlete->answerHealthDataConsent(false, $this->clock->now());
-                $this->erase($athlete);
-            });
+            $this->entityManager->refresh($athlete);
+
+            return $write($athlete->hasHealthDataConsent());
         } finally {
             $lock->release();
         }

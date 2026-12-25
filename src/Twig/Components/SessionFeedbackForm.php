@@ -57,6 +57,10 @@ final class SessionFeedbackForm extends AbstractController
     public function denyUnlessAthlete(): void
     {
         $this->denyAccessUnlessGranted(WorkoutSessionVoter::FEEDBACK, $this->session);
+        if (!$this->session->getAthlete()->hasHealthDataConsent()) {
+            // A page left open since before the withdrawal still sends its note: the rest is saved without it.
+            unset($this->formValues['note']);
+        }
     }
 
     #[LiveAction]

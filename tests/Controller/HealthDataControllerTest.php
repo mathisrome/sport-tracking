@@ -13,6 +13,7 @@ use App\Enum\SetType;
 use App\Enum\WellnessCriterion;
 use App\Enum\WellnessRating;
 use App\Repository\WellnessCheckInRepository;
+use App\Service\HealthDataConsent;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
 use App\Tests\Support\CreatesUsers;
@@ -136,6 +137,19 @@ final class HealthDataControllerTest extends WebTestCase
             ->submitForm(['session_feedback' => ['sessionRpe' => '9']], 'save');
 
         self::assertSame(['Nuit courte', 'Fatigué', 'Mal au genou', 9, 1], $this->healthData($session));
+    }
+
+    public function testAFeedbackPageLeftOpenStillSavesTheRestOnceTheConsentIsWithdrawn(): void
+    {
+        $athlete = $this->athlete(consent: true);
+        $session = self::logSession($this->day($athlete), '-2 hours', [[8, '80']]);
+        $form = $this->createLiveComponent('SessionFeedbackForm', ['session' => $session], $this->client);
+        $form->render();
+        self::getContainer()->get(HealthDataConsent::class)->refuse($this->reload($athlete));
+
+        $form->submitForm(['session_feedback' => ['sessionRpe' => '9', 'note' => 'Fatigué']], 'save');
+
+        self::assertSame([null, null, null, 9, 1], $this->healthData($session));
     }
 
     public function testTheAdminWhoDoesNotTrainIsNotAsked(): void
