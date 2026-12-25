@@ -302,27 +302,11 @@ jobs:
         with:
           # The checks job builds the same image in parallel and writes the cache: a single writer.
           cache-to: false
+          browsers: true
+          browsers-cache-to: ${{ matrix.shard == 1 }}
 
       - name: Build the assets (Tailwind)
         run: docker compose exec -T php bin/console tailwind:build
-
-      - name: Browsers (Chromium and WebKit)
-        uses: docker/bake-action@v7
-        with:
-          source: .
-          pull: true
-          load: true
-          files: |
-            compose.yaml
-            compose.override.yaml
-          targets: browsers
-          set: |
-            *.cache-from=type=gha,scope=browsers-${{ github.ref }}
-            *.cache-from=type=gha,scope=browsers-refs/heads/main
-            ${{ matrix.shard == 1 && format('*.cache-to=type=gha,scope=browsers-{0},mode=max', github.ref) || '' }}
-
-      - name: Start the browsers
-        run: docker compose up --wait --wait-timeout 60 --no-build browsers
 
       - name: Browser tests (PHPUnit, Panther)
         # On the fixtures of BrowserWalkFixtures, loaded into the dev database by the entrypoint.
