@@ -21,6 +21,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use Symfony\UX\LiveComponent\Test\TestLiveComponent;
@@ -622,7 +623,14 @@ final class ProgramDayExercisesTest extends WebTestCase
             $props[$prop] = $victimId;
             $send($props);
             self::assertResponseStatusCodeSame(400, $name);
-            self::assertStringContainsString('Invalid checksum', (string) $this->client->getResponse()->getContent());
+            // Because of the checksum: the page says so in debug mode only.
+            $this->client->catchExceptions(false);
+            try {
+                $send($props);
+                self::fail($name);
+            } catch (BadRequestHttpException $refusal) {
+                self::assertStringContainsString('Invalid checksum', $refusal->getMessage());
+            }
         }
         self::assertSame([$press->getId()], $this->ids($day));
     }

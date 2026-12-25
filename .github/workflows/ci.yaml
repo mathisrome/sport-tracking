@@ -242,8 +242,8 @@ jobs:
         id: phpunit
         if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.assets.outcome == 'success' }}
         # The entrypoint only prepares the dev database: the script makes the test ones, one per process (the
-        # runner has 4 cores, and Infection 4 threads that use them too). On a pull request, PCOV measures the coverage (reports in var/coverage/, a
-        # volume of the php container): Clover for the coverage of the changed lines, XML and JUnit for
+        # runner has 4 cores, and Infection 4 threads that use them too). On a pull request, PCOV measures the
+        # coverage (reports in var/coverage/, a volume of the php container): Clover for the coverage of the changed lines, XML and JUnit for
         # Infection, which reuses this measure without running the suite again.
         env:
           REPORTS: ${{ github.event_name == 'pull_request' && 'var/coverage' || '' }}
