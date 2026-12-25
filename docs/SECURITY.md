@@ -10,14 +10,19 @@ in this file, an issue, a commit or a pull request before it is fixed.
 ## What to protect, most important first
 
 1. **What athletes say about their body**: check-ins (sleep, stress, soreness, mood), notes about pain,
-   sessions and loads. Never for another athlete, another coach or a former one, the admin's pages, nor a
-   log line.
+   sessions and loads. For the athlete, and for their active coach within the rule below. Never for another
+   athlete, another coach or a former one, the admin's pages, nor a log line.
 2. **Accounts**: passwords, open sessions, roles, invitation links.
 3. **The training history.** Months of sets can't be typed again: losing or corrupting them is as serious as
    leaking them.
 4. **A coach's work**: their programs and private exercises, for them and the athletes they are written for.
 5. **Production**: the server, its database, and the secrets that open them (`.env`, deployment key, CI
    tokens).
+
+**What a coach sees of an athlete**: the programs the coach wrote for them, the sessions played on those
+programs (sets, loads, reps, RPE, notes) and the check-ins made while they coach them. Nothing from
+before the coaching, nothing from another coach's programs or those the athlete wrote alone, and nothing at
+all once it ends.
 
 ## Against whom
 
@@ -59,4 +64,4 @@ Not findings, and nothing to build against them unless the owner asks:
 - Use what Symfony already provides, set as its documentation says, before writing a protection.
 - An accepted risk stays accepted only as written: a change that widens it (a photo that shows more
   than a face, a new kind of health data, a new provider, a payment) goes back to the owner.
-- In doubt about who may see an athlete's data: nobody more than today.
+- In doubt about who may see an athlete's data: nobody more than this file says.
