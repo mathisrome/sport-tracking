@@ -20,8 +20,7 @@ changed page or Live Component. See "Before saying it's done" in CLAUDE.md. -->
 |---|---|
 | <!-- "Given..., when..., then...", one per row; without an issue, remove this table --> | <!-- `tests/...Test.php::testName` --> |
 
-- [ ] `/code-review` and `/security-review` run, every finding fixed or answered, their reports
-  published as comments (`<!-- local-review:code -->`, `<!-- local-review:security -->`)
+- [ ] Every finding of the CI's code and security reviews fixed, or answered on its thread
 - [ ] Once the CI is green: `/ux-review` run (375 px, tablet and desktop, FR and EN), report published
   as a comment (`<!-- local-review:ux -->`), or no UI file nor shared class changed
 

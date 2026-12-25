@@ -8,8 +8,8 @@ background: false
 
 # UX review
 
-The last review of a PR that changes the UI, once its CI is green, after `/code-review` (bugs),
-`/security-review` and their fixes, since a fix can change what users see: it checks what a coach, an
+The last review of a PR that changes the UI, once its CI is green, so after the CI's code and
+security reviews and their fixes, since a fix can change what users see: it checks what a coach, an
 athlete or the admin experiences, in a real browser.
 The rules are in `docs/ux-guidelines.md`; read them first. Report only; fixing is a separate step.
 
