@@ -826,6 +826,13 @@ publication:
         cta: View the program
         preferences: "To choose how you are told, or to stop, open your profile:"
 
+inactivity:
+    email:
+        subject: Your Sport Tracking account is about to be deleted
+        body: "You haven't used Sport Tracking since %last_active%. If you don't sign in before %deletion%, your account and your training data will be deleted and can't be recovered."
+        cta: Sign in and keep my account
+        footer: "Signing in is enough to keep your account. If you no longer want it, you have nothing to do."
+
 notification_event:
     week_published: Week or program published
     coach_comment: Coach comment

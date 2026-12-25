@@ -46,6 +46,8 @@ erDiagram
         json notification_prefs "push/mail par événement"
         string avatar_path "nullable"
         bool is_active
+        datetime last_active_at "dernier jour d'utilisation"
+        datetime inactivity_warned_at "nullable"
         datetime created_at
     }
 
@@ -314,6 +316,12 @@ progression par exercice (A7).
    privés partent aussi, sauf ceux prescrits ou joués chez un autre athlète : cet athlète en reçoit
    une copie privée (`Exercise::copyFor()`), vers laquelle pointent ses lignes, pour que ses programmes
    et son historique restent entiers. Le dernier administrateur actif ne peut pas supprimer son compte.
+   **Comptes inactifs** (RGPD, révision du 25/12/2026, `InactiveAccounts`) : un compte inutilisé depuis
+   2 ans est supprimé de la même façon, au moins 30 jours après un e-mail d'avertissement
+   (`inactivity_warned_at`, rempli une fois l'e-mail remis au serveur d'envoi). Toute utilisation de
+   l'app remet `last_active_at` au jour même et vide `inactivity_warned_at`. Ne sont jamais supprimés
+   ainsi : les administrateurs, les coachs qui suivent encore un athlète et les comptes désactivés, dont
+   le propriétaire ne peut pas se connecter pour garder son compte.
 8. **Hors MCD** : table `messenger_messages` (transport Doctrine), gérée par Messenger.
 9. **Pas de données recalculables stockées** (révision du 27/11/2026) :
    - `youtube_id` est extrait de `youtube_url` en PHP (méthode de l'entité / un service),

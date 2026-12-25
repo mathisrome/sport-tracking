@@ -17,7 +17,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Lock\LockFactory;
 
 /**
- * Deletes a user's account for good (GDPR, the user's own request from their profile). The row is
+ * Deletes a user's account for good (GDPR: the user's own request from their profile, or
+ * two years without using it, InactiveAccounts). The row is
  * really deleted, not anonymised: nothing has to keep pointing to the person, and a deleted account
  * can no longer log in since its email no longer exists.
  *

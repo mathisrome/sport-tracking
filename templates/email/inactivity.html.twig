@@ -1,0 +1,7 @@
+{#- The account will be deleted for inactivity (App\Service\InactiveAccounts), in the language of its profile. -#}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}{{ 'inactivity.email.body'|trans({'%last_active%': last_active_at|format_date('long'), '%deletion%': deletion_at|format_date('long')}) }}{% endblock %}
+{% block url %}{{ url('app_login') }}{% endblock %}
+{% block cta %}{{ 'inactivity.email.cta'|trans }}{% endblock %}
+{% block footer %}{{ 'inactivity.email.footer'|trans }}{% endblock %}

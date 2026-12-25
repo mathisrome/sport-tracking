@@ -31,12 +31,13 @@ services:
     networks:
       - axignis-reverse-proxy
 
-  # Consumes the "async" Messenger transport: mails, ends of rests between sets. Restarts every hour to release memory.
+  # Consumes the "async" Messenger transport (mails, ends of rests between sets) and runs the daily tasks
+  # ("scheduler_default", src/Schedule.php). Restarts every hour to release memory.
   worker:
     image: ghcr.io/mathisrome/sport-tracking/php:${TAG:-latest}
     # Bypass the app entrypoint: php has already migrated the database.
     entrypoint: ["docker-php-entrypoint"]
-    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600"]
+    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_default", "--time-limit=3600"]
     restart: unless-stopped
     env_file:
       - .env
@@ -44,6 +45,9 @@ services:
       APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
       # The managed MariaDB at OVH, outside this stack: docs/production.md.
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+    volumes:
+      # Deleting an inactive account deletes its photo.
+      - avatars:/app/public/uploads/avatars
     depends_on:
       php:
         condition: service_healthy

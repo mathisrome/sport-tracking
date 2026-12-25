@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Dto\UserFilter;
+use App\Entity\CoachAthlete;
 use App\Entity\User;
+use App\Enum\CoachAthleteStatus;
 use App\Enum\Role;
 use App\Enum\UserSort;
 use App\Enum\UserStatus;
@@ -92,5 +94,29 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             $this->findBy(['active' => true]),
             static fn (User $admin): bool => $admin->getId() !== $user->getId() && Role::Admin === $admin->getRole(),
         ));
+    }
+
+    /**
+     * The accounts unused since $limit that may be deleted for it (App\Service\InactiveAccounts). Left out:
+     * - admins (filtered in PHP: JSON column, see findForAdmin());
+     * - coaches who still have an athlete;
+     * - deactivated accounts, whose owner could not log in to keep them.
+     *
+     * @return list<User>
+     */
+    public function findInactiveSince(\DateTimeImmutable $limit): array
+    {
+        /** @var list<User> $users */
+        $users = $this->createQueryBuilder('u')
+            ->where('u.active = true')
+            ->andWhere('u.lastActiveAt <= :limit')
+            ->andWhere(\sprintf('NOT EXISTS (SELECT link.id FROM %s link WHERE link.coach = u AND link.status = :linkActive)', CoachAthlete::class))
+            ->setParameter('limit', $limit)
+            ->setParameter('linkActive', CoachAthleteStatus::Active)
+            ->orderBy('u.id')
+            ->getQuery()
+            ->getResult();
+
+        return array_values(array_filter($users, static fn (User $user): bool => Role::Admin !== $user->getRole()));
     }
 }

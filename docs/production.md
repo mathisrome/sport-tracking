@@ -6,12 +6,22 @@ merged with `compose.yaml` (the dev stack). It runs two containers:
 | Service | What it does |
 |---|---|
 | `php` (`sport-tracking-php`) | FrankenPHP, image `frankenphp_prod` of the `Dockerfile`, plain HTTP on port 80; migrates the database at start (`frankenphp/docker-entrypoint.sh`) |
-| `worker` | `messenger:consume async`: sends the mails (invitations, publications), ends the rests between sets and notifies the athletes' devices |
+| `worker` | `messenger:consume async scheduler_default`: sends the mails (invitations, publications), ends the rests between sets and notifies the athletes' devices; runs the daily tasks (below) |
 
 The database is not in the stack: it is a managed MariaDB at OVH, reached through `DATABASE_URL`.
 Dev, tests and CI run MariaDB 11.8 in a container (`compose.yaml`).
 
 Profile photos are kept in the `avatars` volume (`public/uploads/avatars`).
+
+## Daily tasks
+
+The worker runs them itself (Symfony Scheduler, `src/Schedule.php`): no cron on the server. `bin/console debug:scheduler`
+lists them.
+
+- 04:00 UTC, `app:accounts:delete-inactive`: deletes the accounts unused for two years and warned by mail at least 30
+  days before, then warns those that reach two years within 30 days (`App\Service\InactiveAccounts`). A warning the mail
+  server refuses is logged and tried again the next day; that account isn't deleted. The mail server must therefore be set
+  (`MAILER_DSN`): the default, `null://null`, accepts every mail and sends none.
 
 ## Reverse proxy
 
