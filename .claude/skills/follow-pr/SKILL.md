@@ -9,6 +9,10 @@ The sequel of "Before saying it's done" in `CLAUDE.md`: what happens once the PR
 gate (`.claude/hooks/merge-gate.sh`) checks these rules on GitHub and says, when it refuses, what to
 fix or wait for. What the CI runs, and what to do when an audit fails: `docs/ci.md`.
 
+**In a cloud session** (`CLAUDE_CODE_REMOTE=true`), never merge, whatever the label: the merge gate
+doesn't run there. Say the PR is ready, it is merged from the Mac or by the user. `gh pr` fails there too:
+read the checks with `gh api repos/mathisrome/sport-tracking/commits/<sha>/check-runs`.
+
 ## Following the PR
 
 Once the PR is open, turn on its Auto-fix in the Claude app (CI, conflicts and review comments) right
