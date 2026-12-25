@@ -11,6 +11,7 @@ use App\Dto\SessionReviewRow;
 use App\Dto\SessionReviewSet;
 use App\Entity\SessionExercise;
 use App\Entity\SetLog;
+use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\Locale;
 use App\Enum\SetChange;
@@ -21,7 +22,7 @@ use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
  * A completed session as its athlete's coach reviews it (C4): how the athlete felt before it, then for each exercise the prescription, the
- * work sets, each compared with the same set number of the previous session (PreviousSetsProvider, §5.8),
+ * work sets, each compared with the same set number of the previous session the coach may read (PreviousSetsProvider, §5.8),
  * and the athlete's note.
  */
 final readonly class SessionReviewProvider
@@ -39,22 +40,22 @@ final readonly class SessionReviewProvider
     ) {
     }
 
-    public function build(WorkoutSession $session): SessionReview
+    public function build(WorkoutSession $session, User $coach): SessionReview
     {
         $locale = Locale::resolve($this->localeSwitcher->getLocale());
 
         return new SessionReview(
-            array_map(fn (SessionExercise $exercise): SessionReviewRow => $this->row($exercise, $locale), $session->getExercises()),
+            array_map(fn (SessionExercise $exercise): SessionReviewRow => $this->row($exercise, $coach, $locale), $session->getExercises()),
             $session->getDuration(),
             null !== $session->getDurationMinutes(),
             $this->wellnessCheckInRepository->findForSession($session),
         );
     }
 
-    private function row(SessionExercise $exercise, Locale $locale): SessionReviewRow
+    private function row(SessionExercise $exercise, User $coach, Locale $locale): SessionReviewRow
     {
         $sets = $exercise->getSetLogs(SetType::Work);
-        $previous = [] === $sets ? null : $this->previousSetsProvider->getPreviousPerformance($exercise);
+        $previous = [] === $sets ? null : $this->previousSetsProvider->getPreviousPerformance($exercise, $coach);
 
         return new SessionReviewRow(
             PrescribedExerciseRow::ofSession($exercise, $locale),
