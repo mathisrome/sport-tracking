@@ -11,7 +11,11 @@
   the tests (`bin/changed-lines-coverage`), and mutation testing of those lines (Infection,
   `infection.json5`, docs/dev-environment.md "Mutation testing"): at least 80 % of the covered mutants
   killed. A surviving mutant is a behaviour change no test notices: add the assertion that kills it,
-  not a test that runs the line without checking its result;
+  not a test that runs the line without checking its result. The suite is dealt between 4 processes with a database each
+  (`.github/ci/parallel-tests.sh`), whose coverage `bin/merge-coverage` puts together.
+  It runs without Symfony's debug mode, three times faster, unlike `bin/phpunit` by itself: to reproduce a failure
+  seen only there, run
+  `.claude/bin/heavy-queue run docker compose exec -T php sh .github/ci/parallel-tests.sh 4`;
 - `browser`: the tests that need a real browser (`tests/Browser/`, Symfony Panther; docs/dev-environment.md,
   "Browser tests"), in Chromium and in WebKit. `PagesTest` opens every GET page, logged in as the
   admin, the coach and the athlete of the fixtures, in French and in English. It fails on a response
@@ -22,8 +26,8 @@
   phone and a 768 px tablet, in French, which also fail on a control under 44 × 44 px (or squeezed to
   no width), and on the phone on a text field under 16 px. A new page with no link from an existing page, or no data to show, fails it:
   complete `src/DataFixtures/BrowserWalkFixtures.php`, add its path to a role's areas in `ROLES`, or leave it out in
-  `EXCLUDED` with its reason. The tests are dealt between 8 stacks (`browser-shard`), and `browser` passes when they
-  all do: a new test must not count on another one having run before it;
+  `EXCLUDED` with its reason. The tests are dealt between 6 stacks (`browser-shard`), and `browser` passes when they
+  all do. Here as in `tests`, a new test must not count on another one having run before it;
 - on a push to `main`, `tests` and `browser` are skipped when the commit has the same content as a PR
   whose CI passed (`.github/ci/reuse.sh`);
 - on a version tag (`deploy.yaml` runs this workflow), all three are skipped when `main`'s CI passed on
