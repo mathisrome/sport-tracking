@@ -1,4 +1,4 @@
-{#- C6 · My athletes: active links, pending invitations and, at /coaching/athletes/invite, the invite form in a sheet over them (App\Twig\Components\InvitationForm). -#}
+{#- C6 · My athletes: active links, unanswered invitations and, at /coaching/athletes/invite, the invite form in a sheet over them (App\Twig\Components\InvitationForm). -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'coaching.athletes.title'|trans }}{% endblock %}
@@ -59,11 +59,11 @@
                                     id="end-link-{{ link.id }}"
                                     action="{{ path('app_coaching_athlete_end', {id: link.id}) }}"
                                     tokenId="{{ end_token_id }}"
-                                    label="{{ 'coaching.athletes.action.cancel_invitation'|trans }}"
-                                    title="{{ 'coaching.athletes.cancel_invitation.title'|trans({'%email%': link.invitedEmail}) }}"
+                                    label="{{ (link.expired ? 'coaching.athletes.action.remove_invitation' : 'coaching.athletes.action.cancel_invitation')|trans }}"
+                                    title="{{ (link.expired ? 'coaching.athletes.cancel_invitation.title_expired' : 'coaching.athletes.cancel_invitation.title')|trans({'%email%': link.invitedEmail}) }}"
                                     description="{{ (link.expired ? 'coaching.athletes.cancel_invitation.description_expired' : 'coaching.athletes.cancel_invitation.description')|trans }}"
                                     icon="lucide:x"
-                                    cancelLabel="{{ 'coaching.athletes.action.keep_invitation'|trans }}"
+                                    :cancelLabel="link.expired ? null : 'coaching.athletes.action.keep_invitation'|trans"
                                     testId="link-end"
                                     :carryListQuery="true"
                                 />

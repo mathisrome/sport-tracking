@@ -257,7 +257,8 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
   par défaut), notifications activées sur cet appareil ; préférences de notification :
   push et/ou mail pour « semaine ou programme publié » et « commentaire du coach ».
 - **Acceptation d'invitation coach** (lien mail → création de compte ou liaison), valable 7 jours.
-- **Connexion limitée** : après 5 essais ratés pour une même adresse e-mail, il faut attendre 15 minutes.
+- **Connexion limitée** : après 5 essais ratés pour une même adresse e-mail depuis la
+  même adresse réseau, il faut attendre 15 minutes.
 
 ### 6.2 Athlète
 | Écran | Contenu | Actions |

@@ -110,7 +110,7 @@ coaching:
             submit: Send the invitation
         section:
             athletes: Coached athletes
-            invitations: Pending invitations
+            invitations: Unanswered invitations
         empty: You are not coaching any athlete yet.
         no_match: No athlete matches this search.
         filter:
@@ -118,7 +118,7 @@ coaching:
         invited_on: Invited on %date%
         expires_on: Expires on %date%
         expired: Expired
-        invitations_empty: No pending invitation.
+        invitations_empty: No unanswered invitation.
         field:
             name: Name
             email: Email
@@ -130,13 +130,15 @@ coaching:
             remove: Remove the athlete
             cancel_invitation: Cancel the invitation
             keep_invitation: Keep the invitation
+            remove_invitation: Remove the invitation
         remove:
             title: Remove %name% from your athletes?
             description: You will no longer build their programs or follow their sessions. They keep their account and history.
         cancel_invitation:
             title: Cancel the invitation sent to %email%?
             description: The link in the email will stop working.
-            description_expired: The link in the email no longer works. The invitation will leave this list.
+            title_expired: Remove the invitation sent to %email% from the list?
+            description_expired: The link in the email no longer works. You can still invite this person again.
         flash:
             invited: Invitation sent.
             removed: The athlete was removed from your list.

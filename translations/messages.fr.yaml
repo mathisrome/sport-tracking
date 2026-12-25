@@ -110,7 +110,7 @@ coaching:
             submit: Envoyer l'invitation
         section:
             athletes: Athlètes suivis
-            invitations: Invitations en attente
+            invitations: Invitations sans réponse
         empty: Vous ne suivez encore aucun athlète.
         no_match: Aucun athlète ne correspond à cette recherche.
         filter:
@@ -118,7 +118,7 @@ coaching:
         invited_on: Invité le %date%
         expires_on: Expire le %date%
         expired: Expirée
-        invitations_empty: Aucune invitation en attente.
+        invitations_empty: Aucune invitation sans réponse.
         field:
             name: Nom
             email: E-mail
@@ -130,13 +130,15 @@ coaching:
             remove: Retirer l'athlète
             cancel_invitation: Annuler l'invitation
             keep_invitation: Garder l'invitation
+            remove_invitation: Retirer l'invitation
         remove:
             title: Retirer %name% de vos athlètes ?
             description: Vous ne pourrez plus lui construire de programmes ni suivre ses séances. Il gardera son compte et son historique.
         cancel_invitation:
             title: Annuler l'invitation envoyée à %email% ?
             description: Le lien reçu par e-mail ne fonctionnera plus.
-            description_expired: Le lien reçu par e-mail ne fonctionne déjà plus. L'invitation sera retirée de la liste.
+            title_expired: Retirer de la liste l'invitation envoyée à %email% ?
+            description_expired: Le lien reçu par e-mail ne fonctionne plus. Vous pourrez toujours inviter à nouveau cette personne.
         flash:
             invited: Invitation envoyée.
             removed: L'athlète a été retiré de votre liste.
