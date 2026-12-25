@@ -61,7 +61,7 @@ class SessionExercise
 
     /** @var Collection<int, SetLog> */
     #[ORM\OneToMany(targetEntity: SetLog::class, mappedBy: 'sessionExercise', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['setNumber' => 'ASC'])]
+    #[ORM\OrderBy(['setNumber' => \SortDirection::Ascending])]
     private Collection $setLogs;
 
     /**

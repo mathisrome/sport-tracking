@@ -51,7 +51,7 @@ class ProgramDay
 
     /** @var Collection<int, ProgramExercise> Extra lazy: the remove-day dialog only counts them. */
     #[ORM\OneToMany(targetEntity: ProgramExercise::class, mappedBy: 'day', cascade: ['persist'], fetch: 'EXTRA_LAZY', orphanRemoval: true)]
-    #[ORM\OrderBy(['position' => 'ASC'])]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
     #[Assert\Unique(
         message: 'program_day.exercise_position_taken',
         normalizer: static function (ProgramExercise $exercise): int { return $exercise->getPosition(); },

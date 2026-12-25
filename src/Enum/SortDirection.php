@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Enum;
 
 /**
- * Order of a sorted list column (?direction=asc|desc). The value is also the DQL keyword.
+ * Order of a sorted list column (?direction=asc|desc). PHP's own \SortDirection, which Doctrine sorts
+ * with, has no value to put in the URL: see forQuery().
  */
 enum SortDirection: string
 {
@@ -15,6 +16,14 @@ enum SortDirection: string
     public function opposite(): self
     {
         return self::Asc === $this ? self::Desc : self::Asc;
+    }
+
+    /**
+     * The same order for a Doctrine query, where a string is deprecated.
+     */
+    public function forQuery(): \SortDirection
+    {
+        return self::Asc === $this ? \SortDirection::Ascending : \SortDirection::Descending;
     }
 
     /**
