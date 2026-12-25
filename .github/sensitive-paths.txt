@@ -25,9 +25,11 @@
 ^src/Service/CoachingInvitations\.php$
 # Stored and served files (avatar uploads).
 ^src/Service/AvatarStorage\.php$
-# Users and roles.
-^src/Controller/Admin/
+# Users and roles (the admin pages are in watched-paths.txt).
 ^src/Service/UserAdministration\.php$
+# What erases an account or hands over all of a user's data.
+^src/Service/AccountEraser\.php$
+^src/Service/PersonalDataExporter\.php$
 # What frames the merge: workflows (CI, review), CI scripts, PR template, these lists. And everything
 # that guides or guards the agents: Claude Code hooks (including the merge gate, and guard-bash.sh
 # which calls it), settings and permissions, rules, and also skills and subagents
@@ -47,7 +49,9 @@
 # The review's own rules.
 ^REVIEW\.md$
 # Production: image, startup (the entrypoint migrates the database and may load fixtures) and
-# composition. A startup failure costs more to repair than a bug in a page.
+# composition. A startup failure costs more to repair than a bug in a page. PHP's development settings
+# (*.dev.ini) and any other file of frankenphp/ are in watched-paths.txt.
 ^Dockerfile
-^frankenphp/
+^frankenphp/[^/]+$
+^frankenphp/conf\.d/.*[^v]\.ini$
 ^compose\.prod\.ya?ml$

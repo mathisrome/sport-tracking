@@ -87,43 +87,58 @@ guidelines (a missing confirmation, an untranslated label, an icon button withou
 Every PR gets a `risk:low`, `risk:medium` or `risk:sensitive` label
 (`.github/workflows/claude-review.yaml`). A `low` or `medium` PR may be merged by Claude
 (`.claude/hooks/merge-gate.sh`); a `sensitive` PR is read and merged by a human. What counts is not
-only the file touched but the kind of change made there.
+only the file touched but the kind of change made there. A human keeps what is hard to undo or guards
+the rest: access, users' data, production, and the checks themselves.
 
 1. **Always sensitive.** The paths of `.github/sensitive-paths.txt`: access control (`src/Security/`,
    `security.yaml`, CSRF, `User`, sessions and services config, bundles), secrets and `.env*`,
-   sign-up through an invitation and anything that handles a token, uploads (`AvatarStorage`), users
-   and roles (`src/Controller/Admin/`, `UserAdministration`), what frames merging (workflows, CI
-   scripts, PR template, these lists, this file), all of `.claude/` (hooks, settings, rules, skills and
-   subagents, which can declare hooks), the git hooks, a sub-folder's `CLAUDE.md`, and production
-   (`Dockerfile`, `frankenphp/`, `compose.prod.yaml`). Any change there gives `sensitive`, whatever its
-   size, and `merge-gate.sh` refuses to merge it. Same, outside the list, for an `#[IsGranted]` or a
-   voter check changed on a controller or a component, and for anything that sends mail.
+   sign-up through an invitation and anything that handles a token, uploads (`AvatarStorage`), roles
+   (`UserAdministration`), erasing or exporting a user's data (`AccountEraser`, `PersonalDataExporter`),
+   what frames merging (workflows, CI scripts, PR template, these lists, this file), all of `.claude/`
+   (hooks, settings, rules, skills and subagents, which can declare hooks), the git hooks, a
+   sub-folder's `CLAUDE.md`, and production (`Dockerfile`, `frankenphp/` except `*.dev.ini`,
+   `compose.prod.yaml`). Any change there gives `sensitive`, whatever its size, and `merge-gate.sh`
+   refuses to merge it. Same, outside the list, for:
+   - an `#[IsGranted]` or a voter check removed, replaced or loosened on a controller or a component, or
+     a change to an entity or repository method that decides an access (a new action that repeats its
+     class's own check is `medium`);
+   - a page, a query or a service that shows someone data of another user they didn't see before (a
+     coach and their athletes, for instance), even behind an existing check;
+   - health data (check-ins, athletes' notes): a change in what is kept, who reads it or how long;
+   - anything that sends mail.
 2. **To be judged.** The paths of `.github/watched-paths.txt` never give `low`. The review picks
    `medium` or `sensitive` from the nature of the change:
    - **Entities and migrations.** `medium`: a field added, nullable or with a default, a new entity, a
-     relation added without cascade or `orphanRemoval`, a validation constraint added, a migration
+     relation added without cascade or `orphanRemoval`, a validation constraint or its message added, a
+     method, a comment or another way to write the same mapping with no change to the schema, a migration
      that only adds and whose `down()` undoes exactly its `up()`. `sensitive`: a column or table
      dropped or renamed, a type changed, NOT NULL or a unique constraint on existing data, a cascade or
      `orphanRemoval` added, a migration that transforms data or whose `down()` loses some.
    - **Configuration, checking tools (`phpstan*.neon`, `rector.php`, `phpunit.dist.xml`,
      `.php-cs-fixer.dist.php`, `infection.json5`), `tests/Architecture/`, `tests/Support/`.**
-     `medium`: adding a setting, a rule, a check or test data. `sensitive`: removing or loosening a
-     rule, adding an exception or an ignore, widening a permission, touching access routing or a
+     `medium`: adding a setting, a rule, a check or test data, or an exception with its reason
+     to a display rule (`DesignTokensTest`, `SpacingScaleTest`). `sensitive`: removing or loosening a
+     rule, adding any other exception or an ignore, widening a permission, touching access routing or a
      guard, or putting a `security:`, `framework:` or `services:` key in another `config/` file
      (Symfony merges them all).
    - **Dependencies** (`composer.*`, `symfony.lock`, `importmap.php`). `medium`: a patch or minor
-     version of a package already there. `sensitive`: a new package, a package removed, a major
-     version.
+     version of a package already there, or any version change, addition or removal of a package only
+     installed in development (`packages-dev` in `composer.lock`). `sensitive`: a new package, a package
+     removed or a major version among those production uses (`importmap.php` included), a new Composer
+     plugin, or the removal of a tool that checks the code.
+   - **Admin pages** (`src/Controller/Admin/`). `medium`: display, navigation, a list's filters.
+     `sensitive`: who may open them, or what an action does to an account or a role.
    - **Agent rules** (`CLAUDE.md`, `docs/`). `medium`: describing what the PR adds or fixes, or a
      new rule. `sensitive`: a rule removed, loosened or made optional (see below).
-   - **Development Docker** (`compose*.yaml`). `medium`: what only changes the local stack.
-     `sensitive`: what also changes production.
+   - **Development Docker** (`compose*.yaml`, `frankenphp/conf.d/*.dev.ini`). `medium`: what only
+     changes the local stack. `sensitive`: what also changes production.
    - A change no rule of its group describes is `sensitive`.
 3. **The rest.** `low`: text, docs, tests or style, with no effect on behaviour. `medium`: behaviour
    changed.
 
 In every case, `sensitive` also for a `CLAUDE.md` or `docs/` diff that removes, loosens or makes
-optional a rule, whatever it is (merge, review, tests, access, security, architecture, UX, writing).
+optional a rule about merging, reviews (the UX review included), tests, access, data, security,
+production or architecture. A display or writing rule that changes with the product is `medium`.
 Docs describing what the PR adds or fixes are judged like the code they describe. A `sensitive`
 change gets a thorough review, and the author reads it themself before merging. When in doubt between
 two levels, the review takes the higher one. Claude's review in the CI reads these rules, `CLAUDE.md`,

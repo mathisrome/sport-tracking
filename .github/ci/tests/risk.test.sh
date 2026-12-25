@@ -42,8 +42,9 @@ classify src/Controller/SecurityController.php sensitive
 classify src/Controller/InvitationController.php sensitive
 classify src/Service/CoachingInvitations.php sensitive
 classify src/Service/AvatarStorage.php sensitive
-classify src/Controller/Admin/UserController.php sensitive
 classify src/Service/UserAdministration.php sensitive
+classify src/Service/AccountEraser.php sensitive
+classify src/Service/PersonalDataExporter.php sensitive
 classify .github/workflows/ci.yaml sensitive
 classify .github/watched-paths.txt sensitive
 classify .github/ci/risk.sh sensitive
@@ -65,8 +66,14 @@ classify src/.claude/settings.json sensitive
 classify REVIEW.md sensitive
 classify Dockerfile sensitive
 classify frankenphp/docker-entrypoint.sh sensitive
+classify frankenphp/Caddyfile sensitive
+classify frankenphp/conf.d/10-app.ini sensitive
+classify frankenphp/conf.d/20-app.prod.ini sensitive
 classify compose.prod.yaml sensitive
 # Watched.
+classify src/Controller/Admin/UserController.php watched
+classify frankenphp/conf.d/20-app.dev.ini watched
+classify frankenphp/conf.d/extra/app.conf watched
 classify src/Entity/Program.php watched
 classify migrations/Version20261219000000.php watched
 classify config/packages/doctrine.yaml watched
