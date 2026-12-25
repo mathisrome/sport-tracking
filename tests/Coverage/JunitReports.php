@@ -25,12 +25,17 @@ final class JunitReports
             if ('' === $report || !$document->loadXML($report)) {
                 throw new \InvalidArgumentException('Not a JUnit report.');
             }
+            $files = [];
+            foreach ($document->getElementsByTagName('testsuite') as $suite) {
+                $files[$suite->getAttribute('name')] = $suite->getAttribute('file');
+            }
             foreach ($document->getElementsByTagName('testcase') as $case) {
                 $class = $case->getAttribute('class');
                 if (!isset($suites[$class])) {
                     $suites[$class] = $merged->createElement('testsuite');
                     $suites[$class]->setAttribute('name', $class);
-                    $suites[$class]->setAttribute('file', $case->getAttribute('file'));
+                    // The class's own file: a test case gives the one of its method, which may be a trait's.
+                    $suites[$class]->setAttribute('file', $files[$class] ?? $case->getAttribute('file'));
                     $root->appendChild($suites[$class]);
                 }
                 $suites[$class]->appendChild($merged->importNode($case, true));

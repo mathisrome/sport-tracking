@@ -18,16 +18,16 @@ process=1
 while [ "$process" -le "$processes" ]; do
     sh .github/ci/shard.sh "$process" "$processes" < "$work/all.txt" > "$work/tests-$process.txt"
     (
-        # The suffix of the database (doctrine.yaml). None for the first: Infection then uses that one.
-        [ "$process" = 1 ] || export TEST_TOKEN="$process"
-        # Not at the same time for the first, which compiles the container the others read.
+        # The suffix of the database (doctrine.yaml), as Infection gives its threads: they find theirs made here, so
+        # no fewer processes than `threads` in infection.json5.
+        export TEST_TOKEN="$process"
         bin/console --env=test doctrine:database:create --if-not-exists --quiet
         bin/console --env=test doctrine:migrations:migrate --no-interaction --quiet
     )
     set -- --colors=always --test-id-filter-file "$work/tests-$process.txt"
     [ -z "$reports" ] || set -- "$@" --coverage-php "$work/$process/coverage.php" --log-junit "$work/$process/junit.xml"
     (
-        [ "$process" = 1 ] || export TEST_TOKEN="$process"
+        export TEST_TOKEN="$process"
         status=0
         php -d pcov.enabled="$([ -z "$reports" ] && echo 0 || echo 1)" bin/phpunit "$@" > "$work/$process.log" 2>&1 || status=$?
         echo "$status" > "$work/$process.status"

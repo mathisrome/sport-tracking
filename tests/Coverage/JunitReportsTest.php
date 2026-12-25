@@ -11,7 +11,7 @@ final class JunitReportsTest extends TestCase
     public function testAClassSplitBetweenTwoReportsIsOneSuiteWithItsWholeTime(): void
     {
         $merged = simplexml_load_string(JunitReports::merge([
-            $this->report('<testcase name="one" class="App\ATest" file="/app/tests/ATest.php" time="1.5"/>
+            $this->report('<testcase name="one" class="App\ATest" file="/app/tests/FromATrait.php" time="1.5"/>
                 <testcase name="other" class="App\BTest" file="/app/tests/BTest.php" time="4"/>'),
             $this->report('<testsuite name="App\ATest::two"><testcase name="two with data set #0" class="App\ATest" file="/app/tests/ATest.php" time="0.25"/></testsuite>'),
         ]));
@@ -34,6 +34,6 @@ final class JunitReportsTest extends TestCase
 
     private function report(string $cases): string
     {
-        return "<testsuites><testsuite name=\"Project Test Suite\"><testsuite name=\"App\\ATest\">$cases</testsuite></testsuite></testsuites>";
+        return "<testsuites><testsuite name=\"Project Test Suite\"><testsuite name=\"App\\ATest\" file=\"/app/tests/ATest.php\">$cases</testsuite></testsuite></testsuites>";
     }
 }
