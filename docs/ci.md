@@ -47,12 +47,12 @@ Claude also reviews every PR in the CI (`.github/workflows/claude-review.yaml`) 
 Findings arrive as inline comments (those of the security review start with "**Security**"), with one
 summary for both, a `risk:low` / `risk:medium` / `risk:sensitive` label, and a failing `review` job while
 an important finding of either stays open. They are the only code and security reviews of a PR: none runs
-in a session before it is opened; `/ux-review` is the one that stays local. The review reads its rules
-(`REVIEW.md`, `CLAUDE.md`, `docs/`, `.claude/`, the path lists of `.github/`) from the base branch, never
-from the PR, and checks that each acceptance criterion of the issue the PR closes (`Closes #n`) is
-exercised by a test. A PR that changes that workflow is skipped by the action and labelled
-`risk:sensitive`: it is the one case to review in the session, with `/code-review` and
-`/security-review`, before a human merges it.
+in a session before it is opened, but for a PR that changes that workflow (below); `/ux-review` is the
+one that stays local. The review reads its rules (`REVIEW.md`, `CLAUDE.md`, `docs/`, `.claude/`, the path
+lists of `.github/`) from the base branch, never from the PR, and checks that each acceptance criterion
+of the issue the PR closes (`Closes #n`) is exercised by a test. A PR that changes that workflow is
+skipped by the action and labelled `risk:sensitive`: it is the one case to review in the session, with
+`/code-review` and `/security-review`, before a human merges it.
 
 A failing check is fixed before merging. The PR body fills in `.github/pull_request_template.md`
 (testing with proof, risk, how to revert).

@@ -45,7 +45,8 @@ rewrites an existing component or service and applies its own fixes. Read its di
 run the checks of the table again.
 
 The code review and the security review run in the CI, on every push of an open PR (`docs/ci.md`): don't
-run `/code-review` nor `/security-review` in the session, unless the user asks for one. Each push costs a
+run `/code-review` nor `/security-review` in the session, unless the user asks for one or the PR changes
+`claude-review.yaml`, which the CI then can't review (`follow-pr` skill). Each push costs a
 whole CI run and both reviews: read your diff once against `REVIEW.md` before opening the PR, then fix
 what the CI and the reviews found together, in one push. Every finding is fixed, or answered on its
 thread with a reason; an open important finding, security included, blocks the merge.

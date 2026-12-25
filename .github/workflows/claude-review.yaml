@@ -1,6 +1,6 @@
 # Claude reviews every pull request against REVIEW.md and CLAUDE.md, in two passes: the security, then the
 # code. These are the pull request's only code and security reviews: none runs in a session before it is
-# opened. Only /ux-review stays local.
+# opened, unless it changes this workflow (the action then skips it). Only /ux-review stays local.
 # - findings arrive as inline comments, plus one summary for both in a single comment, updated on each push;
 # - the pull request gets a risk label (`risk:low`, `risk:medium`, `risk:sensitive`) following the
 #   "Risk grid" of REVIEW.md: the code review's opinion, raised to `sensitive` by a path of
@@ -77,9 +77,10 @@ jobs:
           if [ -d .base-rules/.claude ]; then cp -R .base-rules/.claude .claude; fi
           # No code of the PR runs next to the secret: git hooks off (the base's session-start hook would
           # otherwise point core.hooksPath at the PR's .githooks/, run by any later git command), the
-          # PR's .githooks/ removed, and the base's permission allow list emptied (it lets a session run
-          # git commit or docker compose, which would run the PR's hooks or compose files): the review
-          # only gets the tools of --allowedTools below.
+          # PR's .githooks/ removed. The base's permission allow list lets a session run git commit or
+          # docker compose, which would run the PR's hooks or compose files: emptied here, but the action
+          # puts main's .claude/ back before it starts Claude, so --disallowedTools below is what refuses
+          # these commands.
           git config core.hooksPath /dev/null
           rm -rf .githooks
           if [ -f .claude/settings.json ]; then
@@ -146,6 +147,9 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Comments posted at once: the action's buffer isn't emptied between two runs of the same job,
+          # and the second would post the first one's comments again.
+          classify_inline_comments: 'false'
           prompt: |
             Repository: ${{ github.repository }}, pull request #${{ github.event.pull_request.number }}.
 
@@ -215,6 +219,7 @@ jobs:
             --effort medium
             --permission-mode default
             --allowedTools "Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh issue view:*)"
+            --disallowedTools "Bash(docker:*),Bash(git:*),Bash(.claude/*)"
             --json-schema '{"type":"object","properties":{"important_findings":{"type":"integer","minimum":0},"answered_important":{"type":"integer","minimum":0},"summary":{"type":"string"}},"required":["important_findings","answered_important","summary"],"additionalProperties":false}'
 
       - name: Review the code
@@ -224,6 +229,9 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Comments posted at once: the action's buffer isn't emptied between two runs of the same job,
+          # and the second would post the first one's comments again.
+          classify_inline_comments: 'false'
           prompt: |
             Repository: ${{ github.repository }}, pull request #${{ github.event.pull_request.number }}.
 
@@ -314,6 +322,7 @@ jobs:
             --effort medium
             --permission-mode default
             --allowedTools "Read,Glob,Grep,mcp__github_inline_comment__create_inline_comment,Bash(gh pr diff:*),Bash(gh pr view:*),Bash(gh issue view:*)"
+            --disallowedTools "Bash(docker:*),Bash(git:*),Bash(.claude/*)"
             --json-schema '{"type":"object","properties":{"risk":{"type":"string","enum":["low","medium","sensitive"]},"important_findings":{"type":"integer","minimum":0},"answered_important":{"type":"integer","minimum":0},"summary":{"type":"string"}},"required":["risk","important_findings","answered_important","summary"],"additionalProperties":false}'
 
       - name: Label the risk, publish the summary, fail on important findings
