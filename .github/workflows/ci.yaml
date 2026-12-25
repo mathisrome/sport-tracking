@@ -2,9 +2,9 @@
 # compose.override.yaml, php + database only), with the commands of CLAUDE.md's "Before saying it's
 # done" checklist. Three jobs in parallel, each with its own stack: `checks` (static analysis, lint,
 # translations, schema, icons, Composer lock, known vulnerabilities), `tests` (PHPUnit, and on a pull
-# request the coverage and mutation testing of the changed lines) and `browser` (every page opened in
-# Chromium, by each role and in both languages, tests/Browser/). Each check is its own step: a failure names what broke,
-# and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
+# request the coverage and mutation testing of the changed lines) and `browser` (the tests that need a real
+# browser, every page opened by each role included, tests/Browser/). Each check is its own step: a failure names
+# what broke, and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
 # The job names `checks` and `tests` are the check names the merge gate (.claude/hooks/merge-gate.sh)
 # waits for, with `review` from claude-review.yaml: renaming one means updating it there.
 #
@@ -38,6 +38,11 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  # No watching of the files (compose.override.yaml).
+  FRANKENPHP_WORKER_CONFIG: ''
+  FRANKENPHP_SITE_CONFIG: ''
 
 jobs:
   reuse:
@@ -275,7 +280,6 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          # The checkout is mounted in the Playwright container: no token left in .git/config.
           persist-credentials: false
 
       - name: Start the stack
@@ -287,31 +291,36 @@ jobs:
       - name: Build the assets (Tailwind)
         run: docker compose exec -T php bin/console tailwind:build
 
-      - name: Route list
-        # The walk's data are fixtures (BrowserWalkFixtures), loaded into the dev database by the
-        # entrypoint. var/ is a volume of the php container, which neither the runner nor the
-        # Playwright container sees: the list is written by the runner into tests/Browser/ (git-ignored).
-        run: docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json
+      - name: Browsers (Chromium and WebKit)
+        uses: docker/bake-action@v7
+        with:
+          source: .
+          pull: true
+          load: true
+          files: |
+            compose.yaml
+            compose.override.yaml
+          targets: browsers
+          set: |
+            *.cache-from=type=gha,scope=browsers-${{ github.ref }}
+            *.cache-from=type=gha,scope=browsers-refs/heads/main
+            *.cache-to=type=gha,scope=browsers-${{ github.ref }},mode=max
 
-      - name: Every page in Chromium (Playwright)
-        # The Playwright image of the version pinned in tests/Browser/package.json (browsers included),
-        # on the stack's network: the app answers on http://php (tests/Browser/playwright.config.mjs).
-        run: |
-          version=$(node -p "require('./tests/Browser/package.json').devDependencies['@playwright/test']")
-          docker run --rm --ipc=host --network "${COMPOSE_PROJECT_NAME}_default" -e CI=true \
-            -v "$PWD:/app" -w /app/tests/Browser "mcr.microsoft.com/playwright:v${version}-noble" \
-            sh -c 'npm ci --no-audit --no-fund && npx playwright test'
+      - name: Start the browsers
+        run: docker compose up --wait --wait-timeout 60 --no-build browsers
 
-      - name: Screenshots, traces and report
+      - name: Browser tests (PHPUnit, Panther)
+        # On the fixtures of BrowserWalkFixtures, loaded into the dev database by the entrypoint.
+        run: docker compose exec -T php bin/phpunit --testsuite browser
+
+      - name: Screenshots of the failures
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright
-          path: |
-            tests/Browser/results/
-            tests/Browser/report/
+          name: browser
+          path: tests/Browser/results/
           retention-days: 14
 
       - name: Stack logs
         if: failure()
-        run: docker compose logs php database
+        run: docker compose logs php database browsers

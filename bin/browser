@@ -1,0 +1,33 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use App\Tests\Support\Browser\Page;
+
+/*
+ * Runs a script on the app in a real browser, for a check by hand or a UX review (/ux-review):
+ *
+ *   docker compose up -d --wait browsers
+ *   docker compose exec -T php bin/browser .browser/check.php
+ *
+ * The script finds $page (App\Tests\Support\Browser\Page), Chromium on a computer's screen, and does what a
+ * browser test does with it. Examples: docs/dev-environment.md, "Browser tests".
+ */
+
+require dirname(__DIR__).'/vendor/autoload.php';
+
+if (!is_file($argv[1] ?? '')) {
+    fwrite(\STDERR, "Usage: bin/browser <script.php>\n");
+    exit(64);
+}
+
+$page = Page::start();
+try {
+    $page->reset(App\Tests\Support\Browser\Screen::desktop());
+    (static function (Page $page, string $script): void {
+        require $script;
+    })($page, (string) realpath($argv[1]));
+} finally {
+    $page->stop();
+}

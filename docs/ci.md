@@ -12,11 +12,11 @@
   `infection.json5`, docs/dev-environment.md "Mutation testing"): at least 80 % of the covered mutants
   killed. A surviving mutant is a behaviour change no test notices: add the assertion that kills it,
   not a test that runs the line without checking its result;
-- `browser`: every GET page opened in Chromium (`tests/Browser/`, Playwright), logged in as the
+- `browser`: the tests that need a real browser (`tests/Browser/`, Symfony Panther; docs/dev-environment.md,
+  "Browser tests"), in Chromium and in WebKit. `PagesTest` opens every GET page, logged in as the
   admin, the coach and the athlete of the fixtures, in French and in English. It fails on a response
-  >= 400, a console error, a Live Component that doesn't re-render or calls an unknown action, or a
-  serious accessibility violation (axe-core, WCAG 2.1 AA; known ones are listed in `AXE_KNOWN`, each
-  to fix and remove), a page wider than its window, text outside the system font or under 11 px
+  >= 400, a console error, a Live Component that doesn't re-render or names an unknown action, a
+  serious accessibility violation (axe-core, WCAG 2.1 AA), a page wider than its window, text outside the system font or under 11 px
   (`docs/ux-guidelines.md`, "Apple's Human Interface Guidelines"), and, on each role's French walk, a
   contrast failure in the dark appearance. Each role walks its pages again on touch screens, a 375 px
   phone and a 768 px tablet, in French, which also fail on a control under 44 × 44 px (or squeezed to

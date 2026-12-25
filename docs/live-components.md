@@ -18,13 +18,13 @@ never the EntityManager (`tests/Architecture/ArchitectureRules.php`). Exceptions
   second one on the same button is dropped meanwhile (`single_action_controller.js`, on `<body>`); a
   button whose every click counts ("Move down") has no `data-loading`. On a submit
   button, `submit_press_controller.js` (on `<body>`) also keeps the focus in the field until the click, so
-  that no re-render moves the button under the pointer (`tests/Browser/save-after-edit.spec.mjs`).
+  that no re-render moves the button under the pointer (`tests/Browser/SaveAfterEditTest.php`).
 - File inputs are sent with the action only: `data-live-action-param="files|save"`, then read them
   from `$request->files` in the action. The form theme renders them with `<twig:FileInput>` (local, not
   the kit's): a button, then the chosen file's name and a button to give it up; its text is the view's `button_label`, set in the
   form type's `finishView()` (`ProfileType`). `file_input_controller.js` keeps the file, which
   `live_controller` empties after a save, and adds it to the next ones: a refused save doesn't lose it,
-  unless the file itself is refused (`tests/Browser/file-input.spec.mjs`). With the
+  unless the file itself is refused (`tests/Browser/FileInputTest.php`). With the
   view's `max_size` (bytes) and `max_size_message` (a `validators` key, the constraint's own), a bigger
   file is refused in the browser, and the form isn't sent until it is given up or replaced: over PHP's `post_max_size` (8 MB), the server only
   sees an empty request and answers a raw error page.
@@ -75,4 +75,4 @@ request list and in `var/log/dev.log`. A 422 of `submitForm()` isn't one: the co
 - A Live Component the user may not access: assert `->response()` then 403; `submitForm()` throws
   "has redirected" instead.
 - PHPUnit does not run Stimulus: an invalid `data-action`/`data-loading` silently stops the whole
-  controller. Check every changed Live Component in a real browser (headless Playwright).
+  controller. Check every changed Live Component in a real browser (`bin/browser`, docs/dev-environment.md, "By hand").

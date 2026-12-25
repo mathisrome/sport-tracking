@@ -58,5 +58,5 @@ if command -v setsid >/dev/null 2>&1; then
 else
     detach() { perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or exit 127' "$@"; }
 fi
-detach docker compose --project-directory "$top" down --remove-orphans </dev/null >/dev/null 2>&1 &
+detach docker compose --project-directory "$top" --profile '*' down --remove-orphans </dev/null >/dev/null 2>&1 &
 exit 0

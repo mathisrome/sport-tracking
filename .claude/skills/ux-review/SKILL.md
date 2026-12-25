@@ -76,45 +76,46 @@ stack, run the same command again every 20 minutes or so on a long review (a tur
 minutes goes to the next), and give it back as soon as the browser work is over, before writing the
 report, even when you stop early: `.claude/bin/heavy-queue release`.
 
-Use the Playwright `browser_*` tools (headless), whatever their prefix, never the user's own
-browser. The stack is the one of the checkout or worktree under review (`docker compose up -d
---wait`), at `http://<checkout folder>.localhost` (http://sport-tracking.localhost for the main
-checkout); http://localhost lists the running ones (see `docs/dev-environment.md`).
-
-Without those MCP tools (no Playwright plugin), walk the same path with Playwright scripts written
-in `.playwright-mcp/` (git-ignored; `var/` is a container-only volume, out of reach). This subagent
-has neither Edit nor Write: write each script through Bash, with a heredoc (`cat >
-.playwright-mcp/walk.mjs <<'JS'`). Run them in the Playwright image on the stack's network, where
-the app answers at `http://php`, screenshots in `.playwright-mcp/` too:
+The browser is the one of the browser tests, driven in PHP (docs/dev-environment.md, "By hand"), never the
+user's own. Start the stack of the checkout or worktree under review and its browsers:
+`docker compose up -d --wait`, then `docker compose up -d --wait browsers`. This subagent has neither Edit nor
+Write: write each script through Bash, with a heredoc, in `.browser/` (git-ignored; `var/` is a container-only
+volume, out of reach), and run it:
 
 ```bash
-docker run --rm --ipc=host --network "$(basename "$PWD")_default" -v "$PWD/.playwright-mcp:/work" -w /work \
-  mcr.microsoft.com/playwright:v<version>-noble \
-  sh -c 'npm install --silent --no-save playwright@<version> >/dev/null && node walk.mjs'
+mkdir -p .browser && cat > .browser/programs.php <<'PHP'
+<?php
+use App\Tests\Support\Browser\Screen;
+
+$page->reset(Screen::phone(height: 812));
+$page->logIn('claude.coach@sport-tracking.test');
+$page->open('/programs');
+echo $page->outline(), "\n";
+$page->screenshot('.browser/ux-programs-coach-fr-375.png');
+print_r($page->consoleErrors());
+PHP
+docker compose exec -T php bin/browser .browser/programs.php
 ```
 
-`<version>` is the same in the image tag and in the npm package (a recent Playwright release);
-`<project>_default` is the compose project's network (`docker network ls`).
+`$page` is `tests/Support/Browser/Page.php`: read its public methods and those of `Locator.php` first. Go step by
+step, a short script for each question: `outline()` gives the roles and names of what is on the page, to choose the
+selectors of the next one. Each run starts a new, signed-out browser.
 
-- Log in through the login form with the fixture accounts `claude.admin@`, `claude.coach@`,
-  `claude.sportif@sport-tracking.test`; the password is `UserFixtures::PASSWORD` in
-  `src/DataFixtures/`. Don't write it in the report. The login page is in French until a language is
-  chosen ("Mot de passe", "Se connecter"): don't select by English text.
-- One role per tab: open each role in its own isolated context (`browser_tabs` action `new` with
-  `isolatedContext`) instead of logging out and in again.
-- The Symfony debug toolbar covers the bottom of a 375 px viewport and intercepts clicks: remove it on
-  each page before clicking or taking a screenshot
-  (`browser_evaluate`: `document.querySelectorAll('.sf-toolbar').forEach(e => e.remove())`). Its
-  hidden profiler markup also matches `table`/`th` queries: scope them to the page's content
-  (`main main`).
+- Log in with `$page->logIn()` and the fixture accounts `claude.admin@`, `claude.coach@`,
+  `claude.sportif@sport-tracking.test` (it types the password by itself). Its second argument is the language.
+- One role at a time: `reset()` empties the browser before the next one.
+- An address of the app is a path (`/programs`). The Symfony debug toolbar is hidden, but its profiler markup still
+  matches `table`/`th` queries: scope them to the page's content (`main main`).
 - For each page in scope, as each role that reaches it:
-  1. **Mobile first**: `browser_resize` to 375×812, then 1280×800, and once to 768×1024 (tablet).
+  1. **Mobile first**: `Screen::phone(height: 812)`, then `Screen::desktop()`, and once `Screen::tablet()` (768×1024).
      Athletes use their phone at the gym. The CI's page walk (`browser` job, after the push) measures
      the first render of each page it visits, at 375 px on a touch screen, with its fixture data:
      controls under 44 × 44 px, a page wider than the screen, text fields under 16 px. Don't measure
      those again on that first render; do measure them where the walk doesn't go: an opened dialog,
      drawer or menu, a form showing its errors, a list after a Live re-render, a long name, and the
-     pages it leaves out (`EXCLUDED` in `tests/Browser/pages.spec.mjs`: the invitation pages).
+     pages it leaves out (`EXCLUDED` in `tests/Browser/PagesTest.php`: the invitation pages).
+     `new PageChecks($page)`, made before the page is opened, measures all of it: `layout()`, `touch(phone: true)`,
+     `darkAppearance()`.
   2. Walk the main task end to end (create, edit, filter, sort, delete…), as a user would: click,
      type, submit. Then the unhappy paths: an invalid value, an empty list, a long name, a page the
      role may not open, another coach's athlete or program. Dev shows Symfony's exception page for a
@@ -129,19 +130,18 @@ docker run --rm --ipc=host --network "$(basename "$PWD")_default" -v "$PWD/.play
      pinned while scrolling; on a tablet and a computer, the sidebar beside the page. A short form or
      a choice opens in a sheet, not a page of its own. The hierarchy reads from size and weight, one
      clear primary action, nothing told by colour alone. Then once in the dark appearance
-     (`browser_run_code_unsafe` or a script: `page.emulateMedia({ colorScheme: 'dark' })`; skip it
+     (`$page->emulateColorScheme('dark')`; skip it
      while `app.css` doesn't follow `prefers-color-scheme`, a known gap): an opened dialog, sheet or menu and a form showing its errors, where the
      CI's walk, which only sees a page's first render, doesn't go; text, outlines and icons still
      readable, nothing left white or black. The CI already fails on a colour, a text size or a font
      outside the tokens (`DesignTokensTest`) and on the first render's contrast: don't report those
      again, report what they let through.
-  6. After each interaction, read `browser_console_messages` with `level: "error"` (the tool only
-     returns the messages since the last navigation: read it before changing page) for JavaScript
-     exceptions: one usually means a dead Live Component. Known noise, not findings: `404 /_wdt/…`
-     (the toolbar) and a `422` from `/_components/…` when a form is invalid.
-- Screenshots: `browser_take_screenshot` with a file name relative to the session's working
-  directory (`.playwright-mcp/ux-<page>-<role>-<lang>-<width>.png`, git-ignored); paths outside it are
-  refused. Take one of each state you report, and of each page at 375 px even when it passes.
+  6. After each interaction, read `$page->consoleErrors()` (the errors since the last call) for JavaScript
+     exceptions: one usually means a dead Live Component. Known noise, not a finding: a `422` from `/_components/…` when a form is invalid.
+- Screenshots: `$page->screenshot('.browser/ux-<page>-<role>-<lang>-<width>.png')`, with `whole: true` for the
+  whole page; look at each with Read. Take one of each state you report, and of each page at 375 px even when it
+  passes. What changes in Safari only (the keyboard's focus, sticky bars) is seen in WebKit: `Page::start(webkit: true)`
+  in the script, stopped at its end.
 - Clean up: create data only under throwaway names starting with `UX review`, delete it before
   finishing, and check none is left. The dev database may hold real data: never change or delete
   data you didn't create.

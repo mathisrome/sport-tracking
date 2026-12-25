@@ -12,7 +12,7 @@ use Symfony\Component\Finder\Finder;
  * A button of a Live Component is disabled during its own actions only (docs/live-components.md, "Forms"):
  * `data-loading="action(save)|addAttribute(disabled)"`. Without an action, any request disables it, the
  * validation started by leaving a field to press it included: the browser then sends no click, and nothing
- * is saved, without a word (tests/Browser/save-after-edit.spec.mjs).
+ * is saved, without a word (tests/Browser/SaveAfterEditTest.php).
  */
 final class LiveLoadingTest extends TestCase
 {
