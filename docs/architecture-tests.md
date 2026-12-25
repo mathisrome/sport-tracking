@@ -13,21 +13,21 @@ A new check is added to this list.
   every Live Component, `src/` organised by type.
 - `SpacingScaleTest.php` (PHPUnit): Tailwind's spacing scale stays removed, every spacing or size class
   (templates, the kit's included, Stimulus controllers, PHP) has its step in `assets/styles/app.css`,
-  gaps and margins stay on the 8 px grid of `docs/ux-guidelines.md`, no `space-*`, no arbitrary spacing
+  gaps and margins stay on the 8 px grid of `docs/DESIGN.md`, no `space-*`, no arbitrary spacing
   value, no `--spacing()`.
 - `DesignTokensTest.php` (PHPUnit): the same files keep to the design tokens of Apple's HIG in
-  `docs/ux-guidelines.md`: semantic colour tokens only (no palette colour, no colour literal outside
+  `docs/DESIGN.md`: semantic colour tokens only (no palette colour, no colour literal outside
   a token), the type scale, the system font. A Claude hook and the pre-commit hook run it with
   `SpacingScaleTest` as soon as a template, a controller or a stylesheet changes.
 - `PageStructureTest.php` (PHPUnit): on the app's templates, a page's way back is a `<twig:BackLink>` above
   its title, a row that opens a page ends with a `<twig:RowChevron>`, a badge has a variant with a meaning,
-  two corner radii (`docs/ux-guidelines.md`), and non-breaking spaces inside the French quotes of the translations.
+  two corner radii (`docs/DESIGN.md`), and non-breaking spaces inside the French quotes of the translations.
 - `LiveLoadingTest.php` (PHPUnit): `data-loading` disables a button during named actions only, never
   during any request (`docs/live-components.md`, "Forms").
 - `UiTextArchitectureTest.php` (PHPUnit): no middle dot or decorative symbol in the text of the
   templates and the translations (`.claude/rules/writing-fr.md`).
 - `ValidationMessageArchitectureTest.php` (PHPUnit): a constraint on a typed field carries its own
-  message (`docs/ux-guidelines.md`, "Forms").
+  message (`docs/DESIGN.md`, "Forms").
 - `SymfonyVersionTest.php` (PHPUnit): every Symfony component stays on the minor of
   `extra.symfony.require`, the indirect ones held by a line in `conflict` (`composer.json`), since
   Dependabot runs Composer without Flex.

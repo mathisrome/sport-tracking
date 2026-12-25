@@ -380,6 +380,8 @@ final class PushNotificationsTest extends BrowserTestCase
 
     private function pressSwitch(): void
     {
+        // Disabled until the change before it is stored, though it already shows it.
+        $this->test('push-switch')->assertEnabled();
         $this->page->find('[data-test="profile-push"] label')->tap();
     }
 

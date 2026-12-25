@@ -19,6 +19,7 @@
                     <twig:ux:icon name="lucide:dumbbell" />
                 </twig:Empty:Media>
                 <twig:Empty:Title>{{ (filtered ? 'coaching.athlete.sessions.no_match' : 'coaching.athlete.sessions.empty')|trans }}</twig:Empty:Title>
+                {% if not filtered %}<twig:Empty:Description>{{ 'coaching.athlete.sessions.empty_help'|trans }}</twig:Empty:Description>{% endif %}
             </twig:Empty:Header>
         </twig:Empty>
     {% else %}
@@ -46,7 +47,7 @@
                                 data-row-link
                                 data-test="session-open"
                             >{{ session.startedAt|format_date('medium') }}</a>
-                            {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                            {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
                             <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="session-summary">
                                 <twig:Badge variant="{{ session.status.badgeVariant }}">{{ session.status|trans }}</twig:Badge>
                                 {% if session.corrected %}{{ include('workout_session/_corrected_badge.html.twig', with_context: false) }}{% endif %}

@@ -6,13 +6,15 @@
 {%- set unit = this.unit -%}
 <div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
     {% if exercise is null %}
+        {#- Their coach only finds the sessions on their own programs: not "nothing done". -#}
+        {%- set empty = athlete is same as(app.user) ? 'progress' : 'coaching.athlete.progress' -%}
         <twig:Empty data-test="progress-empty">
             <twig:Empty:Header>
                 <twig:Empty:Media variant="icon">
                     <twig:ux:icon name="lucide:chart-line" />
                 </twig:Empty:Media>
-                <twig:Empty:Title>{{ 'progress.empty'|trans }}</twig:Empty:Title>
-                <twig:Empty:Description>{{ 'progress.empty_help'|trans }}</twig:Empty:Description>
+                <twig:Empty:Title>{{ (empty ~ '.empty')|trans }}</twig:Empty:Title>
+                <twig:Empty:Description>{{ (empty ~ '.empty_help')|trans }}</twig:Empty:Description>
             </twig:Empty:Header>
         </twig:Empty>
     {% else %}
@@ -69,7 +71,7 @@
                                         data-row-link
                                         data-test="progress-session-open"
                                     >{{ row.session.startedAt|format_date('medium') }}</a>
-                                    {#- Under 48rem the other columns fold into these lines (docs/ux-guidelines.md, mobile first). -#}
+                                    {#- Under 48rem the other columns fold into these lines (docs/DESIGN.md, mobile first). -#}
                                     <div class="mt-2 flex flex-col gap-0 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="progress-session-summary">
                                         <p class="flex flex-wrap gap-x-4">
                                             <span>{{ 'progress.chart.load'|trans }} {{ load }}</span>

@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\Finder\Finder;
 
 /**
- * The spacing scale of docs/ux-guidelines.md ("Spacing"). Tailwind's own is removed in
+ * The spacing scale of docs/DESIGN.md ("Spacing"). Tailwind's own is removed in
  * assets/styles/app.css, which lists the only steps that exist: a class off the list (`mt-3`, `gap-1.5`,
  * `h-15`) generates nothing, without an error. So this test checks what the build doesn't say:
  *
@@ -109,7 +109,7 @@ final class SpacingScaleTest extends TestCase
             }
         }
 
-        self::assertSame([], $breaches, 'No step of assets/styles/app.css backs these classes, or they go around the scale (docs/ux-guidelines.md, "Spacing").');
+        self::assertSame([], $breaches, 'No step of assets/styles/app.css backs these classes, or they go around the scale (docs/DESIGN.md, "Spacing").');
     }
 
     public function testTheRuleCatchesWhatItShould(): void
@@ -129,7 +129,7 @@ final class SpacingScaleTest extends TestCase
             }
         }
 
-        self::assertSame([], $breaches, 'Spacing off the 8 px grid of docs/ux-guidelines.md ("Spacing") in a stylesheet.');
+        self::assertSame([], $breaches, 'Spacing off the 8 px grid of docs/DESIGN.md ("Spacing") in a stylesheet.');
     }
 
     public function testTheStylesheetRuleCatchesWhatItShould(): void

@@ -70,8 +70,7 @@ final class GroupedBlockTest extends BrowserTestCase
         $this->test('round-add-2')->tap();
         $letters->assertText(['A', 'B', 'A', 'B', 'A', 'B']);
         $this->log('10', 2, 3);
-        $this->set('validate', 2, 3)->tap();
-        $this->set('readonly', 2, 3)->assertVisible();
+        $this->validate(2, 3);
         $this->test('round-remove-2-3')->assertCount(0);
         $this->set('edit', 2, 3)->tap();
         $this->set('remove', 2, 3)->tap();
@@ -113,8 +112,7 @@ final class GroupedBlockTest extends BrowserTestCase
         // Once stored, nothing is lost: no question, nor after "Edit" without a change.
         $this->set('load')->fill('20');
         $this->set('rpe')->fill('8');
-        $this->set('validate')->tap();
-        $this->set('readonly')->assertVisible();
+        $this->validate();
         $this->set('edit')->tap();
         $this->set('remove')->assertVisible();
         $next->tap();
@@ -254,13 +252,21 @@ final class GroupedBlockTest extends BrowserTestCase
         $this->set('rpe', $position, $number)->fill('8');
     }
 
+    /** Stores a set, until the rest timer it starts is there: its bar would come under the next tap. */
+    private function validate(int $position = 1, int $number = 1): void
+    {
+        $this->set('validate', $position, $number)->tap();
+        $this->set('readonly', $position, $number)->assertVisible();
+        $this->page->waitUntilIdle();
+    }
+
     /** Back on the first block, a set stored, then opened and changed. */
     private function logThenEdit(): void
     {
         $this->test('workout-previous')->tap();
         $this->assertBlock(1);
         $this->log('12');
-        $this->set('validate')->tap();
+        $this->validate();
         $this->set('edit')->tap();
         $this->set('remove')->assertVisible();
         $this->set('reps')->fill('9');

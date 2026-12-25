@@ -69,7 +69,7 @@
                     <twig:Table:Row data-test="exercise-row-{{ row.id }}">
                         <twig:Table:Cell class="font-medium wrap-anywhere whitespace-normal">
                             {{ row.name }}
-                            {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                            {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
                             <div class="text-xs font-normal text-muted-foreground @3xl:hidden" data-test="exercise-summary">
                                 {{- [row.primaryMuscle, ...row.secondaryMuscles, ...(show_scope ? [row.scope] : [])]|map(v => v|trans)|join(', ') -}}
                             </div>

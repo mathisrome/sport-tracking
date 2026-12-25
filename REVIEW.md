@@ -28,7 +28,7 @@ Report these first; each is a real bug, not a matter of taste:
 4. **A Live Component that stops working in the browser.** An unknown `data-action` /
    `data-loading` modifier (it stops the whole controller), a `PasswordType` without
    `'always_empty' => false`, a file input not sent with `data-live-action-param="files|…"`, a kit
-   file overwritten without its local fix (see `docs/ui-kit.md`).
+   file overwritten without its local fix (see `docs/DESIGN.md`, "The UI kit (shadcn)").
 5. **No test for the behaviour.** A feature or a fix without a test that exercises it as a caller
    would (HTTP request, Live Component action, service call). A bug fix's test fails without the fix.
 6. **Docs that lie.** `CLAUDE.md`, `REVIEW.md`, `docs/`, `.claude/` or a docblock that no longer matches the code.
@@ -79,7 +79,7 @@ Every pull request that changes the UI (the files listed in `.claude/hooks/ux-re
 shared PHP class (`src/Service/`, `src/Dto/`) also gets `/ux-review`, once its CI is green, then once more
 on the fixes: its report may not be there yet when this review runs, which isn't a finding. It is a real-browser walk
 through the changed pages, at 375 px, on a tablet and on desktop, in both languages, against
-`docs/ux-guidelines.md`, in a subagent that doesn't see the conversation. It reports in the format
+`docs/DESIGN.md`, in a subagent that doesn't see the conversation. It reports in the format
 below, and its report is published on the PR (`<!-- local-review:ux -->`, ending with `Commit <sha>`).
 The code review doesn't repeat it: it checks the UX only where the diff itself breaks a rule of the
 guidelines (a missing confirmation, an untranslated label, an icon button without `aria-label`).

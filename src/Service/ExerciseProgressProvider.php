@@ -20,7 +20,7 @@ use App\ValueObject\Load;
  * How an athlete progresses on an exercise (A7): the heaviest load and the volume of each calendar week
  * (from Monday), and the sessions behind them. Like the records, only the work sets of completed
  * sessions count. The volume is reps × load: a set without a numeric load ("PDC", a band) has none.
- * Rights are checked by the caller.
+ * Rights are checked by the caller; $viewer, the athlete or their coach, decides which sessions count.
  */
 final readonly class ExerciseProgressProvider
 {
@@ -34,23 +34,23 @@ final readonly class ExerciseProgressProvider
     }
 
     /**
-     * The exercises $athlete has a progression on, the last one done first.
+     * The exercises $athlete has a progression on for $viewer, the last one done first.
      *
      * @return list<Exercise>
      */
-    public function exercises(User $athlete): array
+    public function exercises(User $athlete, User $viewer): array
     {
-        return $this->exerciseRepository->findCompletedBy($athlete);
+        return $this->exerciseRepository->findCompletedBy($athlete, $viewer);
     }
 
     /**
-     * $unit is the viewer's: volumes are given in it.
+     * $unit is $viewer's: volumes are given in it.
      */
-    public function build(User $athlete, Exercise $exercise, WeightUnit $unit): ExerciseProgress
+    public function build(User $athlete, Exercise $exercise, User $viewer, WeightUnit $unit): ExerciseProgress
     {
         /** @var array<int, non-empty-list<SetLog>> $setsBySession */
         $setsBySession = [];
-        foreach ($this->setLogRepository->findCompletedWorkSets($athlete, $exercise) as $set) {
+        foreach ($this->setLogRepository->findCompletedWorkSets($athlete, $exercise, $viewer) as $set) {
             $setsBySession[(int) $set->getSessionExercise()->getSession()->getId()][] = $set;
         }
 

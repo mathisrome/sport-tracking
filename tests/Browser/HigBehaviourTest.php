@@ -9,7 +9,7 @@ use App\Tests\Support\Browser\BrowserTestCase;
 use App\Tests\Support\Browser\Screen;
 
 /**
- * Behaviour of the Apple HIG pass (docs/ux-guidelines.md):
+ * Behaviour of the Apple HIG pass (docs/DESIGN.md):
  * - the header's title shows only once the page's <h1> has scrolled under it (page_title_controller.js);
  * - a refused Live form puts the focus on its first invalid field (focus_invalid_controller.js);
  * - a form sheet (FormSheet) asks before losing something typed, closes on the page behind it, at its address, and

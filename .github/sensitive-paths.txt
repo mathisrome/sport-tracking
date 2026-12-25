@@ -36,6 +36,9 @@
 ^\.github/
 ^\.claude/
 ^\.githooks/
+# What the CI measures the coverage of a pull request with.
+^bin/(changed-lines-coverage|merge-coverage)$
+^tests/Coverage/
 # Instructions loaded by local sessions from a subfolder: the CI review removes them before it runs
 # and only sees them in the diff.
 /CLAUDE(\.local)?\.md$

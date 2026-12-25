@@ -431,7 +431,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $card->call('addSet');
         $card->call('addSet');
         self::assertSelectorExists('[data-test="set-remove-work-5"][aria-label="Supprimer la série 5"]');
-        // A large touch target on the session screen (about 44 px, docs/ux-guidelines.md).
+        // A large touch target on the session screen (about 44 px, docs/DESIGN.md).
         self::assertSelectorExists('[data-test="set-remove-work-5"].h-11');
         self::assertSelectorNotExists('[data-test="set-remove-work-4"]');
         self::assertSelectorExists('[data-test="exercise-add-set"][data-focus-after-render]', 'The button pressed, disabled meanwhile, keeps the focus.');
@@ -955,7 +955,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorNotExists($card.' table');
         self::assertSelectorNotExists($card.' [data-test="workout-review-note"]');
         $card = \sprintf('[data-test="workout-review-exercise-%d"]', $curl->getId());
-        self::assertSelectorTextSame($card.' [data-test="workout-review-previous"]', 'Aucune séance précédente avec cet exercice.');
+        self::assertSelectorTextSame($card.' [data-test="workout-review-previous"]', 'Aucune séance précédente à comparer pour cet exercice.');
         self::assertCount(4, $crawler->filter($card.' thead th'));
 
         // "Adjust the program": the editor, on the week and day played.

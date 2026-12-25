@@ -53,7 +53,7 @@ final readonly class ProgramEditor
 
     /**
      * The programs the user follows or wrote and may still see, with the actions they are allowed;
-     * with $athlete, the programs of that athlete the user may see (C2, the athlete's page).
+     * with $athlete, the programs the user wrote for that athlete (C2, the athlete's page).
      *
      * @return list<ProgramRow>
      */
@@ -156,7 +156,8 @@ final readonly class ProgramEditor
      * Publishes the program (Draft → Active): its athlete follows it from then on, and is told so.
      *
      * @throws \DomainException when no week is published yet (key program.publish.no_published_week), or
-     *                          the athlete already follows another program (program.publish.other_active)
+     *                          the athlete already follows another program (program.publish.other_active, or
+     *                          other_active_not_yours when the author did not write it and so does not see it)
      */
     public function publish(Program $program): void
     {
@@ -165,7 +166,7 @@ final readonly class ProgramEditor
         }
         $active = $this->programRepository->findActiveFor($program->getAthlete());
         if ($active instanceof Program && $active !== $program) {
-            throw new \DomainException('program.publish.other_active');
+            throw new \DomainException($active->getAuthor() === $program->getAuthor() ? 'program.publish.other_active' : 'program.publish.other_active_not_yours');
         }
 
         $wasActive = $program->isActive();

@@ -1,9 +1,10 @@
 # Checks every pull request and every push to main in the dev stack (compose.yaml +
 # compose.override.yaml, php + database only), with the commands of CLAUDE.md's "Before saying it's
-# done" checklist. Three jobs in parallel, each with its own stack: `checks` (static analysis, lint,
+# done" checklist. Three required checks: `checks` (static analysis, lint,
 # translations, schema, icons, Composer lock, known vulnerabilities), `tests` (PHPUnit, and on a pull
 # request the coverage and mutation testing of the changed lines) and `browser` (the tests that need a real
-# browser, every page opened by each role included, tests/Browser/), split between shards. Each check is its own step: a failure names
+# browser, every page opened by each role included, tests/Browser/), split between machines with a stack each
+# (`browser-shard`), which it waits for. Each check is its own step: a failure names
 # what broke, and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
 # The job names `checks` and `tests` are the check names the merge gate (.claude/hooks/merge-gate.sh)
 # waits for, with `review` from claude-review.yaml: renaming one means updating it there. The ruleset of main
@@ -59,7 +60,7 @@ jobs:
     outputs:
       passed: ${{ steps.reuse.outputs.passed }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Checks that already passed on this content
@@ -82,7 +83,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Restore the analysis cache (php-cs-fixer)
         uses: actions/cache/restore@v6
@@ -219,7 +220,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # On a pull request, HEAD is the merge commit and HEAD^1 the base: their diff gives the lines
           # the pull request adds (coverage of the changed lines).
@@ -240,21 +241,13 @@ jobs:
       - name: Tests (PHPUnit)
         id: phpunit
         if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.assets.outcome == 'success' }}
-        # The entrypoint only prepares the dev database: the test database is created and migrated
-        # here. On a pull request, PCOV measures the coverage (reports in var/coverage/, a volume of
-        # the php container): Clover for the coverage of the changed lines, XML and JUnit for
+        # The entrypoint only prepares the dev database: the script makes the test ones, one per process (the
+        # runner has 4 cores, and Infection 4 threads that use them too). On a pull request, PCOV measures the
+        # coverage (reports in var/coverage/, a volume of the php container): Clover for the coverage of the changed lines, XML and JUnit for
         # Infection, which reuses this measure without running the suite again.
         env:
-          COVERAGE: ${{ github.event_name == 'pull_request' }}
-        run: |
-          docker compose exec -T php bin/console --env=test doctrine:database:create --if-not-exists
-          docker compose exec -T php bin/console --env=test doctrine:migrations:migrate --no-interaction
-          if [ "$COVERAGE" = true ]; then
-            docker compose exec -T php php -d pcov.enabled=1 bin/phpunit --coverage-clover var/coverage/clover.xml \
-              --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml
-          else
-            docker compose exec -T php bin/phpunit
-          fi
+          REPORTS: ${{ github.event_name == 'pull_request' && 'var/coverage' || '' }}
+        run: docker compose exec -T php sh .github/ci/parallel-tests.sh 4 "$REPORTS"
 
       - name: Coverage of the changed lines (80 % minimum)
         # Only on a pull request: a push to main has no base to compare with.
@@ -278,7 +271,9 @@ jobs:
         if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.phpunit.outcome == 'success' }}
         timeout-minutes: 15
         run: |
-          docker compose exec -T -e GITHUB_ACTIONS php vendor/bin/infection \
+          # As parallel-tests.sh ran the tests: outside debug, with keys for the push notifications.
+          docker compose exec -T -e GITHUB_ACTIONS -e APP_DEBUG=0 php sh -c \
+            'keys=$(bin/console --env=test app:push:create-keys) && export $keys && exec vendor/bin/infection "$@"' infection \
             --git-diff-lines --git-diff-base=HEAD^1 \
             --coverage=var/coverage --skip-initial-tests --only-covering-test-cases \
             --min-covered-msi=80 --logger-github --no-progress
@@ -288,6 +283,7 @@ jobs:
         run: docker compose logs php database
 
   # The browser tests, one after the other in a stack, take 12 minutes: each shard runs its share in its own.
+  # No more of them: GitHub runs about 20 jobs at once, and two pull requests must fit in without waiting.
   browser-shard:
     needs: reuse
     if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
@@ -296,11 +292,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -309,39 +305,20 @@ jobs:
         with:
           # The checks job builds the same image in parallel and writes the cache: a single writer.
           cache-to: false
+          browsers: true
+          browsers-cache-to: ${{ matrix.shard == 1 }}
 
       - name: Build the assets (Tailwind)
         run: docker compose exec -T php bin/console tailwind:build
 
-      - name: Browsers (Chromium and WebKit)
-        uses: docker/bake-action@v7
-        with:
-          source: .
-          pull: true
-          load: true
-          files: |
-            compose.yaml
-            compose.override.yaml
-          targets: browsers
-          set: |
-            *.cache-from=type=gha,scope=browsers-${{ github.ref }}
-            *.cache-from=type=gha,scope=browsers-refs/heads/main
-            ${{ matrix.shard == 1 && format('*.cache-to=type=gha,scope=browsers-{0},mode=max', github.ref) || '' }}
-
-      - name: Start the browsers
-        run: docker compose up --wait --wait-timeout 60 --no-build browsers
-
       - name: Browser tests (PHPUnit, Panther)
         # On the fixtures of BrowserWalkFixtures, loaded into the dev database by the entrypoint.
-        # Dealt one by one: the long ones (PagesTest's walks) follow each other in the list.
+        shell: bash
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: |
-          docker compose exec -T php bin/phpunit --testsuite browser --list-test-ids | grep '::' > all-tests.txt
-          awk -v shard="$SHARD" -v shards="$SHARDS" 'NR % shards == shard - 1' all-tests.txt > shard-tests.txt
-          echo "$(wc -l < shard-tests.txt) of $(wc -l < all-tests.txt) tests"
-          test -s shard-tests.txt
+          docker compose exec -T php bin/phpunit --testsuite browser --list-test-ids | sh .github/ci/shard.sh "$SHARD" "$SHARDS" > shard-tests.txt
           docker compose exec -T php bin/phpunit --testsuite browser --test-id-filter-file shard-tests.txt
 
       - name: Screenshots of the failures

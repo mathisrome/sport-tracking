@@ -67,8 +67,8 @@ Claude (after). Their tests are in `.claude/hooks/tests/`, run by `.github/workf
 | `.claude/hooks/php-cs-fixer.sh` | after Claude writes a file | formats the PHP file in the php container |
 | `.claude/hooks/french-typography.sh` | after Claude writes a file | flags dashes, arrows, `...` and emoji in added French text (`translations/*.fr.yaml`, the French docs it lists, `*.fr.md`; `.claude/rules/writing-fr.md`); `--diff origin/main` reviews a branch |
 | `.claude/hooks/icons-lock.sh` | after Claude writes a file | flags a Lucide icon missing from `assets/icons/` (`ux:icons:import`) |
-| `.claude/hooks/design-tokens.sh` | after Claude writes a template, a Stimulus controller or a stylesheet | runs `DesignTokensTest` and `SpacingScaleTest` in the php container and hands a breach back to Claude: a hard-coded colour, a text size off the type scale, another font, a space off the 8 px grid (`docs/ux-guidelines.md`); silent when the container is down |
-| `.githooks/pre-commit` | `git commit` | in a Claude Code session: refuses a commit on `main` or on a branch outside the format; for everyone: when a template, a Stimulus controller or a stylesheet is staged, runs `DesignTokensTest` and `SpacingScaleTest` (the design rules of `docs/ux-guidelines.md`); fixes the style of the staged PHP files, checks Rector on them, runs PHPStan (all left to the CI when Docker doesn't answer) |
+| `.claude/hooks/design-tokens.sh` | after Claude writes a template, a Stimulus controller or a stylesheet | runs `DesignTokensTest` and `SpacingScaleTest` in the php container and hands a breach back to Claude: a hard-coded colour, a text size off the type scale, another font, a space off the 8 px grid (`docs/DESIGN.md`); silent when the container is down |
+| `.githooks/pre-commit` | `git commit` | in a Claude Code session: refuses a commit on `main` or on a branch outside the format; for everyone: when a template, a Stimulus controller or a stylesheet is staged, runs `DesignTokensTest` and `SpacingScaleTest` (the design rules of `docs/DESIGN.md`); fixes the style of the staged PHP files, checks Rector on them, runs PHPStan (all left to the CI when Docker doesn't answer) |
 | `.githooks/pre-push` | `git push` | in a Claude Code session: refuses a push to `main`, any tag push or deletion, and a push from a branch outside the format |
 | `.githooks/commit-msg` | `git commit` | requires Conventional Commits |
 
@@ -195,7 +195,7 @@ dev image, off unless `php -d pcov.enabled=1`). `src/DataFixtures/` is out of bo
 Locally, on the lines changed by the branch, stack running:
 
 ```bash
-.claude/bin/heavy-queue run docker compose run --rm --no-deps -v "$(git rev-parse --path-format=absolute --git-common-dir):$(git rev-parse --path-format=absolute --git-common-dir)" php sh -c 'bin/console tailwind:build && php -d pcov.enabled=1 bin/phpunit --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml && vendor/bin/infection --git-diff-lines --git-diff-base=origin/main --coverage=var/coverage --skip-initial-tests --only-covering-test-cases --show-mutations'
+.claude/bin/heavy-queue run docker compose run --rm --no-deps -v "$(git rev-parse --path-format=absolute --git-common-dir):$(git rev-parse --path-format=absolute --git-common-dir)" php sh -c 'bin/console tailwind:build && sh .github/ci/parallel-tests.sh 4 var/coverage && vendor/bin/infection --git-diff-lines --git-diff-base=origin/main --coverage=var/coverage --skip-initial-tests --only-covering-test-cases --show-mutations'
 ```
 
 - One container for the whole chain: `var/` is a volume of each container, so a new one first

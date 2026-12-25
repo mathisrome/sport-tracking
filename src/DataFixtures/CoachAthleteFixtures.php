@@ -12,7 +12,8 @@ use Doctrine\Persistence\ObjectManager;
 
 /**
  * C6 sample data for the developer accounts: coach@coach.com coaches sportif@sportif.com and has an
- * invitation pending. The claude.* accounts stay unlinked, free for the assistant's own scenarios.
+ * invitation pending. The link is older than the sessions of TrainingLogFixtures, which the coach would not see
+ * otherwise. The claude.* accounts stay unlinked, free for the assistant's own scenarios.
  */
 final class CoachAthleteFixtures extends Fixture implements DependentFixtureInterface
 {
@@ -25,7 +26,8 @@ final class CoachAthleteFixtures extends Fixture implements DependentFixtureInte
             throw new \LogicException('UserFixtures must load the coach and sportif accounts first.');
         }
 
-        $manager->persist(new CoachAthlete($coach, (string) $athlete->getEmail())->accept($athlete));
+        $since = new \DateTimeImmutable('2026-09-14');
+        $manager->persist(new CoachAthlete($coach, (string) $athlete->getEmail(), $since)->accept($athlete, $since));
         $manager->persist(new CoachAthlete($coach, 'invite@example.com'));
         $manager->flush();
     }

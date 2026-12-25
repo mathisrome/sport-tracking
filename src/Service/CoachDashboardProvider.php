@@ -16,7 +16,8 @@ use App\Repository\WorkoutSessionRepository;
 /**
  * The coach's dashboard (§6.3 C1): their active athletes, with their program, their week and their last
  * session, and the latest completed sessions. Only active links count: nothing of a former athlete, of
- * a pending invitation or of another coach's athlete is read.
+ * a pending invitation or of another coach's athlete is read, nor what an athlete does outside the programs the
+ * coach wrote, or did before they coached them.
  */
 final readonly class CoachDashboardProvider
 {
@@ -47,7 +48,7 @@ final readonly class CoachDashboardProvider
                         $id,
                         $athlete->getDisplayName(),
                         $program?->getName(),
-                        $program instanceof Program ? $this->weekProgressProvider->for($program) : null,
+                        $program instanceof Program ? $this->weekProgressProvider->for($program, $link->getAcceptedAt()) : null,
                         $lastSessions[$id] ?? null,
                     );
                 },

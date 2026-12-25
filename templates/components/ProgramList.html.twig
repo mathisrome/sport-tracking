@@ -31,7 +31,7 @@
                 <twig:Empty:Media variant="icon">
                     <twig:ux:icon name="lucide:calendar-range" />
                 </twig:Empty:Media>
-                <twig:Empty:Title>{{ (filtered ? 'program.index.no_match' : 'program.index.empty')|trans }}</twig:Empty:Title>
+                <twig:Empty:Title>{{ (filtered ? 'program.index.no_match' : for_athlete ? 'coaching.athlete.programs.empty' : 'program.index.empty')|trans }}</twig:Empty:Title>
             </twig:Empty:Header>
         </twig:Empty>
     {% else %}
@@ -74,7 +74,7 @@
                                 data-row-link
                                 data-test="program-open"
                             >{{ row.name }}</a>
-                            {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                            {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
                             <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="program-summary">
                                 <twig:Badge variant="{{ row.status.badgeVariant }}">{{ row.status|trans }}</twig:Badge>
                                 {% if not for_athlete and row.athleteName %}<span>{{ 'program.for'|trans({'%name%': row.athleteName}) }}</span>{% endif %}

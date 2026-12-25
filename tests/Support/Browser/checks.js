@@ -58,7 +58,7 @@
         },
 
         /**
-         * The design rules of docs/ux-guidelines.md ("Apple's Human Interface Guidelines") a browser sees: the system
+         * The design rules of docs/DESIGN.md ("Apple's Human Interface Guidelines") a browser sees: the system
          * font (or its monospace), no text under iOS's smallest size, and in the page itself the sizes of the type
          * scale only (a text without a size class falls back to the browser's 16 px). DesignTokensTest checks the
          * classes; this checks what they end up as, the kit's styles and the browser's own included.
@@ -79,7 +79,7 @@
             ];
         },
 
-        /** Every signed-in page, its pinned header included, is on the grouped background (docs/ux-guidelines.md, "Page structure"). */
+        /** Every signed-in page, its pinned header included, is on the grouped background (docs/DESIGN.md, "Page structure"). */
         background() {
             const inset = document.querySelector('[data-slot="sidebar-inset"]');
             if (!inset) {

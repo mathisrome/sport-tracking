@@ -418,7 +418,7 @@ final class ProgramControllerTest extends WebTestCase
     }
 
     /**
-     * docs/ux-guidelines.md, §3: archiving from a filtered list comes back to it as it was.
+     * docs/DESIGN.md, §3: archiving from a filtered list comes back to it as it was.
      */
     public function testArchivingComesBackToTheFilteredList(): void
     {
@@ -593,6 +593,23 @@ final class ProgramControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="flash-destructive"]', 'Cet athlète suit déjà un programme actif');
         self::assertSame(ProgramStatus::Draft, $this->reload($next)->getStatus());
         self::assertSame(ProgramStatus::Active, $this->reload($current)->getStatus());
+    }
+
+    public function testACoachIsToldTheActiveProgramThatBlocksTheirsIsNotTheirOwn(): void
+    {
+        $own = $this->createProgram($this->athlete, $this->athlete);
+        $this->reload($own, clear: false)->activate();
+        $next = $this->createProgram($this->athlete, $this->coach);
+        $this->week($next)->publish();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->client->loginUser($this->coach);
+
+        $crawler = $this->client->request('GET', '/programs/'.$next->getId().'/edit');
+        $this->client->submit($crawler->filter('[data-test="program-publish"]')->form());
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('[data-test="flash-destructive"]', "un programme actif que vous n'avez pas créé");
+        self::assertSame(ProgramStatus::Draft, $this->reload($next)->getStatus());
     }
 
     public function testFormsAreProtectedAgainstForgery(): void

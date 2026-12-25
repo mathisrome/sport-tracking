@@ -19,10 +19,10 @@ in this file, an issue, a commit or a pull request before it is fixed.
 5. **Production**: the server, its database, and the secrets that open them (`.env`, deployment key, CI
    tokens).
 
-**What a coach sees of an athlete**: the programs the coach wrote for them, the sessions played on those
-programs (sets, loads, reps, RPE, notes) and the check-ins made while they coach them. Nothing from
-before the coaching, nothing from another coach's programs or those the athlete wrote alone, and nothing at
-all once it ends.
+**What a coach sees of an athlete**: the programs they wrote for them, and the sessions launched on those
+programs since the coaching began, with their results, notes and check-ins. Nothing older, nothing from
+another coach's programs or those the athlete wrote alone, and nothing at all once it ends. The full rule is
+in `docs/cahier-des-charges.md`, §3.
 
 ## Against whom
 
