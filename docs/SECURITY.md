@@ -10,8 +10,8 @@ in this file, an issue, a commit or a pull request before it is fixed.
 ## What to protect, most important first
 
 1. **What athletes say about their body**: check-ins (sleep, stress, soreness, mood), notes about pain,
-   sessions and loads. For the athlete and their active coach only: not another coach, not a former
-   one, not the admin's pages, not a log line.
+   sessions and loads. Never for another athlete, another coach or a former one, the admin's pages, nor a
+   log line.
 2. **Accounts**: passwords, open sessions, roles, invitation links.
 3. **The training history.** Months of sets can't be typed again: losing or corrupting them is as serious as
    leaking them.
@@ -35,8 +35,6 @@ in this file, an issue, a commit or a pull request before it is fixed.
 
 Not findings, and nothing to build against them unless the owner asks:
 
-- **The active coach sees everything the athlete logs**, check-ins and notes included, also from
-  before they coached them. That is what coaching needs.
 - **The admin and whoever runs the server are trusted.** The app's pages show the admin no training
   data, but the database isn't encrypted field by field against someone who already has access to it.
 - **Someone holding an unlocked phone** that is logged in acts as its owner. Playing a session never asks for
