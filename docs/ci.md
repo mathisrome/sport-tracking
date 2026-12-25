@@ -25,7 +25,7 @@
   phone and a 768 px tablet, in French, which also fail on a control under 44 × 44 px (or squeezed to
   no width), and on the phone on a text field under 16 px. A new page with no link from an existing page, or no data to show, fails it:
   complete `src/DataFixtures/BrowserWalkFixtures.php`, add its path to a role's areas in `ROLES`, or leave it out in
-  `EXCLUDED` with its reason. The tests are dealt between 8 stacks (`browser-shard`), and `browser` passes when they
+  `EXCLUDED` with its reason. The tests are dealt between 6 stacks (`browser-shard`), and `browser` passes when they
   all do. Here as in `tests`, a new test must not count on another one having run before it;
 - on a push to `main`, `tests` and `browser` are skipped when the commit has the same content as a PR
   whose CI passed (`.github/ci/reuse.sh`);

@@ -283,6 +283,7 @@ jobs:
         run: docker compose logs php database
 
   # The browser tests, one after the other in a stack, take 12 minutes: each shard runs its share in its own.
+  # No more of them: GitHub runs about 20 jobs at once, and two pull requests must fit in without waiting.
   browser-shard:
     needs: reuse
     if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
@@ -291,7 +292,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
