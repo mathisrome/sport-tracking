@@ -258,7 +258,8 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
   push et/ou mail pour « semaine ou programme publié » et « commentaire du coach ».
 - **Acceptation d'invitation coach** (lien mail → création de compte ou liaison), valable 7 jours.
 - **Connexion limitée** : après 5 essais ratés pour une même adresse e-mail depuis la
-  même adresse réseau, il faut attendre 15 minutes.
+  même adresse réseau, il faut attendre 15 minutes. Au-delà de 25 essais ratés depuis une même adresse
+  réseau, toutes adresses e-mail confondues, l'attente est la même.
 
 ### 6.2 Athlète
 | Écran | Contenu | Actions |

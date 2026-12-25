@@ -269,6 +269,20 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="invitations-empty"]');
     }
 
+    public function testCoachRemovesAnExpiredInvitation(): void
+    {
+        $expired = self::createExpiredInvitation($this->coach, self::INVITED_EMAIL);
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', '/coaching/athletes');
+
+        $this->client->submit($crawler->filter(\sprintf('[data-test="invitation-row-%d"] form', $expired->getId()))->form());
+
+        self::assertResponseRedirects('/coaching/athletes');
+        self::assertSame(CoachAthleteStatus::Ended, self::links()->find($expired->getId())?->getStatus());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-info"]', 'L\'invitation a été retirée de la liste.');
+    }
+
     /**
      * docs/DESIGN.md, §3: removing an athlete or cancelling an invitation comes back to the list
      * with its search and order.

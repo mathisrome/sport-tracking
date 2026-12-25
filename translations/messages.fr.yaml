@@ -143,6 +143,7 @@ coaching:
             invited: Invitation envoyée.
             removed: L'athlète a été retiré de votre liste.
             invitation_cancelled: L'invitation a été annulée.
+            invitation_removed: L'invitation a été retirée de la liste.
     athlete:
         since: Suivi depuis le %date%
         tab:

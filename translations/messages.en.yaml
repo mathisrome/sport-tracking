@@ -143,6 +143,7 @@ coaching:
             invited: Invitation sent.
             removed: The athlete was removed from your list.
             invitation_cancelled: The invitation was cancelled.
+            invitation_removed: The invitation was removed from the list.
     athlete:
         since: Coached since %date%
         tab:

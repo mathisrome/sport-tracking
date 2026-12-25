@@ -100,9 +100,13 @@ final class AthleteController extends AbstractController
     #[IsGranted(CoachAthleteVoter::END, 'link', message: 'The link is not yours or has already ended.')]
     public function end(CoachAthlete $link, #[ValueResolver(ListQueryValueResolver::class)] AthleteFilter $filter): RedirectResponse
     {
-        $wasActive = $link->isActive();
+        $message = match (true) {
+            $link->isActive() => 'coaching.athletes.flash.removed',
+            $link->isExpired() => 'coaching.athletes.flash.invitation_removed',
+            default => 'coaching.athletes.flash.invitation_cancelled',
+        };
         $this->invitations->end($link);
-        $this->addFlash(FlashType::Info->value, $wasActive ? 'coaching.athletes.flash.removed' : 'coaching.athletes.flash.invitation_cancelled');
+        $this->addFlash(FlashType::Info->value, $message);
 
         return $this->redirectToRoute('app_coaching_athlete_index', $filter->toQuery(), Response::HTTP_SEE_OTHER);
     }
