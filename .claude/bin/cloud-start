@@ -17,6 +17,8 @@ cd "$(dirname "$0")/../.."
 [ -n "$(git config core.hooksPath)" ] || git config core.hooksPath .githooks
 
 if ! docker info >/dev/null 2>&1; then
+    # A resumed VM can keep the pid file of a dockerd that is gone, which stops a new one.
+    pgrep -x dockerd >/dev/null || rm -f /var/run/docker.pid
     setsid nohup dockerd >/tmp/dockerd.log 2>&1 </dev/null &
     timeout 60 sh -c 'until docker info >/dev/null 2>&1; do sleep 0.5; done' \
         || { tail -n 20 /tmp/dockerd.log >&2; echo "cloud-start: Docker doesn't start." >&2; exit 1; }
@@ -24,6 +26,7 @@ fi
 
 # The dev image, on a base that trusts the session's certificates, then switched to root.
 upstream=$(sed -nE 's/^FROM ([^ ]+) AS frankenphp_upstream$/\1/p' Dockerfile)
+[ -n "$upstream" ] || { echo "cloud-start: no frankenphp_upstream stage in the Dockerfile." >&2; exit 1; }
 docker build -q -t cloud-frankenphp -f - /root/.ccr <<DOCKERFILE
 FROM $upstream
 COPY ca-bundle.crt /usr/local/share/ca-certificates/cloud-session.crt

@@ -26,7 +26,9 @@ Everything runs in Docker (FrankenPHP): there is no PHP, Composer or Symfony CLI
 In a Claude Code cloud session, `.claude/bin/cloud-start` starts the same stack in the VM (a few minutes
 in a new session, seconds when run again). The environment needs no setup script and no variable, only
 **Allowed domains** on top of the package managers: `deb.debian.org`, `pecl.php.net`,
-`getcomposer.org`, `composer.github.io` (image build) and `cdn.jsdelivr.net` (`importmap:install`).
+`getcomposer.org`, `composer.github.io` (image build) and `cdn.jsdelivr.net` (`importmap:install`). Two
+more serve only to add something: `api.iconify.design` (an icon, `ux:icons:import` or `ux:icons:lock`) and
+`data.jsdelivr.com` (a JavaScript package, `importmap:require`).
 
 What differs from the Mac:
 
@@ -38,6 +40,13 @@ What differs from the Mac:
 - `gh pr` and `gh issue` fail (no GraphQL): use `gh api repos/mathisrome/sport-tracking/…` or the
   session's GitHub tools.
 - The containers run as root, like the session, so both can write the same files.
+- The php image is rebuilt by running `cloud-start` again, never with `docker compose up --build`: that
+  one has neither the session's certificates nor root.
+- For a page, use the Playwright and Chromium installed in the VM, on http://sport-tracking.localhost
+  (`/ux-review` too): the Playwright containers of this file don't trust the session's certificates. The
+  specs of `tests/Browser/` are left to the CI.
+- One checkout and one stack: subagents that change files work in it one at a time, without
+  `isolation: "worktree"`.
 
 ## Hooks
 

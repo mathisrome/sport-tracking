@@ -1,6 +1,7 @@
 # Tests of the Claude Code hooks that enforce the merge rules (.claude/hooks/tests/): the merge gate
 # and guard-bash.sh, the UX review gate, the queue of the heavy checks (.claude/bin/heavy-queue), the French typography check; also stopping a worktree's stack
-# at the end of a session (session-end.sh), updating main at its start (session-start.sh), refusing
+# at the end of a session (session-end.sh), updating main at its start (session-start.sh), starting the
+# stack of a cloud session (.claude/bin/cloud-start), refusing
 # writes on main (require-worktree.sh) and the GitHub tools' guard (guard-github-tools.sh). And the
 # CI's own scripts (.github/ci/tests/): the one that spares the CI a check that already passed
 # (reuse.sh), the one that rates a pull request's risk from the path lists (risk.sh), and the one
@@ -48,6 +49,9 @@ jobs:
       - name: Session start
         if: ${{ !cancelled() }}
         run: sh .claude/hooks/tests/session-start.test.sh
+      - name: Cloud session start
+        if: ${{ !cancelled() }}
+        run: sh .claude/hooks/tests/cloud-start.test.sh
       - name: Worktree rule
         if: ${{ !cancelled() }}
         run: sh .claude/hooks/tests/require-worktree.test.sh
