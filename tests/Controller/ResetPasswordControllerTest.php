@@ -61,7 +61,8 @@ final class ResetPasswordControllerTest extends WebTestCase
         $path = $this->path($mail);
 
         $this->client->followRedirect();
-        self::assertSelectorExists('[data-test="reset-password-sent"]');
+        self::assertSelectorTextContains('[data-test="reset-password-sent"]', 'Son lien fonctionne pendant 60 minutes.');
+        self::assertSelectorTextContains('[data-test="reset-password-sent"]', 'envoyé 15 minutes après le précédent.');
 
         $this->client->request('GET', $path);
         self::assertResponseRedirects('/reset-password/new');
@@ -95,6 +96,20 @@ final class ResetPasswordControllerTest extends WebTestCase
             $answers[] = $this->client->followRedirect()->filter('main')->html();
         }
         self::assertSame($answers[0], $answers[1]);
+    }
+
+    public function testThePagesNameTheirFieldsAndLetThePhoneFillThem(): void
+    {
+        $crawler = $this->client->request('GET', '/reset-password');
+        self::assertSame('E-mail', trim($crawler->filter('label[for="password_forgotten_email"]')->text()));
+        self::assertSelectorExists('#password_forgotten_email[type="email"][autocomplete="email"][maxlength="180"]');
+
+        $this->client->request('GET', $this->sendLink());
+        $crawler = $this->client->followRedirect();
+        self::assertSame('Nouveau mot de passe', trim($crawler->filter('label[for="new_password_plainPassword_first"]')->text()));
+        self::assertSame('Confirmer le nouveau mot de passe', trim($crawler->filter('label[for="new_password_plainPassword_second"]')->text()));
+        self::assertSelectorCount(2, 'input[type="password"][autocomplete="new-password"]');
+        self::assertSelectorTextContains('main', '8 caractères minimum.');
     }
 
     public function testAnInvalidEmailIsRefused(): void
@@ -171,6 +186,13 @@ final class ResetPasswordControllerTest extends WebTestCase
     {
         $this->client->request('GET', $this->sendLink());
         $this->client->followRedirect();
+        $this->client->submitForm('Changer le mot de passe', [
+            'new_password[plainPassword][first]' => self::NEW_PASSWORD,
+            'new_password[plainPassword][second]' => 'another-password',
+        ]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Les deux mots de passe ne correspondent pas.');
+
         $this->submitNewPassword('short');
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('main', 'Le mot de passe compte au moins 8 caractères.');

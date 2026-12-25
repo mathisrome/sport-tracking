@@ -14,8 +14,6 @@ security:
         password: Password
         forgot_password: Forgot your password?
         submit: Sign in
-        no_account: Don't have an account?
-        sign_up: Sign up
     logout: Sign out
 
 layout:

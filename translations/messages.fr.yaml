@@ -14,8 +14,6 @@ security:
         password: Mot de passe
         forgot_password: Mot de passe oublié ?
         submit: Se connecter
-        no_account: Pas encore de compte ?
-        sign_up: Créer un compte
     logout: Se déconnecter
 
 layout:

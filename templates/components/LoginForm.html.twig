@@ -63,12 +63,6 @@
             <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
             <twig:Field>
                 <twig:Button type="submit">{{ 'security.login.submit'|trans }}</twig:Button>
-                <twig:Field:Description>
-                    {{ 'security.login.no_account'|trans }}
-                    <a href="#" class="inline-flex items-center underline underline-offset-4 pointer-coarse:min-h-11">
-                        {{ 'security.login.sign_up'|trans }}
-                    </a>
-                </twig:Field:Description>
             </twig:Field>
         </twig:Field:Group>
     </form>

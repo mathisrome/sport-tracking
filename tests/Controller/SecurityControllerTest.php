@@ -37,6 +37,7 @@ final class SecurityControllerTest extends WebTestCase
         self::assertSelectorExists('form input[name="_password"][type="password"]');
         self::assertSelectorExists('form input[name="_csrf_token"]');
         self::assertSelectorExists('img[src*="login-gym"]');
+        self::assertSelectorNotExists('a[href="#"]', 'An account is created from an invitation: no link promises another way.');
         self::assertStringNotContainsStringIgnoringCase('github', $crawler->html());
     }
 
