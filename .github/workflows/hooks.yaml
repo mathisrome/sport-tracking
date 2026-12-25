@@ -4,7 +4,7 @@
 # stack of a cloud session (.claude/bin/cloud-start), refusing
 # writes on main (require-worktree.sh) and the GitHub tools' guard (guard-github-tools.sh). And the
 # CI's own scripts (.github/ci/tests/): the one that spares the CI a check that already passed
-# (reuse.sh), the one that rates a pull request's risk from the path lists (risk.sh), and the one
+# (reuse.sh), the one that rates a pull request's risk from the path lists (risk.sh), the one that deals the tests between machines (shard.sh), and the one
 # that requires an erDiagram in the description of a pull request touching the entities
 # (entity-diagram.sh). Under a minute, without Docker.
 name: Hooks
@@ -67,6 +67,9 @@ jobs:
       - name: PR risk grid
         if: ${{ !cancelled() }}
         run: sh .github/ci/tests/risk.test.sh
+      - name: Shards of the tests
+        if: ${{ !cancelled() }}
+        run: sh .github/ci/tests/shard.test.sh
       - name: Entity diagram
         if: ${{ !cancelled() }}
         run: sh .github/ci/tests/entity-diagram.test.sh

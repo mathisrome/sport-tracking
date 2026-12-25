@@ -3,7 +3,7 @@
 # done" checklist. Three jobs in parallel, each with its own stack: `checks` (static analysis, lint,
 # translations, schema, icons, Composer lock, known vulnerabilities), `tests` (PHPUnit, and on a pull
 # request the coverage and mutation testing of the changed lines) and `browser` (the tests that need a real
-# browser, every page opened by each role included, tests/Browser/), split between shards. Each check is its own step: a failure names
+# browser, every page opened by each role included, tests/Browser/), the last two split between shards. Each check is its own step: a failure names
 # what broke, and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
 # The job names `checks` and `tests` are the check names the merge gate (.claude/hooks/merge-gate.sh)
 # waits for, with `review` from claude-review.yaml: renaming one means updating it there. The ruleset of main
@@ -211,54 +211,128 @@ jobs:
         if: failure()
         run: docker compose logs php database
 
-  tests:
+  # The suite takes 6 minutes in one go: each shard runs its share of it in its own stack.
+  tests-shard:
     needs: reuse
     if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
       - uses: actions/checkout@v5
         with:
-          # On a pull request, HEAD is the merge commit and HEAD^1 the base: their diff gives the lines
-          # the pull request adds (coverage of the changed lines).
-          fetch-depth: 2
+          persist-credentials: false
 
       - name: Start the stack
-        id: stack
         uses: ./.github/actions/dev-stack
         with:
           # The checks job builds the same image in parallel and writes the cache: a single writer.
           cache-to: false
 
       - name: Build the assets (Tailwind)
-        id: assets
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: docker compose exec -T php bin/console tailwind:build
 
       - name: Tests (PHPUnit)
-        id: phpunit
-        if: ${{ !cancelled() && steps.stack.outcome == 'success' && steps.assets.outcome == 'success' }}
         # The entrypoint only prepares the dev database: the test database is created and migrated
-        # here. On a pull request, PCOV measures the coverage (reports in var/coverage/, a volume of
-        # the php container): Clover for the coverage of the changed lines, XML and JUnit for
-        # Infection, which reuses this measure without running the suite again.
+        # here. On a pull request, PCOV measures the coverage, which the tests job puts together.
+        shell: bash
         env:
           COVERAGE: ${{ github.event_name == 'pull_request' }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
         run: |
           docker compose exec -T php bin/console --env=test doctrine:database:create --if-not-exists
           docker compose exec -T php bin/console --env=test doctrine:migrations:migrate --no-interaction
+          docker compose exec -T php bin/phpunit --list-test-ids | sh .github/ci/shard.sh "$SHARD" "$SHARDS" > shard-tests.txt
           if [ "$COVERAGE" = true ]; then
-            docker compose exec -T php php -d pcov.enabled=1 bin/phpunit --coverage-clover var/coverage/clover.xml \
-              --coverage-xml var/coverage/coverage-xml --log-junit var/coverage/junit.xml
+            docker compose exec -T php php -d pcov.enabled=1 bin/phpunit --test-id-filter-file shard-tests.txt \
+              --coverage-php var/coverage/coverage.php --log-junit var/coverage/junit.xml
+            docker compose cp php:/app/var/coverage/. coverage/
           else
-            docker compose exec -T php bin/phpunit
+            docker compose exec -T php bin/phpunit --test-id-filter-file shard-tests.txt
           fi
 
-      - name: Coverage of the changed lines (80 % minimum)
+      - name: Coverage of this shard
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.shard }}
+          path: |
+            coverage/coverage.php
+            coverage/junit.xml
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Stack logs
+        if: failure()
+        run: docker compose logs php database
+
+  # The check main's ruleset and the merge gate require, whatever the number of shards; then, on a pull request
+  # that changes src/, what its tests are worth.
+  tests:
+    needs: [reuse, tests-shard]
+    # A skipped job counts as passed: this one always answers, unless `reuse` said the tests already passed.
+    if: ${{ always() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: sport-tracking-ci
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.tests-shard.result }}
+        run: test "$RESULT" = success
+
+      - uses: actions/checkout@v5
         # Only on a pull request: a push to main has no base to compare with.
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.phpunit.outcome == 'success' }}
+        if: github.event_name == 'pull_request'
+        with:
+          # On a pull request, HEAD is the merge commit and HEAD^1 the base: their diff gives the lines
+          # the pull request adds (coverage of the changed lines).
+          fetch-depth: 2
+
+      - name: Does the pull request change src/?
+        id: src
+        if: github.event_name == 'pull_request'
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- src/; then
+            echo "No: nothing to measure."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Start the stack
+        if: steps.src.outputs.changed == 'true'
+        uses: ./.github/actions/dev-stack
+        with:
+          cache-to: false
+
+      - name: Coverage of the shards
+        if: steps.src.outputs.changed == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+          path: coverage
+
+      - name: Put the coverage together
+        id: merge
+        if: steps.src.outputs.changed == 'true'
+        # Infection runs tests again: they need the assets and the test database too. Reports in
+        # var/coverage/, a volume of the php container: Clover for the coverage of the changed lines, XML and
+        # JUnit for Infection, which reuses this measure without running the suite again.
+        run: |
+          docker compose exec -T php bin/console tailwind:build
+          docker compose exec -T php bin/console --env=test doctrine:database:create --if-not-exists
+          docker compose exec -T php bin/console --env=test doctrine:migrations:migrate --no-interaction
+          docker compose exec -T php sh -c 'bin/merge-coverage var/coverage coverage/coverage-*'
+
+      - name: Coverage of the changed lines (80 % minimum)
+        if: ${{ !cancelled() && steps.merge.outcome == 'success' }}
         # Executable lines of src/ added or changed by the pull request (diff against its base),
         # covered by at least one test: bin/changed-lines-coverage.
         run: |
@@ -266,7 +340,7 @@ jobs:
             | docker compose exec -T -e GITHUB_ACTIONS php bin/changed-lines-coverage var/coverage/clover.xml - 80
 
       - name: Mutation testing of the changed lines (Infection, 80 % minimum)
-        # Only on a pull request, like the coverage. Infection (infection.json5) mutates the lines of
+        # Infection (infection.json5) mutates the lines of
         # src/ the pull request adds or changes (diff against its base HEAD^1) and re-runs the tests
         # that cover them: a surviving mutant is a behaviour change no test notices, reported as an
         # annotation on its line. The score only counts covered mutants, the coverage being checked
@@ -275,7 +349,7 @@ jobs:
         # only reads the added or modified files of the diff).
         # --only-covering-test-cases only re-runs the tests that cover the line, not their whole
         # class: a class run by most tests stays within the time limit.
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.phpunit.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.merge.outcome == 'success' }}
         timeout-minutes: 15
         run: |
           docker compose exec -T -e GITHUB_ACTIONS php vendor/bin/infection \
@@ -284,7 +358,7 @@ jobs:
             --min-covered-msi=80 --logger-github --no-progress
 
       - name: Stack logs
-        if: failure()
+        if: ${{ failure() && steps.src.outputs.changed == 'true' }}
         run: docker compose logs php database
 
   # The browser tests, one after the other in a stack, take 12 minutes: each shard runs its share in its own.
@@ -333,15 +407,12 @@ jobs:
 
       - name: Browser tests (PHPUnit, Panther)
         # On the fixtures of BrowserWalkFixtures, loaded into the dev database by the entrypoint.
-        # Dealt one by one: the long ones (PagesTest's walks) follow each other in the list.
+        shell: bash
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
         run: |
-          docker compose exec -T php bin/phpunit --testsuite browser --list-test-ids | grep '::' > all-tests.txt
-          awk -v shard="$SHARD" -v shards="$SHARDS" 'NR % shards == shard - 1' all-tests.txt > shard-tests.txt
-          echo "$(wc -l < shard-tests.txt) of $(wc -l < all-tests.txt) tests"
-          test -s shard-tests.txt
+          docker compose exec -T php bin/phpunit --testsuite browser --list-test-ids | sh .github/ci/shard.sh "$SHARD" "$SHARDS" > shard-tests.txt
           docker compose exec -T php bin/phpunit --testsuite browser --test-id-filter-file shard-tests.txt
 
       - name: Screenshots of the failures
