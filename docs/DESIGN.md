@@ -231,7 +231,7 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
 ### Appearance
 
 - Light and dark follow the system's appearance (`prefers-color-scheme`, Apple HIG Dark Mode); no
-  colour is written outside the theme's variables without its `dark:` pair.
+  colour is written outside the theme's variables ("Foundations").
 - Text keeps a 4.5:1 contrast and a control's outline 3:1 (a field's border, `--input`); a destructive
   confirmation is a solid red button (`AlertDialog:Action variant="destructive"`); the current page
   stands out in the sidebar (`bg-sidebar-primary`).
