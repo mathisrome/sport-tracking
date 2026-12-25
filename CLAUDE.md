@@ -11,9 +11,8 @@ More detail, read when the task touches it:
 - `docs/dev-environment.md`: Docker stacks, worktree URLs, cloud sessions, Messenger worker, mail,
   test DB, troubleshooting.
 - `docs/live-components.md`: forms, lists, testing Live Components.
-- `docs/ui-kit.md`: the shadcn kit and its local fixes.
-- `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
-  languages, accessibility); read it before building a page.
+- `docs/DESIGN.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
+  languages, accessibility), then the shadcn kit and its local fixes; read it before building a page.
 - `.claude/rules/writing-fr.md`: writing French; read it before writing an issue, which no file
   triggers.
 - `REVIEW.md`: what a review of this repo checks, and the risk grid; read it before reviewing or
@@ -52,7 +51,7 @@ what the CI and the reviews found together, in one push. Every finding is fixed,
 thread with a reason; an open important finding, security included, blocks the merge.
 
 Once the PR is open and **its CI is green**, run `/ux-review`, once (a real-browser check against
-`docs/ux-guidelines.md`, in the `ux-reviewer` subagent, which doesn't see the conversation). Skip it only
+`docs/DESIGN.md`, in the `ux-reviewer` subagent, which doesn't see the conversation). Skip it only
 when `.claude/hooks/ux-review-gate.sh --files` lists nothing and neither `src/Service/` nor `src/Dto/`
 changed: a behaviour change in a shared PHP class changes what users see (no hook checks these two
 folders, which would ask for a review of every service: it is up to you). Fix everything it finds in one
@@ -84,7 +83,7 @@ Subagents (the `Agent` tool) are allowed, without asking: a wide search of the c
 independent tasks run in parallel, a review with fresh context. Pages, Live Components and Stimulus
 controllers can go to the project's agent `shadcn-symfony-ux-frontend` (`.claude/agents/`). A
 subagent that develops follows the same rules as the session: it reads this file,
-`docs/live-components.md`, `docs/ui-kit.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
+`docs/live-components.md`, `docs/DESIGN.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
 (`isolation: "worktree"`), runs its stack and its checks there, and stops
 its stack (`docker compose --profile '*' down -v`) before handing back. The code and security reviews run once
 its branch has a PR, and `/ux-review` after them, from the main session if the subagent can't run it: it

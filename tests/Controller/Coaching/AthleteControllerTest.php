@@ -134,7 +134,7 @@ final class AthleteControllerTest extends WebTestCase
     }
 
     /**
-     * docs/ux-guidelines.md, "Navigation by device": the short form opens in a sheet over the lists, at its own address.
+     * docs/DESIGN.md, "Navigation by device": the short form opens in a sheet over the lists, at its own address.
      */
     public function testTheInvitationFormOpensInASheetOverTheLists(): void
     {
@@ -151,7 +151,7 @@ final class AthleteControllerTest extends WebTestCase
     }
 
     /**
-     * docs/ux-guidelines.md, §3: invite, cancel and close come back to the list with its search and order.
+     * docs/DESIGN.md, §3: invite, cancel and close come back to the list with its search and order.
      */
     public function testTheInvitationFormComesBackToTheSearchedList(): void
     {
@@ -247,7 +247,7 @@ final class AthleteControllerTest extends WebTestCase
     }
 
     /**
-     * docs/ux-guidelines.md, §3: removing an athlete or cancelling an invitation comes back to the list
+     * docs/DESIGN.md, §3: removing an athlete or cancelling an invitation comes back to the list
      * with its search and order.
      */
     public function testEndingComesBackToTheSearchedList(): void

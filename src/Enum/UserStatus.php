@@ -18,7 +18,7 @@ enum UserStatus: string implements TranslatableInterface
     case Inactive = 'inactive';
 
     /**
-     * Variant of the Badge component showing the status (docs/ux-guidelines.md, "Badges").
+     * Variant of the Badge component showing the status (docs/DESIGN.md, "Badges").
      */
     public function badgeVariant(): string
     {
