@@ -60,7 +60,7 @@ jobs:
     outputs:
       passed: ${{ steps.reuse.outputs.passed }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Checks that already passed on this content
@@ -83,7 +83,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Restore the analysis cache (php-cs-fixer)
         uses: actions/cache/restore@v6
@@ -220,7 +220,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           # On a pull request, HEAD is the merge commit and HEAD^1 the base: their diff gives the lines
           # the pull request adds (coverage of the changed lines).
@@ -296,7 +296,7 @@ jobs:
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
