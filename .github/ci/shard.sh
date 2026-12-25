@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prints the tests of one shard, for `phpunit --test-id-filter-file` (ci.yaml): the suite's tests dealt one by
+# Prints the tests of one shard, for `phpunit --test-id-filter-file` (ci.yaml, parallel-tests.sh): the suite's tests dealt one by
 # one, as the long ones of a class follow each other.
 #
 #   shard.sh <shard, from 1> <number of shards> < <output of phpunit --list-test-ids>
