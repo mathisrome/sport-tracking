@@ -68,6 +68,6 @@
             </twig:Card:Content>
         </twig:Card>
 
-        <a href="{{ path('app_privacy', {from: 'health-data'}) }}" class="inline-flex items-center self-start text-sm underline underline-offset-4 pointer-coarse:min-h-11" data-test="health-data-privacy">{{ 'health_data.more'|trans }}</a>
+        <a href="{{ path('app_privacy', {from: back_to_profile ? 'profile-health-data' : 'health-data'}) }}" class="inline-flex items-center self-start text-sm underline underline-offset-4 pointer-coarse:min-h-11" data-test="health-data-privacy">{{ 'health_data.more'|trans }}</a>
     </div>
 {% endblock %}

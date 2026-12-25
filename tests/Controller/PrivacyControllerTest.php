@@ -65,10 +65,15 @@ final class PrivacyControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="privacy-back"][href="/login"]');
 
         $client->loginUser(self::createUser('athlete@privacy.test', [User::ROLE_ATHLETE]));
-        foreach (['/profile' => 'profile-privacy', '/health-data' => 'health-data-privacy'] as $page => $link) {
+        foreach (['/profile' => 'profile-privacy', '/health-data?from=profile' => 'health-data-privacy'] as $page => $link) {
             $crawler = $client->request('GET', $page);
             $client->click($crawler->filter(\sprintf('[data-test="%s"]', $link))->link());
             self::assertSelectorExists(\sprintf('[data-test="privacy-back"][href="%s"]', $page));
         }
+
+        $client->loginUser(self::createUser('new@privacy.test', [User::ROLE_ATHLETE], healthDataConsent: null));
+        $crawler = $client->request('GET', '/health-data');
+        $client->click($crawler->filter('[data-test="health-data-privacy"]')->link());
+        self::assertSelectorExists('[data-test="privacy-back"][href="/health-data"]');
     }
 }

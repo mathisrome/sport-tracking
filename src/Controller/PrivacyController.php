@@ -42,6 +42,8 @@ final class PrivacyController extends AbstractController
             null !== $invitation => ['url' => $this->generateUrl('app_invitation_show', ['token' => $invitation]), 'label' => 'invitation.title'],
             !$this->getUser() instanceof UserInterface => ['url' => $this->generateUrl('app_login'), 'label' => 'security.login.title'],
             'health-data' === $from => ['url' => $this->generateUrl('app_health_data'), 'label' => 'health_data.title'],
+            // The question was itself opened from the profile: it still leads back there.
+            'profile-health-data' === $from => ['url' => $this->generateUrl('app_health_data', ['from' => 'profile']), 'label' => 'health_data.title'],
             default => ['url' => $this->generateUrl('app_profile'), 'label' => 'profile.title'],
         };
     }
