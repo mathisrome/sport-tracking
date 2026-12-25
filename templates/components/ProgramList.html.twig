@@ -31,7 +31,7 @@
                 <twig:Empty:Media variant="icon">
                     <twig:ux:icon name="lucide:calendar-range" />
                 </twig:Empty:Media>
-                <twig:Empty:Title>{{ (filtered ? 'program.index.no_match' : 'program.index.empty')|trans }}</twig:Empty:Title>
+                <twig:Empty:Title>{{ (filtered ? 'program.index.no_match' : for_athlete ? 'coaching.athlete.programs.empty' : 'program.index.empty')|trans }}</twig:Empty:Title>
             </twig:Empty:Header>
         </twig:Empty>
     {% else %}

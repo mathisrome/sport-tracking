@@ -108,7 +108,7 @@ final class CoachAccessScopeTest extends WebTestCase
         $this->client->loginUser($this->coach);
         $this->client->request('GET', '/coaching');
 
-        self::assertSelectorTextSame('[data-test="athlete-program"]', 'Aucun programme actif');
+        self::assertSelectorTextSame('[data-test="athlete-program"]', 'Aucun programme actif de votre part');
         self::assertSelectorTextNotContains('main', 'Programme perso');
     }
 
@@ -132,6 +132,21 @@ final class CoachAccessScopeTest extends WebTestCase
         foreach (['61', '62', '64'] as $load) {
             self::assertStringNotContainsString($load.' kg', $crawler->filter('main')->text());
         }
+    }
+
+    public function testACoachWithNothingToSeeIsNotToldTheAthleteDoesNothing(): void
+    {
+        $newCoach = self::createUser('new-coach@coach-access-scope.test', [User::ROLE_COACH]);
+        self::links()->findActiveForAthlete($this->athlete)?->end();
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::createActiveLink($newCoach, $this->athlete);
+
+        $this->client->loginUser($newCoach);
+        $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId());
+
+        self::assertSelectorTextContains('[data-test="athlete-programs"]', "Vous n'avez pas encore créé de programme pour cet athlète.");
+        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance sur vos programmes pour le moment.');
+        self::assertSelectorTextContains('[data-test="progress-empty"]', 'Aucune série enregistrée sur vos programmes.');
     }
 
     public function testTheReviewComparesWithNoSessionTheCoachMayNotRead(): void

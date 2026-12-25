@@ -377,7 +377,7 @@ final class AthleteControllerTest extends WebTestCase
         $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId().'?tab=sessions');
 
         self::assertSelectorExists('[data-test="athlete-tab-sessions"][aria-selected="true"]');
-        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance pour le moment.');
+        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance sur vos programmes pour le moment.');
 
         // A filtered session list, reloaded, opens back on its tab.
         $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId().'?session_status=completed');
