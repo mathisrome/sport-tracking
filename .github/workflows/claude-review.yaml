@@ -44,7 +44,7 @@ jobs:
       issues: write # labels
       id-token: write # the Claude GitHub app's token
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
       # The review's rules (REVIEW.md, CLAUDE.md, docs/, path lists) come from the base branch, never
       # from the pull request: a pull request can neither remove a path from the list nor rewrite the
       # instructions of its own review.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: .base-rules
