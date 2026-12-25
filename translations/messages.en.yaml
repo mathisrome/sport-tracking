@@ -831,7 +831,7 @@ inactivity:
         subject: Your Sport Tracking account is about to be deleted
         body: "You haven't used Sport Tracking since %last_active%. If you don't sign in before %deletion%, your account and your training data will be deleted and can't be recovered."
         cta: Sign in and keep my account
-        footer: "Signing in is enough to keep your account. Forgot your password? Choose a new one from the sign-in page. If you no longer want your account, you have nothing to do. To keep a copy of your data, sign in and download it from your profile."
+        footer: "Signing in is enough to keep your account. Forgot your password? Choose a new one from the sign-in page. If you no longer want your account, you have nothing to do. To keep a copy of your data, sign in and download it from your profile, where you can then delete your account."
     flash:
         kept: Your account is kept, it won't be deleted.
 

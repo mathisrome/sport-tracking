@@ -831,7 +831,7 @@ inactivity:
         subject: Votre compte Sport Tracking va être supprimé
         body: "Vous n'avez pas utilisé Sport Tracking depuis le %last_active%. Si vous ne vous connectez pas avant le %deletion%, votre compte et vos données d'entraînement seront supprimés, sans récupération possible."
         cta: Me connecter et garder mon compte
-        footer: "Une simple connexion suffit pour garder votre compte. Mot de passe oublié ? Choisissez-en un nouveau depuis la page de connexion. Si vous ne voulez plus de votre compte, vous n'avez rien à faire. Pour garder une copie de vos données, connectez-vous et téléchargez-les depuis votre profil."
+        footer: "Une simple connexion suffit pour garder votre compte. Mot de passe oublié ? Choisissez-en un nouveau depuis la page de connexion. Si vous ne voulez plus de votre compte, vous n'avez rien à faire. Pour garder une copie de vos données, connectez-vous et téléchargez-les depuis votre profil, où vous pouvez ensuite supprimer votre compte."
     flash:
         kept: Votre compte est conservé, il ne sera pas supprimé.
 
