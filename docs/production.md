@@ -95,21 +95,13 @@ git tag v0.1.0 origin/main && git push origin v0.1.0
 (`frankenphp_prod`, `linux/amd64`) and pushes it to GHCR as `ghcr.io/mathisrome/sport-tracking/php:<tag>`
 and `latest`. Over SSH, it copies `compose.prod.yaml` to `<PROJECT_DIR>/compose.yaml` with
 `.github/deploy/deploy.sh`, which pulls the image, migrates the database in a throwaway container (on a
-failed migration the old version keeps serving), writes `TAG` into `.env` and restarts the stack. The job
+failed migration the old version keeps serving, except when health data is encrypted: see "Undoing the encryption of health data"), writes `TAG` into `.env` and restarts the stack. The job
 fails if `<APP_URL>/login` still doesn't answer 200 after 24 tries (a few minutes). It keeps the 10 latest images on GHCR.
 
 To roll back (a migration isn't undone), on the server: set `TAG=<older tag>` in `.env`, then
 `docker compose pull && docker compose up -d --remove-orphans && docker compose up -d --wait php`
 (`--wait` on `php` only: the worker has no healthcheck). That takes one of the 10 kept images. Re-running
 the workflow of an older tag also works, but only within 30 days of its run, and it rebuilds the image.
-
-A version from before the encryption of health data can't read the encrypted columns: before going back to one, undo the
-migrations with the version still in place, which puts these columns back in clear:
-
-```sh
-docker compose run --rm --no-deps php php bin/console doctrine:migrations:execute --down --no-interaction \
-    'DoctrineMigrations\Version20261225170200' 'DoctrineMigrations\Version20261225170100' 'DoctrineMigrations\Version20261225170000'
-```
 
 The workflow reads the GitHub environment `production` (Settings, then Environments):
 
@@ -135,6 +127,23 @@ anyone who can push a branch and a tag. What keeps the server's key safe is in t
 The image package is created by the workflow's first push, linked to the repository. If it was pushed
 by hand first, give the repository the Admin role in the package settings ("Manage Actions access"),
 or the workflow can neither push nor clean it up.
+
+### Undoing the encryption of health data
+
+The three migrations `Version20261225170000` to `Version20261225170200` rename the columns of the check-ins and of the athletes'
+notes, then encrypt them. From the first one on, a version from before them can't open a session any more, so
+if one of them fails, every page that reads sessions is in error until this is settled. Nothing is lost: fix the cause and deploy the same tag again, it carries on where it stopped.
+
+To go back to an older version instead, undo them first, with the image that has them and its key. The data goes back in clear:
+
+```sh
+TAG=<the tag that has them> docker compose run --rm --no-deps --entrypoint docker-php-entrypoint php \
+    php bin/console doctrine:migrations:execute --down --no-interaction \
+    'DoctrineMigrations\Version20261225170200' 'DoctrineMigrations\Version20261225170100' 'DoctrineMigrations\Version20261225170000'
+```
+
+If the deploy failed on `Version20261225170000` or `Version20261225170100`, give the last name only: nothing is encrypted yet.
+The older version then serves again.
 
 ## By hand
 
