@@ -11,10 +11,10 @@ paths:
 
 Read first, for what you change:
 
-- a page or anything a user sees: `docs/ux-guidelines.md`;
+- a page or anything a user sees: `docs/DESIGN.md`;
 - a form, a list or a Live Component, and its tests: `docs/live-components.md`;
 - a kit component (its template in `templates/components/`, its Stimulus controller), or `ux:install`:
-  `docs/ui-kit.md`, whose local fixes must survive.
+  `docs/DESIGN.md`, "The UI kit (shadcn)", whose local fixes must survive.
 
 Always:
 

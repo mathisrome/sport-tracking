@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * Carries a list's filters and order to a link or a form of the page outside the list's Live Component
  * ("New exercise", the cancel of an invitation), so that the form or the action comes back to the list
- * as the user left it (docs/ux-guidelines.md, §3).
+ * as the user left it (docs/DESIGN.md, §3).
  *
  * The list renders them, already validated, in its root's data-list-query on every re-render; they are
  * copied into the link's href (on click) or the form's action (on submit) at that moment, so a filter

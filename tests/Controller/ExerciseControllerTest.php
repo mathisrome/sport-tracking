@@ -98,7 +98,7 @@ final class ExerciseControllerTest extends WebTestCase
     }
 
     /**
-     * docs/ux-guidelines.md, §3: edit, cancel and delete come back to the list with its filters and order.
+     * docs/DESIGN.md, §3: edit, cancel and delete come back to the list with its filters and order.
      */
     public function testTheFormAndTheDeleteComeBackToTheFilteredList(): void
     {
