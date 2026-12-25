@@ -8,8 +8,8 @@ Rules for one kind of file are in `.claude/rules/`: they load by themselves when
 matching file with its tools, not when a shell command changes it (`sed -i`): read them first then.
 More detail, read when the task touches it:
 
-- `docs/dev-environment.md`: Docker stacks, worktree URLs, Messenger worker, mail, test DB,
-  troubleshooting.
+- `docs/dev-environment.md`: Docker stacks, worktree URLs, cloud sessions, Messenger worker, mail,
+  test DB, troubleshooting.
 - `docs/live-components.md`: forms, lists, testing Live Components.
 - `docs/ui-kit.md`: the shadcn kit and its local fixes.
 - `docs/ux-guidelines.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
@@ -179,6 +179,10 @@ Functional tests extend `WebTestCase`, service tests `KernelTestCase`; run `bin/
   worktree yet, call `EnterWorktree` before the first change; if it already is (option ticked, or an
   earlier `EnterWorktree`), stay there without creating a second one. A follow-up of the same task
   stays on the same branch. Questions, reviews and reads stay in the current folder.
+- **Cloud session** (`CLAUDE_CODE_REMOTE=true`): run `.claude/bin/cloud-start` first, in the background;
+  it turns on the git hooks and starts the stack. No worktree there: work in the checkout, on a branch in
+  the format below created from `origin/main` (not the `claude/…` one the session was given), and never
+  merge: the merge gate doesn't run there. The rest: `docs/dev-environment.md`, "Cloud session".
 - Right after entering the worktree, rename its branch to the format above with
   `git branch -m <type>/<issue>-<slug>`: a generated name (`claude/…`, `worktree-…`) never stays.
 - The git hooks (enabled by the session-start hook) refuse, in a Claude Code session, a commit on

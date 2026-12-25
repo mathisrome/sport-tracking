@@ -21,6 +21,24 @@ Everything runs in Docker (FrankenPHP): there is no PHP, Composer or Symfony CLI
 - `var/` is a container-only volume: files there are invisible from the host. To run an
   ad-hoc PHP script, pipe it: `docker compose exec -T php php < script.php`.
 
+## Cloud session
+
+In a Claude Code cloud session, `.claude/bin/cloud-start` starts the same stack in the VM (a few minutes
+in a new session, seconds when run again). The environment needs no setup script and no variable, only
+**Allowed domains** on top of the package managers: `deb.debian.org`, `pecl.php.net`,
+`getcomposer.org`, `composer.github.io` (image build) and `cdn.jsdelivr.net` (`importmap:install`).
+
+What differs from the Mac:
+
+- The session starts in the folder above the checkout, so the hooks of `.claude/settings.json` don't run
+  (seen on 2026-12-25): follow by yourself the rules they apply. The git hooks do run, once
+  `cloud-start` has turned them on.
+- No merge from there, the merge gate being one of those hooks: say the PR is ready, it is merged from
+  the Mac or by the user.
+- `gh pr` and `gh issue` fail (no GraphQL): use `gh api repos/mathisrome/sport-tracking/…` or the
+  session's GitHub tools.
+- The containers run as root, like the session, so both can write the same files.
+
 ## Hooks
 
 Part of `CLAUDE.md`'s rules is applied by hooks; a refusal says what to do instead. A Claude Code hook
