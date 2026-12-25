@@ -295,7 +295,7 @@ final readonly class Locator
         $this->check(fn (): bool => 0.0 === $this->visiblePart(), 'off the screen');
     }
 
-    /** Apple's smallest target for a finger, in both directions (docs/ux-guidelines.md). */
+    /** Apple's smallest target for a finger, in both directions (docs/DESIGN.md). */
     public function assertTouchTargets(): void
     {
         $sizes = $this->page->evaluate('(steps) => browserTest.find(steps).map((element) => { const { width, height } = element.getBoundingClientRect(); return Math.min(width, height); })', $this->steps);

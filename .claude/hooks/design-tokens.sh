@@ -1,6 +1,6 @@
 #!/bin/sh
 # Claude Code PostToolUse hook (Edit, Write, MultiEdit): after Claude writes a template, a Stimulus
-# controller or a stylesheet, runs the design rules of docs/ux-guidelines.md on the whole UI, in the php
+# controller or a stylesheet, runs the design rules of docs/DESIGN.md on the whole UI, in the php
 # container (tests/Architecture/DesignTokensTest.php: semantic colours, the type scale, the system font;
 # SpacingScaleTest.php: the 8 px grid), and hands a breach back to Claude (exit code 2) while the file is
 # still open in its mind. Silent when the container is down: the git pre-commit hook and the CI run the
@@ -28,7 +28,7 @@ out=$(docker_php bin/phpunit --no-progress tests/Architecture/DesignTokensTest.p
 case "$out" in *'FAILURES!'*) ;; *) exit 0 ;; esac
 
 {
-    echo "This change leaves the design rules of docs/ux-guidelines.md (\"Apple's Human Interface Guidelines\" and \"Spacing\"):"
+    echo "This change leaves the design rules of docs/DESIGN.md (\"Apple's Human Interface Guidelines\" and \"Spacing\"):"
     printf '%s\n' "$out" | grep -E "^\+    [0-9]+ => " | sed "s/^+    [0-9]* => '/- /; s/',$//" | head -n 15
     echo "Use a semantic colour token (bg-background, text-muted-foreground, bg-destructive/10…), a step of the type scale, the system font and gaps on the 8 px grid; a justified exception goes in the test's EXCEPTIONS with its reason."
 } >&2

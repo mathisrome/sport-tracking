@@ -195,7 +195,7 @@ final class UserControllerTest extends WebTestCase
     }
 
     /**
-     * docs/ux-guidelines.md, §3: create, cancel, deactivate and activate come back to the list with its
+     * docs/DESIGN.md, §3: create, cancel, deactivate and activate come back to the list with its
      * filters and order.
      */
     public function testTheFormAndTheStatusActionsComeBackToTheFilteredList(): void
