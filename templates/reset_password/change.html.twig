@@ -9,7 +9,7 @@
             <twig:Card:Title>
                 <h1 class="text-xl font-bold">{{ 'reset_password.change.title'|trans }}</h1>
             </twig:Card:Title>
-            <twig:Card:Description>{{ 'reset_password.change.intro'|trans }}</twig:Card:Description>
+            <twig:Card:Description class="wrap-anywhere">{{ 'reset_password.change.intro'|trans({'%email%': email}) }}</twig:Card:Description>
         </twig:Card:Header>
         <twig:Card:Content>
             {{ form_start(form, {attr: {class: 'flex flex-col gap-6', novalidate: 'novalidate', 'data-test': 'reset-password-form'}}) }}

@@ -60,7 +60,7 @@ final readonly class PasswordReset
      */
     public function sendLink(string $email): void
     {
-        $user = $this->userRepository->findOneBy(['email' => $email]);
+        $user = $this->userRepository->findOneByEmailIgnoringCase($email);
         if (!$user instanceof User || !$user->isActive()) {
             return;
         }

@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use SymfonyCasts\Bundle\ResetPassword\Controller\ResetPasswordControllerTrait;
 
 /**
@@ -84,11 +85,13 @@ final class ResetPasswordController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $this->passwordReset->changePassword($token, $user, (string) $data->plainPassword);
             $this->cleanSessionAfterReset();
+            // The sign-in form is filled with the account's email, spelled as it expects it.
+            $request->getSession()->set(SecurityRequestAttributes::LAST_USERNAME, $user->getEmail());
             $this->addFlash(FlashType::Success->value, 'reset_password.flash.changed');
 
             return $this->redirectToRoute('app_login', status: Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('reset_password/change.html.twig', ['form' => $form]);
+        return $this->render('reset_password/change.html.twig', ['form' => $form, 'email' => $user->getEmail()]);
     }
 }

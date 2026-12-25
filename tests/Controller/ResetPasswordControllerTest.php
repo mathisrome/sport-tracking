@@ -71,6 +71,7 @@ final class ResetPasswordControllerTest extends WebTestCase
         self::assertResponseRedirects('/login');
         $this->client->followRedirect();
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Votre mot de passe a été changé.');
+        self::assertInputValueSame('_username', self::EMAIL);
 
         $this->logIn(UserFixtures::PASSWORD);
         self::assertResponseRedirects('/login');
@@ -110,6 +111,7 @@ final class ResetPasswordControllerTest extends WebTestCase
         self::assertSame('Confirmer le nouveau mot de passe', trim($crawler->filter('label[for="new_password_plainPassword_second"]')->text()));
         self::assertSelectorCount(2, 'input[type="password"][autocomplete="new-password"]');
         self::assertSelectorTextContains('main', '8 caractères minimum.');
+        self::assertSelectorTextContains('main', 'Pour le compte '.self::EMAIL.'.');
     }
 
     public function testAnInvalidEmailIsRefused(): void
@@ -192,6 +194,9 @@ final class ResetPasswordControllerTest extends WebTestCase
         ]);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('main', 'Les deux mots de passe ne correspondent pas.');
+        // What was typed is kept.
+        self::assertInputValueSame('new_password[plainPassword][first]', self::NEW_PASSWORD);
+        self::assertInputValueSame('new_password[plainPassword][second]', 'another-password');
 
         $this->submitNewPassword('short');
         self::assertResponseStatusCodeSame(422);

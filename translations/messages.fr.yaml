@@ -201,7 +201,7 @@ reset_password:
         not_received: "Rien reçu ? Vérifiez l'adresse saisie et vos courriers indésirables. Un nouvel e-mail peut être envoyé %minutes% minutes après le précédent."
     change:
         title: Choisir un nouveau mot de passe
-        intro: Vos appareils déjà connectés devront se reconnecter avec ce mot de passe.
+        intro: "Pour le compte %email%. Vos appareils déjà connectés devront se reconnecter avec ce mot de passe."
         submit: Changer le mot de passe
     invalid:
         title: Lien non valable

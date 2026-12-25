@@ -201,7 +201,7 @@ reset_password:
         not_received: Nothing received? Check the address you typed and your spam folder. A new email can be sent %minutes% minutes after the previous one.
     change:
         title: Choose a new password
-        intro: Your devices already signed in will have to sign in again with this password.
+        intro: "For the account %email%. Your devices already signed in will have to sign in again with this password."
         submit: Change the password
     invalid:
         title: This link no longer works

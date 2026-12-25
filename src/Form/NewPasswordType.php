@@ -24,6 +24,8 @@ final class NewPasswordType extends AbstractType
             'type' => PasswordType::class,
             'invalid_message' => 'profile.password.mismatch',
             'error_mapping' => ['.' => 'first'],
+            // Typed passwords are kept after an error (docs/DESIGN.md, "Forms").
+            'options' => ['always_empty' => false],
             'first_options' => [
                 'label' => 'profile.field.new_password',
                 'help' => 'profile.help.new_password',

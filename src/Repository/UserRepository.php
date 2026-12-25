@@ -39,6 +39,22 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     }
 
     /**
+     * The account a person means by this email, whatever its capitals (a phone may add one). Emails are unique with
+     * their capitals: the exact one comes first.
+     */
+    public function findOneByEmailIgnoringCase(string $email): ?User
+    {
+        $users = $this->createQueryBuilder('u')
+            ->andWhere('LOWER(u.email) = :email')
+            ->setParameter('email', mb_strtolower($email))
+            ->orderBy('u.id')
+            ->getQuery()
+            ->getResult();
+
+        return array_find($users, static fn (User $user): bool => $user->getEmail() === $email) ?? $users[0] ?? null;
+    }
+
+    /**
      * The admin's user list (§6.4): accounts matching $filter (search in the email and the names),
      * sorted as $filter says, then by email.
      *

@@ -55,6 +55,17 @@ final class PasswordResetTest extends KernelTestCase
         self::assertNull(self::getContainer()->get(ResetPasswordRequestRepository::class)->getMostRecentNonExpiredRequestDate($this->user));
     }
 
+    public function testTheCapitalsOfTheEmailDoNotMatterButTheExactAccountComesFirst(): void
+    {
+        $capitals = 'Athlete@Password-Reset.test';
+        self::deleteUser($capitals);
+        self::assertSame(self::EMAIL, $this->recipient($capitals));
+
+        self::createUser($capitals, [User::ROLE_ATHLETE]);
+        self::assertSame($capitals, $this->recipient($capitals));
+        self::deleteUser($capitals);
+    }
+
     public function testChangingThePasswordForgetsTheDevices(): void
     {
         self::registerDevice($this->user, 'password-reset-phone');
@@ -93,6 +104,17 @@ final class PasswordResetTest extends KernelTestCase
         yield 'another email' => [['email' => 'moved@password-reset.test'], false];
         yield 'another password' => [['newPassword' => 'a-brand-new-password'], false];
         yield 'neither' => [[], true];
+    }
+
+    /** Who gets the mail when someone types this email. */
+    private function recipient(string $typed): string
+    {
+        self::getContainer()->get(PasswordReset::class)->sendLink($typed);
+        $mails = self::getMailerMessages();
+        $mail = end($mails);
+        self::assertInstanceOf(TemplatedEmail::class, $mail);
+
+        return $mail->getTo()[0]->getAddress();
     }
 
     /** Returns the token of the link mailed. */
