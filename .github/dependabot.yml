@@ -2,7 +2,7 @@
 # other, except Claude's review (claude-review.yaml skips Dependabot, which has no access to its
 # secret): without a risk label, a human merges them.
 #
-# Not covered: the page walk's npm packages (tests/Browser/), the Docker images, and importmap.php,
+# Not covered: axe-core (tests/Support/Browser/PageChecks.php), the Docker images, and importmap.php,
 # which Dependabot doesn't read. importmap.php's known vulnerabilities fail the "Known
 # vulnerabilities (importmap)" step of ci.yaml; its new versions are listed by `bin/console
 # importmap:outdated` and applied by `bin/console importmap:update`.

@@ -8,7 +8,7 @@
 #   commit on main, a branch outside the format and a push to main (.githooks/pre-commit,
 #   .githooks/pre-push), reading the real repository;
 # - the whole PHPUnit suite and any browser test wait for their turn (.claude/bin/heavy-queue run),
-#   and the whole browser walk stays on GitHub: several sessions at once overloaded the machine;
+#   and the whole browser suite stays on GitHub: several sessions at once overloaded the machine;
 # - the UX review is only recorded (ux-review-gate.sh --mark) by the ux-reviewer subagent of
 #   /ux-review, which doesn't see the conversation that wrote the code;
 # - `gh pr merge` goes through the UX review gate (a passed review of the current display) and
@@ -142,21 +142,21 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
         if $seg =~ m{(?:^|\s)\S*console\s+doctrine:schema:update};
 
     # Heavy checks, in a container or not, read inside sh -c '...' too.
-    if ($seg =~ m{^(?:\S*/)?(?:docker|npx|npm|pnpm|yarn|node|playwright|sh|bash|zsh)\b}) {
+    if ($seg =~ m{^(?:\S*/)?(?:docker|sh|bash|zsh)\b}) {
         (my $inner = $seg) =~ s/\x{E000}/ /g;
         my $turn = "Run it in the background (it may wait): .claude/bin/heavy-queue run <the same command>";
-        while ($inner =~ m{\bplaywright\s+test\b([^\x{E001}]*)}g) {
-            my $args = $1;
-            deny("the whole browser walk runs on GitHub (the CI's browser job), not on this machine.",
-                 "Name the specs your change concerns (npx playwright test menus.spec.mjs); for pages.spec.mjs, add -g with an account or a page.")
-                if $args !~ /(?:^|\s)(?:-g|--grep)(?=[\s=]|$)/
-                   && ($args !~ /[\w-]+\.spec\b/ || $args =~ /\bpages\.spec\b/)
-                   && $args !~ /(?:^|\s)--(?:list|help|version)\b/;
-            deny("browser tests wait for their turn: one heavy check at a time on this machine.", $turn) unless $queued;
-        }
         while ($inner =~ m{([^\x{E001}]*?)\bbin/phpunit\b([^\x{E001}]*)}g) {
             my ($before, $args) = ($1, $2);
             next if $before =~ /(?:^|\s)(?:cat|ls|head|tail|less|grep|sed|wc|stat|file)\s/;
+            # Browser tests: only when asked for (phpunit.dist.xml), by path or with the `browser` test suite.
+            my $filtered = $args =~ /(?:^|\s)--(?:filter|list-\S+)\b/;
+            my $suite = $args =~ m{--testsuite\b(?:(?!\s--).)*\bbrowser\b};
+            my @paths = $args =~ m{((?:\S*/)?tests(?:/Browser\S*|/?(?=\s|$)))}g;
+            deny("the whole browser suite runs on GitHub (the CI's browser job), not on this machine.",
+                 "Name the tests your change concerns (bin/phpunit tests/Browser/MenusTest.php); for PagesTest.php, add --filter with a role ('coach, fr').")
+                if !$filtered && ($suite || grep { !m{tests/Browser/(?!PagesTest)\w+Test\.php$} } @paths);
+            deny("browser tests wait for their turn: one heavy check at a time on this machine.", $turn)
+                if !$queued && ($suite || grep { m{tests/Browser} } @paths);
             deny("the whole PHPUnit suite waits for its turn: one heavy check at a time on this machine.", $turn,
                  "While working, run only the tests concerned (a file, a folder or --filter): those don't wait.")
                 if !$queued && $args !~ m{(?:^|\s)(?:--(?:filter|group|list-\S+|version|help)\b|\S*tests/\w)};

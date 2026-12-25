@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Support;
 
 use App\Entity\Exercise;
+use App\Entity\ProgramExercise;
 use App\Entity\User;
 use App\Enum\Muscle;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,9 +31,15 @@ trait CreatesExercises
 
     private static function purgeTestExercises(): void
     {
-        static::getContainer()->get(EntityManagerInterface::class)
-            ->createQuery('DELETE FROM '.Exercise::class.' e WHERE e.owner IS NULL AND (e.nameEn LIKE :prefix OR e.nameFr LIKE :prefix)')
-            ->setParameter('prefix', addcslashes(self::GLOBAL_PREFIX, '%_[]\\').'%')
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $exercises = 'e WHERE e.owner IS NULL AND (e.nameEn LIKE :prefix OR e.nameFr LIKE :prefix)';
+        $prefix = addcslashes(self::GLOBAL_PREFIX, '%_[]\\').'%';
+        // First their lines in the programs another test class left: they keep the exercises from being deleted.
+        $em->createQuery(\sprintf('DELETE FROM %s l WHERE l.exercise IN (SELECT e FROM %s %s)', ProgramExercise::class, Exercise::class, $exercises))
+            ->setParameter('prefix', $prefix)
+            ->execute();
+        $em->createQuery(\sprintf('DELETE FROM %s %s', Exercise::class, $exercises))
+            ->setParameter('prefix', $prefix)
             ->execute();
     }
 }

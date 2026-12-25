@@ -46,7 +46,7 @@ run() { # run <cwd> <reason>
     [ $status -eq 0 ] || { echo "FAIL: exit code $status (cwd=$1)"; fails=$((fails + 1)); }
 }
 expect_down() { # expect_down <name> <project folder>
-    if grep -qx "compose --project-directory $2 down --remove-orphans" "$log" 2>/dev/null; then
+    if grep -qx "compose --project-directory $2 --profile \* down --remove-orphans" "$log" 2>/dev/null; then
         echo "ok: $1"
     else
         echo "FAIL: $1 (expected: down of $2; got: $(cat "$log" 2>/dev/null))"; fails=$((fails + 1))

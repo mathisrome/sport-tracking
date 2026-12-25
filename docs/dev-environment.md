@@ -42,9 +42,8 @@ What differs from the Mac:
 - The containers run as root, like the session, so both can write the same files.
 - The php image is rebuilt by running `cloud-start` again, never with `docker compose up --build`: that
   one has neither the session's certificates nor root.
-- For a page, use the Playwright and Chromium installed in the VM, on http://sport-tracking.localhost
-  (`/ux-review` too): the Playwright containers of this file don't trust the session's certificates. The
-  specs of `tests/Browser/` are left to the CI.
+- For a page, `bin/browser` and the `browsers` service as on the Mac ("Browser tests" below, `/ux-review` too): the
+  image only needs `deb.debian.org`. Not tried in a cloud session yet (2026-12-25).
 - One checkout and one stack: subagents that change files work in it one at a time, without
   `isolation: "worktree"`.
 
@@ -57,11 +56,11 @@ Claude (after). Their tests are in `.claude/hooks/tests/`, run by `.github/workf
 | Hook | When | Effect |
 |---|---|---|
 | `.claude/hooks/session-start.sh` | start of a Claude Code session | turns on the git hooks when no `core.hooksPath` is set; fetches `origin/main` and, in a checkout on `main`, fast-forwards it (never over a local commit or file); elsewhere says how far behind the branch is; says where the stack answers and whether it runs; does nothing in a GitHub Actions job (Claude's CI review, where the checkout holds a PR's code) |
-| `.claude/hooks/session-end.sh` | end of a Claude Code session (not `/clear` nor `/resume`) | in a worktree of `.claude/worktrees/`, stops its stack (`docker compose down`, data kept), detached; nothing in the main checkout, nor while another `claude` or `node` process works in the worktree, nor without `lsof` |
+| `.claude/hooks/session-end.sh` | end of a Claude Code session (not `/clear` nor `/resume`) | in a worktree of `.claude/worktrees/`, stops its stack (`docker compose --profile '*' down`, data kept), detached; nothing in the main checkout, nor while another `claude` or `node` process works in the worktree, nor without `lsof` |
 | `.claude/hooks/require-worktree.sh` | before Claude writes a file | refuses a change to the main checkout on `main` (a git-ignored file excepted): use a worktree |
 | `.claude/hooks/protected-files.sh` | before Claude writes a file | refuses the files of its list, by exact name, with each one's reason: lock files (`composer.lock`, `symfony.lock`, `importmap.php`), `.env` and local `.env.*` files (not `.env.test` nor `.env.dev`), `config/secrets/`, `config/packages/security.yaml`, `config/bundles.php`; `--list` gives the same list to `guard-bash.sh` |
 | `.claude/hooks/guard-github-tools.sh` | before Claude calls a GitHub (MCP) tool | `guard-bash.sh`'s counterpart outside Bash: refuses a merge, a file written through the API, a release, a workflow run or re-run, and a label changed on an issue or a PR (creating an issue with its labels passes, except `risk:*`); the tools concerned are the matcher in `.claude/settings.json` |
-| `.claude/hooks/guard-bash.sh` | before a Claude command | refuses what git doesn't see: PHP, Composer, `bin/console`, `bin/phpunit` or `vendor/bin/` on the host, `doctrine:schema:update`, what skips the git hooks (`--no-verify`, `commit -n`, `-c core.hooksPath`, `git config core.hooksPath` or `alias.*`, `GIT_CONFIG_*`, `CLAUDECODE` changed or removed), a whole PHPUnit suite or a browser test outside `.claude/bin/heavy-queue run`, the whole browser walk (it runs on GitHub), `ux-review-gate.sh --mark` (or the `ux-review-ok` mark) outside the `ux-reviewer` subagent, `gh pr merge` while the UI changed without a passed UX review, or without `merge-gate.sh`'s consent (or hidden in a `bash -c`), any merge through the API, auto-merge, a `risk:*` label set by hand, a tag or release created through the API, `gh release …`, `gh workflow run`, `gh auth token`, and a Bash write (redirection, `tee`, `sed -i`, `cp`…) to the files of `protected-files.sh`; it reads only the head of each command (not quoted text nor heredocs), except for merges, the UX review and the heavy checks run in a container |
+| `.claude/hooks/guard-bash.sh` | before a Claude command | refuses what git doesn't see: PHP, Composer, `bin/console`, `bin/phpunit` or `vendor/bin/` on the host, `doctrine:schema:update`, what skips the git hooks (`--no-verify`, `commit -n`, `-c core.hooksPath`, `git config core.hooksPath` or `alias.*`, `GIT_CONFIG_*`, `CLAUDECODE` changed or removed), a whole PHPUnit suite or a browser test outside `.claude/bin/heavy-queue run`, the whole browser suite (it runs on GitHub), `ux-review-gate.sh --mark` (or the `ux-review-ok` mark) outside the `ux-reviewer` subagent, `gh pr merge` while the UI changed without a passed UX review, or without `merge-gate.sh`'s consent (or hidden in a `bash -c`), any merge through the API, auto-merge, a `risk:*` label set by hand, a tag or release created through the API, `gh release …`, `gh workflow run`, `gh auth token`, and a Bash write (redirection, `tee`, `sed -i`, `cp`…) to the files of `protected-files.sh`; it reads only the head of each command (not quoted text nor heredocs), except for merges, the UX review and the heavy checks run in a container |
 | `.claude/hooks/ux-review-gate.sh` | called by `guard-bash.sh` before `gh pr merge`, by `/ux-review`, and at the end of each Claude turn (Stop) | `--files` lists the UI files changed since `origin/main`, `--pages` the pages that show them (with `--since <sha>`, only what changed since a reviewed commit: a later pass is incremental), `--last-report` the commit of the PR's latest UX report, `--mark` records the passed review (only from the `ux-reviewer` subagent of `/ux-review`), `--check` and `--check-merge <sha>` refuse without it, the second also outside the head commit of a PR that changes the UI; also refuses without Docker (no review possible), opens without `origin/main`; `--stop` reminds Claude, once per turn, while the UI changed, the checks of the branch's open PR are green and neither a recorded review nor a `<!-- local-review:ux -->` report on that PR covers its current state |
 | `.claude/bin/heavy-queue` | called by Claude; `release` at the end of each turn and of the session | one heavy check at a time on the machine, whatever the worktree: `run <command>` waits, runs, gives the turn back; `acquire` and `release` keep it across a UX review (`release --hook`: only the ending session's); `status` says who has it. First come, first served; a turn frees itself when its processes die, or 30 minutes after the last `acquire` |
 | `.claude/hooks/merge-gate.sh` | called by `guard-bash.sh` before `gh pr merge` | refuses the merge unless it is `gh pr merge <n> --squash --match-head-commit <sha>` (no `--admin` nor `--auto`) of an open PR to `main` whose head is `<sha>`, with every check green (`checks`, `tests` and `review` included), Claude's review summary of that commit, one `risk:low` or `risk:medium` label, no sensitive path (list read on `main`), not behind `main`, `main`'s CI green and the local review reports published (`.claude/skills/follow-pr/SKILL.md`); reads GitHub through the REST API only and closes when it can't read it; only a sensitive or missing label, a sensitive path or a base other than `main` hand the PR to a human |
@@ -73,33 +72,58 @@ Claude (after). Their tests are in `.claude/hooks/tests/`, run by `.github/workf
 | `.githooks/pre-push` | `git push` | in a Claude Code session: refuses a push to `main`, any tag push or deletion, and a push from a branch outside the format |
 | `.githooks/commit-msg` | `git commit` | requires Conventional Commits |
 
-## Page walk in the browser (Playwright)
+## Browser tests
 
-The CI's `browser` job (`docs/ci.md`) opens every page with each role and in both languages
-(`tests/Browser/pages.spec.mjs`), on GitHub's machines. Locally, run only the specs a change concerns
-(here `menus.spec.mjs`), stack running, through the queue of the heavy checks; for `pages.spec.mjs`, add
-`-g` with a part of the test's title. In a Claude Code session, `guard-bash.sh` refuses the whole walk:
+What only a real browser shows is tested in PHP too, with Symfony Panther: `tests/Browser/`, on
+`tests/Support/Browser/BrowserTestCase.php`. The `browsers` compose service (`docker/browsers/`) holds Chromium,
+and WebKit, the engine of an iPhone's Safari, for the classes whose `usesWebKit()` says so. They are the `browser`
+test suite, which `bin/phpunit` alone doesn't run: the CI's `browser` job runs it whole on GitHub's machines
+(`docs/ci.md`), `PagesTest` included, which opens every page with each role. Locally, run only the tests a change
+concerns, stack running, through the queue of the heavy checks; for `PagesTest`, add `--filter` with a role. In a
+Claude Code session, `guard-bash.sh` refuses the whole suite:
 
 ```bash
+docker compose up -d --wait browsers
 docker compose exec -T php bin/console doctrine:fixtures:load --group=browser --append -n
-docker compose exec -T php bin/console debug:router --format=json > tests/Browser/routes.json
-playwright_version=$(node -p "require('./tests/Browser/package.json').devDependencies['@playwright/test']")
-.claude/bin/heavy-queue run docker run --rm --ipc=host --network "$(basename "$PWD" | tr A-Z a-z)_default" -v "$PWD:/app" -w /app/tests/Browser \
-  "mcr.microsoft.com/playwright:v$playwright_version-noble" \
-  sh -c 'npm ci --no-audit --no-fund && npx playwright test menus.spec.mjs'
+.claude/bin/heavy-queue run docker compose exec -T php bin/phpunit --testdox tests/Browser/MenusTest.php
+.claude/bin/heavy-queue run docker compose exec -T php bin/phpunit tests/Browser/PagesTest.php --filter 'coach, phone'
 ```
 
-- The walk has its own accounts, `browser.{admin,coach,sportif,superset,rest}@sport-tracking.test`
+- They have their own accounts, `browser.{admin,coach,sportif,superset,rest}@sport-tracking.test`
   (`src/DataFixtures/BrowserWalkFixtures.php`): browser.coach coaches browser.sportif, who follows a
   published program with two completed sessions and a started one; browser.coach also trains, on a published
   program of their own; browser.superset has a session started on a superset, browser.rest one on an exercise with a rest, after a completed one of two blocks. A new dev database gets them with the other fixtures;
-  the first command adds them to an existing one without purging it, and does nothing once they are
+  the second command adds them to an existing one without purging it, and does nothing once they are
   there (delete them first to get data added since). The `claude.*` accounts stay untouched.
-- Without node on the host, read the version in `tests/Browser/package.json`. The network is
-  `<compose project>_default` (the checkout's folder name, lower-cased).
-- Screenshots, traces and the HTML report land in `tests/Browser/results/` and `tests/Browser/report/`
-  (git-ignored). FrankenPHP's hot reload and YouTube's player are replaced by empty answers: they
-  aren't the app.
+- They run on the dev stack and its database, not on the test one. A test leaves the data as it found them; one that
+  fails halfway may not, and the next ones fail too: `bin/console doctrine:fixtures:load -n` starts afresh (it purges
+  the dev database).
+- The browsers stop with `docker compose --profile '*' down`: without the profile, `down` leaves them running.
+- `Page` waits by itself, before an action and in every `assert…()`: no `sleep`. It also holds, delays or answers the
+  requests of Turbo and the Live Components (`hold()`, `delay()`, `fail()`), and moves the clock (`installClock()`).
+- A failure leaves a screenshot in `tests/Browser/results/` (git-ignored). FrankenPHP's hot reload and YouTube's
+  player are blocked: they aren't the app.
+- In WebKit, no script runs before the page's own, there is no finger (a tap is a click) and no developer tools:
+  `devTools()`, `consoleErrors()`, `emulateColorScheme()`, `addScript()`, `installClock()` and `outline()` are Chromium's.
+
+### By hand
+
+`bin/browser` runs a script on the same browsers, for a look at a change or a UX review. The script gets `$page`
+(`tests/Support/Browser/Page.php`), and writes in `.browser/` (git-ignored):
+
+```php
+<?php // .browser/check.php, run by: docker compose exec -T php bin/browser .browser/check.php
+use App\Tests\Support\Browser\Screen;
+
+$page->reset(Screen::phone());
+$page->logIn('claude.coach@sport-tracking.test');
+$page->open('/exercises');
+echo $page->outline(); // roles and names, as a screen reader finds them
+$page->find('input[type="search"]')->fill('squat');
+$page->waitUntilIdle();
+$page->screenshot('.browser/exercises-phone.png', whole: true);
+print_r($page->consoleErrors());
+```
 
 ## Messenger worker
 
@@ -115,7 +139,7 @@ then `RestTimerElapsed`) to the push services of the browsers. A dev stack makes
 its cache (`App\Service\VapidKeys`): after a `cache:pool:clear cache.app`, open any page again, which registers the device anew.
 Browsers want HTTPS or `*.localhost` for a service worker: a phone on the local network can't try them, only a deployed
 version can. The tests simulate the push service (`tests/Support/RegistersPushDevices.php`), and
-`tests/Browser/push-notifications.spec.mjs` delivers the pushes with Chromium's developer tools.
+`tests/Browser/PushNotificationsTest.php` delivers the pushes with Chromium's developer tools.
 
 ## Mail
 

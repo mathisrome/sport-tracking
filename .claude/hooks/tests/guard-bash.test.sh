@@ -273,11 +273,11 @@ reason 'docker compose exec php' 'bin/phpunit'
 check 2 'docker compose exec php bin/console doctrine:schema:update --force'
 reason 'migration' 'docker compose exec php bin/console doctrine:schema:update --force'
 
-# Heavy checks: the whole suite and browser tests wait for their turn, the whole walk stays on GitHub.
+# Heavy checks: the whole suite and browser tests wait for their turn, the whole browser suite stays on GitHub.
 Q=.claude/bin/heavy-queue
 reason 'heavy-queue run' 'docker compose exec php bin/phpunit'
 reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit --no-progress 2>&1 | tail -5'
-reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit tests/'
+reason 'on GitHub' 'docker compose exec -T php bin/phpunit tests/'
 reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/console cache:clear && bin/phpunit'"
 reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/phpunit tests/Service && bin/phpunit'"
 check 0 "$Q run docker compose exec -T php bin/phpunit"
@@ -286,19 +286,26 @@ check 0 'docker compose exec -T php bin/phpunit tests/Service'
 check 0 'docker compose exec -T php bin/phpunit --filter ProgramEditor'
 check 0 'docker compose exec -T php bin/phpunit --version'
 check 0 'git commit -m "test: run docker compose exec php bin/phpunit"'
-P='docker run --rm mcr.microsoft.com/playwright:v1-noble sh -c'
-reason 'on GitHub' "$P 'npm ci && npx playwright test'"
-reason 'on GitHub' "$Q run $P 'npm ci && npx playwright test'"
-reason 'on GitHub' "$Q run $P 'npx playwright test pages.spec.mjs'"
-reason 'heavy-queue run' "$P 'npm ci && npx playwright test menus.spec.mjs'"
-check 0 "$Q run $P 'npm ci && npx playwright test menus.spec.mjs'"
-check 0 "$Q run $P 'npx playwright test pages.spec.mjs -g coach'"
-check 0 "$P 'node walk.mjs'"
-reason 'on GitHub' 'npx playwright test'
-reason 'on GitHub' 'cd tests/Browser && npx playwright test'
-reason 'on GitHub' "$Q run $P 'npx playwright test menus.spec.mjs && npx playwright test'"
-reason 'on GitHub' "$Q run $P 'npx playwright test --grep-invert coach'"
-reason 'on GitHub' "$Q run timeout 900 $P 'npx playwright test'"
+P='docker compose exec -T php bin/phpunit'
+reason 'on GitHub' "$P tests/Browser"
+reason 'on GitHub' "$Q run $P tests/Browser/"
+reason 'on GitHub' "$Q run $P --testsuite browser"
+reason 'on GitHub' "$Q run $P --testsuite=browser"
+reason 'on GitHub' "$Q run $P tests"
+reason 'on GitHub' "$Q run $P tests/Browser/*"
+reason 'on GitHub' "$Q run $P tests/Browser/*Test.php"
+reason 'on GitHub' "$Q run $P tests/Browser/."
+reason 'on GitHub' "$Q run $P --testsuite 'Project Test Suite,browser'"
+reason 'heavy-queue run' "$P --testsuite 'Project Test Suite,browser' --filter Menus"
+reason 'on GitHub' "$Q run $P tests/Browser/PagesTest.php"
+reason 'on GitHub' "$Q run timeout 900 $P tests/Browser"
+reason 'on GitHub' "$Q run docker compose exec -T php sh -c 'bin/phpunit tests/Browser/MenusTest.php && bin/phpunit tests/Browser'"
+reason 'heavy-queue run' "$P tests/Browser/MenusTest.php"
+reason 'heavy-queue run' "$P tests/Browser/MenusTest.php --filter Sort"
+reason 'heavy-queue run' "$P --testsuite browser --filter Menus"
+check 0 "$Q run $P tests/Browser/MenusTest.php"
+check 0 "$Q run $P tests/Browser/PagesTest.php --filter 'coach, fr'"
+check 0 'docker compose exec -T php bin/browser .browser/check.php'
 reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit --testsuite "Project Test Suite"'
 check 0 'docker compose exec -T php cat bin/phpunit'
 check 0 "nohup $Q run docker compose exec -T php bin/phpunit"

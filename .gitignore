@@ -32,12 +32,7 @@ phpstan.neon
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
 
-# Playwright MCP session logs (browser checks)
-/.playwright-mcp/
-
-###> browser walk (tests/Browser) ###
-/tests/Browser/node_modules/
+###> browser tests and checks (tests/Browser, bin/browser) ###
+/.browser/
 /tests/Browser/results/
-/tests/Browser/report/
-/tests/Browser/routes.json
-###< browser walk ###
+###< browser tests and checks ###
