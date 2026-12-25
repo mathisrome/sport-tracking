@@ -1,9 +1,10 @@
 # Checks every pull request and every push to main in the dev stack (compose.yaml +
 # compose.override.yaml, php + database only), with the commands of CLAUDE.md's "Before saying it's
-# done" checklist. Three jobs in parallel, each with its own stack: `checks` (static analysis, lint,
+# done" checklist. Three required checks: `checks` (static analysis, lint,
 # translations, schema, icons, Composer lock, known vulnerabilities), `tests` (PHPUnit, and on a pull
 # request the coverage and mutation testing of the changed lines) and `browser` (the tests that need a real
-# browser, every page opened by each role included, tests/Browser/), the last two split between shards. Each check is its own step: a failure names
+# browser, every page opened by each role included, tests/Browser/), the last two split between machines with a stack
+# each (`*-shard`), which they wait for. Each check is its own step: a failure names
 # what broke, and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
 # The job names `checks` and `tests` are the check names the merge gate (.claude/hooks/merge-gate.sh)
 # waits for, with `review` from claude-review.yaml: renaming one means updating it there. The ruleset of main
@@ -266,7 +267,7 @@ jobs:
             coverage/coverage.php
             coverage/junit.xml
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
       - name: Stack logs
         if: failure()

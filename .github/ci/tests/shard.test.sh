@@ -15,7 +15,8 @@ done
 check 'the title of PHPUnit is left out' 'App\Tests\ATest::test#1, with spaces' "$(list 1 | sh shard.sh 1 1 2>/dev/null)"
 list 2 | sh shard.sh 3 3 >/dev/null 2>&1; check 'an empty share fails' 1 $?
 : | sh shard.sh 1 3 >/dev/null 2>&1; check 'no test at all fails' 1 $?
-list 9 | sh shard.sh 4 3 >/dev/null 2>&1; check 'a shard out of range fails' 1 $?
+list 9 | sh shard.sh 4 3 >/dev/null 2>&1; check 'a shard past the last fails' 1 $?
+list 9 | sh shard.sh 0 3 >/dev/null 2>&1; check 'a shard 0 fails' 1 $?
 
 [ $fails -eq 0 ] && echo 'shard: all tests pass'
 exit $fails

@@ -4,10 +4,10 @@
 // checking its result.
 //
 // The CI only mutates the lines the pull request adds or changes (--git-diff-lines), with the
-// coverage already measured by the PHPUnit step (--coverage, --skip-initial-tests), and requires a
-// minimum score on the covered mutants (--min-covered-msi): the coverage of the changed lines is
-// checked separately (bin/changed-lines-coverage). Command: docs/dev-environment.md, "Mutation
-// testing (Infection)".
+// coverage the PHPUnit shards measured, put together by bin/merge-coverage (--coverage,
+// --skip-initial-tests), and requires a minimum score on the covered mutants (--min-covered-msi): the
+// coverage of the changed lines is checked separately (bin/changed-lines-coverage). Command:
+// docs/dev-environment.md, "Mutation testing (Infection)".
 {
     "$schema": "vendor/infection/infection/resources/schema.json",
     "source": {

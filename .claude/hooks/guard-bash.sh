@@ -1,7 +1,7 @@
 #!/bin/sh
 # Claude Code PreToolUse hook (Bash): refuses what git doesn't see, and says what to run instead.
-# - PHP, Composer, bin/console, bin/phpunit, bin/changed-lines-coverage and vendor/bin/ run in the php
-#   container, not on the host;
+# - PHP, Composer, bin/console, bin/phpunit, bin/changed-lines-coverage, bin/merge-coverage and
+#   vendor/bin/ run in the php container, not on the host;
 # - the schema changes through migrations, never doctrine:schema:update;
 # - nothing that skips the git hooks (--no-verify, commit -n, -c core.hooksPath=..., git config
 #   core.hooksPath or an alias, GIT_CONFIG_*, CLAUDECODE changed or removed): they are what refuses a
@@ -136,7 +136,7 @@ for my $seg (split /&&|\|\||[;&|\n(){}`]|\$\(/, $cmd) {
 
     deny("no PHP or Composer on the host, everything runs in Docker.",
          "Run: docker compose exec php <command> (see docs/dev-environment.md).")
-        if $seg =~ m{^(?:\./)?(?:php|composer|bin/(?:console|phpunit|changed-lines-coverage)|vendor/bin/[\w-]+)(?:\s|$)};
+        if $seg =~ m{^(?:\./)?(?:php|composer|bin/(?:console|phpunit|changed-lines-coverage|merge-coverage)|vendor/bin/[\w-]+)(?:\s|$)};
 
     deny("the schema changes through a migration (make:migration then doctrine:migrations:migrate), never doctrine:schema:update.")
         if $seg =~ m{(?:^|\s)\S*console\s+doctrine:schema:update};

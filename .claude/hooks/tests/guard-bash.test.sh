@@ -266,6 +266,7 @@ check 2 './bin/console debug:router'
 check 2 'bin/phpunit'
 check 2 'bin/phpunit tests/Service'
 check 2 'bin/changed-lines-coverage'
+check 2 'bin/merge-coverage'
 check 2 'vendor/bin/phpstan analyse'
 check 2 'composer install'
 check 2 'APP_ENV=test bin/phpunit'
@@ -317,6 +318,7 @@ check 2 "$Q run nohup gh release create v1"
 reason 'cannot read the repository' "$Q run gh pr merge 42 --squash --match-head-commit $S"
 check 0 'docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G'
 check 0 'docker compose exec php bin/changed-lines-coverage'
+check 0 'docker compose exec php bin/merge-coverage'
 check 0 'docker compose exec php bin/console doctrine:migrations:migrate -n'
 check 0 'ls bin/'
 

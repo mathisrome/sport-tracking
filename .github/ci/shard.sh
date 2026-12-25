@@ -9,7 +9,10 @@ set -eu
 
 shard=$1
 shards=$2
-[ "$shard" -ge 1 ] && [ "$shard" -le "$shards" ]
+if [ "$shard" -lt 1 ] || [ "$shard" -gt "$shards" ]; then
+    echo "No shard $shard of $shards." >&2
+    exit 1
+fi
 grep '::' | awk -v shard="$shard" -v shards="$shards" '
     NR % shards == shard % shards { print; mine++ }
     END {
