@@ -21,4 +21,10 @@ final class SortDirectionTest extends TestCase
         self::assertSame(SortDirection::Desc, SortDirection::afterClick(AthleteSort::Name, SortDirection::Asc, AthleteSort::Since), 'Dates: newest first.');
         self::assertSame(SortDirection::Asc, SortDirection::afterClick(AthleteSort::Since, SortDirection::Asc, AthleteSort::Email), 'Text: A to Z.');
     }
+
+    public function testAQuerySortsInTheSameDirection(): void
+    {
+        self::assertSame(\SortDirection::Ascending, SortDirection::Asc->forQuery());
+        self::assertSame(\SortDirection::Descending, SortDirection::Desc->forQuery());
+    }
 }

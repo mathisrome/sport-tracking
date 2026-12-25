@@ -54,8 +54,8 @@ class RestTimerRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('r')
             ->addSelect('s')
             ->join('r.session', 's')
-            ->orderBy('r.startedAt', 'ASC')
-            ->addOrderBy('r.id', 'ASC');
+            ->orderBy('r.startedAt', \SortDirection::Ascending)
+            ->addOrderBy('r.id', \SortDirection::Ascending);
 
         /* @var list<RestTimer> */
         return WorkoutSessionRepository::whereAthlete($qb, 's', $athlete)->addSelect('d', 'w', 'p')->getQuery()->getResult();

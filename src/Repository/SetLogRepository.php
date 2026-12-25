@@ -36,7 +36,7 @@ class SetLogRepository extends ServiceEntityRepository
             ->andWhere('l.type = :work')
             ->setParameter('session', $session)
             ->setParameter('work', SetType::Work)
-            ->orderBy('l.id', 'DESC')
+            ->orderBy('l.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -100,10 +100,10 @@ class SetLogRepository extends ServiceEntityRepository
             ->setParameter('exercise', $exercise)
             ->setParameter('completed', WorkoutSessionStatus::Completed)
             ->setParameter('work', SetType::Work)
-            ->orderBy('s.startedAt', 'ASC')
-            ->addOrderBy('s.id', 'ASC')
-            ->addOrderBy('se.position', 'ASC')
-            ->addOrderBy('l.setNumber', 'ASC')
+            ->orderBy('s.startedAt', \SortDirection::Ascending)
+            ->addOrderBy('s.id', \SortDirection::Ascending)
+            ->addOrderBy('se.position', \SortDirection::Ascending)
+            ->addOrderBy('l.setNumber', \SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
