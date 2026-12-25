@@ -82,14 +82,13 @@ class SetLogRepository extends ServiceEntityRepository
 
     /**
      * The work sets $athlete logged on $exercise in their completed sessions, with their session, in the
-     * order they were done.
+     * order they were done. A $viewer other than the athlete is their coach: only the sessions they may read.
      *
      * @return list<SetLog>
      */
-    public function findCompletedWorkSets(User $athlete, Exercise $exercise): array
+    public function findCompletedWorkSets(User $athlete, Exercise $exercise, User $viewer): array
     {
-        /* @var list<SetLog> */
-        return WorkoutSessionRepository::whereAthlete(
+        $qb = WorkoutSessionRepository::whereAthlete(
             $this->createQueryBuilder('l')->addSelect('se', 's')->join('l.sessionExercise', 'se')->join('se.session', 's'),
             's',
             $athlete,
@@ -103,8 +102,12 @@ class SetLogRepository extends ServiceEntityRepository
             ->orderBy('s.startedAt', \SortDirection::Ascending)
             ->addOrderBy('s.id', \SortDirection::Ascending)
             ->addOrderBy('se.position', \SortDirection::Ascending)
-            ->addOrderBy('l.setNumber', \SortDirection::Ascending)
-            ->getQuery()
-            ->getResult();
+            ->addOrderBy('l.setNumber', \SortDirection::Ascending);
+        if ($viewer !== $athlete) {
+            CoachAthleteRepository::whereSessionFollowedBy($qb, $viewer);
+        }
+
+        /* @var list<SetLog> */
+        return $qb->getQuery()->getResult();
     }
 }

@@ -17,7 +17,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Symfony\UX\LiveComponent\Metadata\UrlMapping;
 
 /**
- * C2 · An athlete's sessions, the latest first, filtered by status as it changes (template:
+ * C2 · An athlete's sessions their coach may read (launched since they coach them, on a program they wrote),
+ * the latest first, filtered by status as it changes (template:
  * components/WorkoutSessionList.html.twig). The status is in the URL (?session_status=, apart from the
  * program list's ?status= on the same page), kept on reload.
  *
@@ -49,7 +50,10 @@ final class WorkoutSessionList extends AbstractController
     {
         $this->denyAccessUnlessGranted(AthleteVoter::VIEW, $this->athlete);
 
-        return $this->workoutSessionRepository->findForAthlete($this->athlete, $this->status);
+        $coach = $this->getUser();
+        \assert($coach instanceof User);
+
+        return $this->workoutSessionRepository->findForCoach($coach, $this->athlete, $this->status);
     }
 
     /** A status hides sessions: "no match" instead of "no session yet". */

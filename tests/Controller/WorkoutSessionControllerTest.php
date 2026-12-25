@@ -955,7 +955,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorNotExists($card.' table');
         self::assertSelectorNotExists($card.' [data-test="workout-review-note"]');
         $card = \sprintf('[data-test="workout-review-exercise-%d"]', $curl->getId());
-        self::assertSelectorTextSame($card.' [data-test="workout-review-previous"]', 'Aucune séance précédente avec cet exercice.');
+        self::assertSelectorTextSame($card.' [data-test="workout-review-previous"]', 'Aucune séance précédente à comparer pour cet exercice.');
         self::assertCount(4, $crawler->filter($card.' thead th'));
 
         // "Adjust the program": the editor, on the week and day played.

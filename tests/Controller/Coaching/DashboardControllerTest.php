@@ -152,7 +152,7 @@ final class DashboardControllerTest extends WebTestCase
     private function createCompletedSession(User $athlete): WorkoutSession
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
-        $program = new Program($athlete, $athlete, 'Force', new \DateTimeImmutable('2026-11-30'))->activate();
+        $program = new Program($athlete, $this->coach, 'Force', new \DateTimeImmutable('2026-11-30'))->activate();
         $week = $program->addWeek()->publish();
         $day = $week->addDay('Haut du corps');
         $week->addDay('Bas du corps');

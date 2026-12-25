@@ -351,6 +351,7 @@ program:
     publish:
         no_published_week: "Publiez au moins une semaine avant de publier le programme."
         other_active: "Cet athlète suit déjà un programme actif : archivez-le avant de publier celui-ci."
+        other_active_not_yours: "Cet athlète suit déjà un programme actif que vous n'avez pas créé : il doit être archivé avant de publier celui-ci."
     quota:
         title: Vous avez déjà créé votre programme
         description: "Un sportif crée lui-même un seul programme, même archivé ou supprimé. Les programmes créés par votre coach ne comptent pas : demandez-lui le suivant."
@@ -683,7 +684,7 @@ workout:
             equal: Identique
             none: Pas de comparaison
         compared_with: "Évolution par rapport à la séance du %date%."
-        first_time: Aucune séance précédente avec cet exercice.
+        first_time: Aucune séance précédente à comparer pour cet exercice.
         note: "Note de l'athlète"
 
 progress:
