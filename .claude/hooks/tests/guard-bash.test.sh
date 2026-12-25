@@ -266,6 +266,7 @@ check 2 './bin/console debug:router'
 check 2 'bin/phpunit'
 check 2 'bin/phpunit tests/Service'
 check 2 'bin/changed-lines-coverage'
+check 2 'bin/merge-coverage'
 check 2 'vendor/bin/phpstan analyse'
 check 2 'composer install'
 check 2 'APP_ENV=test bin/phpunit'
@@ -280,6 +281,10 @@ reason 'heavy-queue run' 'docker compose exec -T php bin/phpunit --no-progress 2
 reason 'on GitHub' 'docker compose exec -T php bin/phpunit tests/'
 reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/console cache:clear && bin/phpunit'"
 reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/phpunit tests/Service && bin/phpunit'"
+reason 'heavy-queue run' 'docker compose exec -T php sh .github/ci/parallel-tests.sh 4'
+reason 'heavy-queue run' "docker compose exec -T php sh -c 'bin/console tailwind:build && sh .github/ci/parallel-tests.sh 4'"
+check 0 "$Q run docker compose exec -T php sh .github/ci/parallel-tests.sh 4"
+check 0 'docker compose exec -T php cat .github/ci/parallel-tests.sh'
 check 0 "$Q run docker compose exec -T php bin/phpunit"
 check 0 "./$Q run docker compose exec -T php bin/phpunit --no-progress 2>&1 | tail -5"
 check 0 'docker compose exec -T php bin/phpunit tests/Service'
@@ -317,6 +322,7 @@ check 2 "$Q run nohup gh release create v1"
 reason 'cannot read the repository' "$Q run gh pr merge 42 --squash --match-head-commit $S"
 check 0 'docker compose exec php vendor/bin/phpstan analyse --memory-limit=1G'
 check 0 'docker compose exec php bin/changed-lines-coverage'
+check 0 'docker compose exec php bin/merge-coverage'
 check 0 'docker compose exec php bin/console doctrine:migrations:migrate -n'
 check 0 'ls bin/'
 

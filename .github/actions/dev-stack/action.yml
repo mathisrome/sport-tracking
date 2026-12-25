@@ -1,20 +1,26 @@
-# Builds the dev image and starts php + database of compose.yaml + compose.override.yaml, for the jobs
+# Builds the dev image and starts php + database (and the browsers when asked) of compose.yaml + compose.override.yaml, for the jobs
 # of ci.yaml: vendor/ installed, dev database migrated and filled with the fixtures
 # (frankenphp/docker-entrypoint.sh). The job sets COMPOSE_PROJECT_NAME.
 name: Dev stack
-description: Dev image built (GitHub Actions cache) and the php and database services started.
+description: Images built (GitHub Actions cache) and the php and database services started, the browsers too when asked.
 
 inputs:
   cache-to:
     description: Write the image to the GitHub Actions cache (one job per run).
     default: 'true'
+  browsers:
+    description: Also start the browsers of the browser tests, their image taken at the same time as php's.
+    default: 'false'
+  browsers-cache-to:
+    description: Write the browsers' image to the GitHub Actions cache (one job per run).
+    default: 'false'
 
 runs:
   using: composite
   steps:
     - uses: docker/setup-buildx-action@v4
 
-    - name: Build the dev image
+    - name: Build the images
       uses: docker/bake-action@v7
       with:
         source: .
@@ -23,13 +29,16 @@ runs:
         files: |
           compose.yaml
           compose.override.yaml
-        targets: php
+        targets: ${{ inputs.browsers == 'true' && 'php,browsers' || 'php' }}
         # compose.override.yaml names the image (`image: app-php-dev`): `docker compose up --no-build`
         # finds the one loaded here.
         set: |
-          *.cache-from=type=gha,scope=${{ github.ref }}
-          *.cache-from=type=gha,scope=refs/heads/main
-          ${{ inputs.cache-to == 'true' && format('*.cache-to=type=gha,scope={0},mode=max', github.ref) || '' }}
+          php.cache-from=type=gha,scope=${{ github.ref }}
+          php.cache-from=type=gha,scope=refs/heads/main
+          ${{ inputs.cache-to == 'true' && format('php.cache-to=type=gha,scope={0},mode=max', github.ref) || '' }}
+          ${{ inputs.browsers == 'true' && format('browsers.cache-from=type=gha,scope=browsers-{0}', github.ref) || '' }}
+          ${{ inputs.browsers == 'true' && 'browsers.cache-from=type=gha,scope=browsers-refs/heads/main' || '' }}
+          ${{ inputs.browsers-cache-to == 'true' && format('browsers.cache-to=type=gha,scope=browsers-{0},mode=max', github.ref) || '' }}
 
     - name: Composer and importmap dependencies cache
       uses: actions/cache@v6
@@ -47,6 +56,8 @@ runs:
 
     - name: Start the stack
       shell: bash
+      env:
+        SERVICES: php database ${{ inputs.browsers == 'true' && 'browsers' || '' }}
       run: |
         # The container runs as uid 1000 (nonroot), the checkout belongs to the runner's user: let it
         # write vendor/, assets/vendor/, var/coverage/ and the tool caches.
@@ -57,7 +68,7 @@ runs:
         # The entrypoint installs vendor/, migrates the dev database and loads the fixtures before
         # printing "PHP app ready!" and starting FrankenPHP: --wait returns once php's healthcheck
         # (Dockerfile) answers, so once all of that is done.
-        if ! docker compose up --wait --wait-timeout 600 --no-build php database; then
-          docker compose logs php database
+        if ! docker compose up --wait --wait-timeout 600 --no-build $SERVICES; then
+          docker compose logs $SERVICES
           exit 1
         fi

@@ -4,9 +4,10 @@
 # stack of a cloud session (.claude/bin/cloud-start), refusing
 # writes on main (require-worktree.sh) and the GitHub tools' guard (guard-github-tools.sh). And the
 # CI's own scripts (.github/ci/tests/): the one that spares the CI a check that already passed
-# (reuse.sh), the one that rates a pull request's risk from the path lists (risk.sh), the one that puts
-# Claude's code and security reviews together (review-verdict.sh), and the one that requires an
-# erDiagram in the description of a pull request touching the entities (entity-diagram.sh). Under a minute, without Docker.
+# (reuse.sh), the one that rates a pull request's risk from the path lists (risk.sh), the one that deals
+# the tests between machines or processes (shard.sh), the one that puts Claude's code and security reviews
+# together (review-verdict.sh), and the one that requires an erDiagram in the description of a pull request
+# touching the entities (entity-diagram.sh). Under a minute, without Docker.
 name: Hooks
 
 on:
@@ -22,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Merge gate
@@ -67,6 +68,9 @@ jobs:
       - name: PR risk grid
         if: ${{ !cancelled() }}
         run: sh .github/ci/tests/risk.test.sh
+      - name: Shards of the tests
+        if: ${{ !cancelled() }}
+        run: sh .github/ci/tests/shard.test.sh
       - name: Verdict of the two Claude reviews
         if: ${{ !cancelled() }}
         run: sh .github/ci/tests/review-verdict.test.sh

@@ -14,7 +14,7 @@
     <php>
         <ini name="display_errors" value="1" />
         <ini name="error_reporting" value="-1" />
-        <!-- The whole suite runs in one process, close to PHP's default 128M: headroom against "memory exhausted". -->
+        <!-- The whole suite can run in one process, close to PHP's default 128M: headroom against "memory exhausted". -->
         <ini name="memory_limit" value="512M" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
