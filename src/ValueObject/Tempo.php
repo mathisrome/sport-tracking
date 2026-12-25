@@ -41,9 +41,9 @@ final readonly class Tempo implements TranslatableInterface, \Stringable
             return new self($preset);
         }
 
-        $notation = strtoupper(str_replace(' ', '', $value));
+        $notation = mb_strtoupper(str_replace(' ', '', $value));
 
-        return 1 === preg_match(self::NOTATION_PATTERN, $notation) ? new self($notation) : null;
+        return 0 !== preg_match(self::NOTATION_PATTERN, $notation) ? new self($notation) : null;
     }
 
     public function trans(TranslatorInterface $translator, ?string $locale = null): string
