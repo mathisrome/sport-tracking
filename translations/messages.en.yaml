@@ -192,6 +192,31 @@ registration:
         password: Password
         password_repeat: Confirm the password
 
+reset_password:
+    request:
+        title: Forgot your password
+        intro: Enter the email address of your account to receive a link and choose a new password.
+        submit: Send the link
+    check_email:
+        title: Check your email
+        description: If an account exists with this address, an email has just been sent to it. Its link works for %minutes% minutes.
+        not_received: Nothing received? Check the address you typed and your spam folder. A new email can be sent %minutes% minutes after the previous one.
+    change:
+        title: Choose a new password
+        intro: Your devices already signed in will have to sign in again with this password.
+        submit: Change the password
+    invalid:
+        title: This link no longer works
+        description: This link has expired or has already been used. Ask for a new one to change your password.
+        action: Ask for a new link
+    flash:
+        changed: Your password has been changed.
+    email:
+        subject: Choose a new password
+        body: You asked to change the password of your Sport Tracking account. This link works once, for %minutes% minutes.
+        cta: Choose a new password
+        ignore: If you did not ask for this, ignore this message. Your password does not change.
+
 admin:
     title: Administration
     coming_soon: The administration dashboard is coming soon.

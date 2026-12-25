@@ -9,7 +9,8 @@ Forms that create or edit data are Live Components (`ComponentWithFormTrait`, a 
 `#[LiveAction]`, e.g. `ExerciseForm`, `ProfileForm`) so fields validate as they change; the page's
 controller only renders the component. The action stores through a service (`ExerciseLibrary::save()`),
 never the EntityManager (`tests/Architecture/ArchitectureRules.php`). Exceptions stay classic forms/links: one-button actions
-(delete, logout) and the login form.
+(delete, logout), the login form, and the forms of the pages reached without an account
+(sign-up from an invitation, forgotten password), as a Live Component requires a role.
 
 - A button is disabled during its own actions only: `data-loading="action(save)|addAttribute(disabled)"`
   (one `action()` per action of its component that must not overlap). Without an action, the request sent when

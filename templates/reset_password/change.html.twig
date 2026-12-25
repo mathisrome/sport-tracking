@@ -1,0 +1,22 @@
+{#- §6.1 · The new password, from the link of the mail. -#}
+{% extends 'layout/centered.html.twig' %}
+
+{% block title %}{{ 'reset_password.change.title'|trans }}{% endblock %}
+
+{% block main %}
+    <twig:Card>
+        <twig:Card:Header>
+            <twig:Card:Title>
+                <h1 class="text-xl font-bold">{{ 'reset_password.change.title'|trans }}</h1>
+            </twig:Card:Title>
+            <twig:Card:Description>{{ 'reset_password.change.intro'|trans }}</twig:Card:Description>
+        </twig:Card:Header>
+        <twig:Card:Content>
+            {{ form_start(form, {attr: {class: 'flex flex-col gap-6', novalidate: 'novalidate', 'data-test': 'reset-password-form'}}) }}
+                {{ form_row(form.plainPassword.first) }}
+                {{ form_row(form.plainPassword.second) }}
+                <twig:Button type="submit">{{ 'reset_password.change.submit'|trans }}</twig:Button>
+            {{ form_end(form) }}
+        </twig:Card:Content>
+    </twig:Card>
+{% endblock %}

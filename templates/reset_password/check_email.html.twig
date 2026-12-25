@@ -1,0 +1,20 @@
+{#- §6.1 · After asking for a link: the same page whether the email has an account or not. -#}
+{% extends 'layout/centered.html.twig' %}
+
+{% block title %}{{ 'reset_password.check_email.title'|trans }}{% endblock %}
+
+{% block main %}
+    <twig:BackLink href="{{ path('app_login') }}" label="{{ 'security.login.title'|trans }}" data-test="reset-password-back" />
+    <twig:Empty class="border" data-test="reset-password-sent">
+        <twig:Empty:Header>
+            <twig:Empty:Media variant="icon">
+                <twig:ux:icon name="lucide:send" />
+            </twig:Empty:Media>
+            <twig:Empty:Title>
+                <h1>{{ 'reset_password.check_email.title'|trans }}</h1>
+            </twig:Empty:Title>
+            <twig:Empty:Description>{{ 'reset_password.check_email.description'|trans({'%minutes%': link_minutes}) }}</twig:Empty:Description>
+            <twig:Empty:Description>{{ 'reset_password.check_email.not_received'|trans({'%minutes%': throttle_minutes}) }}</twig:Empty:Description>
+        </twig:Empty:Header>
+    </twig:Empty>
+{% endblock %}

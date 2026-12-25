@@ -171,7 +171,7 @@ final class DesignTokensTest extends TestCase
         $found = [];
         foreach ($this->templates() as $path => $contents) {
             // The kit's own parts (components/Card/Title.html.twig) and the pages without an account.
-            if (1 === preg_match('#^components/[^/]+/|^invitation/#', $path)) {
+            if (1 === preg_match('#^components/[^/]+/|^(invitation|reset_password)/#', $path)) {
                 continue;
             }
             if (str_contains($contents, '<h2')) {
