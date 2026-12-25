@@ -41,6 +41,7 @@ APP_SECRET=<openssl rand -hex 32>
 DEFAULT_URI=https://sport-tracking.mathisrome.fr
 DATABASE_URL=mysql://<user>:<password>@<host>:<port>/<database>?serverVersion=<version>-MariaDB&charset=utf8mb4
 MERCURE_JWT_SECRET=<openssl rand -hex 32>
+HEALTH_DATA_KEY=<openssl rand -base64 32, see below>
 MAILER_DSN=smtp://user:pass@smtp.example.com:587
 MAILER_FROM="Sport Tracking <no-reply@sport-tracking.mathisrome.fr>"
 VAPID_PUBLIC_KEY=<see below>
@@ -52,7 +53,7 @@ notifications: Apple refuses them all unless it is a real HTTPS address. `DATABA
 port, user and database given by OVH; percent-encode the password if it isn't URL-safe, and set
 `<version>` to the exact version of the OVH database (`SELECT VERSION();`, e.g. `11.4.5`, giving `serverVersion=11.4.5-MariaDB`).
 The server's IP must be allowed in the OVH database's authorised IPs. Compose refuses to start without
-`APP_SECRET`, `DATABASE_URL` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
+`APP_SECRET`, `DATABASE_URL`, `MERCURE_JWT_SECRET` and `HEALTH_DATA_KEY`. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
 
 The two `VAPID_*` keys sign the notifications sent to the athletes' devices (end of a rest, publications). Without both,
@@ -66,6 +67,19 @@ docker compose up -d --wait php && docker compose up -d worker   # after editing
 
 The private key stays in that file: never in the repository. Keep the same pair from then on: a device subscribes
 with the public key, so a new pair cuts off every device already registered until its owner's next visit to the app. The worker must be able to reach the push services over HTTPS (Google, Mozilla, Apple, Microsoft).
+
+`HEALTH_DATA_KEY` encrypts what athletes say about their body: the check-ins, and their notes on a session or an
+exercise (`HealthDataCipher`). Someone who opens the database, or gets a copy of it, can't read them without the key.
+Create it once, on the server:
+
+```sh
+echo "HEALTH_DATA_KEY=$(openssl rand -base64 32)" >> .env
+```
+
+**Keep a copy of the key in a password manager, away from the server and from the database backups.** Lost, that
+data is lost for good: nobody can decrypt it, and a restored backup needs the key it was written with. Never change it once
+the app has written with it: what was written before becomes unreadable. An unusable key stops the first deploy that needs it, before
+the database changes.
 
 ## Deploy (a tag)
 
@@ -88,6 +102,13 @@ To roll back (a migration isn't undone), on the server: set `TAG=<older tag>` in
 `docker compose pull && docker compose up -d --remove-orphans && docker compose up -d --wait php`
 (`--wait` on `php` only: the worker has no healthcheck). That takes one of the 10 kept images. Re-running
 the workflow of an older tag also works, but only within 30 days of its run, and it rebuilds the image.
+
+A version from before the encryption of health data can't read the encrypted columns: before going back to one, undo the
+migrations with the version still in place, which puts these columns back in clear:
+
+```sh
+docker compose run --rm --no-deps php php bin/console doctrine:migrations:migrate --no-interaction 'DoctrineMigrations\Version20261223144817'
+```
 
 The workflow reads the GitHub environment `production` (Settings, then Environments):
 

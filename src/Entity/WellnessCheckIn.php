@@ -8,7 +8,6 @@ use App\Enum\WellnessCriterion;
 use App\Enum\WellnessRating;
 use App\Repository\WellnessCheckInRepository;
 use App\Util\BlankText;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -17,6 +16,8 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * The session doesn't know it: Doctrine would read the inverse side of a 1–1 with one query for each
  * session of a list. Read it with WellnessCheckInRepository.
+ *
+ * Health data: the ratings and the note are encrypted in the database, no SQL can compare nor average them.
  */
 #[ORM\Entity(repositoryClass: WellnessCheckInRepository::class)]
 class WellnessCheckIn
@@ -32,31 +33,31 @@ class WellnessCheckIn
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private WorkoutSession $session;
 
-    #[ORM\Column(type: Types::SMALLINT, nullable: true, enumType: WellnessRating::class)]
+    #[ORM\Column(name: 'mood_encrypted', type: 'encrypted_integer', nullable: true, enumType: WellnessRating::class)]
     private ?WellnessRating $mood = null;
 
-    #[ORM\Column(type: Types::SMALLINT, nullable: true, enumType: WellnessRating::class)]
+    #[ORM\Column(name: 'sleep_encrypted', type: 'encrypted_integer', nullable: true, enumType: WellnessRating::class)]
     private ?WellnessRating $sleep = null;
 
-    #[ORM\Column(type: Types::SMALLINT, nullable: true, enumType: WellnessRating::class)]
+    #[ORM\Column(name: 'energy_encrypted', type: 'encrypted_integer', nullable: true, enumType: WellnessRating::class)]
     private ?WellnessRating $energy = null;
 
-    #[ORM\Column(type: Types::SMALLINT, nullable: true, enumType: WellnessRating::class)]
+    #[ORM\Column(name: 'soreness_upper_encrypted', type: 'encrypted_integer', nullable: true, enumType: WellnessRating::class)]
     private ?WellnessRating $sorenessUpper = null;
 
-    #[ORM\Column(type: Types::SMALLINT, nullable: true, enumType: WellnessRating::class)]
+    #[ORM\Column(name: 'soreness_lower_encrypted', type: 'encrypted_integer', nullable: true, enumType: WellnessRating::class)]
     private ?WellnessRating $sorenessLower = null;
 
-    #[ORM\Column(type: Types::SMALLINT, nullable: true, enumType: WellnessRating::class)]
+    #[ORM\Column(name: 'nutrition_encrypted', type: 'encrypted_integer', nullable: true, enumType: WellnessRating::class)]
     private ?WellnessRating $nutrition = null;
 
-    #[ORM\Column(type: Types::SMALLINT, nullable: true, enumType: WellnessRating::class)]
+    #[ORM\Column(name: 'stress_encrypted', type: 'encrypted_integer', nullable: true, enumType: WellnessRating::class)]
     private ?WellnessRating $stress = null;
 
-    #[ORM\Column(type: Types::SMALLINT, nullable: true, enumType: WellnessRating::class)]
+    #[ORM\Column(name: 'motivation_encrypted', type: 'encrypted_integer', nullable: true, enumType: WellnessRating::class)]
     private ?WellnessRating $motivation = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[ORM\Column(name: 'note_encrypted', type: 'encrypted_text', nullable: true)]
     private ?string $note = null;
 
     public function __construct(WorkoutSession $session)
