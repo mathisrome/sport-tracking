@@ -41,10 +41,12 @@ final class ActivityListenerTest extends WebTestCase
 
     public function testTheLoginAloneCancelsTheDeletion(): void
     {
-        // The redirect isn't followed: the login itself is enough.
         $this->logIn(UserFixtures::PASSWORD);
 
+        // Before the redirect is followed: the login itself is enough.
         $this->assertUsedToday();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Your account is kept');
     }
 
     public function testAWrongPasswordChangesNothing(): void
@@ -62,6 +64,18 @@ final class ActivityListenerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $this->assertUsedToday();
+    }
+
+    public function testAnOrdinaryLoginSaysNothing(): void
+    {
+        $user = $this->storedUser()->recordActivity(new \DateTimeImmutable('-2 days'));
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        self::assertNull($user->getInactivityWarnedAt());
+
+        $this->logIn(UserFixtures::PASSWORD);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextNotContains('body', 'Your account is kept');
     }
 
     private function logIn(string $password): void
