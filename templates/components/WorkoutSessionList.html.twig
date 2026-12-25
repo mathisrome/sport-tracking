@@ -19,6 +19,7 @@
                     <twig:ux:icon name="lucide:dumbbell" />
                 </twig:Empty:Media>
                 <twig:Empty:Title>{{ (filtered ? 'coaching.athlete.sessions.no_match' : 'coaching.athlete.sessions.empty')|trans }}</twig:Empty:Title>
+                {% if not filtered %}<twig:Empty:Description>{{ 'coaching.athlete.sessions.empty_help'|trans }}</twig:Empty:Description>{% endif %}
             </twig:Empty:Header>
         </twig:Empty>
     {% else %}

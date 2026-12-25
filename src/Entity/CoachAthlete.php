@@ -126,6 +126,20 @@ class CoachAthlete
         return $this;
     }
 
+    /**
+     * Whether the coach may read $session: launched since the link was accepted, on a program they wrote
+     * for the athlete. What the athlete did before, alone or with another coach stays theirs (§3).
+     * CoachAthleteRepository::whereSessionFollowedBy() says the same for a query.
+     */
+    public function covers(WorkoutSession $session): bool
+    {
+        return $this->isActive()
+            && $session->getAthlete() === $this->athlete
+            && $session->getProgram()->isAuthoredBy($this->coach)
+            && $this->acceptedAt instanceof \DateTimeImmutable
+            && $this->acceptedAt <= $session->getStartedAt();
+    }
+
     public function isActive(): bool
     {
         return CoachAthleteStatus::Active === $this->status;

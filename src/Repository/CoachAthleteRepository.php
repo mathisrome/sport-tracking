@@ -149,13 +149,26 @@ class CoachAthleteRepository extends ServiceEntityRepository
 
     /**
      * Keeps the rows of $qb whose $athlete (a path to a user, "p.athlete") is one of $coach's active
-     * athletes: a former one or a pending invitation gives nothing. The one place this rule is written
-     * for a query over all of a coach's athletes.
+     * athletes: a former one or a pending invitation gives nothing. Their sessions follow
+     * a narrower rule: whereSessionFollowedBy().
      */
     public static function whereActiveAthleteOf(QueryBuilder $qb, string $athlete, User $coach): QueryBuilder
     {
         return $qb
             ->andWhere(\sprintf('%s IN (SELECT IDENTITY(link.athlete) FROM %s link WHERE link.coach = :linkCoach AND link.status = :linkActive)', $athlete, CoachAthlete::class))
+            ->setParameter('linkCoach', $coach)
+            ->setParameter('linkActive', CoachAthleteStatus::Active);
+    }
+
+    /**
+     * Keeps the sessions of $qb, aliased "s" with their program as "p", that $coach may read: the rule of
+     * CoachAthlete::covers(), for a query.
+     */
+    public static function whereSessionFollowedBy(QueryBuilder $qb, User $coach): QueryBuilder
+    {
+        return $qb
+            ->andWhere('p.author = :linkCoach')
+            ->andWhere(\sprintf('EXISTS (SELECT 1 FROM %s link WHERE link.coach = :linkCoach AND link.athlete = p.athlete AND link.status = :linkActive AND link.acceptedAt <= s.startedAt)', CoachAthlete::class))
             ->setParameter('linkCoach', $coach)
             ->setParameter('linkActive', CoachAthleteStatus::Active);
     }

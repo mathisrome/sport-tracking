@@ -16,6 +16,7 @@ use App\Enum\SetChange;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Service\SessionReviewProvider;
+use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesUsers;
 use App\ValueObject\Load;
@@ -28,22 +29,25 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class SessionReviewProviderTest extends KernelTestCase
 {
+    use CreatesCoachAthleteLinks;
     use CreatesExercises;
     use CreatesUsers;
 
     private EntityManagerInterface $em;
+    private User $coach;
     private ProgramDay $day;
 
     protected function setUp(): void
     {
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         // Deleting the users (on re-creation) deletes their programs, sessions and the coach's exercises.
-        $coach = self::createUser('coach@session-review.test', [User::ROLE_COACH]);
+        $this->coach = self::createUser('coach@session-review.test', [User::ROLE_COACH]);
         $athlete = self::createUser('athlete@session-review.test', [User::ROLE_ATHLETE]);
-        $program = new Program($athlete, $coach, 'Force', new \DateTimeImmutable('2026-06-01'));
+        self::createActiveLink($this->coach, $athlete);
+        $program = new Program($athlete, $this->coach, 'Force', new \DateTimeImmutable('2026-06-01'));
         $this->day = $program->addWeek()->publish()->addDay('Haut du corps');
-        $this->day->addExercise(self::createExercise($coach, 'Bench Press'))->getPrescription()->setSets(3)->setReps(6, 8);
-        $this->day->addExercise(self::createExercise($coach, 'Curl', Muscle::Biceps))->getPrescription()->setSets(2)->setReps(12);
+        $this->day->addExercise(self::createExercise($this->coach, 'Bench Press'))->getPrescription()->setSets(3)->setReps(6, 8);
+        $this->day->addExercise(self::createExercise($this->coach, 'Curl', Muscle::Biceps))->getPrescription()->setSets(2)->setReps(12);
         $program->activate();
         $this->em->persist($program);
         $this->em->flush();
@@ -117,7 +121,7 @@ final class SessionReviewProviderTest extends KernelTestCase
         $this->log($curl, SetType::Work, [[12, 'PDC', '8.5']], WeightUnit::Kg);
         $this->em->flush();
 
-        $review = self::getContainer()->get(SessionReviewProvider::class)->build($session);
+        $review = self::getContainer()->get(SessionReviewProvider::class)->build($session, $this->coach);
 
         self::assertSame(4, $review->getSetCount());
         self::assertSame(33, $review->getRepCount());
@@ -127,7 +131,7 @@ final class SessionReviewProviderTest extends KernelTestCase
         self::assertSame(60, $review->durationMinutes);
         self::assertFalse($review->durationCorrected);
         $session->recordFeedback(null, 45, null);
-        $corrected = self::getContainer()->get(SessionReviewProvider::class)->build($session);
+        $corrected = self::getContainer()->get(SessionReviewProvider::class)->build($session, $this->coach);
         self::assertSame([45, true], [$corrected->durationMinutes, $corrected->durationCorrected]);
         self::assertSame(['A', 'B'], array_map(static fn (SessionReviewRow $row): string => $row->exercise->letter, $review->rows));
     }
@@ -139,7 +143,7 @@ final class SessionReviewProviderTest extends KernelTestCase
         $session->getExercises()[0]->setSkipped(true)->setAthleteNote('Épaule douloureuse');
         $this->em->flush();
 
-        $review = self::getContainer()->get(SessionReviewProvider::class)->build($session);
+        $review = self::getContainer()->get(SessionReviewProvider::class)->build($session, $this->coach);
 
         self::assertSame([0, 0, null], [$review->getSetCount(), $review->getRepCount(), $review->getAverageRpe()]);
         self::assertSame([true, false], array_map(static fn (SessionReviewRow $row): bool => $row->skipped, $review->rows));
@@ -180,7 +184,7 @@ final class SessionReviewProviderTest extends KernelTestCase
 
     private function row(WorkoutSession $session): SessionReviewRow
     {
-        return self::getContainer()->get(SessionReviewProvider::class)->build($session)->rows[0];
+        return self::getContainer()->get(SessionReviewProvider::class)->build($session, $this->coach)->rows[0];
     }
 
     /**

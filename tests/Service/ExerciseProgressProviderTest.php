@@ -154,13 +154,13 @@ final class ExerciseProgressProviderTest extends KernelTestCase
 
         self::assertSame(
             [$this->curl->getId(), $this->bench->getId()],
-            array_map(static fn (Exercise $exercise): ?int => $exercise->getId(), self::getContainer()->get(ExerciseProgressProvider::class)->exercises($this->athlete)),
+            array_map(static fn (Exercise $exercise): ?int => $exercise->getId(), self::getContainer()->get(ExerciseProgressProvider::class)->exercises($this->athlete, $this->athlete)),
         );
     }
 
     private function build(WeightUnit $unit = WeightUnit::Kg): ExerciseProgress
     {
-        return self::getContainer()->get(ExerciseProgressProvider::class)->build($this->athlete, $this->bench, $unit);
+        return self::getContainer()->get(ExerciseProgressProvider::class)->build($this->athlete, $this->bench, $this->athlete, $unit);
     }
 
     private function program(User $athlete): ProgramWeek

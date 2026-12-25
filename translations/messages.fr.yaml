@@ -95,11 +95,11 @@ coaching:
     dashboard:
         title: Tableau de bord coach
         empty_help: Invitez un athlète pour suivre son programme et ses séances ici.
-        no_program: Aucun programme actif
+        no_program: Aucun programme actif de votre part
         week: "Jours faits cette semaine : %done% sur %planned%"
         no_planned_day: Aucun jour prévu cette semaine
         last_session: Dernière séance le %date%
-        no_session: Aucune séance terminée
+        no_session: Aucune séance terminée sur vos programmes
         sessions: Dernières séances terminées
     athletes:
         title: Mes athlètes
@@ -151,7 +151,8 @@ coaching:
             sessions: Séances
             progress: Progression
         sessions:
-            empty: Aucune séance pour le moment.
+            empty: Aucune séance sur vos programmes pour le moment.
+            empty_help: Vous voyez ici les séances faites sur vos programmes depuis le début de votre suivi.
             no_match: Aucune séance ne correspond à ce filtre.
             filter:
                 all_statuses: Tous les statuts
@@ -161,6 +162,11 @@ coaching:
                 program: Programme
                 status: Statut
                 actions: Actions
+        programs:
+            empty: Vous n'avez pas encore créé de programme pour cet athlète.
+        progress:
+            empty: Aucune série enregistrée sur vos programmes.
+            empty_help: La progression compte les séances terminées sur vos programmes depuis le début de votre suivi.
 
 form_sheet:
     close: Fermer
@@ -359,6 +365,7 @@ program:
     publish:
         no_published_week: "Publiez au moins une semaine avant de publier le programme."
         other_active: "Cet athlète suit déjà un programme actif : archivez-le avant de publier celui-ci."
+        other_active_not_yours: "Cet athlète suit déjà un programme actif que vous n'avez pas créé. S'il l'a créé lui-même, demandez-lui de l'archiver avant de publier le vôtre."
     quota:
         title: Vous avez déjà créé votre programme
         description: "Un sportif crée lui-même un seul programme, même archivé ou supprimé. Les programmes créés par votre coach ne comptent pas : demandez-lui le suivant."
@@ -691,7 +698,7 @@ workout:
             equal: Identique
             none: Pas de comparaison
         compared_with: "Évolution par rapport à la séance du %date%."
-        first_time: Aucune séance précédente avec cet exercice.
+        first_time: Aucune séance précédente à comparer pour cet exercice.
         note: "Note de l'athlète"
 
 progress:

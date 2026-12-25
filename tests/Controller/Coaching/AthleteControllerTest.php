@@ -392,14 +392,12 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="athlete-tab-programs"][aria-selected="true"]', 'Programmes');
         self::assertSelectorTextContains('[data-test="athlete-tab-sessions"]', 'Séances');
 
-        // Programs tab: every program the athlete follows, whoever wrote it, and no one else's.
+        // Programs tab: the programs the coach wrote for the athlete, not the athlete's own nor another athlete's.
         $programs = $crawler->filter('[data-test="athlete-programs"]');
         self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"]', $byCoach->getId())));
-        self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"]', $bySelf->getId())));
+        self::assertCount(0, $programs->filter(\sprintf('[data-test="program-row-%d"]', $bySelf->getId())));
         self::assertCount(0, $programs->filter(\sprintf('[data-test="program-row-%d"]', $foreign->getId())));
-        // The coach duplicates what they wrote, not what the athlete wrote for themself.
         self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-duplicate"]', $byCoach->getId())));
-        self::assertCount(0, $programs->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-duplicate"]', $bySelf->getId())));
         self::assertStringNotContainsString('Athlète', $programs->filter('thead')->text(), 'Every row is the athlete\'s: no Athlete column.');
         self::assertSame('/programs/new?athlete='.$this->athlete->getId(), $crawler->filter('[data-test="athlete-program-new"]')->attr('href'));
 
@@ -416,7 +414,7 @@ final class AthleteControllerTest extends WebTestCase
         $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId().'?tab=sessions');
 
         self::assertSelectorExists('[data-test="athlete-tab-sessions"][aria-selected="true"]');
-        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance pour le moment.');
+        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance sur vos programmes pour le moment.');
 
         // A filtered session list, reloaded, opens back on its tab.
         $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId().'?session_status=completed');
