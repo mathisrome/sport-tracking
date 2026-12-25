@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\ProgramDay;
 use App\Entity\ProgramWeek;
 use App\Entity\User;
+use App\Entity\WellnessCheckIn;
 use App\Entity\WorkoutSession;
 use App\Enum\WorkoutSessionStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -122,6 +123,21 @@ class WorkoutSessionRepository extends ServiceEntityRepository
             ->join('w.program', 'p')
             ->andWhere('p.athlete = :athlete')
             ->setParameter('athlete', $athlete);
+    }
+
+    /**
+     * Whether the athlete said something about their body: a check-in, or a note on a session or an exercise.
+     */
+    public function hasHealthData(User $athlete): bool
+    {
+        $qb = $this->createQueryBuilder('s')
+            ->select('1')
+            ->leftJoin('s.exercises', 'e')
+            ->leftJoin(WellnessCheckIn::class, 'c', 'ON', 'c.session = s')
+            ->andWhere('c.id IS NOT NULL OR s.athleteNote IS NOT NULL OR e.athleteNote IS NOT NULL')
+            ->setMaxResults(1);
+
+        return [] !== self::whereAthlete($qb, 's', $athlete)->getQuery()->getScalarResult();
     }
 
     /**

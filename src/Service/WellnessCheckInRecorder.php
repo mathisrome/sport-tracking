@@ -16,7 +16,7 @@ use Symfony\Component\Lock\LockFactory;
 
 /**
  * How the athlete feels before a session (§4 journey 2, A3), which they may pass. Rights are checked by
- * the caller (WorkoutSessionVoter::PLAY).
+ * the caller (WorkoutSessionVoter::PLAY). Never offered nor kept without the athlete's consent (HealthDataConsent).
  */
 final readonly class WellnessCheckInRecorder
 {
@@ -34,6 +34,7 @@ final readonly class WellnessCheckInRecorder
     public function isOffered(WorkoutSession $session): bool
     {
         return $session->isInProgress()
+            && $session->getAthlete()->hasHealthDataConsent()
             && !array_any($session->getExercises(), $this->hasSets(...))
             && !$this->isGiven($session);
     }
@@ -51,6 +52,10 @@ final readonly class WellnessCheckInRecorder
      */
     public function save(WorkoutSession $session, WellnessCheckInData $data): bool
     {
+        if (!$session->getAthlete()->hasHealthDataConsent()) {
+            throw new \LogicException('The athlete has not consented to their health data being kept.');
+        }
+
         $lock = $this->lockFactory->createLock(WorkoutSessionRecorder::lockName($session->getAthlete()));
         $lock->acquire(true);
 

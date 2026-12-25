@@ -173,6 +173,7 @@ invitation:
         register: Create my account
         login: I already have an account
     register:
+        age: By creating an account, you confirm that you are at least 15.
         title: Create your account
         intro: Your account will be linked to your coach, %coach%.
         submit: Create my account and accept
@@ -911,3 +912,77 @@ profile:
             deleted: Your account has been deleted.
             wrong_password: Wrong password. Your account has not been deleted.
             last_admin: You are the only administrator. Your account has not been deleted.
+
+health_data:
+    title: Health data
+    question: Do you agree to the app keeping what you say about your body?
+    kept:
+        check_in: "How you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation)."
+        notes: Your notes, where you may mention a pain.
+    purpose: They are used to adapt your training. You see them, and so does your coach, for as long as they coach you.
+    refusal: "If you refuse, your programs, sessions and sets stay. Only the check-ins and the notes go away, even those already saved."
+    age: You must be at least 15 to agree.
+    change: You can change your mind from your profile.
+    answered:
+        given: You agreed on %date%.
+        refused: You refused on %date%.
+    status:
+        given: "Check-ins and notes: you agreed"
+        none: "Check-ins and notes: you have not agreed"
+    action:
+        give: Agree
+        refuse: Refuse
+        withdraw: Withdraw my consent
+    confirm:
+        title: Erase your check-ins and your notes?
+        description: "All those already saved will be erased, for you and for your coach. This cannot be undone. Your sessions and your sets stay. To keep a copy, download your data from your profile first."
+    flash:
+        given: You can now fill in your check-in and write notes.
+        refused: Your refusal is saved.
+        erased: Your check-ins and your notes have been erased.
+    more: All about your data
+
+privacy:
+    title: Privacy
+    controller:
+        title: Who is responsible for your data
+        name: "%name% is responsible for the data kept by Sport Tracking."
+        contact: "For any question or request:"
+        unset: The person responsible is not set on this installation.
+    age:
+        title: Minimum age
+        rule: The app is for people aged 15 and over.
+    account:
+        title: Your account
+        data: "We keep your name, your email, your password (in an unreadable form), your photo if you add one, your settings and your links with your coach or your athletes. If a coach invites you, we keep the email they typed."
+        basis: "This data is necessary for the service you use (contract). Only the photo is optional."
+    training:
+        title: Your training
+        data: "We keep your programs, your sessions and your sets: reps, loads, RPE, duration and rests."
+        basis: "This is what the service is for (contract): following your training and showing you your progress."
+    health:
+        title: Your health
+        data: "Only if you agree, we keep how you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation) and your notes on your sessions and exercises."
+        basis: "They are used to adapt your training. This is sensitive data: we ask for your explicit consent, and the app works without it."
+        withdraw: "You can withdraw this consent at any time from your profile, under “My data”. This data is then erased."
+    recipients:
+        title: Who sees your data
+        coach: "Your coach sees your training and, if you agree, your check-ins and notes, for as long as they coach you. After that, they no longer have access."
+        admin: "The administrator manages the accounts. The app does not show them your sessions. The people who maintain the server can technically access them."
+        providers: "OVH, our host, and Mailjet, which sends our emails, process data for us. We sell nothing and show no advertising."
+        youtube: "If you open an exercise's video, YouTube (Google) receives your IP address. Nothing is sent to it before that."
+        push: "If you turn notifications on, they go, encrypted, through your browser's service (Google, Apple, Mozilla or Microsoft), which may be outside the European Union."
+    retention:
+        title: For how long
+        account: "Your data is kept for as long as your account exists. When you delete it, the data is erased from the app."
+        health: Your check-ins and notes are erased earlier if you withdraw your consent.
+        coach: "If you are a coach, your athletes keep the programs you wrote for them, without your name."
+    cookies:
+        title: Cookies
+        use: "We only use the cookies the app needs to work: your login and your display preferences. None of them tracks you."
+    rights:
+        title: Your rights
+        list: "You can see, correct, retrieve or erase your data, restrict its use or object to it."
+        app: "From your profile, you can change your details, download your data and delete your account."
+        contact: "For anything else, write to the address at the top of this page."
+    complaint: "If you think your rights are not respected, you can contact the CNIL, the French data protection authority:"

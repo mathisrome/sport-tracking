@@ -24,6 +24,9 @@ services:
       # The app doesn't use Mercure, but the Caddyfile serves a hub: never with a known key.
       MERCURE_PUBLISHER_JWT_KEY: ${MERCURE_JWT_SECRET:?set MERCURE_JWT_SECRET in .env}
       MERCURE_SUBSCRIBER_JWT_KEY: ${MERCURE_JWT_SECRET:?set MERCURE_JWT_SECRET in .env}
+      # Who answers for the users' data, shown on the privacy page: required by law (GDPR, art. 13).
+      PRIVACY_CONTROLLER: ${PRIVACY_CONTROLLER:?set PRIVACY_CONTROLLER in .env}
+      PRIVACY_CONTACT: ${PRIVACY_CONTACT:?set PRIVACY_CONTACT in .env}
     volumes:
       - caddy_data:/data
       - caddy_config:/config

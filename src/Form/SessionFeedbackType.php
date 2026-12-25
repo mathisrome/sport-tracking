@@ -16,7 +16,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /**
  * What the athlete felt about a completed session (A5, §7 "Fin de séance"), typed on a phone: the
  * session RPE from a list (1 to 10), the duration on a numeric keyboard, the elapsed time as its
- * placeholder ("elapsed_minutes" option), and a note. Every field is optional.
+ * placeholder ("elapsed_minutes" option), and a note, left out ("with_note" option) without the athlete's consent
+ * (HealthDataConsent). Every field is optional.
  *
  * @extends AbstractType<SessionFeedbackData>
  */
@@ -50,8 +51,10 @@ final class SessionFeedbackType extends AbstractType
                 'help_translation_parameters' => ['%minutes%' => $options['elapsed_minutes']],
                 'required' => false,
                 'attr' => $durationAttr,
-            ])
-            ->add('note', TextareaType::class, [
+            ]);
+
+        if ($options['with_note']) {
+            $builder->add('note', TextareaType::class, [
                 'label' => 'workout.recap.field.note',
                 'required' => false,
                 'attr' => [
@@ -60,6 +63,7 @@ final class SessionFeedbackType extends AbstractType
                     'placeholder' => 'workout.recap.field.note_placeholder',
                 ],
             ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -67,7 +71,9 @@ final class SessionFeedbackType extends AbstractType
         $resolver->setDefaults([
             'data_class' => SessionFeedbackData::class,
             'elapsed_minutes' => null,
+            'with_note' => true,
         ]);
         $resolver->setAllowedTypes('elapsed_minutes', ['null', 'int']);
+        $resolver->setAllowedTypes('with_note', 'bool');
     }
 }

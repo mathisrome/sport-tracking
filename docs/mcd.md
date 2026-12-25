@@ -46,6 +46,8 @@ erDiagram
         json notification_prefs "push/mail par événement"
         string avatar_path "nullable"
         bool is_active
+        bool health_data_consent "nullable, null = pas encore répondu"
+        datetime health_data_consent_answered_at "nullable"
         datetime created_at
     }
 
@@ -314,6 +316,10 @@ progression par exercice (A7).
    privés partent aussi, sauf ceux prescrits ou joués chez un autre athlète : cet athlète en reçoit
    une copie privée (`Exercise::copyFor()`), vers laquelle pointent ses lignes, pour que ses programmes
    et son historique restent entiers. Le dernier administrateur actif ne peut pas supprimer son compte.
+   **Accord pour les données de santé** (RGPD, `HealthDataConsent`) : `user.health_data_consent` et la date
+   de la dernière réponse, qui sert de preuve. Sans accord, ni check-in ni note d'athlète
+   (`workout_session.athlete_note`, `session_exercise.athlete_note`) ; un refus ou un retrait efface ceux
+   déjà enregistrés. Les séries, le RPE et la durée restent.
 8. **Hors MCD** : table `messenger_messages` (transport Doctrine), gérée par Messenger.
 9. **Pas de données recalculables stockées** (révision du 27/11/2026) :
    - `youtube_id` est extrait de `youtube_url` en PHP (méthode de l'entité / un service),

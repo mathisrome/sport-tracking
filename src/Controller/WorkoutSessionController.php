@@ -86,13 +86,14 @@ final class WorkoutSessionController extends AbstractController
     }
 
     /**
-     * A3 · How the athlete feels, before their session. Not theirs to fill (their coach), or over: the session.
+     * A3 · How the athlete feels, before their session. Not theirs to fill (their coach), over, or without their
+     * consent (HealthDataConsent): the session.
      */
     #[Route('/{id<\d+>}/check-in', name: 'check_in', methods: ['GET'])]
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
     public function checkIn(WorkoutSession $session): Response
     {
-        if (!$this->isGranted(WorkoutSessionVoter::PLAY, $session)) {
+        if (!$this->isGranted(WorkoutSessionVoter::PLAY, $session) || !$session->getAthlete()->hasHealthDataConsent()) {
             return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()]);
         }
 
@@ -122,6 +123,7 @@ final class WorkoutSessionController extends AbstractController
             // Played by its athlete: full screen (data-focus-mode hides the app bar, app.css).
             'focus_mode' => $canPlay,
             'correction_left' => $this->correctionLeft($session),
+            'can_check_in' => $canPlay && $session->getAthlete()->hasHealthDataConsent(),
             // Skipped or mistaken: given or corrected as long as the session is in progress.
             'check_in_given' => $canPlay && $this->checkInRecorder->isGiven($session),
             'reviewed' => $this->isReviewedByCoach($session),

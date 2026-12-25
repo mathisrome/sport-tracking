@@ -45,6 +45,8 @@ MAILER_DSN=smtp://user:pass@smtp.example.com:587
 MAILER_FROM="Sport Tracking <no-reply@sport-tracking.mathisrome.fr>"
 VAPID_PUBLIC_KEY=<see below>
 VAPID_PRIVATE_KEY=<see below>
+PRIVACY_CONTROLLER="<name of the person or company that answers for the users' data>"
+PRIVACY_CONTACT=<their email address>
 ```
 
 `DEFAULT_URI` is used for the absolute links of mails sent by the worker, and tells the push services who sends the
@@ -52,7 +54,8 @@ notifications: Apple refuses them all unless it is a real HTTPS address. `DATABA
 port, user and database given by OVH; percent-encode the password if it isn't URL-safe, and set
 `<version>` to the exact version of the OVH database (`SELECT VERSION();`, e.g. `11.4.5`, giving `serverVersion=11.4.5-MariaDB`).
 The server's IP must be allowed in the OVH database's authorised IPs. Compose refuses to start without
-`APP_SECRET`, `DATABASE_URL` and `MERCURE_JWT_SECRET`. The other settings keep the defaults the image took from the repository's
+`APP_SECRET`, `DATABASE_URL`, `MERCURE_JWT_SECRET`, `PRIVACY_CONTROLLER` and `PRIVACY_CONTACT`: the last two are
+shown on the public privacy page (`/privacy`), and stay out of the repository. The other settings keep the defaults the image took from the repository's
 `.env` at build time.
 
 The two `VAPID_*` keys sign the notifications sent to the athletes' devices (end of a rest, publications). Without both,

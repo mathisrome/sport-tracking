@@ -82,6 +82,7 @@ final class SessionFeedbackForm extends AbstractController
     {
         return $this->createForm(SessionFeedbackType::class, SessionFeedbackData::fromSession($this->session), [
             'elapsed_minutes' => $this->session->getElapsedMinutes(),
+            'with_note' => $this->session->getAthlete()->hasHealthDataConsent(),
         ]);
     }
 }

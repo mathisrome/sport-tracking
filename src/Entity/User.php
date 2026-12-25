@@ -79,6 +79,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
+    /** Whether the app may keep what they say about their body (App\Service\HealthDataConsent); null until they answer. */
+    #[ORM\Column(nullable: true)]
+    private ?bool $healthDataConsent = null;
+
+    /** When they last answered: the proof of the consent (GDPR, art. 7). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $healthDataConsentAnsweredAt = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -287,6 +295,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         $this->active = $active;
 
         return $this;
+    }
+
+    public function answerHealthDataConsent(bool $given, \DateTimeImmutable $at): static
+    {
+        $this->healthDataConsent = $given;
+        $this->healthDataConsentAnsweredAt = $at;
+
+        return $this;
+    }
+
+    /**
+     * False as long as they haven't answered: nothing is kept without a clear yes.
+     */
+    public function hasHealthDataConsent(): bool
+    {
+        return true === $this->healthDataConsent;
+    }
+
+    /**
+     * Null until they answer.
+     */
+    public function getHealthDataConsentAnsweredAt(): ?\DateTimeImmutable
+    {
+        return $this->healthDataConsentAnsweredAt;
     }
 
     /**

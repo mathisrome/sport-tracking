@@ -35,6 +35,21 @@
     <section class="mt-2 flex w-full max-w-3xl flex-col gap-2" data-test="profile-data">
         <twig:SectionTitle id="profile-data-title">{{ 'profile.section.data'|trans }}</twig:SectionTitle>
         <twig:Item:Group role="group" aria-labelledby="profile-data-title">
+            {% if can_train %}
+                <twig:Item as="a" href="{{ path('app_health_data') }}" data-test="profile-health-data">
+                    <twig:Item:Content>
+                        <p class="font-medium">{{ 'health_data.title'|trans }}</p>
+                        <p class="text-sm text-muted-foreground">{{ ('health_data.status.' ~ (app.user.hasHealthDataConsent ? 'given' : 'none'))|trans }}</p>
+                    </twig:Item:Content>
+                    <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                </twig:Item>
+                <twig:Item:Separator />
+            {% endif %}
+            <twig:Item as="a" href="{{ path('app_privacy') }}" data-test="profile-privacy">
+                <twig:Item:Content class="font-medium">{{ 'privacy.title'|trans }}</twig:Item:Content>
+                <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+            </twig:Item>
+            <twig:Item:Separator />
             <twig:Item class="flex-col items-stretch gap-4 sm:flex-row sm:items-center">
                 <twig:Item:Content>
                     <p class="text-sm text-muted-foreground">{{ 'profile.export.help'|trans }}</p>

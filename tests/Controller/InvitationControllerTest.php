@@ -67,6 +67,9 @@ final class InvitationControllerTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/');
+        // A new account is first asked about its health data (HealthDataController).
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/health-data');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Invitation acceptée');

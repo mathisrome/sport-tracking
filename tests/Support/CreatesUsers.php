@@ -18,14 +18,18 @@ trait CreatesUsers
 {
     /**
      * @param list<string> $roles
-     * @param ?Locale      $locale profile language (null = browser language)
+     * @param ?Locale      $locale            profile language (null = browser language)
+     * @param ?bool        $healthDataConsent null = not asked yet: the home page then leads to the question
      */
-    private static function createUser(string $email, array $roles, ?Locale $locale = null, ?string $firstName = null, ?string $lastName = null): User
+    private static function createUser(string $email, array $roles, ?Locale $locale = null, ?string $firstName = null, ?string $lastName = null, ?bool $healthDataConsent = true): User
     {
         self::deleteUser($email);
 
         $container = static::getContainer();
         $user = new User()->setEmail($email)->setRoles($roles)->setLocale($locale)->setFirstName($firstName)->setLastName($lastName);
+        if (null !== $healthDataConsent) {
+            $user->answerHealthDataConsent($healthDataConsent, new \DateTimeImmutable());
+        }
         $user->setPassword($container->get(UserPasswordHasherInterface::class)->hashPassword($user, UserFixtures::PASSWORD));
         $em = $container->get(EntityManagerInterface::class);
         $em->persist($user);
