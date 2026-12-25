@@ -81,8 +81,8 @@ browser. The stack is the one of the checkout or worktree under review (`docker 
 --wait`), at `http://<checkout folder>.localhost` (http://sport-tracking.localhost for the main
 checkout); http://localhost lists the running ones (see `docs/dev-environment.md`).
 
-In a cloud session (`CLAUDE_CODE_REMOTE=true`), run the scripts described below with the VM's own node and Playwright,
-on `http://sport-tracking.localhost`, not in the image below.
+In a cloud session (`CLAUDE_CODE_REMOTE=true`), run the scripts described below with the VM's own node
+and Playwright, on `http://sport-tracking.localhost`, not in the Playwright image.
 
 Without those MCP tools (no Playwright plugin), walk the same path with Playwright scripts written
 in `.playwright-mcp/` (git-ignored; `var/` is a container-only volume, out of reach). This subagent

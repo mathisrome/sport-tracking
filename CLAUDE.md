@@ -182,7 +182,8 @@ Functional tests extend `WebTestCase`, service tests `KernelTestCase`; run `bin/
 - **Cloud session** (`CLAUDE_CODE_REMOTE=true`): run `.claude/bin/cloud-start` first, in the background;
   it turns on the git hooks and starts the stack. No worktree there: work in the checkout, on a branch in
   the format below created from `origin/main` (not the `claude/…` one the session was given), and never
-  merge: the merge gate doesn't run there. Subagents have no worktree either. The rest: `docs/dev-environment.md`, "Cloud session".
+  merge: the merge gate doesn't run there. Subagents have no worktree either. The rest:
+  `docs/dev-environment.md`, "Cloud session".
 - Right after entering the worktree, rename its branch to the format above with
   `git branch -m <type>/<issue>-<slug>`: a generated name (`claude/…`, `worktree-…`) never stays.
 - The git hooks (enabled by the session-start hook) refuse, in a Claude Code session, a commit on
