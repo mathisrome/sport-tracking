@@ -60,7 +60,7 @@ classify .claude/skills/follow-pr/SKILL.md sensitive
 classify .claude/rules/writing-fr.md sensitive
 classify docs/ci.md watched
 classify CLAUDE.md watched
-classify docs/ux-guidelines.md watched
+classify docs/DESIGN.md watched
 classify src/.claude/settings.json sensitive
 classify REVIEW.md sensitive
 classify Dockerfile sensitive

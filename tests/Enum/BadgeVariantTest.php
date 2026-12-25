@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A status has the colour of its meaning, the same one on every page (docs/ux-guidelines.md, "Badges").
+ * A status has the colour of its meaning, the same one on every page (docs/DESIGN.md, "Badges").
  */
 final class BadgeVariantTest extends TestCase
 {

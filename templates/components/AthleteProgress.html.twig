@@ -69,7 +69,7 @@
                                         data-row-link
                                         data-test="progress-session-open"
                                     >{{ row.session.startedAt|format_date('medium') }}</a>
-                                    {#- Under 48rem the other columns fold into these lines (docs/ux-guidelines.md, mobile first). -#}
+                                    {#- Under 48rem the other columns fold into these lines (docs/DESIGN.md, mobile first). -#}
                                     <div class="mt-2 flex flex-col gap-0 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="progress-session-summary">
                                         <p class="flex flex-wrap gap-x-4">
                                             <span>{{ 'progress.chart.load'|trans }} {{ load }}</span>

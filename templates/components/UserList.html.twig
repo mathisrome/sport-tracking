@@ -61,7 +61,7 @@
                     <twig:Table:Row data-test="user-row-{{ row.id }}">
                         <twig:Table:Cell class="font-medium wrap-anywhere whitespace-normal">
                             {{ row.name }}
-                            {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                            {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
                             <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="user-summary">
                                 <span class="break-all">{{ row.email }}</span>
                                 <span>{{ row.role|trans }}</span>

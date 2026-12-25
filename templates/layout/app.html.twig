@@ -15,7 +15,7 @@
     <a href="#main" data-turbo="false" class="fixed top-2 left-2 z-50 inline-flex min-h-11 -translate-y-24 items-center rounded-lg bg-background px-4 font-medium shadow outline-none focus:translate-y-0 focus:ring-2 focus:ring-ring" data-test="skip-link">{{ 'layout.skip_to_content'|trans }}</a>
     <twig:Sidebar:Provider>
         <twig:AppSidebar />
-        {#- Every signed-in page is on the grouped background, its content on white blocks (docs/ux-guidelines.md, "Page structure"). -#}
+        {#- Every signed-in page is on the grouped background, its content on white blocks (docs/DESIGN.md, "Page structure"). -#}
         <twig:Sidebar:Inset class="bg-grouped">
             {{ include('layout/_page_skeleton.html.twig') }}
             {#- Pinned while the page scrolls (Apple HIG, Navigation bars). The sidebar's toggle goes where the tab bar

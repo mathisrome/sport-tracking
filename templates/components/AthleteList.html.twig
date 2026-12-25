@@ -54,7 +54,7 @@
                                 data-row-link
                                 data-test="athlete-open"
                             >{{ link.athlete.displayName }}</a>
-                            {#- Under 48rem the other columns fold into this line (docs/ux-guidelines.md, mobile first). -#}
+                            {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
                             <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="athlete-summary">
                                 <span class="break-all">{{ link.athlete.email }}</span>
                                 <span>{{ 'coaching.athlete.since'|trans({'%date%': link.acceptedAt|format_date('medium')}) }}</span>

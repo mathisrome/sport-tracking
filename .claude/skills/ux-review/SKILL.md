@@ -1,6 +1,6 @@
 ---
 name: ux-review
-description: Review the user experience of this branch's UI changes in a real browser, against docs/ux-guidelines.md. Use once the PR is open and its CI is green, when it changes the UI or a shared PHP class (a hook refuses the merge otherwise), then a second and last time on the fixes; also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
+description: Review the user experience of this branch's UI changes in a real browser, against docs/DESIGN.md. Use once the PR is open and its CI is green, when it changes the UI or a shared PHP class (a hook refuses the merge otherwise), then a second and last time on the fixes; also when asked for a "UX review", "revue UX", "check the UI", "does this page work on mobile". Reports findings like REVIEW.md; it does not edit code.
 context: fork
 agent: ux-reviewer
 background: false
@@ -11,7 +11,7 @@ background: false
 The last review of a PR that changes the UI, once its CI is green, so after the CI's code and
 security reviews and their fixes, since a fix can change what users see: it checks what a coach, an
 athlete or the admin experiences, in a real browser.
-The rules are in `docs/ux-guidelines.md`; read them first. Report only; fixing is a separate step.
+The rules are in `docs/DESIGN.md`; read them first. Report only; fixing is a separate step.
 
 This review runs in a subagent (`ux-reviewer`) that doesn't see the conversation that wrote the
 code: everything it needs comes from the repository (the branch's diff, the docs) and the browser.
@@ -63,7 +63,7 @@ The first pass, or a whole review:
   controller, or a service for an email). Up to five pages, review them all; beyond that, pick one of
   each kind (list, detail, form) and of each role, and say in the report which ones.
 - Also look for where what the change shows comes back (the same block, the same label, the same
-  action, e.g. with `grep` on the block's title): the consistency rules of `docs/ux-guidelines.md`
+  action, e.g. with `grep` on the block's title): the consistency rules of `docs/DESIGN.md`
   ("Page structure") compare those places.
 - Empty list and no shared class changed: say "No UI change, nothing to review" and stop.
 
@@ -125,7 +125,7 @@ selectors of the next one. Each run starts a new, signed-out browser.
      fixture account's profile language.
   4. Keyboard: Tab through the main form or dialog once; focus visible, order logical, Escape closes
      a dialog.
-  5. **Apple HIG** (`docs/ux-guidelines.md`, "Apple's Human Interface Guidelines"): check what no
+  5. **Apple HIG** (`docs/DESIGN.md`, "Apple's Human Interface Guidelines"): check what no
      test measures. On a phone, the main sections in the bottom tab bar for the role and the app bar
      pinned while scrolling; on a tablet and a computer, the sidebar beside the page. A short form or
      a choice opens in a sheet, not a page of its own. The hierarchy reads from size and weight, one
@@ -154,7 +154,7 @@ Same format as `REVIEW.md`:
   widths and languages covered.
 - Each finding: **important** (a user can't finish the task, loses data or is misled), **nit**
   (friction, polish) or **pre-existing** (already there on `main`); the page and role; what happens,
-  step by step; the rule broken in `docs/ux-guidelines.md`; the screenshot; the `file:line` to change
+  step by step; the rule broken in `docs/DESIGN.md`; the screenshot; the `file:line` to change
   when you can find it.
 - Same problem in several places: one finding listing every place.
 - Taste is not a finding: report what breaks a rule of the guidelines or stops a user, not "I'd make
