@@ -55,7 +55,8 @@ above and this section, the code review takes the rest. What to look for in this
   before using it in a query. An entity LiveProp is never writable.
 - **CSRF and HTTP methods.** A classic route that changes data is POST-only with
   `#[IsCsrfTokenValid]`; no state change on GET.
-- **Invitation tokens** (`CoachAthlete::$token`). Unguessable (`random_bytes`), single-use, looked up
+- **Invitation tokens** (`CoachAthlete::$token`). Unguessable (`random_bytes`), single-use, expired after
+  `CoachAthlete::INVITATION_DAYS` days, looked up
   rather than compared by hand, never logged or put in a redirect. Accepting one never lets someone take over an
   existing account or pick their own role. Error messages don't reveal whether an email exists.
 - **Roles and ownership in forms.** A form a coach or an athlete submits never maps `roles`, the

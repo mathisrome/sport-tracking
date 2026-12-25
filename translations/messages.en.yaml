@@ -116,12 +116,15 @@ coaching:
         filter:
             search: Search a name or an email…
         invited_on: Invited on %date%
+        expires_on: Expires on %date%
+        expired: Expired
         invitations_empty: No pending invitation.
         field:
             name: Name
             email: Email
             since: Coached since
             invited_at: Invited on
+            expires_at: Expires on
             actions: Actions
         action:
             remove: Remove the athlete
@@ -133,6 +136,7 @@ coaching:
         cancel_invitation:
             title: Cancel the invitation sent to %email%?
             description: The link in the email will stop working.
+            description_expired: The link in the email no longer works. The invitation will leave this list.
         flash:
             invited: Invitation sent.
             removed: The athlete was removed from your list.
@@ -178,13 +182,14 @@ invitation:
         submit: Create my account and accept
     invalid:
         title: Invitation not found
-        description: This link is no longer valid, the invitation was already accepted or cancelled. Ask your coach to send you a new one.
+        description: "This link is no longer valid: the invitation has expired, or was already accepted or cancelled. Ask your coach to send you a new one."
     flash:
         accepted: Invitation accepted, your coach now follows your training.
     email:
         subject: "%coach% invites you to Sport Tracking"
         body: "%coach% invites you to join their coaching on Sport Tracking: they will build your programs and follow your sessions."
         cta: View the invitation
+        expires: The link is valid for %days% days.
         ignore: If you do not know this person, just ignore this message.
 
 registration:

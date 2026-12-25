@@ -27,7 +27,7 @@ use Symfony\Component\Security\Http\Util\TargetPathTrait;
  * Accepting a coach's invitation (§6.1), from the link of the invitation mail. Public: the invitee
  * may have no account yet. They log in (and come back here) or create an account, then accept.
  *
- * A link that is unknown, accepted or cancelled shows the same "invalid invitation" page.
+ * A link that is unknown, accepted, cancelled or expired shows the same "invalid invitation" page.
  */
 #[Route('/invitation/{token<[0-9a-f]{64}>}', name: 'app_invitation_')]
 final class InvitationController extends AbstractController

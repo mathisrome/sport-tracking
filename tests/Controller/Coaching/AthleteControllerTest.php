@@ -231,6 +231,29 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Vous ne suivez encore aucun athlète.');
     }
 
+    public function testCoachSeesAnExpiredInvitationAndCanInviteAgain(): void
+    {
+        $expired = self::createExpiredInvitation($this->coach, strtoupper(self::INVITED_EMAIL));
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', '/coaching/athletes');
+        self::assertSelectorTextContains(\sprintf('[data-test="invitation-row-%d"] [data-test="invitation-summary"]', $expired->getId()), 'Expirée');
+
+        $this->invitationForm()->submitForm(['invitation' => ['email' => self::INVITED_EMAIL]], 'invite');
+
+        self::assertResponseRedirects('/coaching/athletes');
+        self::assertQueuedEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(TemplatedEmail::class, $email);
+        self::assertEmailTextBodyContains($email, 'Le lien est valable 7 jours.');
+        self::assertEmailHtmlBodyContains($email, 'Le lien est valable 7 jours.');
+
+        // The new invitation takes the place of the expired one.
+        self::assertSame(CoachAthleteStatus::Ended, self::links()->find($expired->getId())?->getStatus());
+        $this->client->followRedirect();
+        self::assertSelectorCount(1, '[data-test^="invitation-row-"]');
+        self::assertSelectorTextContains('[data-test="invitation-summary"]', 'Expire le');
+    }
+
     public function testCoachCancelsAnInvitation(): void
     {
         $pending = self::createInvitation($this->coach, self::INVITED_EMAIL);

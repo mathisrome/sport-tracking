@@ -11,6 +11,7 @@ use App\Enum\AthleteSort;
 use App\Enum\CoachAthleteStatus;
 use App\Util\LikePattern;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -38,8 +39,8 @@ class CoachAthleteRepository extends ServiceEntityRepository
     }
 
     /**
-     * The invitation behind a link (§6.1), while it can still be accepted, with its coach (shown on
-     * every invitation page).
+     * The invitation behind a link (§6.1), while it can still be accepted (neither answered nor expired),
+     * with its coach (shown on every invitation page).
      */
     public function findPendingByToken(string $token): ?CoachAthlete
     {
@@ -48,9 +49,10 @@ class CoachAthleteRepository extends ServiceEntityRepository
             ->addSelect('c')
             ->join('ca.coach', 'c')
             ->where('ca.token = :token')
-            ->andWhere('ca.status = :pending')
+            ->andWhere('ca.status = :pending AND ca.invitedAt > :expiredBefore')
             ->setParameter('token', $token)
             ->setParameter('pending', CoachAthleteStatus::Pending)
+            ->setParameter('expiredBefore', self::expiredBefore(), Types::DATETIME_IMMUTABLE)
             ->getQuery()
             ->getOneOrNullResult();
     }
@@ -93,7 +95,7 @@ class CoachAthleteRepository extends ServiceEntityRepository
     }
 
     /**
-     * C6 · the coach's invitations waiting for an answer, newest first.
+     * C6 · the coach's invitations without an answer, expired ones included, newest first.
      *
      * @return list<CoachAthlete>
      */
@@ -104,7 +106,7 @@ class CoachAthleteRepository extends ServiceEntityRepository
 
     /**
      * The coach's open link with this email, case-insensitively: an athlete whose account has this
-     * email, or an invitation sent to it and not answered yet.
+     * email, or an invitation sent to it that can still be accepted.
      */
     public function findOpenForCoachAndEmail(User $coach, string $email): ?CoachAthlete
     {
@@ -112,16 +114,37 @@ class CoachAthleteRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('ca')
             ->leftJoin('ca.athlete', 'a')
             ->where('ca.coach = :coach')
-            ->andWhere('(ca.status = :active AND LOWER(a.email) = :email) OR (ca.status = :pending AND LOWER(ca.invitedEmail) = :email)')
+            ->andWhere('(ca.status = :active AND LOWER(a.email) = :email) OR (ca.status = :pending AND ca.invitedAt > :expiredBefore AND LOWER(ca.invitedEmail) = :email)')
             ->setParameter('coach', $coach)
             ->setParameter('active', CoachAthleteStatus::Active)
             ->setParameter('pending', CoachAthleteStatus::Pending)
+            ->setParameter('expiredBefore', self::expiredBefore(), Types::DATETIME_IMMUTABLE)
             ->setParameter('email', mb_strtolower($email))
             // "active" sorts before "pending": an athlete already coached wins over a stale invitation.
             ->orderBy('ca.status')
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * The coach's expired invitations to this email, case-insensitively.
+     *
+     * @return list<CoachAthlete>
+     */
+    public function findExpiredForCoachAndEmail(User $coach, string $email): array
+    {
+        /* @var list<CoachAthlete> */
+        return $this->createQueryBuilder('ca')
+            ->where('ca.coach = :coach')
+            ->andWhere('ca.status = :pending AND ca.invitedAt <= :expiredBefore')
+            ->andWhere('LOWER(ca.invitedEmail) = :email')
+            ->setParameter('coach', $coach)
+            ->setParameter('pending', CoachAthleteStatus::Pending)
+            ->setParameter('expiredBefore', self::expiredBefore(), Types::DATETIME_IMMUTABLE)
+            ->setParameter('email', mb_strtolower($email))
+            ->getQuery()
+            ->getResult();
     }
 
     /**
@@ -135,5 +158,11 @@ class CoachAthleteRepository extends ServiceEntityRepository
             ->andWhere(\sprintf('%s IN (SELECT IDENTITY(link.athlete) FROM %s link WHERE link.coach = :linkCoach AND link.status = :linkActive)', $athlete, CoachAthlete::class))
             ->setParameter('linkCoach', $coach)
             ->setParameter('linkActive', CoachAthleteStatus::Active);
+    }
+
+    /** An invitation sent at this moment or before has expired (CoachAthlete::isExpired()). */
+    private static function expiredBefore(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable(\sprintf('-%d days', CoachAthlete::INVITATION_DAYS));
     }
 }

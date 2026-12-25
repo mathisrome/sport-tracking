@@ -25,7 +25,7 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * C6 · My athletes: the coach's athletes and pending invitations, invite by email, remove an
+ * C6 · My athletes: the coach's athletes and unanswered invitations, invite by email, remove an
  * athlete or cancel an invitation. C2 · An athlete's page: their programs, their sessions and their progression.
  */
 #[Route('/coaching/athletes', name: 'app_coaching_athlete_')]
