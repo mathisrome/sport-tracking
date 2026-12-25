@@ -138,7 +138,8 @@ the rest: access, users' data, production, and the checks themselves.
 
 In every case, `sensitive` also for a `CLAUDE.md` or `docs/` diff that removes, loosens or makes
 optional a rule about merging, reviews (the UX review included), tests, access, data, security,
-production or architecture. A display or writing rule that changes with the product is `medium`.
+accessibility, production or architecture. A display or writing rule that changes with the product is
+`medium`.
 Docs describing what the PR adds or fixes are judged like the code they describe. A `sensitive`
 change gets a thorough review, and the author reads it themself before merging. When in doubt between
 two levels, the review takes the higher one. Claude's review in the CI reads these rules, `CLAUDE.md`,

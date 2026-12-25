@@ -70,6 +70,8 @@ classify frankenphp/Caddyfile sensitive
 classify frankenphp/conf.d/10-app.ini sensitive
 classify frankenphp/conf.d/20-app.prod.ini sensitive
 classify frankenphp/conf.d/30-env.ini sensitive
+classify frankenphp/dev.ini sensitive
+classify frankenphp/ini sensitive
 classify frankenphp/conf.d/20-app-dev.ini sensitive
 classify frankenphp/conf.d/extra/app.conf sensitive
 classify compose.prod.yaml sensitive

@@ -53,5 +53,5 @@
 # frankenphp/ but PHP's development settings (*.dev.ini, in watched-paths.txt): grep -E can't exclude, so
 # the second pattern lists every ending other than ".dev.ini".
 ^Dockerfile
-^frankenphp/.*([^i]|[^n]i|[^i]ni|[^.]ini|[^v]\.ini|[^e]v\.ini|[^d]ev\.ini|[^.]dev\.ini)$
+^frankenphp.*([^i]|[^n]i|[^i]ni|[^.]ini|[^v]\.ini|[^e]v\.ini|[^d]ev\.ini|[^.]dev\.ini)$
 ^compose\.prod\.ya?ml$
