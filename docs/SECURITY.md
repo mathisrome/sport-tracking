@@ -40,8 +40,8 @@ all once it ends.
 
 Not findings, and nothing to build against them unless the owner asks:
 
-- **The admin and whoever runs the server are trusted.** The app's pages show the admin no training
-  data, but the database isn't encrypted field by field against someone who already has access to it.
+- **The admin and whoever runs the server are trusted**, though the app's pages show the admin no
+  training data.
 - **Someone holding an unlocked phone** that is logged in acts as its owner. Playing a session never asks for
   the password again: at the gym, it would cost every athlete more than it protects.
 - **A password is enough to log in**: no second factor while the app is in beta.
