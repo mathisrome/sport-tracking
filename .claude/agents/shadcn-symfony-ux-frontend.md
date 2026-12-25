@@ -45,6 +45,6 @@ Symfony (version in `composer.json`), Symfony UX 3 (Live/Twig Components, Turbo,
    New icon: `bin/console ux:icons:lock`.
 7. Verify: Live Component tests (`tests/Twig/Components/`), `bin/console lint:twig templates/`,
    `lint:translations` and `debug:translation fr --only-missing` (then `en`), and a real browser
-   check (Playwright headless) of every changed Live Component, at 375 px and on desktop, FR and EN.
+   check (`bin/browser`) of every changed Live Component, at 375 px and on desktop, FR and EN.
 
 Explain your choices briefly in French.

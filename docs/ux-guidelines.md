@@ -28,7 +28,7 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   for every role: the kit's components grow to 44 px under `pointer-coarse:` and keep their compact
   size with a mouse. A custom control does the same (`pointer-coarse:min-h-11`, `pointer-coarse:size-11`);
   a checkbox's label is its touch target. Two targets side by side don't overlap. A link inside running
-  text is the only exception. The page walk of the CI (`tests/Browser/pages.spec.mjs`) fails on a
+  text is the only exception. The page walk of the CI (`tests/Browser/PagesTest.php`) fails on a
   smaller one, or a page that scrolls sideways, at 375 px and at 768 px.
 - Form fields use 17 px text on a phone (`text-base md:text-sm`): under 16 px, Safari zooms the page in
   when the field is touched. The CI's page walk fails on a smaller one, and on a page wider than the
@@ -41,7 +41,7 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   entry without a tab is reached from a page (the home cards, the coach dashboard's included, "Se déconnecter" at the end of the
   profile), but the admin dashboard, left out while it is a "coming soon" page. A focus page
   (a session played) hides it for its own bar. What the keyboard reaches scrolls above it, never behind
-  (`scroll-padding-bottom` in `app.css`, `tab_bar_controller.js`; `tab-bar-focus.spec.mjs`). The page header stays pinned at the top while the page
+  (`scroll-padding-bottom` in `app.css`, `tab_bar_controller.js`; `TabBarFocusTest`). The page header stays pinned at the top while the page
   scrolls.
 - On a phone, a list row whose item has its own page with the same actions keeps only its main one
   (edit, or open): the others (duplicate, archive) come back in the row from 48rem (`ProgramList`). A
@@ -110,14 +110,14 @@ points; on the web, 1 pt is 1 CSS px.
 |---|---|---|
 | semantic colours, type scale, system font in classes and stylesheets | `tests/Architecture/DesignTokensTest.php` | after Claude writes a template, a controller or a stylesheet (`.claude/hooks/design-tokens.sh`), at each commit that stages one (`.githooks/pre-commit`), in the CI |
 | type scale at iOS's sizes, a dark value for each colour token, a large title on each signed-in page, `<twig:SectionTitle>` for each section's title, no outlined empty state | the same test | the same |
-| the grouped background on every signed-in page, its header included | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
+| the grouped background on every signed-in page, its header included | the CI's page walk, `tests/Browser/PagesTest.php` | in the CI, on every page, for every role |
 | badges with a meaning, a chevron on the rows that open a page, the back link above the title, two corner radii | `tests/Architecture/PageStructureTest.php` | in the CI |
 | 8 px grid | `tests/Architecture/SpacingScaleTest.php` | the same |
-| system font, no text under 11 px nor off the type scale as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/pages.spec.mjs` | in the CI, on every page, for every role |
+| system font, no text under 11 px nor off the type scale as rendered, no page wider than its window (1280, 768, 375 px), contrast in the light and the dark appearance (the dark pass checks something once `app.css` follows `prefers-color-scheme`) | the CI's page walk, `tests/Browser/PagesTest.php` | in the CI, on every page, for every role |
 | 44 × 44 px targets, 16 px fields, no table scrolling sideways | the same, on the 375 px and 768 px touch walks | in the CI |
 | navigation, sheets, hierarchy, what no code measures | `/ux-review` (its "Apple HIG" pass) | on each PR that changes the UI, once its CI is green, before the merge |
 
-An exception to a test goes in the test itself (`EXCEPTIONS`, `AXE_KNOWN`), with its reason.
+An exception to a test goes in the test itself (`EXCEPTIONS`), with its reason.
 
 ## 2. Page structure
 

@@ -32,13 +32,13 @@ Don't say a task is done: show that it works. Run what applies, from the checkou
 | templates | `bin/console lint:twig templates/` |
 | translations or UI text | `bin/console lint:translations` and `debug:translation fr --only-missing` (then `en`) |
 | entities | `bin/console doctrine:schema:validate` and a migration from `make:migration` |
-| a page, a Live Component, a Stimulus controller | open it in a headless browser (Playwright), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/`, `docs/ci.md`); run only the browser specs the change concerns, the whole walk runs on GitHub |
+| a page, a Live Component, a Stimulus controller | open it in a headless browser (`bin/browser`, docs/dev-environment.md, "By hand"), use it, and show a screenshot; a new page must be reached by the CI's page walk (`tests/Browser/PagesTest.php`, `docs/ci.md`); run only the browser tests the change concerns, the whole suite runs on GitHub |
 | a new icon | `bin/console ux:icons:lock` |
 
 Several sessions share this machine: the whole PHPUnit suite, browser tests and the UX review go one at
 a time, whatever the worktree. The tests go through `.claude/bin/heavy-queue run <command>` (in the
 background: it may wait for its turn); `guard-bash.sh` refuses them otherwise, and the whole browser
-walk altogether. `/ux-review` takes its turn itself (`heavy-queue acquire`).
+suite altogether. `/ux-review` takes its turn itself (`heavy-queue acquire`).
 
 On a large change (a new page, a new service), `/simplify` can run first: it looks for code that
 rewrites an existing component or service and applies its own fixes. Read its diff like a human's and
@@ -90,7 +90,7 @@ controllers can go to the project's agent `shadcn-symfony-ux-frontend` (`.claude
 subagent that develops follows the same rules as the session: it reads this file,
 `docs/live-components.md`, `docs/ui-kit.md` and the Symfony UX skills of `.claude/skills/`, works in its own worktree
 (`isolation: "worktree"`), runs its stack, checks and reviews there, `/ux-review` included, and stops
-its stack (`docker compose down -v`) before handing back. A subagent that can't run a review itself
+its stack (`docker compose --profile '*' down -v`) before handing back. A subagent that can't run a review itself
 says so, and the main session runs it on its branch. It hands back the text of each local review it
 ran, with its findings and what it did about them, so the PR publishes them as comments with their
 markers. `ux-reviewer` is started by `/ux-review` only, to review without seeing the conversation. A
