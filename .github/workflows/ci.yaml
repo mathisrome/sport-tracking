@@ -3,10 +3,11 @@
 # done" checklist. Three jobs in parallel, each with its own stack: `checks` (static analysis, lint,
 # translations, schema, icons, Composer lock, known vulnerabilities), `tests` (PHPUnit, and on a pull
 # request the coverage and mutation testing of the changed lines) and `browser` (the tests that need a real
-# browser, every page opened by each role included, tests/Browser/). Each check is its own step: a failure names
+# browser, every page opened by each role included, tests/Browser/), split between shards. Each check is its own step: a failure names
 # what broke, and the steps after it still run (`if: !cancelled()`) so one run reports every problem.
 # The job names `checks` and `tests` are the check names the merge gate (.claude/hooks/merge-gate.sh)
-# waits for, with `review` from claude-review.yaml: renaming one means updating it there.
+# waits for, with `review` from claude-review.yaml: renaming one means updating it there. The ruleset of main
+# requires `browser` too.
 #
 # The dev image comes from the GitHub Actions cache (.github/actions/dev-stack).
 #
@@ -19,7 +20,7 @@
 # Nothing is redone on content already checked: the `reuse` job (.github/ci/reuse.sh) compares, on a
 # push to main, the commit with the pull request it comes from. Same content and the pull request's CI
 # passed: `tests` and `browser` are skipped, and only `checks` runs (and writes the main caches the pull requests
-# start from: image, vendor/, php-cs-fixer). On a version tag (deploy.yaml), main's CI already passed on
+# start from: images, vendor/, php-cs-fixer). On a version tag (deploy.yaml), main's CI already passed on
 # this very commit: the three jobs are skipped. When in doubt, or if `reuse` fails, everything runs. To
 # re-run everything by hand on main: `gh workflow run ci.yaml`.
 name: CI
@@ -182,6 +183,22 @@ jobs:
             exit 1
           fi
 
+      - name: Browsers image, for the cache of the pull requests
+        # Here, as main skips the browser tests a pull request already passed.
+        if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: docker/bake-action@v7
+        with:
+          source: .
+          pull: true
+          files: |
+            compose.yaml
+            compose.override.yaml
+          targets: browsers
+          set: |
+            *.output=type=cacheonly
+            *.cache-from=type=gha,scope=browsers-refs/heads/main
+            *.cache-to=type=gha,scope=browsers-refs/heads/main,mode=max
+
       - name: Save the analysis cache
         # Only when everything passed: a cache never comes from a failed analysis.
         if: success()
@@ -270,11 +287,16 @@ jobs:
         if: failure()
         run: docker compose logs php database
 
-  browser:
+  # The browser tests, one after the other in a stack, take 12 minutes: each shard runs its share in its own.
+  browser-shard:
     needs: reuse
     if: ${{ !cancelled() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     env:
       COMPOSE_PROJECT_NAME: sport-tracking-ci
     steps:
@@ -304,23 +326,45 @@ jobs:
           set: |
             *.cache-from=type=gha,scope=browsers-${{ github.ref }}
             *.cache-from=type=gha,scope=browsers-refs/heads/main
-            *.cache-to=type=gha,scope=browsers-${{ github.ref }},mode=max
+            ${{ matrix.shard == 1 && format('*.cache-to=type=gha,scope=browsers-{0},mode=max', github.ref) || '' }}
 
       - name: Start the browsers
         run: docker compose up --wait --wait-timeout 60 --no-build browsers
 
       - name: Browser tests (PHPUnit, Panther)
         # On the fixtures of BrowserWalkFixtures, loaded into the dev database by the entrypoint.
-        run: docker compose exec -T php bin/phpunit --testsuite browser
+        # Dealt one by one: the long ones (PagesTest's walks) follow each other in the list.
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ strategy.job-total }}
+        run: |
+          docker compose exec -T php bin/phpunit --testsuite browser --list-test-ids | grep '::' > all-tests.txt
+          awk -v shard="$SHARD" -v shards="$SHARDS" 'NR % shards == shard - 1' all-tests.txt > shard-tests.txt
+          echo "$(wc -l < shard-tests.txt) of $(wc -l < all-tests.txt) tests"
+          test -s shard-tests.txt
+          docker compose exec -T php bin/phpunit --testsuite browser --test-id-filter-file shard-tests.txt
 
       - name: Screenshots of the failures
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: browser
+          name: browser-${{ matrix.shard }}
           path: tests/Browser/results/
           retention-days: 14
 
       - name: Stack logs
         if: failure()
         run: docker compose logs php database browsers
+
+  # The check the ruleset of main requires, whatever the number of shards.
+  browser:
+    needs: [reuse, browser-shard]
+    # A skipped job counts as passed: this one always answers, unless `reuse` said the tests already passed.
+    if: ${{ always() && needs.reuse.outputs.passed != 'tests' && needs.reuse.outputs.passed != 'all' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every shard passed
+        env:
+          RESULT: ${{ needs.browser-shard.result }}
+        run: test "$RESULT" = success

@@ -152,6 +152,8 @@ final class GroupedBlockTest extends BrowserTestCase
         }
         $next->tap();
         $this->page->answer(false);
+        // The errors of the emptied fields push "Delete" down when they come.
+        $this->page->waitUntilIdle();
         $this->set('remove')->tap();
         $this->set('remove')->assertCount(0);
         $next->tap();
