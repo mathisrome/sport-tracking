@@ -450,6 +450,7 @@ program:
         sets_reps: "%sets% × %reps%"
         sets_reps_range: "%sets% × %min%–%max%"
         sets_amrap: "%sets% × AMRAP"
+        timed: "%volume% au chrono"
         rest_none: Sans repos
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
@@ -512,11 +513,13 @@ program:
 
 prescription:
     help:
+        timed: "Le plus vite possible : l'athlète chronomètre chaque série."
         warmup: "Nombre de séries ou fourchette, sans repos. L'athlète saisit au moins le minimum : 0-1 est facultatif."
         tempo: "Contrôlé, Avec pause, ou en chiffres : 3-1-1"
         rest_seconds: "0 ou vide : enchaîner sans repos."
         technique_block: "Type du bloc : il se change dans l'en-tête du bloc."
     field:
+        timed: Au chrono
         target_muscle: Muscle ciblé
         technique: Technique
         warmup: Échauffement
@@ -606,6 +609,16 @@ workout:
         date: "%name%, %date%"
         empty: "Aucune séance terminée avec cet exercice : c'est la première fois."
     set:
+        time:
+            start: Lancer
+            start_label: Lancer le chronomètre pour %set%
+            stop: Arrêter
+            stop_label: Arrêter le chronomètre pour %set%
+            cancel: Annuler
+            minutes_short: min
+            seconds_short: s
+            previous: "{0,1}Dernière fois : %count% répétition en %time%|]1,Inf[Dernière fois : %count% répétitions en %time%"
+            beaten: Temps battu
         table: Séries de %name%
         warmup_label: Échauffement %number%
         warmup_short: É%number%
@@ -627,6 +640,9 @@ workout:
             load: Charge (%unit%)
             action: Valider
         field:
+            time: Temps
+            minutes: "Temps, minutes"
+            seconds: "Temps, secondes"
             reps: Reps
             load: Charge
             rpe: RPE

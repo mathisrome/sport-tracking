@@ -1,0 +1,141 @@
+import { Controller } from '@hotwired/stimulus';
+import { getComponent } from '@symfony/ux-live-component';
+
+/** What the two fields can hold: 99 min 59. */
+const MAX_SECONDS = 5999;
+
+/**
+ * Times a set done as fast as possible (SetLogForm): "Start", then "Stop" writes the time in the minutes and seconds
+ * fields, where it can be corrected. "Validate" pressed while it runs stops it first. "Cancel" gives the run up and
+ * leaves the fields as they were.
+ *
+ * What is kept is the instant it started, in the phone's storage: reloading the page, closing the app or losing the
+ * network changes nothing to the time. A time stopped but not validated yet is kept too, until it is corrected by
+ * hand or its set is logged. Without storage (private browsing), it runs as long as the page.
+ */
+export default class extends Controller {
+    static targets = ['idle', 'running', 'readout', 'start', 'stop', 'minutes', 'seconds'];
+    static values = { key: String, logged: Boolean };
+
+    #timeout;
+    /** { startedAt } while it runs, { seconds } once stopped, null otherwise. */
+    #state = null;
+
+    initialize() {
+        this.update = this.update.bind(this);
+        this.onClick = (event) => {
+            if (event.target.closest('[type="submit"]') && this.#state?.startedAt) {
+                this.stop();
+            }
+        };
+        this.onInput = (event) => {
+            if (this.minutesTargets.includes(event.target) || this.secondsTargets.includes(event.target)) {
+                this.#keep(null);
+            }
+        };
+    }
+
+    connect() {
+        // Before the form is sent, so that the time goes with it.
+        this.element.addEventListener('click', this.onClick, true);
+        this.element.addEventListener('input', this.onInput);
+        document.addEventListener('visibilitychange', this.update);
+        if (this.loggedValue) {
+            return;
+        }
+        this.#state = this.#read();
+        this.update();
+        this.#restore();
+    }
+
+    disconnect() {
+        this.element.removeEventListener('click', this.onClick, true);
+        this.element.removeEventListener('input', this.onInput);
+        document.removeEventListener('visibilitychange', this.update);
+        clearTimeout(this.#timeout);
+    }
+
+    /** The set was logged: its time is in it. Deleted since, it starts again from nothing. */
+    loggedValueChanged(logged) {
+        if (logged) {
+            this.#keep(null);
+            clearTimeout(this.#timeout);
+        }
+    }
+
+    start() {
+        this.#keep({ startedAt: Date.now() });
+        this.update();
+        this.stopTarget.focus();
+    }
+
+    stop() {
+        this.#fill(this.#elapsed());
+        this.update();
+        this.startTarget.focus();
+    }
+
+    cancel() {
+        this.#keep(null);
+        this.update();
+        this.startTarget.focus();
+    }
+
+    update() {
+        clearTimeout(this.#timeout);
+        const running = Boolean(this.#state?.startedAt);
+        this.idleTargets.forEach((element) => (element.hidden = running));
+        this.runningTargets.forEach((element) => (element.hidden = !running));
+        if (running && this.hasReadoutTarget) {
+            const seconds = this.#elapsed();
+            this.readoutTarget.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+            this.#timeout = setTimeout(this.update, 1000 - ((Date.now() - this.#state.startedAt) % 1000));
+        }
+    }
+
+    /** Puts back a time stopped before the page was reloaded, once Live listens: it would not know of it otherwise. */
+    async #restore() {
+        await getComponent(this.element);
+        if (this.#state?.seconds && this.hasMinutesTarget && '' === this.minutesTarget.value && '' === this.secondsTarget.value) {
+            this.#fill(this.#state.seconds);
+        }
+    }
+
+    /** Whole seconds, as shown. */
+    #elapsed() {
+        return Math.min(MAX_SECONDS, Math.max(0, Math.floor((Date.now() - this.#state.startedAt) / 1000)));
+    }
+
+    #fill(elapsed) {
+        // The server refuses a time of 0.
+        const seconds = Math.max(1, elapsed);
+        const fields = [[this.minutesTarget, Math.floor(seconds / 60)], [this.secondsTarget, seconds % 60]];
+        fields.forEach(([field, value]) => (field.value = value));
+        // As if typed: the row counts as not saved yet (unsaved_sets_controller.js) and Live reads the fields.
+        for (const type of ['input', 'change']) {
+            fields.forEach(([field]) => field.dispatchEvent(new Event(type, { bubbles: true })));
+        }
+        this.#keep({ seconds });
+    }
+
+    #read() {
+        try {
+            return JSON.parse(localStorage.getItem(this.keyValue));
+        } catch {
+            return null;
+        }
+    }
+
+    #keep(state) {
+        this.#state = state;
+        try {
+            if (null === state) {
+                localStorage.removeItem(this.keyValue);
+            } else {
+                localStorage.setItem(this.keyValue, JSON.stringify(state));
+            }
+        } catch {
+            // Storage refused (private browsing): the page keeps it.
+        }
+    }
+}

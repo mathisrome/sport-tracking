@@ -13,7 +13,8 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
  * One set of a session (§7 "Série réalisée"), typed at the gym on a phone: numeric keyboards
- * (inputmode), the load in the profile unit or a free label, the RPE with a decimal comma.
+ * (inputmode), the load in the profile unit or a free label, the RPE with a decimal comma. The
+ * time, in minutes and seconds, only on a work set of a timed exercise ("timed").
  *
  * @extends AbstractType<SetLogData>
  */
@@ -36,6 +37,19 @@ final class SetLogType extends AbstractType
                 'required' => false,
                 'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4],
             ]);
+        if ($options['timed']) {
+            $builder
+                ->add('minutes', IntegerType::class, [
+                    'label' => 'workout.set.field.minutes',
+                    'required' => false,
+                    'attr' => ['inputmode' => 'numeric', 'autocomplete' => 'off', 'min' => 0, 'max' => 99],
+                ])
+                ->add('seconds', IntegerType::class, [
+                    'label' => 'workout.set.field.seconds',
+                    'required' => false,
+                    'attr' => ['inputmode' => 'numeric', 'autocomplete' => 'off', 'min' => 0, 'max' => 59],
+                ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -43,6 +57,8 @@ final class SetLogType extends AbstractType
         $resolver->setDefaults([
             'data_class' => SetLogData::class,
             'empty_data' => static fn (): SetLogData => new SetLogData(),
+            'timed' => false,
         ]);
+        $resolver->setAllowedTypes('timed', 'bool');
     }
 }

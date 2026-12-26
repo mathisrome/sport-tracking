@@ -152,13 +152,13 @@ class SessionExercise
 
     /**
      * The work sets logged without their RPE, which is optional. None on a skipped exercise: nothing is asked
-     * about it, and correcting one of its sets would un-skip it (logSet()).
+     * about it, and correcting one of its sets would un-skip it (logSet()). None on a timed one: its time says more.
      *
      * @return list<SetLog>
      */
     public function getSetsWithoutRpe(): array
     {
-        return $this->skipped ? [] : array_values(array_filter($this->getSetLogs(SetType::Work), static fn (SetLog $set): bool => null === $set->getRpe()));
+        return $this->skipped || $this->prescription->isTimed() ? [] : array_values(array_filter($this->getSetLogs(SetType::Work), static fn (SetLog $set): bool => null === $set->getRpe()));
     }
 
     public function getSetLog(SetType $type, int $number): ?SetLog
@@ -215,7 +215,7 @@ class SessionExercise
      *
      * @param numeric-string|null $rpe
      */
-    public function logSet(SetType $type, int $number, int $reps, ?Load $load, ?string $loadLabel, ?string $rpe, \DateTimeImmutable $loggedAt): SetLog
+    public function logSet(SetType $type, int $number, int $reps, ?Load $load, ?string $loadLabel, ?string $rpe, \DateTimeImmutable $loggedAt, ?int $durationSeconds = null): SetLog
     {
         if ($number < 1) {
             throw new \DomainException('Set numbers start at 1.');
@@ -228,7 +228,7 @@ class SessionExercise
         }
         $this->skipped = false;
 
-        return $set->record($reps, $load, $loadLabel, $rpe, $loggedAt);
+        return $set->record($reps, $load, $loadLabel, $rpe, $loggedAt, $durationSeconds);
     }
 
     /**

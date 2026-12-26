@@ -35,7 +35,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
  * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
  * (tests/Browser/GroupedBlockTest.php, which logs sets on it), browser.rest one on an exercise with a 90 s
- * rest (tests/Browser/RestTimerTest.php), after a completed one of two blocks (tests/Browser/TabBarFocusTest.php).
+ * rest (tests/Browser/RestTimerTest.php), after a completed one of two blocks (tests/Browser/TabBarFocusTest.php), browser.timed one on
+ * an exercise done against the clock, after a completed one (tests/Browser/StopwatchTest.php).
  * The programs are built by ProgramEditor and the sessions by WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
@@ -47,6 +48,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
     public const string COACH = 'browser.coach@sport-tracking.test';
     public const string SUPERSET = 'browser.superset@sport-tracking.test';
     public const string REST = 'browser.rest@sport-tracking.test';
+    public const string TIMED = 'browser.timed@sport-tracking.test';
     public const string ATHLETE = 'browser.sportif@sport-tracking.test';
 
     public function __construct(
@@ -90,6 +92,23 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
         $this->startSuperset($manager);
         $this->startWithRest($manager);
+        $this->startTimed($manager);
+    }
+
+    /**
+     * browser.timed's session in progress: one set of 100 reps done as fast as possible, in 4 min 40 last time.
+     */
+    private function startTimed(ObjectManager $manager): void
+    {
+        $athlete = $this->user($manager, self::TIMED, User::ROLE_COACH, 'Chrono');
+        $lunges = new Exercise($athlete, Muscle::Quadriceps)->setNameEn('Walking lunges')->setNameFr('Fentes marchées');
+        $manager->persist($lunges);
+        $manager->flush();
+
+        [$day] = $this->publishedDays($athlete, $athlete, 'Browser check (timed)', $lunges, 1);
+        $day->getOrderedExercises()[0]->getPrescription()->setSets(1)->setReps(100)->setTimed(true)->setRestSeconds(0);
+        $this->complete($day, [[100, 'PDC', '', 280]]);
+        $this->workoutSessionRecorder->start($day);
     }
 
     /**
@@ -163,7 +182,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
     /**
      * A session of $day played to its end: a warm-up, then the work sets of its exercise, $note on it, $checkIn before it.
      *
-     * @param list<array{int, string, string}> $sets reps, load and RPE of each work set, as typed
+     * @param list<array{0: int, 1: string, 2: string, 3?: int}> $sets reps, load and RPE of each work set, as typed, then its time in seconds
      */
     private function complete(ProgramDay $day, array $sets, ?string $note = null, ?WellnessCheckInData $checkIn = null): WorkoutSession
     {
@@ -173,11 +192,15 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         }
         $exercise = $session->getExercises()[0];
         foreach ([[SetType::Warmup, [[12, '40', '']]], [SetType::Work, $sets]] as [$type, $typed]) {
-            foreach ($typed as $index => [$reps, $load, $rpe]) {
+            foreach ($typed as $index => $set) {
+                [$reps, $load, $rpe] = $set;
                 $data = new SetLogData($type);
                 $data->reps = $reps;
                 $data->load = $load;
                 $data->rpe = $rpe;
+                if (isset($set[3])) {
+                    [$data->minutes, $data->seconds] = [intdiv($set[3], 60), $set[3] % 60];
+                }
                 $this->workoutSessionRecorder->logSet($exercise, $type, $index + 1, $data, WeightUnit::Kg);
             }
         }

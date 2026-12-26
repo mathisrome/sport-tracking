@@ -21,4 +21,12 @@ final readonly class PreviousPerformance
         public ?string $note = null,
     ) {
     }
+
+    /**
+     * The set an athlete's set $number compares with: the one of the same number.
+     */
+    public function getSet(int $number): ?SetLog
+    {
+        return array_find($this->sets, static fn (SetLog $set): bool => $set->getSetNumber() === $number);
+    }
 }

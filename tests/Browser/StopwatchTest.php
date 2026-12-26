@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Browser;
+
+use App\DataFixtures\BrowserWalkFixtures;
+use App\Tests\Support\Browser\BrowserTestCase;
+use App\Tests\Support\Browser\Locator;
+use App\Tests\Support\Browser\Screen;
+
+/**
+ * The stopwatch of a timed set (#127, stopwatch_controller.js), on browser.timed's session: one set of 100 reps, done
+ * in 4 min 40 last time. Each test leaves the session as it found it.
+ */
+final class StopwatchTest extends BrowserTestCase
+{
+    protected function screen(): Screen
+    {
+        return Screen::phone();
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->logIn(BrowserWalkFixtures::TIMED);
+        $this->resumeSession();
+    }
+
+    public function testTheStopwatchSurvivesAReloadAndFillsTheTime(): void
+    {
+        $this->test('set-time-previous')->assertText('Dernière fois : 100 répétitions en 4 min 40');
+        $this->test('stopwatch-start')->tap();
+        $this->test('stopwatch-stop')->assertFocused();
+        $this->test('set-minutes')->assertHidden();
+        // Another field left meanwhile re-renders the row: it still runs.
+        $this->test('set-reps')->fill('100');
+        $this->test('set-load')->fill('PDC');
+        $this->page->waitUntilIdle();
+        $this->test('stopwatch-stop')->assertVisible();
+        $this->page->assertNoSideScroll();
+
+        // Started 4 min 30 ago, then the app is opened again.
+        $this->startedAgo(270);
+        $this->page->reload();
+        $this->test('stopwatch-stop')->assertVisible();
+        self::assertMatchesRegularExpression('/^4:3\d$/', $this->test('stopwatch-readout')->texts()[0]);
+
+        $this->test('stopwatch-stop')->tap();
+        $this->test('stopwatch-start')->assertFocused();
+        $this->test('set-minutes')->assertValue('4');
+        self::assertMatchesRegularExpression('/^3\d$/', $this->value('set-seconds'));
+        // Stopped but not validated: a reload keeps it too.
+        $this->page->reload();
+        $this->test('set-minutes')->assertValue('4');
+
+        // Started again by mistake: "Cancel" gives the time back.
+        $this->test('stopwatch-start')->tap();
+        $this->test('stopwatch-cancel')->tap();
+        $this->test('set-minutes')->assertValue('4');
+
+        // Corrected by hand, then validated.
+        $this->test('set-seconds')->fill('35');
+        $this->test('set-reps')->fill('100');
+        $this->test('set-load')->fill('PDC');
+        $this->test('set-validate')->tap();
+        $this->test('set-time')->assertText('4 min 35');
+        $this->test('set-time-beaten')->assertVisible();
+
+        // Deleted: the row starts from nothing.
+        $this->remove();
+        $this->test('set-minutes')->assertValue('');
+        $this->page->reload();
+        $this->test('stopwatch-start')->assertVisible();
+        $this->test('set-minutes')->assertValue('');
+    }
+
+    public function testValidatingWhileItRunsTakesTheTime(): void
+    {
+        $this->test('stopwatch-start')->tap();
+        $this->startedAgo(300);
+        $this->page->reload();
+        $this->test('set-reps')->fill('100');
+        $this->test('set-load')->fill('PDC');
+        $this->test('set-validate')->tap();
+        $this->test('set-time')->assertContains('5 min');
+        $this->test('set-time-beaten')->assertCount(0);
+        $this->remove();
+    }
+
+    private function remove(): void
+    {
+        $this->test('set-edit')->tap();
+        $this->test('set-remove')->tap();
+        $this->test('stopwatch-start')->assertVisible();
+        $this->page->waitUntilIdle();
+    }
+
+    private function startedAgo(int $seconds): void
+    {
+        $this->page->evaluate(<<<'JS'
+            (seconds) => {
+                const key = Object.keys(localStorage).find((key) => key.startsWith('stopwatch-'));
+                localStorage.setItem(key, JSON.stringify({ startedAt: Date.now() - seconds * 1000 }));
+            }
+            JS, $seconds);
+    }
+
+    private function value(string $name): string
+    {
+        return (string) $this->test($name)->evaluate('(field) => field.value');
+    }
+
+    private function test(string $name): Locator
+    {
+        return $this->page->find("[data-test=\"$name\"]");
+    }
+}

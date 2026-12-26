@@ -450,6 +450,7 @@ program:
         sets_reps: "%sets% × %reps%"
         sets_reps_range: "%sets% × %min%–%max%"
         sets_amrap: "%sets% × AMRAP"
+        timed: "%volume% for time"
         rest_none: No rest
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
@@ -512,11 +513,13 @@ program:
 
 prescription:
     help:
+        timed: "As fast as possible: the athlete times each set."
         warmup: "Number of sets or range, no rest. The athlete is asked for the minimum: 0-1 is optional."
         tempo: "Control, Paused, or digits: 3-1-1"
         rest_seconds: "0 or empty: go straight on, no rest."
         technique_block: "The block's type: change it in the block's header."
     field:
+        timed: For time
         target_muscle: Target muscle
         technique: Technique
         warmup: Warm-up
@@ -606,6 +609,16 @@ workout:
         date: "%name%, %date%"
         empty: "No completed session with this exercise yet: this is the first time."
     set:
+        time:
+            start: Start
+            start_label: Start the stopwatch for %set%
+            stop: Stop
+            stop_label: Stop the stopwatch for %set%
+            cancel: Cancel
+            minutes_short: min
+            seconds_short: s
+            previous: "{1}Last time: %count% rep in %time%|[0,Inf[Last time: %count% reps in %time%"
+            beaten: Time beaten
         table: Sets of %name%
         warmup_label: Warm-up %number%
         warmup_short: W%number%
@@ -627,6 +640,9 @@ workout:
             load: Load (%unit%)
             action: Validate
         field:
+            time: Time
+            minutes: "Time, minutes"
+            seconds: "Time, seconds"
             reps: Reps
             load: Load
             rpe: RPE

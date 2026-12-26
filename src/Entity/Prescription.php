@@ -23,7 +23,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * Reps are a range (repsMin – repsMax), a fixed value (repsMin only) or AMRAP (no reps at all).
  *
- * @phpstan-type PrescriptionValues array{targetMuscle: string, technique: string, groupKey: ?int, warmup: ?string, sets: int, repsMin: ?int, repsMax: ?int, amrap: bool, tempo: ?string, restSeconds: int, percentRm: ?int, targetRpe: ?string, coachNotes: ?string}
+ * @phpstan-type PrescriptionValues array{targetMuscle: string, technique: string, groupKey: ?int, warmup: ?string, sets: int, repsMin: ?int, repsMax: ?int, amrap: bool, timed: bool, tempo: ?string, restSeconds: int, percentRm: ?int, targetRpe: ?string, coachNotes: ?string}
  */
 #[ORM\Embeddable]
 class Prescription
@@ -70,6 +70,10 @@ class Prescription
     #[ORM\Column]
     private bool $amrap = false;
 
+    /** Done as fast as possible: the athlete times each work set (SetLog::$durationSeconds). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $timed = false;
+
     /** A preset value or a notation, canonicalised by Tempo when valid. */
     #[ORM\Column(length: 20, nullable: true)]
     #[Assert\Length(max: 20)]
@@ -115,6 +119,7 @@ class Prescription
             'repsMin' => $this->repsMin,
             'repsMax' => $this->repsMax,
             'amrap' => $this->amrap,
+            'timed' => $this->timed,
             'tempo' => $this->tempo,
             'restSeconds' => $this->restSeconds,
             'percentRm' => $this->percentRm,
@@ -136,6 +141,7 @@ class Prescription
         $prescription->repsMin = $values['repsMin'];
         $prescription->repsMax = $values['repsMax'];
         $prescription->amrap = $values['amrap'];
+        $prescription->timed = $values['timed'];
         $prescription->tempo = $values['tempo'];
         $prescription->restSeconds = $values['restSeconds'];
         $prescription->percentRm = $values['percentRm'];
@@ -267,6 +273,18 @@ class Prescription
     public function setAmrap(bool $amrap): static
     {
         $this->amrap = $amrap;
+
+        return $this;
+    }
+
+    public function isTimed(): bool
+    {
+        return $this->timed;
+    }
+
+    public function setTimed(bool $timed): static
+    {
+        $this->timed = $timed;
 
         return $this;
     }
