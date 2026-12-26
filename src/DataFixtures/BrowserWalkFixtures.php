@@ -17,6 +17,7 @@ use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Enum\WellnessRating;
 use App\Service\ProgramEditor;
+use App\Service\SessionCommenter;
 use App\Service\WellnessCheckInRecorder;
 use App\Service\WorkoutSessionRecorder;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -30,7 +31,7 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
  * private library, with a video and French instructions), with two sessions completed on it (the coach's
  * review, C4, compares the second with the first and shows the check-in given before it, A3;
- * corrected after its end, A6) and one started,
+ * corrected after its end, A6; commented by the coach) and one started,
  * with no check-in yet, so that their home page offers to resume it and the session links to the check-in.
  * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
  * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
@@ -56,6 +57,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         private readonly ProgramEditor $programEditor,
         private readonly WorkoutSessionRecorder $workoutSessionRecorder,
         private readonly WellnessCheckInRecorder $wellnessCheckInRecorder,
+        private readonly SessionCommenter $sessionCommenter,
     ) {
     }
 
@@ -87,6 +89,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', ''], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn());
         // The second one corrected since: marked for the coach and in the athlete's history (A6).
         $this->workoutSessionRecorder->saveNote($reviewed->getExercises()[0], 'Épaule un peu raide au début, puis plus rien.');
+        $this->sessionCommenter->save($reviewed, "Belle progression au développé.\nGardez 80 kg la semaine prochaine, en descendant moins vite.");
         $this->workoutSessionRecorder->start($day);
         // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
         $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);

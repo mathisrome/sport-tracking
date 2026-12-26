@@ -1,4 +1,4 @@
-{#- A5 · The summary of a completed session (WorkoutSessionController::recap()): each exercise's work sets against its prescription, duration, records, and what the athlete felt (SessionFeedbackForm, read-only once the session is frozen, A6). Their coach gets review.html.twig instead. -#}
+{#- A5 · The summary of a completed session (WorkoutSessionController::recap()): each exercise's work sets against its prescription, duration, the coach's comment, records, and what the athlete felt (SessionFeedbackForm, read-only once the session is frozen, A6). Their coach gets review.html.twig instead. -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'workout.recap.title'|trans }}{% endblock %}
@@ -33,6 +33,20 @@
                 <dd class="text-lg font-semibold" data-test="workout-recap-record-count">{{ recap.recordRows|length|format_number }}</dd>
             </div>
         </dl>
+
+        {% if session.coachComment is not null %}
+            <section class="flex flex-col gap-2" data-test="workout-recap-comment">
+                <twig:SectionTitle id="workout-recap-comment-title">{{ 'workout.comment.title'|trans }}</twig:SectionTitle>
+                <twig:Item:Group role="group" aria-labelledby="workout-recap-comment-title">
+                    <twig:Item>
+                        <twig:Item:Content>
+                            <p class="break-words whitespace-pre-line" data-test="workout-recap-comment-text">{{- session.coachComment -}}</p>
+                        </twig:Item:Content>
+                    </twig:Item>
+                </twig:Item:Group>
+                <p class="px-4 text-sm text-muted-foreground" data-test="workout-recap-comment-date">{{ 'workout.comment.written_on'|trans({'%date%': session.coachCommentedAt|format_date('long')}) }}</p>
+            </section>
+        {% endif %}
 
         {#- The RPE is optional: a reminder, only while the sets can still be corrected (A6). -#}
         {% if correction_left and recap.setsWithoutRpeCount > 0 %}

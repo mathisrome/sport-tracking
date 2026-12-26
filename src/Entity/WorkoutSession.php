@@ -71,8 +71,13 @@ class WorkoutSession
     #[ORM\Column(name: 'athlete_note_encrypted', type: 'encrypted_text', nullable: true)]
     private ?string $athleteNote = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    /** What the coach answers about it (C4): it may mention a pain the athlete spoke of, so it is encrypted too. */
+    #[ORM\Column(type: 'encrypted_text', nullable: true)]
     private ?string $coachComment = null;
+
+    /** When the coach last wrote their comment; null without one. */
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $coachCommentedAt = null;
 
     /** When its athlete last corrected it after its end (A6): their coach sees it marked "corrected". */
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -286,9 +291,28 @@ class WorkoutSession
         return $this->athleteNote;
     }
 
+    /**
+     * The coach's comment, written or changed at $at; blank removes it. The same text again changes nothing.
+     */
+    public function comment(?string $comment, \DateTimeImmutable $at): static
+    {
+        $comment = BlankText::toNull($comment);
+        if ($comment !== $this->coachComment) {
+            $this->coachComment = $comment;
+            $this->coachCommentedAt = null === $comment ? null : $at;
+        }
+
+        return $this;
+    }
+
     public function getCoachComment(): ?string
     {
         return $this->coachComment;
+    }
+
+    public function getCoachCommentedAt(): ?\DateTimeImmutable
+    {
+        return $this->coachCommentedAt;
     }
 
     /**
