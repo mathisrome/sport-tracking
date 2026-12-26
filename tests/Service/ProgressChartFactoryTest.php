@@ -6,7 +6,10 @@ namespace App\Tests\Service;
 
 use App\Dto\ProgressChart;
 use App\Dto\ProgressWeek;
+use App\Dto\WellnessCurve;
 use App\Enum\WeightUnit;
+use App\Enum\WellnessCriterion;
+use App\Enum\WellnessRating;
 use App\Service\ProgressChartFactory;
 use App\ValueObject\Load;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -15,7 +18,7 @@ use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\UX\Chartjs\Model\Chart;
 
 /**
- * A7 · What Chart.js receives to draw an exercise's progression (#38).
+ * A7, C2 · What Chart.js receives to draw an exercise's progression (#38) and the check-ins (#36).
  */
 final class ProgressChartFactoryTest extends KernelTestCase
 {
@@ -77,6 +80,47 @@ final class ProgressChartFactoryTest extends KernelTestCase
     {
         yield 'dots' => [29, 4];
         yield 'the line alone' => [30, 0];
+    }
+
+    public function testACheckInWithoutTheCriterionKeepsItsPlaceOnTheWholeScale(): void
+    {
+        $chart = $this->drawWellness(['2026-06-01', '2026-06-03', '2026-06-20'], [0 => WellnessRating::Good, 2 => WellnessRating::Bad]);
+
+        self::assertSame(['1 juin', '3 juin', '20 juin'], $chart->getData()['labels']);
+        self::assertSame([4, null, 2], $chart->getData()['datasets'][0]['data']);
+        self::assertTrue($chart->getData()['datasets'][0]['spanGaps']);
+        self::assertSame([1, 5], [$chart->getOptions()['scales']['y']['min'], $chart->getOptions()['scales']['y']['max']]);
+    }
+
+    public function testCheckInsOverTwoYearsSayTheirYear(): void
+    {
+        $chart = $this->drawWellness(['2025-12-30', '2026-01-02'], [WellnessRating::Good, WellnessRating::Bad]);
+
+        self::assertSame(['30 déc. 2025', '2 janv. 2026'], $chart->getData()['labels']);
+    }
+
+    public function testASingleRatingAmongManyCheckInsKeepsItsDot(): void
+    {
+        $dates = array_fill(0, 30, '2026-06-01');
+
+        self::assertSame(4, $this->drawWellness($dates, [7 => WellnessRating::Good])->getData()['datasets'][0]['pointRadius']);
+        self::assertSame(0, $this->drawWellness($dates, [7 => WellnessRating::Good, 9 => WellnessRating::Good])->getData()['datasets'][0]['pointRadius']);
+    }
+
+    /**
+     * @param non-empty-list<string>     $dates
+     * @param array<int, WellnessRating> $ratings
+     */
+    private function drawWellness(array $dates, array $ratings): Chart
+    {
+        $container = self::getContainer();
+        $container->get(LocaleSwitcher::class)->setLocale('fr');
+
+        return $container->get(ProgressChartFactory::class)->createWellness(new WellnessCurve(
+            WellnessCriterion::Sleep,
+            array_map(static fn (string $date): \DateTimeImmutable => new \DateTimeImmutable($date), $dates),
+            $ratings,
+        ));
     }
 
     private function week(int $index, float $volume = 800.0, string $load = '80'): ProgressWeek

@@ -1,13 +1,14 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * The curves of an exercise's progression (templates/progress/_chart.html.twig), around the Chart.js chart that
- * symfony/ux-chartjs draws: the colours and the font of the design tokens, which a canvas doesn't inherit,
- * and the line above the chart, with the values of one week: the nearest to the pointer, or the one the arrow
- * keys reach (role="slider"). Every text comes translated and formatted from the server, on the `week` targets.
+ * The curves of an exercise's progression (templates/progress/_chart.html.twig) or of a criterion of the check-ins
+ * (templates/components/AthleteWellness.html.twig), around the Chart.js chart that symfony/ux-chartjs draws: the colours and the font of the design tokens, which a canvas doesn't inherit,
+ * and the line above the chart, with the values of one point (a week, a session): the nearest to the pointer, or
+ * the one the arrow keys reach (role="slider"). Every text comes translated and formatted from the server, on the
+ * `point` targets: `data-load` there is shown by the `value` target with `data-name="load"`.
  */
 export default class extends Controller {
-    static targets = ['plot', 'week', 'date', 'load', 'volume'];
+    static targets = ['plot', 'point', 'date', 'value'];
 
     connect() {
         this.appearance = window.matchMedia('(prefers-color-scheme: dark)');
@@ -58,13 +59,13 @@ export default class extends Controller {
             return;
         }
         const pixel = event.clientX - this.chart.canvas.getBoundingClientRect().left;
-        const distances = this.weekTargets.map((week) => Math.abs(this.chart.scales.x.getPixelForValue(Number(week.dataset.index)) - pixel));
+        const distances = this.pointTargets.map((point) => Math.abs(this.chart.scales.x.getPixelForValue(Number(point.dataset.index)) - pixel));
         this.show(distances.indexOf(Math.min(...distances)));
     }
 
     move(event) {
-        const last = this.weekTargets.length - 1;
-        const week = {
+        const last = this.pointTargets.length - 1;
+        const position = {
             ArrowLeft: this.current - 1,
             ArrowDown: this.current - 1,
             ArrowRight: this.current + 1,
@@ -72,12 +73,12 @@ export default class extends Controller {
             Home: 0,
             End: last,
         }[event.key];
-        if (week === undefined) {
+        if (position === undefined) {
             return;
         }
 
         event.preventDefault();
-        this.show(Math.max(0, Math.min(last, week)));
+        this.show(Math.max(0, Math.min(last, position)));
     }
 
     get current() {
@@ -85,14 +86,15 @@ export default class extends Controller {
     }
 
     show(position) {
-        const { index, date, load, volume, text } = this.weekTargets[position].dataset;
+        const { index, date, text, ...values } = this.pointTargets[position].dataset;
         this.plotTarget.setAttribute('aria-valuenow', String(position + 1));
         this.plotTarget.setAttribute('aria-valuetext', text);
         this.dateTarget.textContent = date;
-        this.loadTarget.textContent = load;
-        this.volumeTarget.textContent = volume;
+        for (const target of this.valueTargets) {
+            target.textContent = values[target.dataset.name];
+        }
         if (this.chart) {
-            this.chart.setActiveElements([0, 1].map((datasetIndex) => ({ datasetIndex, index: Number(index) })));
+            this.chart.setActiveElements(this.chart.data.datasets.map((_, datasetIndex) => ({ datasetIndex, index: Number(index) })));
             this.chart.update();
         }
     }

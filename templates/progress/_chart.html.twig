@@ -11,11 +11,11 @@
             <dl class="flex flex-wrap gap-x-8 gap-y-2">
                 <div>
                     <dt class="flex items-center gap-2 text-xs text-muted-foreground"><span class="h-0.5 w-4 rounded-full bg-primary" aria-hidden="true"></span>{{ 'progress.chart.load'|trans }}</dt>
-                    <dd class="text-lg font-semibold" data-progress-chart-target="load">{{ last.topLoad|load }}</dd>
+                    <dd class="text-lg font-semibold" data-progress-chart-target="value" data-name="load">{{ last.topLoad|load }}</dd>
                 </div>
                 <div>
                     <dt class="flex items-center gap-2 text-xs text-muted-foreground"><span class="size-2 rounded-xs bg-chart-2" aria-hidden="true"></span>{{ 'progress.chart.volume'|trans }}</dt>
-                    <dd class="text-lg font-semibold" data-progress-chart-target="volume">{{ last.volume|format_number }} {{ unit }}</dd>
+                    <dd class="text-lg font-semibold" data-progress-chart-target="value" data-name="volume">{{ last.volume|format_number }} {{ unit }}</dd>
                 </div>
             </dl>
         </div>
@@ -38,7 +38,7 @@
             {% for week in chart.weeks %}
                 <span
                     hidden
-                    data-progress-chart-target="week"
+                    data-progress-chart-target="point"
                     data-index="{{ week.index }}"
                     data-date="{{ 'progress.chart.week'|trans({'%date%': week.monday|format_date('long')}) }}"
                     data-load="{{ week.topLoad|load }}"

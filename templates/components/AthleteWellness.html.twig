@@ -1,0 +1,104 @@
+{#- C2 · How an athlete felt before each session (App\Twig\Components\AthleteWellness): a curve per criterion of the
+    check-in, drawn by Chart.js (App\Service\ProgressChartFactory), then the figures. The line above a curve reads
+    the session under the pointer, or the one the arrow keys reach (progress_chart_controller.js); the last one
+    rated to begin with. -#}
+{%- set history = this.history -%}
+<div {{ attributes.defaults({class: '@container flex flex-col gap-4'}) }}>
+    {% if history.checkIns is empty %}
+        <twig:Empty data-test="wellness-empty">
+            <twig:Empty:Header>
+                <twig:Empty:Media variant="icon">
+                    <twig:ux:icon name="lucide:heart-pulse" />
+                </twig:Empty:Media>
+                <twig:Empty:Title>{{ 'coaching.athlete.wellness.empty'|trans }}</twig:Empty:Title>
+                <twig:Empty:Description>{{ 'coaching.athlete.wellness.empty_help'|trans }}</twig:Empty:Description>
+            </twig:Empty:Header>
+        </twig:Empty>
+    {% else %}
+        <section class="flex flex-col gap-2">
+            <twig:SectionTitle>{{ 'coaching.athlete.wellness.curves'|trans }}</twig:SectionTitle>
+            <div class="grid gap-4 @3xl:grid-cols-2">
+                {% for curve in history.curves %}
+                    {%- set name = curve.criterion|trans -%}
+                    <div class="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4" data-controller="progress-chart" data-test="wellness-curve-{{ curve.criterion.value }}">
+                        <h3 class="text-sm font-medium">{{ name }}</h3>
+                        {% if curve.ratings is empty %}
+                            <p class="text-sm text-muted-foreground" data-test="wellness-unrated">{{ 'wellness.rating.none'|trans }}</p>
+                        {% else %}
+                            {%- set last = curve.ratings|keys|last -%}
+                            {%- set last_date = curve.dates[last]|format_date('long') -%}
+                            {%- set last_rating = curve.ratings[last].summary|trans -%}
+                            <p class="flex flex-wrap items-baseline gap-x-2" data-test="wellness-readout">
+                                <span class="text-lg font-semibold" data-progress-chart-target="value" data-name="rating">{{ last_rating }}</span>
+                                <span class="text-sm text-muted-foreground" data-progress-chart-target="date">{{ last_date }}</span>
+                            </p>
+                            {#- A finger or the mouse reads the nearest session, the arrow keys the previous or the next one. -#}
+                            <div
+                                class="relative h-40 touch-pan-y rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
+                                role="slider"
+                                tabindex="0"
+                                aria-label="{{ 'coaching.athlete.wellness.curve'|trans({'%criterion%': name}) }}"
+                                aria-valuemin="1"
+                                aria-valuemax="{{ curve.ratings|length }}"
+                                aria-valuenow="{{ curve.ratings|length }}"
+                                aria-valuetext="{{ 'coaching.athlete.wellness.value'|trans({'%date%': last_date, '%rating%': last_rating}) }}"
+                                data-progress-chart-target="plot"
+                                data-action="chartjs:pre-connect->progress-chart#prepare chartjs:connect->progress-chart#ready pointermove->progress-chart#point pointerdown->progress-chart#point keydown->progress-chart#move"
+                                data-test="wellness-plot"
+                            >
+                                {{ render_chart(this.draw(curve), {'aria-hidden': 'true'}) }}
+                                {% for index, rating in curve.ratings %}
+                                    {%- set date = curve.dates[index]|format_date('long') -%}
+                                    {%- set value = rating.summary|trans -%}
+                                    <span
+                                        hidden
+                                        data-progress-chart-target="point"
+                                        data-index="{{ index }}"
+                                        data-date="{{ date }}"
+                                        data-rating="{{ value }}"
+                                        data-text="{{ 'coaching.athlete.wellness.value'|trans({'%date%': date, '%rating%': value}) }}"
+                                    ></span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+            <p class="px-4 text-sm text-muted-foreground">{{ 'wellness.review.scale'|trans }}</p>
+        </section>
+
+        <section class="flex flex-col gap-2">
+            <twig:SectionTitle>{{ 'coaching.athlete.wellness.sessions'|trans }}</twig:SectionTitle>
+            <twig:Table data-test="wellness-sessions">
+                <twig:Table:Header>
+                    <twig:Table:Row>
+                        <twig:Table:Head>{{ 'coaching.athlete.wellness.date'|trans }}</twig:Table:Head>
+                        {% for curve in history.curves %}
+                            <twig:Table:Head class="hidden text-end whitespace-normal @3xl:table-cell">{{ curve.criterion|trans }}</twig:Table:Head>
+                        {% endfor %}
+                    </twig:Table:Row>
+                </twig:Table:Header>
+                <twig:Table:Body>
+                    {% for check_in in history.checkIns %}
+                        <twig:Table:Row data-test="wellness-session-{{ check_in.session.id }}">
+                            <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
+                                {{ check_in.session.startedAt|format_date('medium') }}
+                                {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
+                                <p class="mt-2 flex flex-wrap gap-x-4 text-xs font-normal text-muted-foreground @3xl:hidden">
+                                    {% for curve in history.curves %}
+                                        {%- set rating = check_in.rating(curve.criterion) -%}
+                                        {% if rating %}<span>{{ curve.criterion|trans }} {{ rating.value }}/5</span>{% endif %}
+                                    {% endfor %}
+                                </p>
+                            </twig:Table:Cell>
+                            {% for curve in history.curves %}
+                                {%- set rating = check_in.rating(curve.criterion) -%}
+                                <twig:Table:Cell class="hidden text-end tabular-nums @3xl:table-cell">{{ rating ? rating.value ~ '/5' : '—' }}</twig:Table:Cell>
+                            {% endfor %}
+                        </twig:Table:Row>
+                    {% endfor %}
+                </twig:Table:Body>
+            </twig:Table>
+        </section>
+    {% endif %}
+</div>

@@ -26,7 +26,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * C6 · My athletes: the coach's athletes and unanswered invitations, invite by email, remove an
- * athlete or cancel an invitation. C2 · An athlete's page: their programs, their sessions and their progression.
+ * athlete or cancel an invitation. C2 · An athlete's page: their programs, their sessions, how they felt
+ * before them and their progression.
  */
 #[Route('/coaching/athletes', name: 'app_coaching_athlete_')]
 #[IsGranted(User::ROLE_COACH)]
@@ -36,7 +37,7 @@ final class AthleteController extends AbstractController
     public const string END_TOKEN_ID = 'end-coach-athlete';
 
     /** The tabs of an athlete's page (?tab=), the first one by default. */
-    public const array TABS = ['programs', 'sessions', 'progress'];
+    public const array TABS = ['programs', 'sessions', 'wellness', 'progress'];
 
     public function __construct(
         private readonly CoachingInvitations $invitations,
@@ -64,8 +65,8 @@ final class AthleteController extends AbstractController
     /**
      * C2 · One of the coach's athletes: a tab for their programs (ProgramList for that athlete, with
      * "New program" for them and duplicate on the rows the coach wrote), one for their sessions
-     * (WorkoutSessionList) and one for their progression (AthleteProgress). Another coach's athlete, or a
-     * former one, answers 403.
+     * (WorkoutSessionList), one for how they felt before them (AthleteWellness) and one for their progression
+     * (AthleteProgress). Another coach's athlete, or a former one, answers 403.
      */
     #[Route('/{id<\d+>}', name: 'show', methods: ['GET'])]
     #[IsGranted(AthleteVoter::VIEW, 'athlete', message: 'You do not coach this athlete.')]
