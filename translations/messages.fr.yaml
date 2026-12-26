@@ -14,8 +14,6 @@ security:
         password: Mot de passe
         forgot_password: Mot de passe oublié ?
         submit: Se connecter
-        no_account: Pas encore de compte ?
-        sign_up: Créer un compte
     logout: Se déconnecter
 
 layout:
@@ -205,6 +203,31 @@ registration:
     field:
         password: Mot de passe
         password_repeat: Confirmer le mot de passe
+
+reset_password:
+    request:
+        title: Mot de passe oublié
+        intro: Indiquez l'adresse e-mail de votre compte pour recevoir un lien et choisir un nouveau mot de passe.
+        submit: Envoyer le lien
+    check_email:
+        title: Consultez vos e-mails
+        description: Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé. Son lien fonctionne pendant %minutes% minutes.
+        not_received: "Rien reçu ? Vérifiez l'adresse saisie et vos courriers indésirables. Un nouvel e-mail peut être envoyé %minutes% minutes après le précédent."
+    change:
+        title: Choisir un nouveau mot de passe
+        intro: "Pour le compte %email%. Vos appareils déjà connectés devront se reconnecter avec ce mot de passe."
+        submit: Changer le mot de passe
+    invalid:
+        title: Lien non valable
+        description: Ce lien a expiré ou a déjà servi. Demandez-en un nouveau pour changer votre mot de passe.
+        action: Demander un nouveau lien
+    flash:
+        changed: Votre mot de passe a été changé.
+    email:
+        subject: Choisissez un nouveau mot de passe
+        body: "Vous avez demandé à changer le mot de passe de votre compte Sport Tracking. Ce lien fonctionne une seule fois, pendant %minutes% minutes."
+        cta: Choisir un nouveau mot de passe
+        ignore: "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas."
 
 admin:
     title: Administration

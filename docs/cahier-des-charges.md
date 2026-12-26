@@ -259,6 +259,9 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 
 ### 6.1 Communs
 - **Connexion** (fait).
+- **Mot de passe oublié** : depuis la connexion, l'e-mail du compte, puis un lien reçu par mail (une
+  seule utilisation, 1 heure) pour choisir un nouveau mot de passe. La réponse est la même que l'adresse
+  ait un compte ou non ; un compte désactivé ne reçoit rien.
 - **Layout sidebar** (fait) — entrées selon le rôle.
 - **Profil** : nom, prénom, email, mot de passe, langue (FR/EN), **unité de charge
   (kg/lb)**, photo ; préférences de séance : repos automatique après chaque série (off
@@ -306,6 +309,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | Check-in | 8 notes 1–5, note | tous optionnels |
 | Fin de séance | RPE, durée, note | RPE 1–10 ; durée 1–300 min |
 | Invitation | email | email valide, pas déjà lié |
+| Mot de passe oublié | email, puis nouveau mot de passe deux fois | email valide ; 8 caractères minimum ; un mail au plus toutes les 15 minutes par compte |
 
 Implémentation : Symfony Form + Validator (`#[Assert\...]`) pour les formulaires classiques ;
 la saisie des séries en séance s'enregistre **série par série** (Stimulus + requête
@@ -342,6 +346,7 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   | Commentaire du coach sur une séance | athlète | push + mail |
   | Séance terminée | coach | dans le tableau de bord (push/mail ❓ V1.1) |
   | Invitation coach | athlète invité | mail |
+  | Mot de passe oublié | qui l'a demandé | mail |
   « Semaine publiée » couvre aussi la publication du programme. Une semaine publiée dans un programme encore
   en brouillon n'est pas annoncée : la publication du programme l'est. Rien n'est envoyé à qui publie son
   propre programme. Le push passe par `PushNotifier` (§5.7), l'e-mail par Symfony Mailer.

@@ -147,6 +147,9 @@ Mails are queued on the Messenger `async` transport and sent by the `worker` com
 Mailpit (`http://mail.<project>.localhost`). In tests the transport is `in-memory://`: read mails with
 `assertQueuedEmailCount()` / `getMailerMessage()`.
 
+One exception: the worker sends the forgotten password mail straight to the mail server (`PasswordReset::sendLink()`), so
+that its link is never written in the queue's table. Tests read it with `assertEmailCount()` / `getMailerMessages()`.
+
 ## Databases and fixtures
 
 - `doctrine:fixtures:load -n` purges the dev DB. Test accounts

@@ -1,0 +1,22 @@
+{#- §6.1 · "Forgot your password": asks for a link by mail. -#}
+{% extends 'layout/centered.html.twig' %}
+
+{% block title %}{{ 'reset_password.request.title'|trans }}{% endblock %}
+
+{% block main %}
+    <twig:BackLink href="{{ path('app_login') }}" label="{{ 'security.login.title'|trans }}" data-test="reset-password-back" />
+    <twig:Card>
+        <twig:Card:Header>
+            <twig:Card:Title>
+                <h1 class="text-xl font-bold">{{ 'reset_password.request.title'|trans }}</h1>
+            </twig:Card:Title>
+            <twig:Card:Description>{{ 'reset_password.request.intro'|trans }}</twig:Card:Description>
+        </twig:Card:Header>
+        <twig:Card:Content>
+            {{ form_start(form, {attr: {class: 'flex flex-col gap-6', novalidate: 'novalidate', 'data-test': 'reset-password-request-form'}}) }}
+                {{ form_row(form.email) }}
+                <twig:Button type="submit">{{ 'reset_password.request.submit'|trans }}</twig:Button>
+            {{ form_end(form) }}
+        </twig:Card:Content>
+    </twig:Card>
+{% endblock %}
