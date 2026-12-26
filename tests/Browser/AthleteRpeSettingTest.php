@@ -64,6 +64,24 @@ final class AthleteRpeSettingTest extends BrowserTestCase
         $this->state()->assertText('Enregistré');
     }
 
+    public function testASecondChangeLostByTheNetworkShowsWhatTheFirstOneStored(): void
+    {
+        $first = $this->page->holdAnswer(self::SAVE);
+        $this->toggle()->click();
+        $this->page->waitForRequests(self::SAVE, 1);
+        $this->toggle()->click();
+        $offline = $this->page->abort(self::SAVE);
+        $this->page->release($first);
+
+        $this->state()->assertText('Non enregistré');
+        $this->toggle()->assertChecked();
+        $this->page->release($offline);
+        $this->page->reload();
+        $this->toggle()->assertChecked();
+        $this->toggle()->click();
+        $this->state()->assertText('Enregistré');
+    }
+
     public function testARefusedSavePutsTheSwitchBack(): void
     {
         $this->page->fail(self::SAVE);

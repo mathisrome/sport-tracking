@@ -1,5 +1,5 @@
 {#- C2 · "Mandatory RPE" for one athlete (App\Twig\Components\AthleteRpeSetting): a switch, saved as soon as it is changed. -#}
-<div {{ attributes.defaults({class: 'flex w-full max-w-3xl flex-col gap-2', 'data-controller': 'live-switch', 'data-test': 'athlete-rpe'}) }}>
+<div {{ attributes.defaults({class: 'flex w-full max-w-3xl flex-col gap-2', 'data-controller': 'live-switch', 'data-live-switch-saved-value': required ? 'true' : 'false', 'data-test': 'athlete-rpe'}) }}>
     {%- set checked = required -%}
     {#- The model is on the form: a kit component reads its own data-model as a parent→child binding. -#}
     <form data-model="norender|*" data-action="change->live#action submit->live#action:prevent" data-live-action-param="save">
