@@ -8,20 +8,23 @@ use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Repository\SetLogRepository;
 use App\ValueObject\Load;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A set the athlete performed (§5.5, §7 "Série réalisée"), saved as soon as it is validated.
  *
- * The load is kept as typed with its unit (MCD §4.3), or replaced by a free label ("PDC",
- * "1 noir + 2 rouges"). A unit only goes with a numeric load: CHECK CHK_SET_LOG_LOAD_UNIT, declared
- * in the migration. Warm-up and work sets are numbered apart (UNIQ_SET_LOG_NUMBER).
+ * Its load: see RecordsLoad. Warm-up and work sets are numbered apart (UNIQ_SET_LOG_NUMBER).
+ * The drops of a drop set are part of it (SetDrop): the volume, the stats and the records only read the set itself.
  */
 #[ORM\Entity(repositoryClass: SetLogRepository::class)]
 #[ORM\UniqueConstraint(name: 'UNIQ_SET_LOG_NUMBER', fields: ['sessionExercise', 'type', 'setNumber'])]
 class SetLog
 {
+    use RecordsLoad;
+
     public const string CHECK_LOAD_UNIT = 'CHK_SET_LOG_LOAD_UNIT';
 
     #[ORM\Id]
@@ -42,17 +45,6 @@ class SetLog
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $reps = null;
 
-    /** @var numeric-string|null as typed (Load::$value), at most 4 digits and 3 decimals */
-    // LOAD is a reserved word in MariaDB: quoted.
-    #[ORM\Column(name: '`load`', type: Types::DECIMAL, precision: 7, scale: 3, nullable: true)]
-    private ?string $load = null;
-
-    #[ORM\Column(length: 2, nullable: true, enumType: WeightUnit::class)]
-    private ?WeightUnit $loadUnit = null;
-
-    #[ORM\Column(length: 50, nullable: true)]
-    private ?string $loadLabel = null;
-
     /** @var numeric-string|null 1 to 10, by steps of 0.5 */
     #[ORM\Column(type: Types::DECIMAL, precision: 3, scale: 1, nullable: true)]
     private ?string $rpe = null;
@@ -65,6 +57,15 @@ class SetLog
     private \DateTimeImmutable $loggedAt;
 
     /**
+     * Eager: read with every list of sets, in one query for all of them.
+     *
+     * @var Collection<int, SetDrop>
+     */
+    #[ORM\OneToMany(targetEntity: SetDrop::class, mappedBy: 'setLog', cascade: ['persist'], fetch: 'EAGER', orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => \SortDirection::Ascending])]
+    private Collection $drops;
+
+    /**
      * Use SessionExercise::logSet().
      */
     public function __construct(SessionExercise $sessionExercise, SetType $type, int $setNumber)
@@ -73,6 +74,7 @@ class SetLog
         $this->type = $type;
         $this->setNumber = $setNumber;
         $this->loggedAt = new \DateTimeImmutable();
+        $this->drops = new ArrayCollection();
     }
 
     /**
@@ -81,9 +83,7 @@ class SetLog
     public function record(int $reps, ?Load $load, ?string $loadLabel, ?string $rpe, \DateTimeImmutable $loggedAt, ?int $durationSeconds = null): static
     {
         $this->reps = $reps;
-        $this->load = $load?->value;
-        $this->loadUnit = $load?->unit;
-        $this->loadLabel = $load instanceof Load ? null : $loadLabel;
+        $this->recordLoad($load, $loadLabel);
         $this->rpe = $rpe;
         $this->durationSeconds = $durationSeconds;
         $this->loggedAt = $loggedAt;
@@ -92,14 +92,43 @@ class SetLog
     }
 
     /**
-     * What was performed, the load as shown in $unit, to tell a correction from the same values validated again
+     * Replaces the drops by $drops, in the order performed; an empty list removes them.
+     *
+     * @param list<array{reps: int, load: ?Load, loadLabel: ?string, rpe: ?numeric-string}> $drops
+     */
+    public function recordDrops(array $drops): void
+    {
+        // By position, the rows kept: Doctrine inserts before it deletes, and would break the unique index.
+        $recorded = $this->getDrops();
+        foreach ($drops as $index => ['reps' => $reps, 'load' => $load, 'loadLabel' => $loadLabel, 'rpe' => $rpe]) {
+            $drop = $recorded[$index] ?? null;
+            if (!$drop instanceof SetDrop) {
+                $drop = new SetDrop($this, $index + 1);
+                $this->drops->add($drop);
+            }
+            $drop->record($reps, $load, $loadLabel, $rpe);
+        }
+        foreach (\array_slice($recorded, \count($drops)) as $removed) {
+            $this->drops->removeElement($removed);
+        }
+    }
+
+    /**
+     * What was performed, its drops included, the load as shown in $unit, to tell a correction from the same values validated again
      * (a load shown converted, since the athlete changed their unit, included).
      *
-     * @return array{?int, ?string, ?string, ?float, ?int}
+     * @return array{?int, ?string, ?string, ?float, ?int, list<array{int, ?string, ?string, ?float}>}
      */
     public function getPerformance(WeightUnit $unit): array
     {
-        return [$this->reps, $this->getLoad()?->in($unit), $this->loadLabel, null === $this->rpe ? null : (float) $this->rpe, $this->durationSeconds];
+        return [
+            $this->reps,
+            $this->getLoad()?->in($unit),
+            $this->loadLabel,
+            null === $this->rpe ? null : (float) $this->rpe,
+            $this->durationSeconds,
+            array_map(static fn (SetDrop $drop): array => [$drop->getReps(), $drop->getLoad()?->in($unit), $drop->getLoadLabel(), null === $drop->getRpe() ? null : (float) $drop->getRpe()], $this->getDrops()),
+        ];
     }
 
     public function getId(): ?int
@@ -128,19 +157,6 @@ class SetLog
     }
 
     /**
-     * The numeric load in its own unit, null for a label or no load at all.
-     */
-    public function getLoad(): ?Load
-    {
-        return null === $this->load || !$this->loadUnit instanceof WeightUnit ? null : Load::tryFromInput($this->load, $this->loadUnit);
-    }
-
-    public function getLoadLabel(): ?string
-    {
-        return $this->loadLabel;
-    }
-
-    /**
      * @return numeric-string|null
      */
     public function getRpe(): ?string
@@ -166,5 +182,13 @@ class SetLog
     public function getLoggedAt(): \DateTimeImmutable
     {
         return $this->loggedAt;
+    }
+
+    /**
+     * @return list<SetDrop> in the order performed
+     */
+    public function getDrops(): array
+    {
+        return array_values($this->drops->toArray());
     }
 }

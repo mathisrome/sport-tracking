@@ -15,6 +15,7 @@ use App\Entity\ProgramWeek;
 use App\Entity\PushSubscription;
 use App\Entity\RestTimer;
 use App\Entity\SessionExercise;
+use App\Entity\SetDrop;
 use App\Entity\SetLog;
 use App\Entity\User;
 use App\Entity\WellnessCheckIn;
@@ -46,7 +47,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 7;
+    public const int FORMAT_VERSION = 8;
 
     public function __construct(
         private SerializerInterface $serializer,
@@ -231,6 +232,13 @@ final readonly class PersonalDataExporter
                     'rpe' => $set->getRpe(),
                     'durationSeconds' => $set->getDurationSeconds(),
                     'loggedAt' => $set->getLoggedAt(),
+                    'drops' => array_map(static fn (SetDrop $drop): array => [
+                        'reps' => $drop->getReps(),
+                        'load' => $drop->getLoad()?->value,
+                        'loadUnit' => $drop->getLoad()?->unit,
+                        'loadLabel' => $drop->getLoadLabel(),
+                        'rpe' => $drop->getRpe(),
+                    ], $set->getDrops()),
                 ], array_merge(...array_map($line->getSetLogs(...), SetType::cases()))),
             ], $session->getExercises()),
         ];

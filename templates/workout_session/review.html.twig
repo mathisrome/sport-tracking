@@ -142,6 +142,7 @@
                                                         </td>
                                                     {% endif %}
                                                 </tr>
+                                                {{ include('workout_session/_drop_rows.html.twig', {set: set.log, columns_left: (row.previousDate ? 1 : 0) + (exercise.prescription.timed ? 1 : 0), no_rpe: 'workout.recap.field.rpe_none'|trans}, with_context: false) }}
                                             {% endfor %}
                                         </tbody>
                                     </table>

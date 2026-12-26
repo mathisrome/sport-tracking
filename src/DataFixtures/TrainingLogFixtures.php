@@ -27,10 +27,11 @@ use Symfony\Component\Yaml\Yaml;
  *
  * The sheets hold no session date: the days in the file are estimated (one week after the other), each session
  * lasting an hour from 18:15. A set is [reps, load, RPE], the RPE null when it was left blank, then its time in seconds
- * on a timed exercise; what an app set can't hold (a split time, a drop, half a rep) is in the athlete's note.
+ * on a timed exercise, or its drops, each [reps, load]; what an app set can't hold (a split time, half a rep) is in the
+ * athlete's note.
  *
  * @phpstan-type PrescriptionRow array{exercise: string, muscle: string, technique: string, warmup?: string, sets: int, reps: int|string, timed?: bool, tempo?: string, rest: int, rpe?: int}
- * @phpstan-type ExerciseRow array{prescription: PrescriptionRow, coachNotes?: string, done?: list<array{0: int, 1: string, 2: ?numeric-string, 3?: int}>, athleteNote?: string}
+ * @phpstan-type ExerciseRow array{prescription: PrescriptionRow, coachNotes?: string, done?: list<array{0: int, 1: string, 2: ?numeric-string, 3?: int|list<array{int, string}>}>, athleteNote?: string}
  * @phpstan-type DayRow array{name: string, played?: string, exercises: non-empty-list<ExerciseRow>}
  * @phpstan-type ProgramRow array{name: string, start: string, weeks: non-empty-list<list<DayRow>>}
  */
@@ -156,10 +157,15 @@ final class TrainingLogFixtures extends Fixture implements DependentFixtureInter
         $finishedAt = $startedAt->modify('+1 hour');
         $session = WorkoutSession::start($day, $weekNumber, $startedAt);
         foreach ($session->getExercises() as $index => $exercise) {
-            foreach ($rows[$index]['done'] ?? [] as $number => $set) {
-                [$reps, $load, $rpe] = $set;
+            foreach ($rows[$index]['done'] ?? [] as $number => $done) {
+                [$reps, $load, $rpe] = $done;
+                $timeOrDrops = $done[3] ?? null;
                 $numeric = Load::tryFromInput($load, WeightUnit::Kg);
-                $exercise->logSet(SetType::Work, $number + 1, $reps, $numeric, $load, $rpe, $finishedAt, $set[3] ?? null);
+                $set = $exercise->logSet(SetType::Work, $number + 1, $reps, $numeric, $load, $rpe, $finishedAt, \is_int($timeOrDrops) ? $timeOrDrops : null);
+                $set->recordDrops(array_map(
+                    static fn (array $drop): array => ['reps' => $drop[0], 'load' => Load::tryFromInput($drop[1], WeightUnit::Kg), 'loadLabel' => $drop[1], 'rpe' => null],
+                    \is_array($timeOrDrops) ? $timeOrDrops : [],
+                ));
             }
             $exercise->setAthleteNote($rows[$index]['athleteNote'] ?? null);
         }

@@ -198,6 +198,12 @@ d'échauffement se saisissent comme les autres : autant de lignes que le minimum
 (2 pour « 2-3 »), les suivantes avec le bouton « + Échauffement ». Elles n'ont pas de repos
 et sont exclues du volume, des stats, des records et de la « semaine précédente ».
 
+**SetDrop** : setLog, ordre, reps, charge et unité ou libellé, RPE, comme la série. L'athlète finit tout son drop set avant
+de noter : sous chaque série d'un exercice prescrit en drop set, une première ligne de drop est déjà ouverte, le
+bouton « + Drop » en ajoute d'autres, et le tout s'enregistre d'un coup. Chaque drop a son RPE, obligatoire dès que
+celui de la série l'est. Le tout compte pour une série et le repos suit l'ensemble. Une ligne de drop laissée vide
+ne compte pas : une série sans drop reste valide.
+
 **WellnessCheckIn** : séance, humeur, sommeil, énergie, courbatures haut, courbatures bas,
 nutrition, stress, motivation (1–5 chacun), note.
 
@@ -309,7 +315,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | Jour | nom, jour de semaine | 1 à 7 jours par programme, positions uniques |
 | Exercice prescrit | cf. §5.4 | échauffement 0–10, nombre ou fourchette ; séries 1–10 ; repsMin ≤ repsMax ; AMRAP exclut les reps ; RPE 1–10 pas 0,5 ; repos 0–600 s |
 | Exercice (bibliothèque) | nom, muscle, muscles secondaires, URL YouTube, consignes | URL YouTube valide (watch, youtu.be, shorts) ; nom unique par propriétaire |
-| Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE, temps (minutes et secondes, exercice au chrono) | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE 1–10 pas 0,5, facultatif sauf si l'athlète ou son coach l'a rendu obligatoire (séries de travail, hors chrono) ; temps facultatif, de 1 s à 99 min 59 |
+| Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE, temps (minutes et secondes, exercice au chrono) | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE 1–10 pas 0,5, facultatif sauf si l'athlète ou son coach l'a rendu obligatoire (séries de travail, hors chrono) ; temps facultatif, de 1 s à 99 min 59 ; en drop set, jusqu'à 10 drops par série, chacun avec ses reps, sa charge et son RPE |
 | Check-in | 8 notes 1–5, note | tous optionnels |
 | Fin de séance | RPE, durée, note | RPE 1–10 ; durée 1–300 min |
 | Invitation | email | email valide, pas déjà lié |

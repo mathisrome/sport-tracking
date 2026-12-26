@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\SessionFeedbackData;
+use App\Dto\SetDropData;
 use App\Dto\SetLogData;
 use App\Entity\ProgramDay;
 use App\Entity\SessionExercise;
@@ -95,7 +96,9 @@ final readonly class WorkoutSessionRecorder
         // Together: a set stored without its rest would pass for a correction at the next try.
         return $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit): SetLog {
             $session = $exercise->getSession();
-            $before = $exercise->getSetLog($type, $number)?->getPerformance($unit);
+            $logged = $exercise->getSetLog($type, $number);
+            $before = $logged?->getPerformance($unit);
+            $dropsBefore = \count($logged?->getDrops() ?? []);
             // Logging a set un-skips its exercise: a change by itself.
             $wasSkipped = $exercise->isSkipped();
             $set = $exercise->logSet(
@@ -108,10 +111,16 @@ final readonly class WorkoutSessionRecorder
                 $this->clock->now(),
                 $data->durationSeconds(),
             );
+            $set->recordDrops(array_map(
+                static fn (SetDropData $drop): array => ['reps' => (int) $drop->reps, 'load' => $drop->toLoad($unit), 'loadLabel' => $drop->loadLabel(), 'rpe' => $drop->rpeValue()],
+                $data->filledDrops(),
+            ));
             $this->flushChange($session, $wasSkipped || $set->getPerformance($unit) !== $before);
             // A set added once the session is over corrects it: nobody rests after it.
             if (null === $before && SetType::Work === $type && $session->isInProgress()) {
                 $this->restTimerManager->onSetLogged($set);
+            } elseif (\count($set->getDrops()) > $dropsBefore) {
+                $this->restTimerManager->onDropAdded($set);
             }
 
             return $set;

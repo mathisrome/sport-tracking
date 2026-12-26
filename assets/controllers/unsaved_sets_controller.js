@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 
 // "Delete", in the row of a stored set being corrected only.
 const REMOVE = '[data-live-action-param="remove"]';
+const REMOVE_DROP = '[data-live-action-param="removeDrop"]';
 // "Stop", shown while the stopwatch of a timed set runs (stopwatch_controller.js).
 const RUNNING = '[data-stopwatch-target~="stop"]:not([hidden])';
 
@@ -41,6 +42,12 @@ export default class extends Controller {
             const removed = event.target.closest(REMOVE)?.closest('form[name^="set_"]');
             if (removed) {
                 this.submitted.add(removed.getAttribute('name'));
+            }
+            // A drop taken away counts as a value changed: its set still has it until "Validate".
+            const changed = event.target.closest(REMOVE_DROP)?.closest('form[name^="set_"]');
+            if (changed) {
+                this.dirty.add(changed.getAttribute('name'));
+                this.submitted.delete(changed.getAttribute('name'));
             }
             const leave = event.target.closest('[data-workout-leave]');
             if (!leave) {

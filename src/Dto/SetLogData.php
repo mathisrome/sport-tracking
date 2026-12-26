@@ -4,42 +4,34 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
+use App\Entity\SetDrop;
 use App\Entity\SetLog;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Util\BlankText;
-use App\ValueObject\Load;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * One set as the athlete types it (§7 "Série réalisée", App\Form\SetLogType): reps, a load that is
- * either a number in the profile unit ("82,5") or a free label ("PDC"), and the RPE, the decimal
- * comma accepted. The load is required ("PDC" for bodyweight); the RPE is
- * optional, unless $rpeRequired (App\Service\RpeRequirement), and always is on a warm-up set. So is the
- * time of a set done against the clock, in minutes and seconds.
+ * One set as the athlete types it (§7 "Série réalisée", App\Form\SetLogType): reps, load and RPE (EffortData), and
+ * the drops done right after it, none on most sets. The RPE is optional, on the drops too, unless $rpeRequired
+ * (App\Service\RpeRequirement), and always is on a warm-up set. So is the time of a set done against the clock,
+ * in minutes and seconds.
  */
-final class SetLogData
+final class SetLogData extends EffortData
 {
-    /** Looks like a number (digits, separators, a sign): then it has to be a valid load, never a label. */
-    private const string NUMERIC_PATTERN = '/^[\d\s.,+-]+$/';
-
-    #[Assert\NotNull(message: 'set_log.reps_required')]
-    #[Assert\Range(notInRangeMessage: 'set_log.reps_range', min: 0, max: 200)]
-    public ?int $reps = null;
-
-    #[Assert\NotBlank(message: 'set_log.load_required', normalizer: 'trim')]
-    #[Assert\Length(max: 50)]
-    public ?string $load = null;
-
-    #[Assert\Regex(pattern: '/^(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)$/', message: 'set_log.rpe_invalid')]
-    public ?string $rpe = null;
+    public const int MAX_DROPS = 10;
 
     #[Assert\Range(notInRangeMessage: 'set_log.minutes_range', min: 0, max: 99)]
     public ?int $minutes = null;
 
     #[Assert\Range(notInRangeMessage: 'set_log.seconds_range', min: 0, max: 59)]
     public ?int $seconds = null;
+
+    /** @var array<int, SetDropData> in the order performed, those left empty included; the keys are those of the form's rows, with gaps once one is removed */
+    #[Assert\Valid]
+    #[Assert\Count(max: self::MAX_DROPS)]
+    public array $drops = [];
 
     public function __construct(
         public readonly SetType $type = SetType::Work,
@@ -54,61 +46,25 @@ final class SetLogData
     public static function fromSetLog(SetLog $set, WeightUnit $unit, string $decimalSeparator = '.', bool $rpeRequired = false): self
     {
         $data = new self($set->getType(), $rpeRequired);
-        $data->reps = $set->getReps();
-        $load = $set->getLoad();
-        $data->load = $load instanceof Load ? str_replace('.', $decimalSeparator, $load->in($unit)) : $set->getLoadLabel();
-        $rpe = $set->getRpe();
-        $data->rpe = null === $rpe ? null : str_replace('.', $decimalSeparator, rtrim(rtrim($rpe, '0'), '.'));
+        $data->fill($set, $unit, $decimalSeparator);
         $duration = $set->getDurationSeconds();
         if (null !== $duration) {
             $data->minutes = intdiv($duration, 60);
             $data->seconds = $duration % 60;
         }
+        $data->drops = array_map(static fn (SetDrop $drop): SetDropData => SetDropData::fromSetDrop($drop, $unit, $decimalSeparator), $set->getDrops());
 
         return $data;
     }
 
     /**
-     * A numeric load, in $unit; null for a label or no load.
+     * The drops done: a row left empty is none.
+     *
+     * @return list<SetDropData>
      */
-    public function toLoad(WeightUnit $unit): ?Load
+    public function filledDrops(): array
     {
-        $load = BlankText::toNull($this->load);
-
-        return null === $load ? null : Load::tryFromInput($load, $unit);
-    }
-
-    /**
-     * The free label ("PDC"), when the load is no number.
-     */
-    public function loadLabel(): ?string
-    {
-        $load = BlankText::toNull($this->load);
-
-        return null !== $load && self::isLoadLabel($load) ? $load : null;
-    }
-
-    /**
-     * Whether a typed load is a label ("PDC") rather than a number, valid or not ("82,5", "-5").
-     */
-    public static function isLoadLabel(string $load): bool
-    {
-        $load = BlankText::toNull($load);
-
-        return null !== $load && 1 !== preg_match(self::NUMERIC_PATTERN, $load);
-    }
-
-    /**
-     * @return numeric-string|null "8.5" for "8,5"
-     */
-    public function rpeValue(): ?string
-    {
-        $rpe = BlankText::toNull($this->rpe);
-        if (null === $rpe || !is_numeric($rpe = str_replace(',', '.', $rpe))) {
-            return null;
-        }
-
-        return $rpe;
+        return array_values(array_filter($this->drops, static fn (SetDropData $drop): bool => !$drop->isEmpty()));
     }
 
     /**
@@ -135,17 +91,16 @@ final class SetLogData
     #[Assert\Callback]
     public function validateRpe(ExecutionContextInterface $context): void
     {
-        if ($this->isRpeRequired() && null === BlankText::toNull($this->rpe)) {
+        if (!$this->isRpeRequired()) {
+            return;
+        }
+        if (null === BlankText::toNull($this->rpe)) {
             $context->buildViolation('set_log.rpe_required')->atPath('rpe')->addViolation();
         }
-    }
-
-    #[Assert\Callback]
-    public function validateLoad(ExecutionContextInterface $context): void
-    {
-        $load = BlankText::toNull($this->load);
-        if (null !== $load && !self::isLoadLabel($load) && !Load::tryFromInput($load, WeightUnit::Kg) instanceof Load) {
-            $context->buildViolation('set_log.load_invalid')->atPath('load')->addViolation();
+        foreach ($this->drops as $row => $drop) {
+            if (!$drop->isEmpty() && null === BlankText::toNull($drop->rpe)) {
+                $context->buildViolation('set_log.drop_rpe_required')->atPath(\sprintf('drops[%d].rpe', $row))->addViolation();
+            }
         }
     }
 }

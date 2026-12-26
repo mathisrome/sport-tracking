@@ -644,8 +644,14 @@ workout:
         edit: Modifier %set%
         remove: Supprimer %set%
         remove_short: Supprimer
+        remove_whole: Supprimer la série
         saved_warmup: Échauffement %number% enregistré
         saved_work: Série %number% enregistrée
+        add_drop: Drop
+        add_drop_label: Ajouter un drop à %set%
+        remove_drop: Supprimer le drop %drop% de %set%
+        drop_label: Drop %drop% de %set%
+        drop_short: D%drop%
         load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
         load_keyboard_letters: ABC
         load_keyboard_numbers: "123"
@@ -702,6 +708,8 @@ workout:
         finished_on: "Terminée le %date%"
         set: "%reps% × %load%"
         set_with_rpe: "%reps% × %load% (RPE %rpe%)"
+        drop: "drop %reps% × %load%"
+        drop_with_rpe: "drop %reps% × %load% (RPE %rpe%)"
         prescribed: Prescrit
         prescribed_rpe: RPE %rpe%
         prescribed_percent_rm: "%percent% % du max"
@@ -785,7 +793,7 @@ progress:
         week_values: "Semaine du %date% : charge max %load%, volume %volume%"
         load: Charge max
         volume: Volume
-        help: "Volume : répétitions × charge des séries de travail. Les échauffements et les séries sans charge chiffrée ne comptent pas."
+        help: "Volume : répétitions × charge des séries de travail. Les échauffements, les drops et les séries sans charge chiffrée ne comptent pas."
         truncated: "La courbe montre la dernière année, le tableau toutes les séances."
         none: "Aucune charge chiffrée sur cet exercice : il n'y a pas de courbe à tracer."
     sessions:
