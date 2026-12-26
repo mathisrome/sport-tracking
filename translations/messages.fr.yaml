@@ -837,9 +837,12 @@ exercise:
         title: Nouvel exercice
     edit:
         title: Modifier l'exercice
+        global: "Exercice global : tous les coachs et les athlètes verront vos modifications."
+        private: Exercice de votre bibliothèque privée.
     delete:
         title: Supprimer « %name% » ?
         description: L'exercice sera retiré de votre bibliothèque. Cette action est irréversible.
+        global_description: L'exercice sera retiré de la bibliothèque globale, pour tous les coachs et les athlètes. Cette action est irréversible.
     field:
         name: Nom
         name_fr: Nom (français)
@@ -853,7 +856,7 @@ exercise:
         video: Vidéo
         actions: Actions
     help:
-        library: "Globale : tous les coachs et les athlètes voient l'exercice. Privée : il reste dans votre bibliothèque."
+        library: "Globale : tous les coachs et les athlètes voient l'exercice. Privée : il reste dans votre bibliothèque. Ce choix est définitif."
         youtube_url: Lien youtube.com/watch, youtu.be ou youtube.com/shorts.
         names: Renseignez au moins un nom ; si l'autre langue est vide, ce nom est affiché à sa place.
     scope:

@@ -93,7 +93,7 @@
                                         tokenId="{{ delete_token_id }}"
                                         label="{{ 'exercise.action.delete'|trans }}"
                                         title="{{ 'exercise.delete.title'|trans({'%name%': row.name}) }}"
-                                        description="{{ 'exercise.delete.description'|trans }}"
+                                        description="{{ row.scope is same as(enum('App\\Enum\\ExerciseScope').Global) ? 'exercise.delete.global_description'|trans : 'exercise.delete.description'|trans }}"
                                         testId="exercise-delete"
                                     />
                                 {% elseif row.editable %}

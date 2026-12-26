@@ -837,9 +837,12 @@ exercise:
         title: New exercise
     edit:
         title: Edit exercise
+        global: "Global exercise: every coach and athlete will see your changes."
+        private: Exercise of your private library.
     delete:
         title: Delete "%name%"?
         description: The exercise will be removed from your library. This cannot be undone.
+        global_description: The exercise will be removed from the global library, for every coach and athlete. This cannot be undone.
     field:
         name: Name
         name_fr: Name (French)
@@ -853,7 +856,7 @@ exercise:
         video: Video
         actions: Actions
     help:
-        library: "Global: every coach and athlete sees the exercise. Private: it stays in your library."
+        library: "Global: every coach and athlete sees the exercise. Private: it stays in your library. This choice is final."
         youtube_url: A youtube.com/watch, youtu.be or youtube.com/shorts link.
         names: Fill in at least one name; when the other language is empty, this name is shown instead.
     scope:

@@ -423,6 +423,33 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertNull($this->findExercise(null, self::GLOBAL_PREFIX.'Forged'));
     }
 
+    public function testAdminIsToldWhichLibraryTheyChange(): void
+    {
+        $admin = $this->admin();
+        $global = self::createExercise(null, self::GLOBAL_PREFIX.'Leg Extension', Muscle::Quadriceps);
+        $private = self::createExercise($admin, 'Admin Sissy Squat', Muscle::Quadriceps);
+        $this->client->loginUser($admin);
+
+        $this->client->request('GET', '/exercises');
+        self::assertSelectorTextContains(\sprintf('[data-test="exercise-row-%d"]', $global->getId()), 'pour tous les coachs et les athlètes');
+        self::assertSelectorTextContains(\sprintf('[data-test="exercise-row-%d"]', $private->getId()), 'de votre bibliothèque');
+
+        $this->client->request('GET', \sprintf('/exercises/%d/edit', $global->getId()));
+        self::assertSelectorTextContains('[data-test="exercise-library"]', 'Exercice global');
+        $this->client->request('GET', \sprintf('/exercises/%d/edit', $private->getId()));
+        self::assertSelectorTextContains('[data-test="exercise-library"]', 'bibliothèque privée');
+    }
+
+    public function testAdminAddsToTheLibraryTheirListShows(): void
+    {
+        $this->client->loginUser($this->admin());
+
+        foreach (['' => 'global', '?scope=global' => 'global', '?scope=private' => 'private'] as $query => $library) {
+            $crawler = $this->client->request('GET', '/exercises/new'.$query);
+            self::assertSame($library, $crawler->filter('[name="exercise[library]"] option[selected]')->attr('value'), $query);
+        }
+    }
+
     public function testAdminSeesNoPrivateExerciseOfACoach(): void
     {
         $global = self::createExercise(null, self::GLOBAL_PREFIX.'Leg Extension', Muscle::Quadriceps);

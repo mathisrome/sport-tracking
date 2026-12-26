@@ -6,6 +6,7 @@ namespace App\Twig\Components;
 
 use App\Entity\Exercise;
 use App\Entity\User;
+use App\Enum\ExerciseScope;
 use App\Enum\FlashType;
 use App\Form\ExerciseType;
 use App\Security\Voter\ExerciseVoter;
@@ -92,12 +93,18 @@ final class ExerciseForm extends AbstractController
         return $exercise->getVideo();
     }
 
+    /** An admin edits global and private exercises with the same form: it tells them which one this is. */
+    public function isEditedByAdmin(): bool
+    {
+        return $this->initialFormData instanceof Exercise && $this->isGranted(User::ROLE_ADMIN);
+    }
+
     /**
      * @return FormInterface<Exercise>
      */
     protected function instantiateForm(): FormInterface
     {
-        return $this->createForm(ExerciseType::class, $this->initialFormData ?? $this->library->newExercise($this->viewer()), [
+        return $this->createForm(ExerciseType::class, $this->initialFormData ?? $this->library->newExercise($this->viewer(), ExerciseScope::tryFrom($this->listQuery['scope'] ?? '')), [
             // Only an admin adds to the global library; an exercise saved stays in its own.
             'choose_library' => !$this->initialFormData instanceof Exercise && $this->isGranted(User::ROLE_ADMIN),
         ]);

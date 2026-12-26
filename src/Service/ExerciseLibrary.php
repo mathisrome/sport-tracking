@@ -87,12 +87,14 @@ final readonly class ExerciseLibrary
     }
 
     /**
-     * A new exercise: global for an admin, who may pick their private library instead (ExerciseType),
-     * private for a coach. The primary muscle is required, so the form starts on the first one.
+     * A new exercise: private for a coach; for an admin, in the library their list shows ($listed), else
+     * global, and they may pick the other one (ExerciseType). The primary muscle is required, so the form starts on the first one.
      */
-    public function newExercise(User $viewer): Exercise
+    public function newExercise(User $viewer, ?ExerciseScope $listed = null): Exercise
     {
-        return new Exercise($this->authorizationChecker->isGranted(User::ROLE_ADMIN) ? null : $viewer, Muscle::cases()[0]);
+        $global = ExerciseScope::Private !== $listed && $this->authorizationChecker->isGranted(User::ROLE_ADMIN);
+
+        return new Exercise($global ? null : $viewer, Muscle::cases()[0]);
     }
 
     /**
