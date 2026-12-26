@@ -95,17 +95,17 @@ final class TimedSetTest extends WebTestCase
         $exercise = $this->session('now', completed: false)->getExercises()[0];
         $this->client->loginUser($this->athlete);
         $crawler = $this->row($exercise)->render()->crawler();
-        self::assertSame('Dernière fois : 100 répétitions en 4 min 40', $crawler->filter('[data-test="set-time-previous"]')->text());
+        self::assertSame("Dernière fois : 100 répétitions en 4\u{A0}min\u{A0}40", $crawler->filter('[data-test="set-time-previous"]')->text());
 
         $this->client->request('GET', \sprintf('/sessions/%d', $exercise->getSession()->getId()));
-        self::assertSelectorTextSame('[data-test="exercise-previous-time"]', '4 min 40', 'In the "Last session" drawer too.');
+        self::assertSelectorTextSame('[data-test="exercise-previous-time"]', "4\u{A0}min\u{A0}40", 'In the "Last session" drawer too.');
 
         // Without an RPE.
         $this->log($exercise, ['reps' => '100', 'load' => 'PDC', 'minutes' => '4', 'seconds' => '39']);
         self::assertResponseIsSuccessful();
         $set = $this->reload(SessionExercise::class, (int) $exercise->getId())->getSetLog(SetType::Work, 1);
         self::assertSame([279, null], [$set?->getDurationSeconds(), $set?->getRpe()]);
-        self::assertSelectorTextSame('[data-test="set-time"]', '4 min 39');
+        self::assertSelectorTextSame('[data-test="set-time"]', "4\u{A0}min\u{A0}39");
         self::assertSelectorTextSame('[data-test="set-time-beaten"]', 'Temps battu');
         self::assertSelectorTextSame('[data-test="set-saved"]', 'Série 1 enregistrée. Temps battu');
 
@@ -134,6 +134,21 @@ final class TimedSetTest extends WebTestCase
         }
     }
 
+    public function testAFinishedSessionIsCorrectedWithoutAStopwatch(): void
+    {
+        $this->timed();
+        $exercise = $this->session('now', 280)->getExercises()[0];
+        $this->client->loginUser($this->athlete);
+        $row = $this->row($exercise);
+        self::assertStringContainsString('set-minutes', $row->render()->toString());
+
+        $html = $row->call('remove')->render()->toString();
+
+        self::assertStringContainsString('set-minutes', $html, 'The time is typed.');
+        self::assertStringNotContainsString('stopwatch-start', $html);
+        self::assertDoesNotMatchRegularExpression('/data-controller="[^"]*stopwatch/', $html);
+    }
+
     public function testAnInvalidTimeIsReportedAndNotStored(): void
     {
         $this->timed();
@@ -143,7 +158,7 @@ final class TimedSetTest extends WebTestCase
         $this->log($exercise, ['reps' => '100', 'load' => 'PDC', 'minutes' => '4', 'seconds' => '75']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('[data-test="set-errors"]', 'Indiquez de 0 à 59 secondes.');
+        self::assertSelectorTextContains('[data-test="set-time-errors"]', 'Indiquez de 0 à 59 secondes.');
         self::assertNull($this->reload(SessionExercise::class, (int) $exercise->getId())->getSetLog(SetType::Work, 1));
     }
 
@@ -156,14 +171,14 @@ final class TimedSetTest extends WebTestCase
 
         $this->client->loginUser($this->athlete);
         $this->client->request('GET', $recap);
-        self::assertSelectorTextSame('[data-test="workout-recap-set"]', '100 × PDC, 4 min 35');
+        self::assertSelectorTextSame('[data-test="workout-recap-set"]', "100 × PDC, 4\u{A0}min\u{A0}35");
         self::assertSelectorNotExists('[data-test="workout-recap-missing-rpe"]', 'A timed set is not asked for its RPE.');
         $this->client->request('GET', \sprintf('/progress?exercise=%d', $session->getExercises()[0]->getExercise()->getId()));
-        self::assertSelectorTextContains(\sprintf('[data-test="progress-session-%d"]', $session->getId()), '100 × PDC (4 min 35)');
+        self::assertSelectorTextContains(\sprintf('[data-test="progress-session-%d"]', $session->getId()), "100 × PDC (4\u{A0}min\u{A0}35)");
 
         $this->client->loginUser($this->coach);
         $this->client->request('GET', $recap);
-        self::assertSelectorTextSame('[data-test="workout-review-time"]', '4 min 35');
+        self::assertSelectorTextSame('[data-test="workout-review-time"]', "4\u{A0}min\u{A0}35");
         self::assertSelectorExists('[data-test="workout-review-change-up"]', 'As many reps, faster.');
     }
 

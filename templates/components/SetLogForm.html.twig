@@ -1,6 +1,8 @@
 {#- A4 · One set row (App\Twig\Components\SetLogForm): reps, load, RPE, the time of a timed set, "Validate"; a logged set's values, locked until "Edit"; read-only for whoever may not log. -#}
-{%- set stopwatch_attrs = this.timed ? {'data-stopwatch-key-value': 'stopwatch-' ~ form.vars.full_name, 'data-stopwatch-logged-value': this.setLog ? 'true' : 'false'} : {} -%}
-<div {{ attributes.defaults({'data-controller': 'focus-after-render' ~ (this.timed ? ' stopwatch'), 'data-test': 'set-' ~ type.value ~ '-' ~ number}|merge(stopwatch_attrs)) }}>
+{#- A stopwatch only while the session is in progress: a time corrected afterwards is typed. -#}
+{%- set stopwatch = this.timed and exercise.session.inProgress -%}
+{%- set stopwatch_attrs = stopwatch ? {'data-stopwatch-key-value': 'stopwatch-' ~ form.vars.full_name, 'data-stopwatch-logged-value': this.setLog ? 'true' : 'false'} : {} -%}
+<div {{ attributes.defaults({'data-controller': 'focus-after-render' ~ (stopwatch ? ' stopwatch'), 'data-test': 'set-' ~ type.value ~ '-' ~ number}|merge(stopwatch_attrs)) }}>
     {%- set set_log = this.setLog -%}
     {%- set timed = this.timed -%}
     {%- set previous = this.previousTimedSet -%}
@@ -79,14 +81,10 @@
                     {{ form_errors(form.reps) }}
                     {{ form_errors(form.load) }}
                     {{ form_errors(form.rpe) }}
-                    {% if timed %}
-                        {{ form_errors(form.minutes) }}
-                        {{ form_errors(form.seconds) }}
-                    {% endif %}
                 </div>
             {% endif %}
             {% if timed %}
-                {{ include('workout_session/_set_time.html.twig', {form: form, set_log: set_log, previous: previous, row_object: row_object}, with_context: false) }}
+                {{ include('workout_session/_set_time.html.twig', {form: form, set_log: set_log, previous: previous, stopwatch: stopwatch, row_object: row_object}, with_context: false) }}
             {% endif %}
             {% if this.canRemove %}
                 {#- A logged set corrected by mistake (§8: corrected without leaving the session). -#}
@@ -126,13 +124,13 @@
                 <div class="col-start-2 -col-end-1 flex flex-wrap items-center gap-2">
                     <span class="flex items-center gap-2 font-medium tabular-nums" data-test="set-time">
                         <twig:ux:icon name="lucide:timer" class="size-4 text-muted-foreground" aria-label="{{ 'workout.set.field.time'|trans }}" />
-                        {{ set_log.durationSeconds|set_time|trans }}
+                        {{ set_log.durationSeconds|set_time }}
                     </span>
                     {% if beaten %}
                         <twig:Badge variant="success" data-test="set-time-beaten">{{ 'workout.set.time.beaten'|trans }}</twig:Badge>
                     {% endif %}
                     {% if previous %}
-                        <span class="text-muted-foreground" data-test="set-time-previous">{{ 'workout.set.time.previous'|trans({'%count%': previous.reps, '%time%': previous.durationSeconds|set_time|trans}) }}</span>
+                        <span class="text-muted-foreground" data-test="set-time-previous">{{ 'workout.set.time.previous'|trans({'%count%': previous.reps, '%time%': previous.durationSeconds|set_time}) }}</span>
                     {% endif %}
                 </div>
             {% endif %}

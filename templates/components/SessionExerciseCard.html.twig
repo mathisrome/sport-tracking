@@ -143,7 +143,7 @@
                                                         <td class="py-2">{{ set.reps ?? '—' }}</td>
                                                         <td class="py-2">{{ set.load ? set.load|load : (set.loadLabel ?? '—') }}</td>
                                                         <td class="py-2">{{ set.rpe ? set.rpe|format_number : '—' }}</td>
-                                                        {% if p.timed %}<td class="py-2" data-test="exercise-previous-time">{{ set.durationSeconds ? set.durationSeconds|set_time|trans : '—' }}</td>{% endif %}
+                                                        {% if p.timed %}<td class="py-2" data-test="exercise-previous-time">{{ set.durationSeconds ? set.durationSeconds|set_time : '—' }}</td>{% endif %}
                                                     </tr>
                                                 {% endfor %}
                                             </tbody>

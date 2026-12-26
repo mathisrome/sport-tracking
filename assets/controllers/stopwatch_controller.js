@@ -3,6 +3,8 @@ import { getComponent } from '@symfony/ux-live-component';
 
 /** What the two fields can hold: 99 min 59. */
 const MAX_SECONDS = 5999;
+/** "Start" and "Stop" take each other's place: the second tap of a double one is ignored, for this long (ms). */
+const DOUBLE_TAP = 500;
 
 /**
  * Times a set done as fast as possible (SetLogForm): "Start", then "Stop" writes the time in the minutes and seconds
@@ -20,6 +22,7 @@ export default class extends Controller {
     #timeout;
     /** { startedAt } while it runs, { seconds } once stopped, null otherwise. */
     #state = null;
+    #pressedAt = -Infinity;
 
     initialize() {
         this.update = this.update.bind(this);
@@ -64,9 +67,19 @@ export default class extends Controller {
     }
 
     start() {
+        if (this.#isDoubleTap()) {
+            return;
+        }
         this.#keep({ startedAt: Date.now() });
         this.update();
         this.stopTarget.focus();
+    }
+
+    /** The "Stop" button. "Validate" stops it too, whenever it is pressed. */
+    pressStop() {
+        if (!this.#isDoubleTap()) {
+            this.stop();
+        }
     }
 
     stop() {
@@ -99,6 +112,16 @@ export default class extends Controller {
         if (this.#state?.seconds && this.hasMinutesTarget && '' === this.minutesTarget.value && '' === this.secondsTarget.value) {
             this.#fill(this.#state.seconds);
         }
+    }
+
+    #isDoubleTap() {
+        const now = performance.now();
+        const isDoubleTap = now - this.#pressedAt < DOUBLE_TAP;
+        if (!isDoubleTap) {
+            this.#pressedAt = now;
+        }
+
+        return isDoubleTap;
     }
 
     /** Whole seconds, as shown. */

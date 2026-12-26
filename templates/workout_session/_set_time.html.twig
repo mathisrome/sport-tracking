@@ -1,15 +1,15 @@
-{#- The time of a timed set (SetLogForm), under its other fields: a stopwatch that fills it (stopwatch_controller.js, on the row), or typed. A stored set being corrected has no stopwatch. `previous`: the same set last time, if it was timed. -#}
+{#- The time of a timed set (SetLogForm), under its other fields: a stopwatch that fills it (stopwatch_controller.js, on the row), or typed. A stored set being corrected has no stopwatch, nor has a finished session (`stopwatch`). `previous`: the same set last time, if it was timed. -#}
 {%- set field_class = 'h-11 px-2 text-base text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' -%}
 <div class="col-span-full flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.field.time'|trans }}" data-test="set-timing">
     <div class="flex flex-wrap items-center gap-2">
-        {% if not set_log %}
+        {% if stopwatch and not set_log %}
             <twig:Button type="button" variant="outline" size="lg" class="h-11 flex-1" data-stopwatch-target="idle start" data-action="stopwatch#start" aria-label="{{ 'workout.set.time.start_label'|trans({'%set%': row_object}) }}" data-test="stopwatch-start">
                 <twig:ux:icon name="lucide:timer" data-icon="inline-start" />
                 {{ 'workout.set.time.start'|trans }}
             </twig:Button>
             {#- The controller writes in it: a re-render leaves it alone. -#}
             <span id="{{ form.vars.id }}_stopwatch" role="timer" class="min-w-16 text-xl font-semibold tabular-nums" data-stopwatch-target="running readout" data-live-ignore hidden data-test="stopwatch-readout">0:00</span>
-            <twig:Button type="button" size="lg" class="h-11 flex-1" data-stopwatch-target="running stop" data-action="stopwatch#stop" aria-label="{{ 'workout.set.time.stop_label'|trans({'%set%': row_object}) }}" hidden data-test="stopwatch-stop">
+            <twig:Button type="button" size="lg" class="h-11 flex-1" data-stopwatch-target="running stop" data-action="stopwatch#pressStop" aria-label="{{ 'workout.set.time.stop_label'|trans({'%set%': row_object}) }}" hidden data-test="stopwatch-stop">
                 {{ 'workout.set.time.stop'|trans }}
             </twig:Button>
             <twig:Button type="button" variant="ghost" size="lg" class="h-11" data-stopwatch-target="running" data-action="stopwatch#cancel" hidden data-test="stopwatch-cancel">{{ 'workout.set.time.cancel'|trans }}</twig:Button>
@@ -23,7 +23,13 @@
             <span aria-hidden="true">{{ 'workout.set.time.seconds_short'|trans }}</span>
         </div>
     </div>
+    {% if not form.minutes.vars.valid or not form.seconds.vars.valid %}
+        <div class="grid gap-2" data-test="set-time-errors">
+            {{ form_errors(form.minutes) }}
+            {{ form_errors(form.seconds) }}
+        </div>
+    {% endif %}
     {% if previous %}
-        <p class="text-sm text-muted-foreground" data-test="set-time-previous">{{ 'workout.set.time.previous'|trans({'%count%': previous.reps, '%time%': previous.durationSeconds|set_time|trans}) }}</p>
+        <p class="text-sm text-muted-foreground" data-test="set-time-previous">{{ 'workout.set.time.previous'|trans({'%count%': previous.reps, '%time%': previous.durationSeconds|set_time}) }}</p>
     {% endif %}
 </div>

@@ -75,6 +75,29 @@ final class StopwatchTest extends BrowserTestCase
         $this->test('set-minutes')->assertValue('');
     }
 
+    public function testADoubleTapDoesNotUndoTheFirst(): void
+    {
+        $this->press('stopwatch-start', 'stopwatch-stop');
+        $this->test('stopwatch-stop')->assertVisible();
+
+        $this->startedAgo(280);
+        $this->page->reload();
+        $this->test('stopwatch-stop')->assertVisible();
+        $this->press('stopwatch-stop', 'stopwatch-start');
+        $this->test('stopwatch-start')->assertVisible();
+        $this->test('set-minutes')->assertValue('4');
+    }
+
+    public function testEndingTheSessionAsksAboutARunningStopwatch(): void
+    {
+        $this->test('stopwatch-start')->tap();
+        $asked = $this->test('workout-finish')->evaluate('(button) => { const asked = []; window.confirm = (message) => { asked.push(message); return false; }; button.click(); return asked.length; }');
+
+        self::assertSame(1, $asked);
+        $this->test('workout-finish-dialog')->assertHidden();
+        $this->test('stopwatch-stop')->assertVisible();
+    }
+
     public function testValidatingWhileItRunsTakesTheTime(): void
     {
         $this->test('stopwatch-start')->tap();
@@ -94,6 +117,12 @@ final class StopwatchTest extends BrowserTestCase
         $this->test('set-remove')->tap();
         $this->test('stopwatch-start')->assertVisible();
         $this->page->waitUntilIdle();
+    }
+
+    /** Two buttons pressed one right after the other, as a double tap does where the second replaces the first. */
+    private function press(string $first, string $second): void
+    {
+        $this->page->evaluate('(names) => names.forEach((name) => document.querySelector(`[data-test="${name}"]`).click())', [$first, $second]);
     }
 
     private function startedAgo(int $seconds): void
