@@ -623,6 +623,8 @@ workout:
     set:
         time:
             start: Lancer
+            type: Saisir le temps
+            type_label: Saisir le temps pour %set%
             start_label: Lancer le chronomètre pour %set%
             stop: Arrêter
             stop_label: Arrêter le chronomètre pour %set%

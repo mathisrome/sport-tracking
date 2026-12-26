@@ -8,7 +8,7 @@ const DOUBLE_TAP = 500;
 
 /**
  * Times a set done as fast as possible (SetLogForm): "Start", then "Stop" writes the time in the minutes and seconds
- * fields, where it can be corrected. "Validate" pressed while it runs stops it first. "Cancel" gives the run up and
+ * fields, where it can be corrected. Until then they are hidden: "Enter the time" shows them, to type it instead. "Validate" pressed while it runs stops it first. "Cancel" gives the run up and
  * leaves the fields as they were.
  *
  * What is kept is the instant it started, in the phone's storage: reloading the page, closing the app or losing the
@@ -16,12 +16,14 @@ const DOUBLE_TAP = 500;
  * hand or its set is logged. Without storage (private browsing), it runs as long as the page.
  */
 export default class extends Controller {
-    static targets = ['idle', 'running', 'readout', 'start', 'stop', 'minutes', 'seconds'];
+    static targets = ['idle', 'running', 'fields', 'type', 'readout', 'start', 'stop', 'minutes', 'seconds'];
     static values = { key: String, logged: Boolean };
 
     #timeout;
     /** { startedAt } while it runs, { seconds } once stopped, null otherwise. */
     #state = null;
+    /** The fields stay shown once there was something in them, even emptied. */
+    #typing = false;
     #pressedAt = -Infinity;
 
     initialize() {
@@ -62,6 +64,7 @@ export default class extends Controller {
     loggedValueChanged(logged) {
         if (logged) {
             this.#keep(null);
+            this.#typing = false;
             clearTimeout(this.#timeout);
         }
     }
@@ -73,6 +76,13 @@ export default class extends Controller {
         this.#keep({ startedAt: Date.now() });
         this.update();
         this.stopTarget.focus();
+    }
+
+    /** "Enter the time": no stopwatch for this set. */
+    type() {
+        this.#typing = true;
+        this.update();
+        this.minutesTarget.focus();
     }
 
     /** The "Stop" button. "Validate" stops it too, whenever it is pressed. */
@@ -101,6 +111,9 @@ export default class extends Controller {
         const running = Boolean(this.#state?.startedAt);
         this.idleTargets.forEach((element) => (element.hidden = running));
         this.runningTargets.forEach((element) => (element.hidden = !running));
+        const typing = this.#typing || [...this.minutesTargets, ...this.secondsTargets].some((field) => '' !== field.value);
+        this.fieldsTargets.forEach((element) => (element.hidden = running || !typing));
+        this.typeTargets.forEach((element) => (element.hidden = running || typing));
         if (running && this.hasReadoutTarget) {
             const seconds = this.#elapsed();
             this.readoutTarget.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
@@ -113,6 +126,7 @@ export default class extends Controller {
         await getComponent(this.element);
         if (this.#state?.seconds && this.hasMinutesTarget && '' === this.minutesTarget.value && '' === this.secondsTarget.value) {
             this.#fill(this.#state.seconds);
+            this.update();
         }
     }
 
@@ -134,6 +148,7 @@ export default class extends Controller {
     #fill(elapsed) {
         // The server refuses a time of 0.
         const seconds = Math.max(1, elapsed);
+        this.#typing = true;
         const fields = [[this.minutesTarget, Math.floor(seconds / 60)], [this.secondsTarget, seconds % 60]];
         fields.forEach(([field, value]) => (field.value = value));
         // As if typed: the row counts as not saved yet (unsaved_sets_controller.js) and Live reads the fields.

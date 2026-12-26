@@ -623,6 +623,8 @@ workout:
     set:
         time:
             start: Start
+            type: Enter the time
+            type_label: Enter the time for %set%
             start_label: Start the stopwatch for %set%
             stop: Stop
             stop_label: Stop the stopwatch for %set%

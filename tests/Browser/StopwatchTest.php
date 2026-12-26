@@ -30,7 +30,10 @@ final class StopwatchTest extends BrowserTestCase
     public function testTheStopwatchSurvivesAReloadAndFillsTheTime(): void
     {
         $this->test('set-time-previous')->assertText('Dernière fois : 100 répétitions en 4 min 40');
+        // Nothing to type before it is timed.
+        $this->test('set-minutes')->assertHidden();
         $this->test('stopwatch-start')->tap();
+        $this->test('stopwatch-type')->assertHidden();
         $this->test('stopwatch-stop')->assertFocused();
         $this->test('set-minutes')->assertHidden();
         // Another field left meanwhile re-renders the row: it still runs.
@@ -71,10 +74,28 @@ final class StopwatchTest extends BrowserTestCase
 
         // Deleted: the row starts from nothing.
         $this->remove();
-        $this->test('set-minutes')->assertValue('');
+        $this->test('set-minutes')->assertHidden();
         $this->page->reload();
         $this->test('stopwatch-start')->assertVisible();
         $this->test('set-minutes')->assertValue('');
+    }
+
+    public function testTheTimeCanBeTypedWithoutTheStopwatch(): void
+    {
+        $this->test('stopwatch-type')->tap();
+        $this->test('stopwatch-type')->assertHidden();
+        $this->test('set-minutes')->assertFocused();
+        $this->test('set-minutes')->fill('4');
+        $this->test('set-seconds')->fill('20');
+        $this->test('set-reps')->fill('100');
+        $this->page->waitUntilIdle();
+        $this->test('set-seconds')->assertVisible();
+        $this->page->assertNoSideScroll();
+        $this->test('set-load')->fill('PDC');
+        $this->test('set-validate')->tap();
+        $this->test('set-time')->assertText('4 min 20');
+        $this->remove();
+        $this->test('set-minutes')->assertHidden();
     }
 
     public function testADoubleTapDoesNotUndoTheFirst(): void
