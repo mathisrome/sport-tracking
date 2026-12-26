@@ -52,6 +52,9 @@ prescription:
     rest_range: Indiquez un repos de {{ min }} à {{ max }} secondes.
     percent_rm_range: "Indiquez un %RM de {{ min }} à {{ max }}."
 
+session_comment:
+    blank: Écrivez votre commentaire.
+
 session_feedback:
     rpe_range: Le RPE de la séance va de {{ min }} à {{ max }}.
     duration_range: "Indiquez une durée de {{ min }} à {{ max }} minutes."
