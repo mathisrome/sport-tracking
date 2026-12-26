@@ -86,6 +86,7 @@ final class AthleteWellnessTest extends WebTestCase
             array_map(static fn (WorkoutSession $session): string => 'wellness-session-'.$session->getId(), [$last, $second, $first]),
             $tab->filter('[data-test^="wellness-session-"]')->extract(['data-test']),
         );
+        self::assertSame(['—', '2/5', '—', '—', '—', '—', '—', '—'], $tab->filter('[data-test="wellness-session-'.$last->getId().'"] td:not(:first-child)')->each(static fn (Crawler $cell): string => $cell->text()));
     }
 
     public function testNothingIsLeftOnceTheAthleteWithdrawsTheirConsent(): void

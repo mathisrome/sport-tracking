@@ -87,13 +87,13 @@
                                 <p class="mt-2 flex flex-wrap gap-x-4 text-xs font-normal text-muted-foreground @3xl:hidden">
                                     {% for curve in history.curves %}
                                         {%- set rating = check_in.rating(curve.criterion) -%}
-                                        {% if rating %}<span>{{ curve.criterion|trans }} {{ rating.value }}/5</span>{% endif %}
+                                        {% if rating %}<span>{{ curve.criterion|trans }} {{ rating.short|trans }}</span>{% endif %}
                                     {% endfor %}
                                 </p>
                             </twig:Table:Cell>
                             {% for curve in history.curves %}
                                 {%- set rating = check_in.rating(curve.criterion) -%}
-                                <twig:Table:Cell class="hidden text-end tabular-nums @3xl:table-cell">{{ rating ? rating.value ~ '/5' : '—' }}</twig:Table:Cell>
+                                <twig:Table:Cell class="hidden text-end tabular-nums @3xl:table-cell">{{ rating ? rating.short|trans : '—' }}</twig:Table:Cell>
                             {% endfor %}
                         </twig:Table:Row>
                     {% endfor %}

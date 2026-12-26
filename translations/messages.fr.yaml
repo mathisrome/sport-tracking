@@ -783,6 +783,7 @@ wellness:
     rating:
         none: Non renseigné
         summary: "%value%/5, %label%"
+        short: "%value%/5"
         1: très mauvais
         2: mauvais
         3: moyen
