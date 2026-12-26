@@ -6,6 +6,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\Exercise;
 use App\Entity\User;
+use App\Enum\ExerciseScope;
 use App\Enum\Muscle;
 use App\Repository\ExerciseRepository;
 use App\Tests\Support\CreatesExercises;
@@ -389,19 +390,50 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertSelectorNotExists($row.' [data-test="exercise-edit"]');
     }
 
-    public function testAdminSeesTheGlobalLibraryOnly(): void
+    public function testAdminAddsAPrivateExerciseToTheirOwnLibrary(): void
+    {
+        $admin = $this->admin();
+        $this->client->loginUser($admin);
+
+        $this->exerciseForm()->submitForm(['exercise' => [
+            'library' => ExerciseScope::Private->value,
+            'nameEn' => 'Admin private curl',
+            'primaryMuscle' => Muscle::Biceps->value,
+        ]], 'save');
+
+        self::assertResponseRedirects('/exercises');
+        self::assertNotNull($this->findExercise($admin, 'Admin private curl'));
+        self::assertNull($this->findExercise(null, 'Admin private curl'));
+    }
+
+    public function testOnlyAnAdminAddingAnExercisePicksItsLibrary(): void
+    {
+        $global = self::createExercise(null, self::GLOBAL_PREFIX.'Leg Extension', Muscle::Quadriceps);
+        $this->client->loginUser($this->admin());
+        self::assertCount(1, $this->exerciseForm()->render()->crawler()->filter('[name="exercise[library]"]'));
+        self::assertCount(0, $this->exerciseForm($global)->render()->crawler()->filter('[name="exercise[library]"]'));
+
+        $this->client->loginUser($this->coach);
+        self::assertCount(0, $this->exerciseForm()->render()->crawler()->filter('[name="exercise[library]"]'));
+        $this->exerciseForm()->submitForm(['exercise' => [
+            'library' => ExerciseScope::Global->value,
+            'nameEn' => self::GLOBAL_PREFIX.'Forged',
+            'primaryMuscle' => Muscle::Biceps->value,
+        ]], 'save');
+        self::assertNull($this->findExercise(null, self::GLOBAL_PREFIX.'Forged'));
+    }
+
+    public function testAdminSeesNoPrivateExerciseOfACoach(): void
     {
         $global = self::createExercise(null, self::GLOBAL_PREFIX.'Leg Extension', Muscle::Quadriceps);
         $private = self::createExercise($this->coach, 'Sissy Squat', Muscle::Quadriceps);
         $this->client->loginUser($this->admin());
 
-        // Even when asking for the private scope: the admin has no private library.
-        $this->client->request('GET', '/exercises?scope=private');
+        $this->client->request('GET', '/exercises');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists(\sprintf('[data-test="exercise-row-%d"] [data-test="exercise-edit"]', $global->getId()));
         self::assertSelectorNotExists(\sprintf('[data-test="exercise-row-%d"]', $private->getId()));
-        self::assertSelectorNotExists('[data-test="exercise-filters"] select[name="scope"]');
 
         $this->client->request('GET', \sprintf('/exercises/%d/edit', $private->getId()));
         self::assertResponseStatusCodeSame(403, "The admin does not manage a coach's private exercises.");
@@ -420,19 +452,6 @@ final class ExerciseControllerTest extends WebTestCase
         self::assertSelectorExists($row.' [data-test="exercise-edit"]');
         self::assertSelectorNotExists($row.' [data-test="exercise-delete"]');
         self::assertSelectorTextContains($row.' [data-test="exercise-used"]', 'Utilisé');
-    }
-
-    public function testAdminSidebarLinksToTheGlobalLibrary(): void
-    {
-        $this->client->loginUser($this->admin());
-
-        $this->client->request('GET', '/exercises/new');
-
-        self::assertSelectorTextContains('[data-test="sidebar-section-admin"] [data-active="true"]', "Bibliothèque d'exercices globale");
-
-        $this->client->request('GET', '/exercises');
-        self::assertSelectorTextSame('h1', "Bibliothèque d'exercices globale");
-        self::assertSelectorTextSame('[data-slot="breadcrumb-page"]', "Bibliothèque d'exercices globale");
     }
 
     public function testSidebarLinksToTheLibrary(): void

@@ -15,7 +15,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class HomeController extends AbstractController
 {
     /**
-     * For an athlete (a coach included), the session to resume or the next day to launch, their week and
+     * For an athlete (a coach and an admin included), the session to resume or the next day to launch, their week and
      * their last session; for a coach and the admin, the way to their own work. Whoever trains is first asked, once,
      * whether the app may keep their health data (HealthDataController).
      */

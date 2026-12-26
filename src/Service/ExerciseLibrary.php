@@ -19,9 +19,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
- * The exercise library (C5) of the user who manages one (§3, §6.4), designated by its owner:
- * - a coach: their private library, shown with the global exercises (read-only);
- * - the admin: the global library (owner null), with full rights: the same screen, no private scope.
+ * The exercise library (C5) of a coach (§3, §6.4): their private exercises, shown with the global ones,
+ * which only an admin changes. An owner of null is the global library alone.
  *
  * The actions shown per row come from ExerciseVoter (EDIT checks roles and ownership only); the
  * usage that forbids a deletion is read once for the whole table.
@@ -38,9 +37,8 @@ final readonly class ExerciseLibrary
     }
 
     /**
-     * Owner of the library $viewer manages: themselves for a coach (only coaches keep private
-     * exercises in V1), null (the global library) for the admin. A user who is both manages their
-     * private library here; the voter still lets them edit the global exercises.
+     * Owner of the library $viewer reads: themselves for a coach, an admin included (only coaches keep
+     * private exercises in V1), null (the global library alone) for an athlete.
      */
     public function owner(User $viewer): ?User
     {
@@ -89,12 +87,12 @@ final readonly class ExerciseLibrary
     }
 
     /**
-     * A new exercise of the library $viewer manages (see owner()). The primary muscle is required,
-     * so the form starts on the first one.
+     * A new exercise: global for an admin, who may pick their private library instead (ExerciseType),
+     * private for a coach. The primary muscle is required, so the form starts on the first one.
      */
     public function newExercise(User $viewer): Exercise
     {
-        return new Exercise($this->owner($viewer), Muscle::cases()[0]);
+        return new Exercise($this->authorizationChecker->isGranted(User::ROLE_ADMIN) ? null : $viewer, Muscle::cases()[0]);
     }
 
     /**

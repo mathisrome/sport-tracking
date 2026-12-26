@@ -46,7 +46,6 @@ sidebar:
         coaching_dashboard: Tableau de bord coach
         athletes: Mes athlètes
         exercises: Bibliothèque d'exercices
-        global_exercises: "Bibliothèque d'exercices globale"
         admin_dashboard: Tableau de bord admin
         users: Utilisateurs
 
@@ -178,7 +177,6 @@ invitation:
     heading: "%coach% vous invite à rejoindre son suivi"
     intro: En acceptant, %coach% pourra vous construire des programmes et suivre vos séances.
     signed_in_as: Connecté en tant que %email%.
-    not_athlete: Ce compte ne peut pas être suivi par un coach.
     action:
         accept: Accepter l'invitation
         register: Créer mon compte
@@ -805,7 +803,6 @@ coach_athlete:
 exercise:
     library:
         title: Bibliothèque d'exercices
-        global_title: "Bibliothèque d'exercices globale"
         empty: Aucun exercice ne correspond à ces filtres.
         used: Utilisé
     new:
@@ -828,6 +825,7 @@ exercise:
         video: Vidéo
         actions: Actions
     help:
+        library: "Globale : tous les coachs et les athlètes voient l'exercice. Privée : il reste dans votre bibliothèque."
         youtube_url: Lien youtube.com/watch, youtu.be ou youtube.com/shorts.
         names: Renseignez au moins un nom ; si l'autre langue est vide, ce nom est affiché à sa place.
     scope:
@@ -1017,7 +1015,7 @@ privacy:
     recipients:
         title: Qui voit vos données
         coach: "Votre coach voit les programmes qu'il a écrits pour vous et les séances que vous y faites depuis qu'il vous suit : vos résultats et, avec votre accord, votre forme et vos notes. Il ne voit ni ce qui date d'avant, ni ce que vous faites seul ou avec un autre coach. S'il ne vous suit plus, il n'a plus accès à rien."
-        admin: "L'administrateur gère les comptes. L'application ne lui montre pas vos séances. Les personnes qui entretiennent le serveur peuvent techniquement y accéder."
+        admin: "L'administrateur gère les comptes. L'application ne lui montre pas vos séances, sauf s'il est aussi votre coach. Les personnes qui entretiennent le serveur peuvent techniquement y accéder."
         providers: "OVH, notre hébergeur, et Mailjet, qui envoie nos e-mails, traitent des données pour nous. Nous ne vendons rien et ne faisons pas de publicité."
         youtube: "Si vous ouvrez la vidéo d'un exercice, YouTube (Google) reçoit votre adresse IP. Rien ne lui est envoyé avant."
         push: "Si vous activez les notifications, elles passent, chiffrées, par le service de votre navigateur (Google, Apple, Mozilla ou Microsoft), qui peut se trouver hors de l'Union européenne."

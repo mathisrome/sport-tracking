@@ -44,7 +44,7 @@ final class ExerciseVoterTest extends KernelTestCase
         $this->coachPrivate = self::createExercise($this->coach, 'Coach Press');
     }
 
-    public function testAdminManagesGlobalExercisesOnly(): void
+    public function testAdminManagesGlobalExercisesAndTheirOwnOnly(): void
     {
         self::authenticateAs($this->admin);
 
@@ -54,6 +54,10 @@ final class ExerciseVoterTest extends KernelTestCase
         self::assertTrue($this->can(ExerciseVoter::DELETE, $this->global));
         self::assertFalse($this->can(ExerciseVoter::VIEW, $this->coachPrivate));
         self::assertFalse($this->can(ExerciseVoter::EDIT, $this->coachPrivate));
+
+        $own = self::createExercise($this->admin, 'Admin Press');
+        self::assertTrue($this->can(ExerciseVoter::EDIT, $own));
+        self::assertTrue($this->can(ExerciseVoter::DELETE, $own));
     }
 
     public function testCoachReadsGlobalExercisesAndManagesTheirOwn(): void

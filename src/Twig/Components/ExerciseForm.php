@@ -27,7 +27,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * change and the video preview follows the YouTube link (template: components/ExerciseForm.html.twig).
  *
  * Its requests go to /_components, not through ExerciseController: the rights are checked here
- * again (ExerciseVoter::CREATE, i.e. a coach or the admin, on every request; ExerciseVoter on save).
+ * again (ExerciseVoter::CREATE, i.e. a coach, the admin included, on every request; ExerciseVoter on save).
  * $initialFormData is not writable, so its checksum stops a client from swapping it for another
  * exercise; nor is $listQuery, so the way back to the list can't be changed either.
  */
@@ -97,7 +97,10 @@ final class ExerciseForm extends AbstractController
      */
     protected function instantiateForm(): FormInterface
     {
-        return $this->createForm(ExerciseType::class, $this->initialFormData ?? $this->library->newExercise($this->viewer()));
+        return $this->createForm(ExerciseType::class, $this->initialFormData ?? $this->library->newExercise($this->viewer()), [
+            // Only an admin adds to the global library; an exercise saved stays in its own.
+            'choose_library' => !$this->initialFormData instanceof Exercise && $this->isGranted(User::ROLE_ADMIN),
+        ]);
     }
 
     /**

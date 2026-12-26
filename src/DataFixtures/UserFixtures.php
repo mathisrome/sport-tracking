@@ -40,9 +40,7 @@ final class UserFixtures extends Fixture
                 ->setRoles($roles)
                 ->setFirstName($firstName)
                 ->setLastName($lastName);
-            if (!\in_array(User::ROLE_ADMIN, $roles, true)) {
-                $user->answerHealthDataConsent(true, new \DateTimeImmutable());
-            }
+            $user->answerHealthDataConsent(true, new \DateTimeImmutable());
             $user->setPassword($this->passwordHasher->hashPassword($user, self::PASSWORD));
 
             $manager->persist($user);

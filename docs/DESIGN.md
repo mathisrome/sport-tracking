@@ -13,7 +13,7 @@ it is a finding. Changing a rule is a change to this file, in its own commit.
   A1–A5"): one hand, little attention, a phone that sleeps or switches app.
 - **Coaches** mostly on a computer, building programs; they must still be able to check and edit on a
   phone.
-- **The admin** on a computer.
+- **The admin** on a computer; they are a coach and an athlete too.
 
 ## 1. Mobile first
 

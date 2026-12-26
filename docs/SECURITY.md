@@ -11,7 +11,7 @@ commit or a pull request before it is fixed.
 
 1. **What athletes say about their body**: check-ins (sleep, stress, soreness, mood), notes about pain,
    sessions and loads. For the athlete, and for their active coach within the rule below. Never for another
-   athlete, another coach or a former one, the admin's pages, nor a log line.
+   athlete, another coach or a former one, an admin who isn't their coach, nor a log line.
 2. **Accounts**: passwords, open sessions, roles, invitation and password reset links.
 3. **The training history.** Months of sets can't be typed again: losing or corrupting them is as serious as
    leaking them.
@@ -47,8 +47,8 @@ exercise, with a key that is never in the database nor in the repository (`Healt
 
 Not findings, and nothing to build against them unless the owner asks:
 
-- **The admin and whoever runs the server are trusted**, though the app's pages show the admin no
-  training data. Encryption doesn't protect from someone who holds the server: the key is there.
+- **The admin and whoever runs the server are trusted**, though the app's pages show an admin no
+  training data but their own and, as a coach, their athletes' (the same rule as any coach). Encryption doesn't protect from someone who holds the server: the key is there.
 - **Someone holding an unlocked phone** that is logged in acts as its owner. Playing a session never asks for
   the password again: at the gym, it would cost every athlete more than it protects.
 - **A password is enough to log in**: no second factor while the app is in beta.

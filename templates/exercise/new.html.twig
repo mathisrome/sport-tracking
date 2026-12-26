@@ -3,7 +3,7 @@
 {% block title %}{{ 'exercise.new.title'|trans }}{% endblock %}
 
 {% block main %}
-    <twig:BackLink href="{{ path('app_exercise_index', list_query) }}" label="{{ library_title|trans }}" data-test="exercise-back" />
+    <twig:BackLink href="{{ path('app_exercise_index', list_query) }}" label="{{ 'exercise.library.title'|trans }}" data-test="exercise-back" />
     <twig:PageTitle>{{ 'exercise.new.title'|trans }}</twig:PageTitle>
     <twig:Card class="max-w-3xl">
         <twig:Card:Content>

@@ -155,11 +155,19 @@ final class ProgramVoterTest extends KernelTestCase
         self::assertFalse($this->isGranted($this->coach, ProgramVoter::VIEW, $program));
     }
 
-    public function testTheAdminHasNoProgram(): void
+    public function testAnAdminWritesProgramsAsACoachAndSeesNoOneElses(): void
     {
         $admin = self::createUser('admin@program-voter.test', [User::ROLE_ADMIN]);
+        $program = $this->program($this->athlete, $this->coach);
 
-        self::assertFalse($this->isGranted($admin, ProgramVoter::CREATE));
+        self::assertTrue($this->isGranted($admin, ProgramVoter::CREATE, $admin));
+        self::assertFalse($this->isGranted($admin, ProgramVoter::CREATE, $this->athlete), 'Not one of their athletes.');
+        self::assertFalse($this->isGranted($admin, ProgramVoter::VIEW, $program), "Another coach's athlete.");
+        self::assertFalse($this->isGranted($admin, ProgramVoter::EDIT, $program));
+
+        $ownAthlete = self::createUser('admins-athlete@program-voter.test', [User::ROLE_ATHLETE]);
+        self::createActiveLink($admin, $ownAthlete);
+        self::assertTrue($this->isGranted($admin, ProgramVoter::CREATE, $ownAthlete));
     }
 
     public function testVoterAbstainsOnOtherAttributesAndSubjects(): void

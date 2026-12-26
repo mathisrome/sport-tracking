@@ -46,7 +46,7 @@ final readonly class TabBarProvider
             $tabs[] = new TabBarItem($key, $tab['title'], $tab['route'], $tab['icon'], str_starts_with($currentRoute, $tab['prefix']));
         }
 
-        // More sections than room (a coach, all the more if also the admin): the last ones before the profile go;
+        // More sections than room (a coach, all the more an admin): the last ones before the profile go;
         // the home page's cards still link to them.
         if (\count($tabs) > self::MAX_TABS) {
             $tabs = [...\array_slice($tabs, 0, self::MAX_TABS - 1), $tabs[\count($tabs) - 1]];

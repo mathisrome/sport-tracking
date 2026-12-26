@@ -154,15 +154,6 @@ final class PushDeviceControllerTest extends WebTestCase
         self::assertCount(1, $this->devices());
     }
 
-    public function testAnAdminIsOfferedNoNotification(): void
-    {
-        $this->client->loginUser(self::createUser('admin@push-device.test', [User::ROLE_ADMIN]));
-        $this->client->request('GET', '/profile');
-
-        self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('#push-settings');
-    }
-
     /**
      * @param array<string, mixed>  $data
      * @param array<string, string> $server

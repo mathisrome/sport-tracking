@@ -1,11 +1,11 @@
 {#- C5 · Exercise library: the filterable, sortable table is the ExerciseList Live Component. -#}
 {% extends 'layout/app.html.twig' %}
 
-{% block title %}{{ title|trans }}{% endblock %}
+{% block title %}{{ 'exercise.library.title'|trans }}{% endblock %}
 
 {% block main %}
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <twig:PageTitle>{{ title|trans }}</twig:PageTitle>
+        <twig:PageTitle>{{ 'exercise.library.title'|trans }}</twig:PageTitle>
         <twig:Button as="a" href="{{ path('app_exercise_new') }}" data-test="exercise-new" data-controller="list-query" data-action="list-query#carry auxclick->list-query#carry contextmenu->list-query#carry">
             <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
             {{ 'exercise.action.new'|trans }}

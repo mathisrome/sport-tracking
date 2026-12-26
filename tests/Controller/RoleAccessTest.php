@@ -12,7 +12,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Role hierarchy (ROLE_COACH inherits ROLE_ATHLETE) as seen through the sidebar sections and route access.
+ * Role hierarchy (ROLE_ADMIN inherits ROLE_COACH, which inherits ROLE_ATHLETE) as seen through the sidebar sections and route access.
  */
 final class RoleAccessTest extends WebTestCase
 {
@@ -28,7 +28,7 @@ final class RoleAccessTest extends WebTestCase
     {
         yield 'athlete' => [User::ROLE_ATHLETE, ['training']];
         yield 'coach' => [User::ROLE_COACH, ['training', 'coaching']];
-        yield 'admin' => [User::ROLE_ADMIN, ['admin']];
+        yield 'admin' => [User::ROLE_ADMIN, ['training', 'coaching', 'admin']];
     }
 
     /**
@@ -73,10 +73,10 @@ final class RoleAccessTest extends WebTestCase
         }
         yield 'athlete /coaching' => [User::ROLE_ATHLETE, '/coaching', 403];
         yield 'coach /coaching' => [User::ROLE_COACH, '/coaching', 200];
-        yield 'admin /coaching' => [User::ROLE_ADMIN, '/coaching', 403];
+        yield 'admin /coaching' => [User::ROLE_ADMIN, '/coaching', 200];
         yield 'athlete /coaching/athletes' => [User::ROLE_ATHLETE, '/coaching/athletes', 403];
         yield 'coach /coaching/athletes' => [User::ROLE_COACH, '/coaching/athletes', 200];
-        yield 'admin /coaching/athletes' => [User::ROLE_ADMIN, '/coaching/athletes', 403];
+        yield 'admin /coaching/athletes' => [User::ROLE_ADMIN, '/coaching/athletes', 200];
         yield 'athlete /admin' => [User::ROLE_ATHLETE, '/admin', 403];
         yield 'coach /admin' => [User::ROLE_COACH, '/admin', 403];
         yield 'admin /admin' => [User::ROLE_ADMIN, '/admin', 200];

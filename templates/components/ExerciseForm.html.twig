@@ -6,6 +6,9 @@
         'data-action': 'live#action:prevent',
         'data-live-action-param': 'save',
     }}) }}
+        {% if form.library is defined %}
+            {{ form_row(form.library) }}
+        {% endif %}
         {#- The names help is about both fields: shown once under the pair, so both stay aligned. -#}
         <div class="grid gap-2">
             <div class="grid items-start gap-6 sm:grid-cols-2">
