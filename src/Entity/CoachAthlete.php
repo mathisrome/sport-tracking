@@ -38,6 +38,9 @@ class CoachAthlete
     public const string UNIQUE_ACTIVE_ATHLETE = 'UNIQ_COACH_ATHLETE_ACTIVE_ATHLETE';
     public const string CHECK_NOT_SELF = 'CHK_COACH_ATHLETE_NOT_SELF';
 
+    /** How long the link of an invitation works once sent (§6.1). */
+    public const int INVITATION_DAYS = 7;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -175,6 +178,18 @@ class CoachAthlete
     public function getInvitedAt(): \DateTimeImmutable
     {
         return $this->invitedAt;
+    }
+
+    /** When the invitation link stops working. */
+    public function getExpiresAt(): \DateTimeImmutable
+    {
+        return $this->invitedAt->modify(\sprintf('+%d days', self::INVITATION_DAYS));
+    }
+
+    /** An invitation nobody answered in time: its link no longer works, the coach can invite again. */
+    public function isExpired(): bool
+    {
+        return CoachAthleteStatus::Pending === $this->status && $this->getExpiresAt() <= new \DateTimeImmutable();
     }
 
     public function getAcceptedAt(): ?\DateTimeImmutable

@@ -110,33 +110,40 @@ coaching:
             submit: Envoyer l'invitation
         section:
             athletes: Athlètes suivis
-            invitations: Invitations en attente
+            invitations: Invitations sans réponse
         empty: Vous ne suivez encore aucun athlète.
         no_match: Aucun athlète ne correspond à cette recherche.
         filter:
             search: Rechercher un nom ou un e-mail…
         invited_on: Invité le %date%
-        invitations_empty: Aucune invitation en attente.
+        expires_on: Expire le %date%
+        expired: Expirée
+        invitations_empty: Aucune invitation sans réponse.
         field:
             name: Nom
             email: E-mail
             since: Suivi depuis le
             invited_at: Invité le
+            expires_at: Expire le
             actions: Actions
         action:
             remove: Retirer l'athlète
             cancel_invitation: Annuler l'invitation
             keep_invitation: Garder l'invitation
+            remove_invitation: Retirer l'invitation
         remove:
             title: Retirer %name% de vos athlètes ?
             description: Vous ne pourrez plus lui construire de programmes ni suivre ses séances. Il gardera son compte et son historique.
         cancel_invitation:
             title: Annuler l'invitation envoyée à %email% ?
             description: Le lien reçu par e-mail ne fonctionnera plus.
+            title_expired: Retirer de la liste l'invitation envoyée à %email% ?
+            description_expired: Le lien reçu par e-mail ne fonctionne plus. Vous pourrez toujours inviter à nouveau cette personne.
         flash:
             invited: Invitation envoyée.
             removed: L'athlète a été retiré de votre liste.
             invitation_cancelled: L'invitation a été annulée.
+            invitation_removed: L'invitation a été retirée de la liste.
     athlete:
         since: Suivi depuis le %date%
         tab:
@@ -184,13 +191,14 @@ invitation:
         submit: Créer mon compte et accepter
     invalid:
         title: Invitation introuvable
-        description: Ce lien n'est plus valable, l'invitation a déjà été acceptée ou annulée. Demandez à votre coach de vous en envoyer une nouvelle.
+        description: "Ce lien n'est plus valable : l'invitation a expiré, ou elle a déjà été acceptée ou annulée. Demandez à votre coach de vous en envoyer une nouvelle."
     flash:
         accepted: Invitation acceptée, vous êtes maintenant suivi par votre coach.
     email:
         subject: "%coach% vous invite sur Sport Tracking"
         body: "%coach% vous invite à rejoindre son suivi sur Sport Tracking : il pourra vous construire des programmes et suivre vos séances."
         cta: Voir l'invitation
+        expires: Le lien est valable %days% jours.
         ignore: Si vous ne connaissez pas cette personne, ignorez simplement ce message.
 
 registration:

@@ -265,7 +265,8 @@ progression par exercice (A7).
 
 1. **Invitation avant création de compte** : `coach_athlete.athlete_id` est nullable et
    `invited_email` + `token` portent l'invitation, pour couvrir « lien mail → création de
-   compte » (§6.1). Pas de table `Invitation` séparée.
+   compte » (§6.1). Le lien expire 7 jours après `invited_at` (`CoachAthlete::INVITATION_DAYS`),
+   sans statut dédié. Pas de table `Invitation` séparée.
 2. **Pas d'`athlete_id` sur `workout_session`** (diffère du CDC) : l'athlète se retrouve via
    `program_day → program_week → program.athlete_id`, qui ne change jamais. Une seule source
    de vérité, pas d'invariant à maintenir. La requête « séances d'un athlète » est écrite
