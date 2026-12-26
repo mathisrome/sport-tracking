@@ -132,10 +132,13 @@ final class SetLogForm extends AbstractController
             return;
         }
         $rows = $this->dropRows();
+        if ($this->isValidated) {
+            // The errors on screen stay, but the new row doesn't show its fields as missing before anything is typed.
+            $this->isValidated = false;
+            $this->validatedFields = $this->fieldPaths($rows);
+        }
         $rows[[] === $rows ? 0 : max(array_keys($rows)) + 1] = [];
         $this->formValues['drops'] = $rows;
-        // Else the new row would show its fields as missing before anything is typed.
-        $this->isValidated = false;
         $this->saved = false;
         $this->focusTarget = $this->canAddDrop() ? 'add-drop' : 'form';
     }
@@ -256,6 +259,23 @@ final class SetLogForm extends AbstractController
         $rows = $this->formValues['drops'] ?? null;
 
         return \is_array($rows) ? array_filter($rows, static fn (mixed $row, int|string $index): bool => \is_int($index) && \is_array($row), \ARRAY_FILTER_USE_BOTH) : [];
+    }
+
+    /**
+     * The fields of the set and of its drops $rows, as named in $validatedFields.
+     *
+     * @param array<int, array<mixed>> $rows
+     *
+     * @return list<string>
+     */
+    private function fieldPaths(array $rows): array
+    {
+        $paths = ['reps', 'load', 'rpe'];
+        foreach (array_keys($rows) as $row) {
+            array_push($paths, \sprintf('drops.%d.reps', $row), \sprintf('drops.%d.load', $row));
+        }
+
+        return array_map(fn (string $path): string => $this->getFormName().'.'.$path, $paths);
     }
 
     /**

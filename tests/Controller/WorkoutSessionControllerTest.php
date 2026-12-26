@@ -208,8 +208,11 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-test="set-drop-1"] [data-test="set-drop-errors"]', 'Indiquez');
         self::assertSelectorNotExists('[data-test="set-errors"]');
-
+        // Another row doesn't hide that error, and shows none of its own.
         $row->call('addDrop');
+        self::assertSelectorExists('[data-test="set-drop-1"] [data-test="set-drop-errors"]');
+        self::assertSelectorNotExists('[data-test="set-drop-2"] [data-test="set-drop-errors"]');
+
         $row->set($name.'.drops.1.reps', '5')->set($name.'.drops.1.load', '32,5')->set($name.'.drops.2.reps', '8')->set($name.'.drops.2.load', 'PDC');
         $row->call('save');
         self::assertResponseIsSuccessful();
