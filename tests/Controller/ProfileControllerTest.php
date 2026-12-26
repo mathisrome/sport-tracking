@@ -140,7 +140,7 @@ final class ProfileControllerTest extends WebTestCase
         $this->profilePage();
         self::assertCheckboxNotChecked('profile[rpeRequired]');
         self::assertSelectorExists('input[name="profile[rpeRequired]"]:not([required]):not([disabled])');
-        self::assertSelectorTextSame('label[for="profile_rpeRequired"]', 'Make the RPE mandatory');
+        self::assertSelectorTextSame('label[for="profile_rpeRequired"]', 'Mandatory RPE');
 
         $this->profileForm()->submitForm(['profile' => ['rpeRequired' => '1'] + self::REQUIRED], 'save');
 

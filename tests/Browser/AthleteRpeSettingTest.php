@@ -51,7 +51,7 @@ final class AthleteRpeSettingTest extends BrowserTestCase
     {
         $offline = $this->page->abort(self::SAVE);
         $this->toggle()->click();
-        $this->state()->assertText('Non enregistré');
+        $this->state()->assertText('Non enregistré : vérifiez votre connexion et réessayez.');
         $this->toggle()->assertChecked(false);
         $this->page->release($offline);
 
@@ -73,7 +73,7 @@ final class AthleteRpeSettingTest extends BrowserTestCase
         $offline = $this->page->abort(self::SAVE);
         $this->page->release($first);
 
-        $this->state()->assertText('Non enregistré');
+        $this->state()->assertText('Non enregistré : vérifiez votre connexion et réessayez.');
         $this->toggle()->assertChecked();
         $this->page->release($offline);
         $this->page->reload();
@@ -89,7 +89,7 @@ final class AthleteRpeSettingTest extends BrowserTestCase
         $this->page->find('[data-test="live-error"]')->assertVisible();
         $this->page->find('[data-test="live-error"] button')->named('Fermer')->click();
 
-        $this->state()->assertText('Non enregistré');
+        $this->state()->assertText('Non enregistré : vérifiez votre connexion et réessayez.');
         $this->toggle()->assertChecked(false);
     }
 
@@ -101,6 +101,6 @@ final class AthleteRpeSettingTest extends BrowserTestCase
     /** The one state shown. */
     private function state(): Locator
     {
-        return $this->page->find('[data-test="athlete-rpe-status"] [data-state]')->visible();
+        return $this->page->find('[data-test="athlete-rpe"] [data-state]')->visible();
     }
 }

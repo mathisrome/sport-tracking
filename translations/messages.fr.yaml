@@ -146,10 +146,10 @@ coaching:
         since: Suivi depuis le %date%
         rpe_required:
             label: RPE obligatoire
-            help: "L'athlète doit indiquer le RPE de chaque série de travail pour la valider."
+            help: "Une fois activé, l'athlète ne peut pas valider une série de travail sans son RPE. Les séries d'échauffement ne sont pas concernées."
             saving: Enregistrement…
             saved: Enregistré
-            unsaved: Non enregistré
+            unsaved: "Non enregistré : vérifiez votre connexion et réessayez."
         tab:
             programs: Programmes
             sessions: Séances
@@ -932,13 +932,13 @@ profile:
         locale: Langue
         weight_unit: Unité de charge
         auto_start_rest: Lancer le repos automatiquement après chaque série
-        rpe_required: Rendre le RPE obligatoire
+        rpe_required: RPE obligatoire
     help:
         avatar: JPEG, PNG ou WebP, 2 Mo maximum.
         password: Laissez ces champs vides pour garder votre mot de passe actuel.
         new_password: 8 caractères minimum.
         auto_start_rest: Le minuteur de repos démarre dès qu'une série est validée.
-        rpe_required: "Une série de travail ne se valide pas sans son RPE. Les séries d'échauffement ne sont pas concernées."
+        rpe_required: "Pour vos propres séances : une série de travail ne se valide pas sans son RPE. Les séries d'échauffement ne sont pas concernées."
         rpe_required_by_coach: "Votre coach a rendu le RPE obligatoire : vous ne pouvez pas le changer ici."
         notifications: Comment être prévenu de chaque événement. Ne cochez rien pour ne pas être notifié.
     action:
