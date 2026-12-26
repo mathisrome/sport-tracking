@@ -24,6 +24,11 @@ programs since the coaching began, with their results, notes and check-ins. Noth
 another coach's programs or those the athlete wrote alone, and nothing at all once it ends. The full rule is
 in `docs/cahier-des-charges.md`, §3.
 
+**What the database holds encrypted**: the check-ins (ratings and note) and the athletes' notes on a session or an
+exercise, with a key that is never in the database nor in the repository (`HealthDataCipher`,
+`docs/production.md`). A new column for what athletes say about their body takes the type `encrypted_text` or
+`encrypted_integer`. Sets, loads, RPE and durations stay in clear: the records are computed in SQL.
+
 ## Against whom
 
 - **A logged-in user who tries what isn't theirs**: another id in a URL, a changed `LiveProp`, an
@@ -32,6 +37,8 @@ in `docs/cahier-des-charges.md`, §3.
 - **A former coach**, or someone whose invitation was cancelled: access ends with the link, at once.
 - **A stranger on the internet**, most often a robot: tries passwords, known flaws, forged links and
   forms. Without an account, no user's data answers them.
+- **Someone who gets a copy of the database**, or a backup of it, without the server: they can't read what is
+  encrypted.
 - **What a user types or uploads**, shown to someone else: a note, a name, a video link, a photo.
 - **What enters through the repository**: a pull request, an issue or a comment written to steer an
   agent or reach a CI secret, or a compromised dependency.
@@ -41,7 +48,7 @@ in `docs/cahier-des-charges.md`, §3.
 Not findings, and nothing to build against them unless the owner asks:
 
 - **The admin and whoever runs the server are trusted**, though the app's pages show the admin no
-  training data.
+  training data. Encryption doesn't protect from someone who holds the server: the key is there.
 - **Someone holding an unlocked phone** that is logged in acts as its owner. Playing a session never asks for
   the password again: at the gym, it would cost every athlete more than it protects.
 - **A password is enough to log in**: no second factor while the app is in beta.

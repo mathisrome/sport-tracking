@@ -14,6 +14,8 @@ services:
       - .env
     environment:
       APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
+      # Encrypts the athletes' health data; lost, that data is lost too (docs/production.md).
+      HEALTH_DATA_KEY: ${HEALTH_DATA_KEY:?set HEALTH_DATA_KEY in .env}
       # Plain HTTP for any host: HTTPS ends at the reverse proxy.
       SERVER_NAME: "http://:80"
       CADDY_GLOBAL_OPTIONS: "auto_https off"
@@ -46,6 +48,8 @@ services:
       - .env
     environment:
       APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
+      # Encrypts the athletes' health data; lost, that data is lost too (docs/production.md).
+      HEALTH_DATA_KEY: ${HEALTH_DATA_KEY:?set HEALTH_DATA_KEY in .env}
       # The managed MariaDB at OVH, outside this stack: docs/production.md.
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
     volumes:

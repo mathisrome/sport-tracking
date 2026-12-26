@@ -67,7 +67,8 @@ class WorkoutSession
     #[ORM\Column(type: Types::SMALLINT, nullable: true)]
     private ?int $durationMinutes = null;
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    /** Health data (an athlete can write about a pain): encrypted in the database. */
+    #[ORM\Column(name: 'athlete_note_encrypted', type: 'encrypted_text', nullable: true)]
     private ?string $athleteNote = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]

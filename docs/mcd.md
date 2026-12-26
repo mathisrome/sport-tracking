@@ -150,7 +150,7 @@ erDiagram
         datetime finished_at "nullable"
         int session_rpe "nullable, 1–10"
         int duration_minutes "nullable"
-        text athlete_note "nullable"
+        text athlete_note_encrypted "chiffré, nullable"
         text coach_comment "nullable"
         datetime coach_commented_at "nullable"
         datetime corrected_at "nullable, modif. < 24 h"
@@ -159,15 +159,15 @@ erDiagram
     WELLNESS_CHECK_IN {
         int id PK
         int session_id FK,UK
-        int mood "1–5, nullable"
-        int sleep "1–5, nullable"
-        int energy "1–5, nullable"
-        int soreness_upper "1–5, nullable"
-        int soreness_lower "1–5, nullable"
-        int nutrition "1–5, nullable"
-        int stress "1–5, nullable"
-        int motivation "1–5, nullable"
-        text note "nullable"
+        text mood_encrypted "chiffré, 1–5, nullable"
+        text sleep_encrypted "chiffré, 1–5, nullable"
+        text energy_encrypted "chiffré, 1–5, nullable"
+        text soreness_upper_encrypted "chiffré, 1–5, nullable"
+        text soreness_lower_encrypted "chiffré, 1–5, nullable"
+        text nutrition_encrypted "chiffré, 1–5, nullable"
+        text stress_encrypted "chiffré, 1–5, nullable"
+        text motivation_encrypted "chiffré, 1–5, nullable"
+        text note_encrypted "chiffré, nullable"
     }
 
     SESSION_EXERCISE {
@@ -176,7 +176,7 @@ erDiagram
         int exercise_id FK
         int source_program_exercise_id FK "nullable"
         int position "1 = A, 2 = B…"
-        text athlete_note "nullable"
+        text athlete_note_encrypted "chiffré, nullable"
         bool skipped
     }
 
@@ -354,6 +354,11 @@ progression par exercice (A7).
     se calcule depuis `started_at` et `program.start_date`. Si le coach modifie la date de
     début, un numéro recalculé changerait pour toutes les anciennes séances ; le stocker
     fige la semaine au moment de la séance (comme la copie de la prescription).
+11. **Données de santé chiffrées** (25/12/2026) : les notes et le texte du check-in, la note de séance et celle
+    de chaque exercice sont chiffrés par l'app avant d'arriver en base (`HealthDataCipher`, types Doctrine
+    `encrypted_text` et `encrypted_integer`, colonnes en `_encrypted`). La clé est hors de la base
+    (`docs/production.md`). En SQL, on sait seulement si une valeur existe : une moyenne ou un filtre se calcule en
+    PHP. Les séries (répétitions, charge, RPE), le RPE global et la durée restent en clair, pour les records et la progression.
 
 ## 5. Vidéos personnalisées par coach (ajout du 26/11/2026)
 
