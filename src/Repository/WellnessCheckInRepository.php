@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Entity\WellnessCheckIn;
 use App\Entity\WorkoutSession;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -35,13 +36,30 @@ class WellnessCheckInRepository extends ServiceEntityRepository
      */
     public function findForAthlete(User $athlete): array
     {
+        /* @var list<WellnessCheckIn> */
+        return $this->forAthlete($athlete)->getQuery()->getResult();
+    }
+
+    /**
+     * The athlete's check-ins before the sessions their coach may read (CoachAthleteRepository::whereSessionFollowedBy()),
+     * the latest session's first.
+     *
+     * @return list<WellnessCheckIn>
+     */
+    public function findForCoach(User $coach, User $athlete): array
+    {
+        /* @var list<WellnessCheckIn> */
+        return CoachAthleteRepository::whereSessionFollowedBy($this->forAthlete($athlete), $coach)->getQuery()->getResult();
+    }
+
+    private function forAthlete(User $athlete): QueryBuilder
+    {
         $qb = $this->createQueryBuilder('c')
             ->addSelect('s')
             ->join('c.session', 's')
             ->orderBy('s.startedAt', \SortDirection::Descending)
             ->addOrderBy('s.id', \SortDirection::Descending);
 
-        /* @var list<WellnessCheckIn> */
-        return WorkoutSessionRepository::whereAthlete($qb, 's', $athlete)->addSelect('d', 'w', 'p')->getQuery()->getResult();
+        return WorkoutSessionRepository::whereAthlete($qb, 's', $athlete)->addSelect('d', 'w', 'p');
     }
 }
