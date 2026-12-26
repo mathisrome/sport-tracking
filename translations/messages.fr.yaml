@@ -594,7 +594,7 @@ workout:
         video_title: "Vidéo : %name%"
         skipped: Ignoré
         note: Ma note
-        note_placeholder: Sensations, réglage de la machine…
+        note_placeholder: Sensations, réglage de la machine
     previous:
         open: Dernière séance
         title: Dernière séance

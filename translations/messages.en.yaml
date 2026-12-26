@@ -594,7 +594,7 @@ workout:
         video_title: "Video: %name%"
         skipped: Skipped
         note: My note
-        note_placeholder: How it felt, machine settings…
+        note_placeholder: How it felt, machine settings
     previous:
         open: Last session
         title: Last session
