@@ -1,6 +1,5 @@
 app:
     name: Sport Tracking
-    tagline: Training tracker
 
 locale:
     switcher_label: Language
@@ -9,7 +8,6 @@ security:
     login:
         title: Sign in
         heading: Sign in to your account
-        intro: Enter your email below to sign in to your account
         email: Email
         password: Password
         forgot_password: Forgot your password?
@@ -61,13 +59,11 @@ home:
     greeting: Hello %name%
     coaching:
         title: Coaching
-        description: Follow your athletes and prepare their programs.
         dashboard: Coach dashboard
         athletes: My athletes
         programs: Programs
     admin:
         title: Administration
-        description: Manage the accounts and the global exercise library.
         users: Users
         exercises: Exercises
     workout:
@@ -111,7 +107,7 @@ coaching:
         empty: You are not coaching any athlete yet.
         no_match: No athlete matches this search.
         filter:
-            search: Search a name or an email…
+            search: Search a name or an email
         invited_on: Invited on %date%
         expires_on: Expires on %date%
         expired: Expired
@@ -254,7 +250,7 @@ admin:
         self: Your account
         empty: No user matches these filters.
         filter:
-            search: Search a name or an email…
+            search: Search a name or an email
             all_roles: All roles
             all_statuses: All statuses
         new:
@@ -615,7 +611,7 @@ workout:
         video_title: "Video: %name%"
         skipped: Skipped
         note: My note
-        note_placeholder: How it felt, machine settings…
+        note_placeholder: How it felt, machine settings
     previous:
         open: Last session
         title: Last session
@@ -815,7 +811,7 @@ wellness:
         5: very good
     field:
         note: Note
-        note_placeholder: Pain, short night, skipped meal…
+        note_placeholder: Pain, short night, skipped meal
     action:
         open: Say how I feel
         edit: Change how I feel

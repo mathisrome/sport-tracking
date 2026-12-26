@@ -17,7 +17,8 @@ A new check is added to this list.
   value, no `--spacing()`.
 - `DesignTokensTest.php` (PHPUnit): the same files keep to the design tokens of Apple's HIG in
   `docs/DESIGN.md`: semantic colour tokens only (no palette colour, no colour literal outside
-  a token), the type scale, the system font. A Claude hook and the pre-commit hook run it with
+  a token), the type scale, the system font. `<twig:Empty>` keeps its plain block and bare icon (not the
+  kit's dashed outline nor its icon tile). A Claude hook and the pre-commit hook run it with
   `SpacingScaleTest` as soon as a template, a controller or a stylesheet changes.
 - `PageStructureTest.php` (PHPUnit): on the app's templates, a page's way back is a `<twig:BackLink>` above
   its title, a row that opens a page ends with a `<twig:RowChevron>`, a badge has a variant with a meaning,
