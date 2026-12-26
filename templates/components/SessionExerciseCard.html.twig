@@ -46,7 +46,7 @@
                     {#- One menu per card (§6.2 A4): what depends on the exercise, kept off the set rows. Its items open the drawers below (command / commandfor). -#}
                     <twig:DropdownMenu id="{{ menu_id }}" align="end" class="shrink-0">
                         <twig:DropdownMenu:Trigger>
-                            <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" title="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...(grouped and focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }} {{ ...dropdown_menu_trigger_attrs }}>
+                            <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" aria-label="{{ 'workout.exercise.menu'|trans({'%name%': row.name}) }}" data-test="exercise-menu" {{ ...(grouped and focus_target == 'add-warmup' ? {'data-focus-after-render': 'true'} : {}) }} {{ ...dropdown_menu_trigger_attrs }}>
                                 <twig:ux:icon name="lucide:ellipsis" class="size-5" />
                             </twig:Button>
                         </twig:DropdownMenu:Trigger>

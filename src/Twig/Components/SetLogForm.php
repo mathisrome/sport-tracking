@@ -13,6 +13,7 @@ use App\Enum\SetType;
 use App\Form\SetLogType;
 use App\Security\Voter\WorkoutSessionVoter;
 use App\Service\PreviousSetsProvider;
+use App\Service\RpeRequirement;
 use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -76,6 +77,7 @@ final class SetLogForm extends AbstractController
         private readonly FormFactoryInterface $formFactory,
         private readonly LocaleSwitcher $localeSwitcher,
         private readonly PreviousSetsProvider $previousSetsProvider,
+        private readonly RpeRequirement $rpeRequirement,
     ) {
     }
 
@@ -257,13 +259,15 @@ final class SetLogForm extends AbstractController
     protected function instantiateForm(): FormInterface
     {
         $set = $this->getSetLog();
-        $data = $set instanceof SetLog ? SetLogData::fromSetLog($set, $this->viewer()->getWeightUnit(), $this->decimalSeparator()) : new SetLogData($this->type);
+        // Read again on each request: the coach may have changed it since the page was opened. Never on a timed set.
+        $rpeRequired = !$this->isTimed() && $this->rpeRequirement->isRequiredFor($this->exercise->getSession()->getAthlete());
+        $data = $set instanceof SetLog ? SetLogData::fromSetLog($set, $this->viewer()->getWeightUnit(), $this->decimalSeparator(), $rpeRequired) : new SetLogData($this->type, $rpeRequired);
 
         return $this->formFactory->createNamed(
             \sprintf('set_%d_%s_%d', $this->exercise->getId(), $this->type->value, $this->number),
             SetLogType::class,
             $data,
-            ['timed' => $this->isTimed()],
+            ['timed' => $this->isTimed(), 'rpe_required' => $data->isRpeRequired()],
         );
     }
 

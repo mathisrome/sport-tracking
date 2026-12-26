@@ -34,7 +34,7 @@ final class SetLogType extends AbstractType
             ])
             ->add('rpe', TextType::class, [
                 'label' => 'workout.set.field.rpe',
-                'required' => false,
+                'required' => $options['rpe_required'],
                 'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4],
             ]);
         if ($options['timed']) {
@@ -58,7 +58,9 @@ final class SetLogType extends AbstractType
             'data_class' => SetLogData::class,
             'empty_data' => static fn (): SetLogData => new SetLogData(),
             'timed' => false,
+            'rpe_required' => false,
         ]);
         $resolver->setAllowedTypes('timed', 'bool');
+        $resolver->setAllowedTypes('rpe_required', 'bool');
     }
 }

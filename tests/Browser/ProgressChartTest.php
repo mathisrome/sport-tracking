@@ -9,7 +9,7 @@ use App\Tests\Support\Browser\BrowserTestCase;
 use App\Tests\Support\Browser\Screen;
 
 /**
- * A7 · The curves of an exercise's progression (Chart.js, progress_chart_controller.js): the line above them follows
+ * A7, C2 · The curves of an exercise's progression and of the check-ins (Chart.js, progress_chart_controller.js): the line above them follows
  * the pointer and the arrow keys, and the canvas takes the design tokens' colours. browser.sportif's fixture sessions
  * are all of one week, so two more weeks and one without a session are added to the page before Chart.js reads it.
  */
@@ -34,7 +34,7 @@ final class ProgressChartTest extends BrowserTestCase
         $readout->assertContains('82,5 kg');
         $plot->evaluate(<<<'JS'
             (element) => {
-                const last = element.querySelector('[data-progress-chart-target="week"]');
+                const last = element.querySelector('[data-progress-chart-target="point"]');
                 for (const [index, load] of [[0, '70 kg'], [1, '75 kg']]) {
                     const week = last.cloneNode();
                     Object.assign(week.dataset, { index, load, date: `week ${index}`, volume: '1 kg', text: `week ${index}, ${load}` });
@@ -110,6 +110,23 @@ final class ProgressChartTest extends BrowserTestCase
         $this->page->reload();
         $tab->assertAttribute('aria-selected', 'true');
         $this->page->find('[data-test="progress-chart"]')->assertVisible();
+    }
+
+    public function testACurveOfTheCheckInsReadsItsSessionsInATabOpenedAfterwards(): void
+    {
+        $this->openAthlete();
+        $this->page->find('[data-test="athlete-tab-wellness"]')->click();
+
+        $readout = $this->page->find('[data-test="wellness-curve-sleep"] [data-test="wellness-readout"]');
+        $readout->assertContains('2/5, mauvais');
+        $plot = $this->page->find('[data-test="wellness-curve-sleep"] [data-test="wellness-plot"]');
+        // Drawn while its tab was closed, the canvas takes its place once shown.
+        $this->page->waitUntil(static fn (): bool => $plot->evaluate("(element) => element.querySelector('canvas').clientWidth > 200"), 'the curve at its size');
+        $plot->focus();
+        $this->page->press('ArrowLeft');
+        $readout->assertContains('5/5, très bon');
+        // The other curves keep their own point.
+        $this->page->find('[data-test="wellness-curve-energy"] [data-test="wellness-plot"]')->assertAttribute('aria-valuenow', '2');
     }
 
     public function testTheTabsOfAnAthleteFitOnTheNarrowestPhoneInFrench(): void

@@ -151,8 +151,9 @@ class SessionExercise
     }
 
     /**
-     * The work sets logged without their RPE, which is optional. None on a skipped exercise: nothing is asked
-     * about it, and correcting one of its sets would un-skip it (logSet()). None on a timed one: its time says more.
+     * The work sets logged without their RPE, which is optional unless required (App\Service\RpeRequirement). None on
+     * a skipped exercise: nothing is asked about it, and correcting one of its sets would un-skip it (logSet()). None
+     * on a timed one: its time says more.
      *
      * @return list<SetLog>
      */

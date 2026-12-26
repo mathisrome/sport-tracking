@@ -85,6 +85,8 @@ final class PersonalDataExporterTest extends KernelTestCase
 
         self::assertSame(['given' => true, 'answeredAt' => $this->athlete->getHealthDataConsentAnsweredAt()], $data['profile']['healthDataConsent']);
         self::assertSame($this->athlete->getLastActiveAt(), $data['profile']['lastActiveAt']);
+        self::assertFalse($data['profile']['rpeRequired']);
+        self::assertSame([false], array_column($data['coaching'], 'rpeRequired'));
         self::assertSame(['Export block'], array_column($data['programs'], 'name'));
         $program = $data['programs'][0];
         self::assertFalse($program['writtenByMe']);

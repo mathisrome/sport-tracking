@@ -143,9 +143,16 @@ coaching:
             invitation_removed: The invitation was removed from the list.
     athlete:
         since: Coached since %date%
+        rpe_required:
+            label: Mandatory RPE
+            help: "Once on, the athlete can't validate a work set without its RPE. Warm-up sets and sets for time are not concerned."
+            saving: Saving…
+            saved: Saved
+            unsaved: "Not saved: check your connection and try again."
         tab:
             programs: Programs
             sessions: Sessions
+            wellness: Wellness
             progress: Progress
         sessions:
             empty: No session on your programs yet.
@@ -161,6 +168,16 @@ coaching:
                 actions: Actions
         programs:
             empty: You have not created a program for this athlete yet.
+        wellness:
+            empty: No check-in before a session on your programs.
+            empty_help: You see here how the athlete says they felt, if they wish to, before the sessions done on your programs since you started coaching them.
+            curves: How they felt before each session
+            curve: "How they felt before each session: %criterion%"
+            session: "%date%, %day%"
+            value: "%session%: %rating%"
+            actions: Actions
+            sessions: Sessions
+            date: Date
         progress:
             empty: No set logged on your programs.
             empty_help: Progress counts the sessions completed on your programs since you started coaching this athlete.
@@ -648,6 +665,7 @@ workout:
     back:
         athlete: "%name%'s sessions"
         athlete_progress: "%name%'s progress"
+        athlete_wellness: "%name%'s wellness"
     finish:
         action: Finish session
         confirm: Finish the session
@@ -700,7 +718,7 @@ workout:
             records: Records
         missing_rpe:
             title: '{1}1 set without RPE|]1,Inf[%count% sets without RPE'
-            description: "RPE is optional. You can fill it in if you remember it."
+            description: "You can fill it in if you remember it."
             action: Fill in the RPE
         records:
             title: Records
@@ -805,6 +823,7 @@ wellness:
     rating:
         none: Not set
         summary: "%value%/5, %label%"
+        short: "%value%/5"
         1: very bad
         2: bad
         3: average
@@ -958,11 +977,14 @@ profile:
         locale: Language
         weight_unit: Load unit
         auto_start_rest: Start the rest automatically after each set
+        rpe_required: Mandatory RPE
     help:
         avatar: JPEG, PNG or WebP, 2 MB at most.
         password: Leave these fields empty to keep your current password.
         new_password: At least 8 characters.
         auto_start_rest: The rest timer starts as soon as a set is validated.
+        rpe_required: "For your own sessions: a work set can't be validated without its RPE. Warm-up sets and sets for time are not concerned."
+        rpe_required_by_coach: "Your coach made the RPE mandatory: you can't change it here."
         notifications: How to be told about each event. Tick nothing to get no notification.
     action:
         choose_avatar: Choose a photo

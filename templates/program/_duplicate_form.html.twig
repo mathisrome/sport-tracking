@@ -1,7 +1,7 @@
 {#- "Duplicate" icon button of a program (id), posting to ProgramController::duplicate. -#}
 <form method="post" action="{{ path('app_program_duplicate', {id: id}) }}">
     <input type="hidden" name="_token" value="{{ csrf_token(duplicate_token_id) }}">
-    <twig:Button type="submit" variant="ghost" size="icon-sm" aria-label="{{ 'program.action.duplicate'|trans }}" title="{{ 'program.action.duplicate'|trans }}" data-test="program-duplicate">
+    <twig:Button type="submit" variant="ghost" size="icon-sm" aria-label="{{ 'program.action.duplicate'|trans }}" data-test="program-duplicate">
         <twig:ux:icon name="lucide:copy" />
     </twig:Button>
 </form>

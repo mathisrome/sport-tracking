@@ -129,6 +129,11 @@ final class CoachAccessScopeTest extends WebTestCase
         // Progression: the exercise of the visible session alone, with that session alone.
         self::assertSame([(string) $this->bench->getId()], $crawler->filter('[data-test="progress-exercise"] option')->extract(['value']));
         self::assertSame(['10 × 63 kg'], $crawler->filter('[data-test="progress-session-sets"]')->each(static fn ($sets): string => $sets->text()));
+        // Wellness: the check-in of the visible session alone.
+        self::assertSame(
+            ['wellness-session-'.$this->sessions['visible']->getId()],
+            $crawler->filter('[data-test^="wellness-session-"]')->extract(['data-test']),
+        );
         foreach (['61', '62', '64'] as $load) {
             self::assertStringNotContainsString($load.' kg', $crawler->filter('main')->text());
         }
@@ -147,6 +152,7 @@ final class CoachAccessScopeTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="athlete-programs"]', "Vous n'avez pas encore créé de programme pour cet athlète.");
         self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance sur vos programmes pour le moment.');
         self::assertSelectorTextContains('[data-test="progress-empty"]', 'Aucune série enregistrée sur vos programmes.');
+        self::assertSelectorTextContains('[data-test="wellness-empty"]', 'Aucune forme indiquée avant une séance sur vos programmes.');
     }
 
     public function testTheReviewComparesWithNoSessionTheCoachMayNotRead(): void

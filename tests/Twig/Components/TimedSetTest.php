@@ -118,6 +118,25 @@ final class TimedSetTest extends WebTestCase
         self::assertNull($this->reload(SessionExercise::class, (int) $exercise->getId())->getSetLog(SetType::Work, 1)?->getDurationSeconds(), 'A set forgotten by the stopwatch is kept without a time.');
     }
 
+    public function testARequiredRpeIsNotAskedForOnATimedSet(): void
+    {
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $this->reload(User::class, (int) $this->athlete->getId())->setRpeRequired(true);
+        $em->flush();
+        $exercise = $this->session('now', completed: false)->getExercises()[0];
+        $this->client->loginUser($this->athlete);
+        $values = ['reps' => '100', 'load' => 'PDC'];
+        $this->log($exercise, $values);
+        self::assertResponseStatusCodeSame(422, 'Asked for on an exercise not timed.');
+
+        $this->reload(SessionExercise::class, (int) $exercise->getId())->getPrescription()->setTimed(true);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->log($exercise, $values + ['minutes' => '4', 'seconds' => '40']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(280, $this->reload(SessionExercise::class, (int) $exercise->getId())->getSetLog(SetType::Work, 1)?->getDurationSeconds());
+    }
+
     public function testATimedSetIsReopenedWithItsMinutesAndSeconds(): void
     {
         $this->timed();

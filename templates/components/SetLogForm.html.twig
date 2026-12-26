@@ -68,7 +68,6 @@
                     variant="{{ set_log ? 'secondary' : 'default' }}"
                     class="size-11"
                     aria-label="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_object}) }}"
-                    title="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_object}) }}"
                     data-loading="action(save)|action(remove)|addAttribute(disabled)"
                     data-test="set-validate"
                 >
@@ -114,7 +113,7 @@
             <span class="flex h-11 items-center tabular-nums" data-test="set-rpe">{{ set_log and set_log.rpe ? set_log.rpe|format_number : '–' }}</span>
             {% if this.canLog %}
                 {#- Locked once validated: "Edit" opens the fields again. -#}
-                <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" data-action="live#action" data-live-action-param="edit" data-loading="action(edit)|addAttribute(disabled)" aria-label="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" title="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" data-test="set-edit" {{ ...(focus_target == 'edit' ? {'data-focus-after-render': 'true'} : {}) }}>
+                <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" data-action="live#action" data-live-action-param="edit" data-loading="action(edit)|addAttribute(disabled)" aria-label="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" data-test="set-edit" {{ ...(focus_target == 'edit' ? {'data-focus-after-render': 'true'} : {}) }}>
                     <twig:ux:icon name="lucide:pencil" class="size-4" />
                 </twig:Button>
             {% else %}

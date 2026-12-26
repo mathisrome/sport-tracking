@@ -15,8 +15,9 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 /**
  * One set as the athlete types it (§7 "Série réalisée", App\Form\SetLogType): reps, a load that is
  * either a number in the profile unit ("82,5") or a free label ("PDC"), and the RPE, the decimal
- * comma accepted. The load is required ("PDC" for bodyweight); the RPE is always optional, and so is the time of a
- * set done against the clock, in minutes and seconds.
+ * comma accepted. The load is required ("PDC" for bodyweight); the RPE is
+ * optional, unless $rpeRequired (App\Service\RpeRequirement), and always is on a warm-up set. So is the
+ * time of a set done against the clock, in minutes and seconds.
  */
 final class SetLogData
 {
@@ -42,6 +43,7 @@ final class SetLogData
 
     public function __construct(
         public readonly SetType $type = SetType::Work,
+        private readonly bool $rpeRequired = false,
     ) {
     }
 
@@ -49,9 +51,9 @@ final class SetLogData
      * The values of an already logged set, the load in $unit (the athlete's profile unit, in which a
      * correction is saved): as typed in that unit, converted otherwise.
      */
-    public static function fromSetLog(SetLog $set, WeightUnit $unit, string $decimalSeparator = '.'): self
+    public static function fromSetLog(SetLog $set, WeightUnit $unit, string $decimalSeparator = '.', bool $rpeRequired = false): self
     {
-        $data = new self($set->getType());
+        $data = new self($set->getType(), $rpeRequired);
         $data->reps = $set->getReps();
         $load = $set->getLoad();
         $data->load = $load instanceof Load ? str_replace('.', $decimalSeparator, $load->in($unit)) : $set->getLoadLabel();
@@ -122,6 +124,19 @@ final class SetLogData
     {
         if (0 === $this->durationSeconds()) {
             $context->buildViolation('set_log.duration_zero')->atPath('seconds')->addViolation();
+        }
+    }
+
+    public function isRpeRequired(): bool
+    {
+        return $this->rpeRequired && SetType::Work === $this->type;
+    }
+
+    #[Assert\Callback]
+    public function validateRpe(ExecutionContextInterface $context): void
+    {
+        if ($this->isRpeRequired() && null === BlankText::toNull($this->rpe)) {
+            $context->buildViolation('set_log.rpe_required')->atPath('rpe')->addViolation();
         }
     }
 
