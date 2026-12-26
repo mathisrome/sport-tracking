@@ -1,6 +1,5 @@
 {#- C5 · Exercise library table (App\Twig\Components\ExerciseList): rows and allowed actions come from App\Service\ExerciseLibrary. -#}
 {%- set rows = this.rows -%}
-{%- set show_scope = this.showScope -%}
 {%- set delete_token_id = this.deleteTokenId -%}
 {%- set muscles = this.muscles -%}
 {%- set scopes = this.scopes -%}
@@ -22,14 +21,12 @@
                 <twig:NativeSelect:Option value="{{ option.value }}" :selected="option is same as(muscle)">{{ option|trans }}</twig:NativeSelect:Option>
             {% endfor %}
         </twig:NativeSelect>
-        {% if show_scope %}
-            <twig:NativeSelect name="scope" aria-label="{{ 'exercise.filter.scope'|trans }}">
-                <twig:NativeSelect:Option value="">{{ 'exercise.filter.all_scopes'|trans }}</twig:NativeSelect:Option>
-                {% for option in scopes %}
-                    <twig:NativeSelect:Option value="{{ option.value }}" :selected="option is same as(scope)">{{ option|trans }}</twig:NativeSelect:Option>
-                {% endfor %}
-            </twig:NativeSelect>
-        {% endif %}
+        <twig:NativeSelect name="scope" aria-label="{{ 'exercise.filter.scope'|trans }}">
+            <twig:NativeSelect:Option value="">{{ 'exercise.filter.all_scopes'|trans }}</twig:NativeSelect:Option>
+            {% for option in scopes %}
+                <twig:NativeSelect:Option value="{{ option.value }}" :selected="option is same as(scope)">{{ option|trans }}</twig:NativeSelect:Option>
+            {% endfor %}
+        </twig:NativeSelect>
     </form>
 
     {% if rows is empty %}
@@ -47,9 +44,7 @@
             <span class="text-xs text-muted-foreground" aria-hidden="true">{{ 'list.sort_short'|trans }}</span>
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').Name" :sort="sort" :direction="direction" label="{{ 'exercise.field.name'|trans }}" />
             <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').PrimaryMuscle" :sort="sort" :direction="direction" label="{{ 'exercise.field.primary_muscle'|trans }}" />
-            {% if show_scope %}
-                <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').Scope" :sort="sort" :direction="direction" label="{{ 'exercise.field.library'|trans }}" />
-            {% endif %}
+            <twig:SortableHead :cell="false" :column="enum('App\\Enum\\ExerciseSort').Scope" :sort="sort" :direction="direction" label="{{ 'exercise.field.library'|trans }}" />
         </div>
         <twig:Table data-test="exercise-table">
             <twig:Table:Header class="hidden @3xl:table-header-group">
@@ -57,9 +52,7 @@
                     <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').Name" :sort="sort" :direction="direction" label="{{ 'exercise.field.name'|trans }}" />
                     <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').PrimaryMuscle" :sort="sort" :direction="direction" label="{{ 'exercise.field.primary_muscle'|trans }}" class="hidden @3xl:table-cell" />
                     <twig:Table:Head class="hidden @3xl:table-cell">{{ 'exercise.field.secondary_muscles'|trans }}</twig:Table:Head>
-                    {% if show_scope %}
-                        <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').Scope" :sort="sort" :direction="direction" label="{{ 'exercise.field.library'|trans }}" class="hidden @3xl:table-cell" />
-                    {% endif %}
+                    <twig:SortableHead :column="enum('App\\Enum\\ExerciseSort').Scope" :sort="sort" :direction="direction" label="{{ 'exercise.field.library'|trans }}" class="hidden @3xl:table-cell" />
                     <twig:Table:Head>{{ 'exercise.field.video'|trans }}</twig:Table:Head>
                     <twig:Table:Head class="text-end">{{ 'exercise.field.actions'|trans }}</twig:Table:Head>
                 </twig:Table:Row>
@@ -71,16 +64,14 @@
                             {{ row.name }}
                             {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
                             <div class="text-xs font-normal text-muted-foreground @3xl:hidden" data-test="exercise-summary">
-                                {{- [row.primaryMuscle, ...row.secondaryMuscles, ...(show_scope ? [row.scope] : [])]|map(v => v|trans)|join(', ') -}}
+                                {{- [row.primaryMuscle, ...row.secondaryMuscles, row.scope]|map(v => v|trans)|join(', ') -}}
                             </div>
                         </twig:Table:Cell>
                         <twig:Table:Cell class="hidden text-muted-foreground @3xl:table-cell" data-test="exercise-primary-muscle">{{ row.primaryMuscle|trans }}</twig:Table:Cell>
                         <twig:Table:Cell class="hidden whitespace-normal text-muted-foreground @3xl:table-cell" data-test="exercise-secondary-muscles">{{ row.secondaryMuscles|map(m => m|trans)|join(', ') }}</twig:Table:Cell>
-                        {% if show_scope %}
-                            <twig:Table:Cell class="hidden @3xl:table-cell">
-                                {{ row.scope|trans }}
-                            </twig:Table:Cell>
-                        {% endif %}
+                        <twig:Table:Cell class="hidden @3xl:table-cell">
+                            {{ row.scope|trans }}
+                        </twig:Table:Cell>
                         <twig:Table:Cell>
                             {% if row.video %}
                                 <twig:Button as="a" href="{{ row.video.watchUrl }}" target="_blank" rel="noopener noreferrer" variant="ghost" size="icon-sm" aria-label="{{ 'exercise.action.watch_video'|trans }}">
@@ -102,7 +93,7 @@
                                         tokenId="{{ delete_token_id }}"
                                         label="{{ 'exercise.action.delete'|trans }}"
                                         title="{{ 'exercise.delete.title'|trans({'%name%': row.name}) }}"
-                                        description="{{ 'exercise.delete.description'|trans }}"
+                                        description="{{ row.scope is same as(enum('App\\Enum\\ExerciseScope').Global) ? 'exercise.delete.global_description'|trans : 'exercise.delete.description'|trans }}"
                                         testId="exercise-delete"
                                     />
                                 {% elseif row.editable %}

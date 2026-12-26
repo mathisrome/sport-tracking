@@ -23,7 +23,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * language falls back on the other (§8). A name is unique per owner, in each language: enforced by
  * UniqueEntity and, as a last resort, by the database. The database treats NULL owners as distinct,
  * so global exercises get their own unique indexes, on globalNameFr/En (the name while the
- * exercise is global, else NULL), kept in step by the name setters. The "at least one name" rule is also a CHECK (CHK_EXERCISE_NAME), declared
+ * exercise is global, else NULL), kept in step by the name and owner setters. The "at least one name" rule is also a CHECK (CHK_EXERCISE_NAME), declared
  * in the migration: the ORM mapping cannot express it.
  */
 #[ORM\Entity(repositoryClass: ExerciseRepository::class)]
@@ -119,6 +119,17 @@ class Exercise
     public function getOwner(): ?User
     {
         return $this->owner;
+    }
+
+    /**
+     * Files a new exercise in the global library (null) or in $owner's private one. The global names follow
+     * (UNIQ_EXERCISE_GLOBAL_NAME_*).
+     */
+    public function setOwner(?User $owner): static
+    {
+        $this->owner = $owner;
+
+        return $this->setNameFr($this->nameFr)->setNameEn($this->nameEn);
     }
 
     public function isGlobal(): bool

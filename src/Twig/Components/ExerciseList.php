@@ -43,7 +43,7 @@ final class ExerciseList extends AbstractController
     #[LiveProp(writable: true, url: true)]
     public ?Muscle $muscle = null;
 
-    /** Null = global and private exercises; ignored in the global library alone (admin). */
+    /** Null = global and private exercises. */
     #[LiveProp(writable: true, url: true)]
     public ?ExerciseScope $scope = null;
 
@@ -82,12 +82,6 @@ final class ExerciseList extends AbstractController
     public function getListQuery(): array
     {
         return $this->filter()->toQuery();
-    }
-
-    /** The global library alone (admin): no global / private filter or column. */
-    public function isShowScope(): bool
-    {
-        return $this->owner() instanceof User;
     }
 
     /**

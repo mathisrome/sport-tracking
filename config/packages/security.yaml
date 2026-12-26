@@ -11,12 +11,12 @@ security:
                 class: App\Entity\User
                 property: email
 
-    # A coach is also an athlete (training on their own programs). The admin manages the
-    # platform only and does not inherit the athlete/coach capabilities.
+    # A coach is also an athlete (training on their own programs). An admin is also a coach, and
+    # manages the platform on top of it.
     role_hierarchy:
         ROLE_ATHLETE: [ROLE_USER]
         ROLE_COACH: [ROLE_ATHLETE]
-        ROLE_ADMIN: [ROLE_USER]
+        ROLE_ADMIN: [ROLE_COACH]
 
     firewalls:
         dev:

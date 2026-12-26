@@ -138,15 +138,6 @@ final class SessionHistoryTest extends WebTestCase
         self::assertSelectorNotExists('[data-test="history-clear"]');
     }
 
-    public function testTheAdminHasNoHistory(): void
-    {
-        $this->client->loginUser(self::createUser('admin@session-history.test', [User::ROLE_ADMIN]));
-
-        $this->client->request('GET', '/sessions');
-        self::assertResponseStatusCodeSame(403);
-        self::assertSame(403, $this->liveList('SessionHistory')->response()->getStatusCode());
-    }
-
     private function program(User $athlete, string $name, string $startDate): Program
     {
         $program = new Program($athlete, $athlete, $name, new \DateTimeImmutable($startDate));

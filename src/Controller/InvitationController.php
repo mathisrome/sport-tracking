@@ -130,8 +130,6 @@ final class InvitationController extends AbstractController
     {
         return $this->render('invitation/show.html.twig', [
             'link' => $link,
-            // An admin account manages the platform and trains on nothing (§3).
-            'can_accept' => $this->isGranted(User::ROLE_ATHLETE),
             'accept_token_id' => self::ACCEPT_TOKEN_ID,
             'error' => $error,
         ], new Response(status: $status));

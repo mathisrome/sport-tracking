@@ -248,9 +248,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
     private function user(ObjectManager $manager, string $email, string $role, string $lastName): User
     {
         $user = new User()->setEmail($email)->setRoles([$role])->setFirstName('Browser')->setLastName($lastName);
-        if (User::ROLE_ADMIN !== $role) {
-            $user->answerHealthDataConsent(true, new \DateTimeImmutable());
-        }
+        $user->answerHealthDataConsent(true, new \DateTimeImmutable());
         $user->setPassword($this->passwordHasher->hashPassword($user, UserFixtures::PASSWORD));
         $manager->persist($user);
 

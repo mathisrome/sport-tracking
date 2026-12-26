@@ -26,9 +26,8 @@ final class TabBarProviderTest extends KernelTestCase
         yield 'athlete' => [[User::ROLE_ATHLETE], ['home', 'programs', 'sessions', 'progress', 'profile']];
         // Seven sections for five tabs: the history and the progression go, their home page links to them.
         yield 'coach' => [[User::ROLE_COACH], ['home', 'programs', 'athletes', 'exercises', 'profile']];
-        yield 'admin' => [[User::ROLE_ADMIN], ['home', 'users', 'exercises', 'profile']];
-        // Seven sections: the profile stays last, the ones before it go (the home page links to them).
-        yield 'coach and admin' => [[User::ROLE_COACH, User::ROLE_ADMIN], ['home', 'programs', 'athletes', 'users', 'profile']];
+        // Eight sections: the profile stays last, the ones before it go (the home page links to them).
+        yield 'admin' => [[User::ROLE_ADMIN], ['home', 'programs', 'athletes', 'users', 'profile']];
     }
 
     /**
@@ -82,7 +81,7 @@ final class TabBarProviderTest extends KernelTestCase
     {
         $routes = self::getContainer()->get(RouterInterface::class)->getRouteCollection();
 
-        foreach ($this->tabsFor([User::ROLE_COACH, User::ROLE_ADMIN]) as $tab) {
+        foreach ($this->tabsFor([User::ROLE_ADMIN]) as $tab) {
             self::assertNotNull($routes->get($tab->route), \sprintf('Unknown route "%s".', $tab->route));
         }
     }

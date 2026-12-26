@@ -163,17 +163,16 @@ final class InvitationControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="invitation-error"]', 'Vous ne pouvez pas être votre propre coach.');
     }
 
-    public function testAnAdminAccountCannotAcceptAnInvitation(): void
+    public function testAnAdminAcceptsAnInvitationLikeAnyAthlete(): void
     {
         $admin = self::createUser('admin@invitation-controller.test', [User::ROLE_ADMIN]);
         $link = self::createInvitation($this->coach, 'admin@invitation-controller.test');
 
         $this->client->loginUser($admin);
         $this->client->request('GET', '/invitation/'.$link->getToken());
+        $this->client->submitForm('Accepter l\'invitation');
 
-        self::assertResponseIsSuccessful();
-        self::assertSelectorExists('[data-test="invitation-not-athlete"]');
-        self::assertSelectorNotExists('[data-test="invitation-accept"]');
+        self::assertResponseRedirects('/', 303);
     }
 
     public function testAcceptingRequiresAValidCsrfToken(): void

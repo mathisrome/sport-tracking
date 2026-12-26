@@ -293,8 +293,8 @@ final class ProfileControllerTest extends WebTestCase
      */
     #[TestWith([[User::ROLE_ATHLETE], 1])]
     #[TestWith([[User::ROLE_COACH], 1])]
-    #[TestWith([[User::ROLE_ADMIN], 0])]
-    public function testTheSettingsOfTheDeviceAreForWhoHasRests(array $roles, int $count): void
+    #[TestWith([[User::ROLE_ADMIN], 1])]
+    public function testEveryRoleHasTheSettingsOfTheDevice(array $roles, int $count): void
     {
         $this->client->loginUser(self::createUser(self::EMAIL, $roles));
         $crawler = $this->client->request('GET', '/profile');

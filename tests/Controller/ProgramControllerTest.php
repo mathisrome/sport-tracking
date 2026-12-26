@@ -634,12 +634,12 @@ final class ProgramControllerTest extends WebTestCase
         self::assertFalse($this->week($program)->isPublished());
     }
 
-    public function testTheAdminHasNoProgramPage(): void
+    public function testAnAdminHasTheirPrograms(): void
     {
         $this->client->loginUser(self::createUser('admin@program-controller.test', [User::ROLE_ADMIN]));
 
         $this->client->request('GET', '/programs');
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseIsSuccessful();
     }
 
     public function testSidebarLinksToThePrograms(): void
