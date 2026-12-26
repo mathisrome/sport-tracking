@@ -14,8 +14,6 @@ security:
         password: Password
         forgot_password: Forgot your password?
         submit: Sign in
-        no_account: Don't have an account?
-        sign_up: Sign up
     logout: Sign out
 
 layout:
@@ -95,11 +93,11 @@ coaching:
     dashboard:
         title: Coach dashboard
         empty_help: Invite an athlete to follow their program and sessions here.
-        no_program: No active program
+        no_program: No active program from you
         week: "Days done this week: %done% of %planned%"
         no_planned_day: No day planned this week
         last_session: Last session on %date%
-        no_session: No completed session
+        no_session: No completed session on your programs
         sessions: Latest completed sessions
     athletes:
         title: My athletes
@@ -110,33 +108,40 @@ coaching:
             submit: Send the invitation
         section:
             athletes: Coached athletes
-            invitations: Pending invitations
+            invitations: Unanswered invitations
         empty: You are not coaching any athlete yet.
         no_match: No athlete matches this search.
         filter:
             search: Search a name or an email…
         invited_on: Invited on %date%
-        invitations_empty: No pending invitation.
+        expires_on: Expires on %date%
+        expired: Expired
+        invitations_empty: No unanswered invitation.
         field:
             name: Name
             email: Email
             since: Coached since
             invited_at: Invited on
+            expires_at: Expires on
             actions: Actions
         action:
             remove: Remove the athlete
             cancel_invitation: Cancel the invitation
             keep_invitation: Keep the invitation
+            remove_invitation: Remove the invitation
         remove:
             title: Remove %name% from your athletes?
             description: You will no longer build their programs or follow their sessions. They keep their account and history.
         cancel_invitation:
             title: Cancel the invitation sent to %email%?
             description: The link in the email will stop working.
+            title_expired: Remove the invitation sent to %email% from the list?
+            description_expired: The link in the email no longer works. You can still invite this person again.
         flash:
             invited: Invitation sent.
             removed: The athlete was removed from your list.
             invitation_cancelled: The invitation was cancelled.
+            invitation_removed: The invitation was removed from the list.
     athlete:
         since: Coached since %date%
         tab:
@@ -144,7 +149,8 @@ coaching:
             sessions: Sessions
             progress: Progress
         sessions:
-            empty: No session yet.
+            empty: No session on your programs yet.
+            empty_help: You see the sessions done on your programs since you started coaching this athlete.
             no_match: No session matches this filter.
             filter:
                 all_statuses: All statuses
@@ -154,6 +160,11 @@ coaching:
                 program: Program
                 status: Status
                 actions: Actions
+        programs:
+            empty: You have not created a program for this athlete yet.
+        progress:
+            empty: No set logged on your programs.
+            empty_help: Progress counts the sessions completed on your programs since you started coaching this athlete.
 
 form_sheet:
     close: Close
@@ -173,24 +184,51 @@ invitation:
         register: Create my account
         login: I already have an account
     register:
+        age: By creating an account, you confirm that you are at least 15.
         title: Create your account
         intro: Your account will be linked to your coach, %coach%.
         submit: Create my account and accept
     invalid:
         title: Invitation not found
-        description: This link is no longer valid, the invitation was already accepted or cancelled. Ask your coach to send you a new one.
+        description: "This link is no longer valid: the invitation has expired, or was already accepted or cancelled. Ask your coach to send you a new one."
     flash:
         accepted: Invitation accepted, your coach now follows your training.
     email:
         subject: "%coach% invites you to Sport Tracking"
         body: "%coach% invites you to join their coaching on Sport Tracking: they will build your programs and follow your sessions."
         cta: View the invitation
+        expires: The link is valid for %days% days.
         ignore: If you do not know this person, just ignore this message.
 
 registration:
     field:
         password: Password
         password_repeat: Confirm the password
+
+reset_password:
+    request:
+        title: Forgot your password
+        intro: Enter the email address of your account to receive a link and choose a new password.
+        submit: Send the link
+    check_email:
+        title: Check your email
+        description: If an account exists with this address, an email has just been sent to it. Its link works for %minutes% minutes.
+        not_received: Nothing received? Check the address you typed and your spam folder. A new email can be sent %minutes% minutes after the previous one.
+    change:
+        title: Choose a new password
+        intro: "For the account %email%. Your devices already signed in will have to sign in again with this password."
+        submit: Change the password
+    invalid:
+        title: This link no longer works
+        description: This link has expired or has already been used. Ask for a new one to change your password.
+        action: Ask for a new link
+    flash:
+        changed: Your password has been changed.
+    email:
+        subject: Choose a new password
+        body: You asked to change the password of your Sport Tracking account. This link works once, for %minutes% minutes.
+        cta: Choose a new password
+        ignore: If you did not ask for this, ignore this message. Your password does not change.
 
 admin:
     title: Administration
@@ -351,6 +389,7 @@ program:
     publish:
         no_published_week: "Publish at least one week before publishing the program."
         other_active: "This athlete already follows an active program: archive it before publishing this one."
+        other_active_not_yours: "This athlete already follows an active program you did not create. If they created it themself, ask them to archive it before you publish yours."
     quota:
         title: You have already created your program
         description: "An athlete creates a single program themself, even archived or deleted. Programs created by your coach do not count: ask them for the next one."
@@ -507,6 +546,7 @@ workout:
         other_in_progress: "Another session is already in progress: here it is."
         finished: "Session finished: here is your recap."
         feedback_saved: Feedback saved.
+        feedback_saved_without_note: "Feedback saved without your note: you withdrew your consent to keep it."
     block:
         progress: Block %current%/%total%
         navigation: Session blocks
@@ -683,7 +723,7 @@ workout:
             equal: Same
             none: Not compared
         compared_with: "Change since the session of %date%."
-        first_time: No earlier session with this exercise.
+        first_time: No earlier session to compare for this exercise.
         note: "Athlete's note"
 
 progress:
@@ -826,6 +866,15 @@ publication:
         cta: View the program
         preferences: "To choose how you are told, or to stop, open your profile:"
 
+inactivity:
+    email:
+        subject: Your Sport Tracking account is about to be deleted
+        body: "You haven't used Sport Tracking since %last_active%. If you don't sign in before %deletion%, your account and your training data will be deleted and can't be recovered."
+        cta: Sign in and keep my account
+        footer: "Signing in is enough to keep your account. Forgot your password? Choose a new one from the sign-in page. If you no longer want your account, you have nothing to do. To keep a copy of your data, sign in and download it from your profile, where you can then delete your account."
+    flash:
+        kept: Your account is kept, it won't be deleted.
+
 notification_event:
     week_published: Week or program published
     coach_comment: Coach comment
@@ -911,3 +960,79 @@ profile:
             deleted: Your account has been deleted.
             wrong_password: Wrong password. Your account has not been deleted.
             last_admin: You are the only administrator. Your account has not been deleted.
+
+health_data:
+    title: Health data
+    question: Do you agree to the app keeping what you say about your body?
+    kept:
+        check_in: "How you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation)."
+        notes: Your notes, where you may mention a pain.
+    purpose: They are used to adapt your training. You see them, and so does your coach for their programs, for as long as they coach you.
+    refusal: "If you refuse, your programs, sessions and sets stay. Only what you say about how you feel and your notes go away, even what is already saved."
+    age: You must be at least 15 to agree.
+    change: You can change your mind from your profile.
+    answered:
+        given: You agreed on %date%.
+        refused: You refused on %date%.
+    status:
+        given: "How you feel and your notes: you agreed"
+        none: "How you feel and your notes: you have not agreed"
+    action:
+        give: Agree
+        refuse: Refuse
+        withdraw: Withdraw my consent
+    confirm:
+        title: "Erase what you said about how you feel, and your notes?"
+        description: "Everything already saved will be erased, for you and for your coach. This cannot be undone. Your sessions and your sets stay. To keep a copy, download your data from your profile first."
+    flash:
+        given: You can now say how you feel and write notes.
+        refused: Your refusal is saved.
+        erased: What you said about how you feel and your notes have been erased.
+    more: All about your data
+
+privacy:
+    title: Privacy
+    controller:
+        title: Who is responsible for your data
+        name: "%name% is responsible for the data kept by Sport Tracking."
+        contact: "For any question or request:"
+        unset: The person responsible is not set on this installation.
+    age:
+        title: Minimum age
+        rule: The app is for people aged 15 and over.
+    account:
+        title: Your account
+        data: "We keep your name, your email, your password (in an unreadable form), your photo if you add one, your settings, the last day you used the app and your links with your coach or your athletes. If a coach invites you, we keep the email they typed."
+        basis: "This data is necessary for the service you use (contract). Only the photo is optional."
+        login: "To protect accounts (legitimate interest), we count failed login attempts from the same network address for 15 minutes."
+    training:
+        title: Your training
+        data: "We keep your programs, your sessions and your sets: reps, loads, RPE, duration and rests."
+        basis: "This is what the service is for (contract): following your training and showing you your progress."
+    health:
+        title: Your health
+        data: "Only if you agree, we keep how you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation) and your notes on your sessions and exercises."
+        basis: "They are used to adapt your training. This is sensitive data: we ask for your explicit consent, and the app works without it."
+        withdraw: "You can withdraw this consent at any time from your profile, under “My data”. This data is then erased."
+    recipients:
+        title: Who sees your data
+        coach: "Your coach sees the programs they wrote for you and the sessions you do on them since they started coaching you: your results and, if you agree, how you feel and your notes. They don't see anything older, nor what you do alone or with another coach. Once they no longer coach you, they have access to nothing."
+        admin: "The administrator manages the accounts. The app does not show them your sessions. The people who maintain the server can technically access them."
+        providers: "OVH, our host, and Mailjet, which sends our emails, process data for us. We sell nothing and show no advertising."
+        youtube: "If you open an exercise's video, YouTube (Google) receives your IP address. Nothing is sent to it before that."
+        push: "If you turn notifications on, they go, encrypted, through your browser's service (Google, Apple, Mozilla or Microsoft), which may be outside the European Union."
+    retention:
+        title: For how long
+        account: "Your data is kept for as long as your account exists. When you delete it, the data is erased from the app."
+        inactive: "An account unused for 2 years is deleted, with its data. We warn you by email at least 30 days before, and signing in is enough to keep it. This rule does not apply to administrators, coaches who still coach an athlete and deactivated accounts."
+        health: What you said about how you feel and your notes are erased earlier if you withdraw your consent.
+        coach: "If you are a coach, your athletes keep the programs you wrote for them, without your name."
+    cookies:
+        title: Cookies
+        use: "We only use the cookies the app needs to work: your login and your display preferences. None of them tracks you."
+    rights:
+        title: Your rights
+        list: "You can see, correct, retrieve or erase your data, restrict its use or object to it."
+        app: "From your profile, you can change your details, download your data and delete your account."
+        contact: "For anything else, write to the address at the top of this page."
+    complaint: "If you think your rights are not respected, you can contact the CNIL, the French data protection authority:"

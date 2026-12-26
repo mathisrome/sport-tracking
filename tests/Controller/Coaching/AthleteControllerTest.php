@@ -231,6 +231,29 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Vous ne suivez encore aucun athlète.');
     }
 
+    public function testCoachSeesAnExpiredInvitationAndCanInviteAgain(): void
+    {
+        $expired = self::createExpiredInvitation($this->coach, strtoupper(self::INVITED_EMAIL));
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', '/coaching/athletes');
+        self::assertSelectorTextContains(\sprintf('[data-test="invitation-row-%d"] [data-test="invitation-summary"]', $expired->getId()), 'Expirée');
+
+        $this->invitationForm()->submitForm(['invitation' => ['email' => self::INVITED_EMAIL]], 'invite');
+
+        self::assertResponseRedirects('/coaching/athletes');
+        self::assertQueuedEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(TemplatedEmail::class, $email);
+        self::assertEmailTextBodyContains($email, 'Le lien est valable 7 jours.');
+        self::assertEmailHtmlBodyContains($email, 'Le lien est valable 7 jours.');
+
+        // The new invitation takes the place of the expired one.
+        self::assertSame(CoachAthleteStatus::Ended, self::links()->find($expired->getId())?->getStatus());
+        $this->client->followRedirect();
+        self::assertSelectorCount(1, '[data-test^="invitation-row-"]');
+        self::assertSelectorTextContains('[data-test="invitation-summary"]', 'Expire le');
+    }
+
     public function testCoachCancelsAnInvitation(): void
     {
         $pending = self::createInvitation($this->coach, self::INVITED_EMAIL);
@@ -244,6 +267,20 @@ final class AthleteControllerTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('[data-test="flash-info"]', 'L\'invitation a été annulée.');
         self::assertSelectorExists('[data-test="invitations-empty"]');
+    }
+
+    public function testCoachRemovesAnExpiredInvitation(): void
+    {
+        $expired = self::createExpiredInvitation($this->coach, self::INVITED_EMAIL);
+        $this->client->loginUser($this->coach);
+        $crawler = $this->client->request('GET', '/coaching/athletes');
+
+        $this->client->submit($crawler->filter(\sprintf('[data-test="invitation-row-%d"] form', $expired->getId()))->form());
+
+        self::assertResponseRedirects('/coaching/athletes');
+        self::assertSame(CoachAthleteStatus::Ended, self::links()->find($expired->getId())?->getStatus());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[data-test="flash-info"]', 'L\'invitation a été retirée de la liste.');
     }
 
     /**
@@ -355,14 +392,12 @@ final class AthleteControllerTest extends WebTestCase
         self::assertSelectorTextContains('[data-test="athlete-tab-programs"][aria-selected="true"]', 'Programmes');
         self::assertSelectorTextContains('[data-test="athlete-tab-sessions"]', 'Séances');
 
-        // Programs tab: every program the athlete follows, whoever wrote it, and no one else's.
+        // Programs tab: the programs the coach wrote for the athlete, not the athlete's own nor another athlete's.
         $programs = $crawler->filter('[data-test="athlete-programs"]');
         self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"]', $byCoach->getId())));
-        self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"]', $bySelf->getId())));
+        self::assertCount(0, $programs->filter(\sprintf('[data-test="program-row-%d"]', $bySelf->getId())));
         self::assertCount(0, $programs->filter(\sprintf('[data-test="program-row-%d"]', $foreign->getId())));
-        // The coach duplicates what they wrote, not what the athlete wrote for themself.
         self::assertCount(1, $programs->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-duplicate"]', $byCoach->getId())));
-        self::assertCount(0, $programs->filter(\sprintf('[data-test="program-row-%d"] [data-test="program-duplicate"]', $bySelf->getId())));
         self::assertStringNotContainsString('Athlète', $programs->filter('thead')->text(), 'Every row is the athlete\'s: no Athlete column.');
         self::assertSame('/programs/new?athlete='.$this->athlete->getId(), $crawler->filter('[data-test="athlete-program-new"]')->attr('href'));
 
@@ -379,7 +414,7 @@ final class AthleteControllerTest extends WebTestCase
         $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId().'?tab=sessions');
 
         self::assertSelectorExists('[data-test="athlete-tab-sessions"][aria-selected="true"]');
-        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance pour le moment.');
+        self::assertSelectorTextContains('[data-test="athlete-sessions"]', 'Aucune séance sur vos programmes pour le moment.');
 
         // A filtered session list, reloaded, opens back on its tab.
         $this->client->request('GET', '/coaching/athletes/'.$this->athlete->getId().'?session_status=completed');

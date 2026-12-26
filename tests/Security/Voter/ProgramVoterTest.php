@@ -101,14 +101,15 @@ final class ProgramVoterTest extends KernelTestCase
         self::assertFalse($this->isGranted($this->athlete, ProgramVoter::ARCHIVE, $orphan->archive()), 'Already archived.');
     }
 
-    public function testTheAthleteTheirCoachAndTheAuthorSeeAProgram(): void
+    public function testTheAthleteSeesTheirProgramsAndTheirCoachOnlyTheOnesTheyWrote(): void
     {
         $byAthlete = $this->program($this->athlete, $this->athlete);
         $byCoach = $this->program($this->athlete, $this->coach);
 
         self::assertTrue($this->isGranted($this->athlete, ProgramVoter::VIEW, $byAthlete));
         self::assertTrue($this->isGranted($this->athlete, ProgramVoter::VIEW, $byCoach));
-        self::assertTrue($this->isGranted($this->coach, ProgramVoter::VIEW, $byAthlete), 'The active coach of its athlete.');
+        self::assertTrue($this->isGranted($this->coach, ProgramVoter::VIEW, $byCoach));
+        self::assertFalse($this->isGranted($this->coach, ProgramVoter::VIEW, $byAthlete), 'Written by the athlete.');
         self::assertFalse($this->isGranted($this->otherCoach, ProgramVoter::VIEW, $byAthlete));
         self::assertFalse($this->isGranted($this->autonomous, ProgramVoter::VIEW, $byAthlete));
     }

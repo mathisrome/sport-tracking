@@ -15,6 +15,7 @@ erDiagram
     USER ||--o{ PROGRAM : "suit (athlete)"
     USER ||--o{ PROGRAM : "écrit (author)"
     USER ||--o{ PUSH_SUBSCRIPTION : "abonne"
+    USER ||--o{ RESET_PASSWORD_REQUEST : "demande"
 
     PROGRAM ||--|{ PROGRAM_WEEK : "contient"
     PROGRAM_WEEK |o--o{ PROGRAM_WEEK : "dupliquée depuis"
@@ -46,6 +47,10 @@ erDiagram
         json notification_prefs "push/mail par événement"
         string avatar_path "nullable"
         bool is_active
+        bool health_data_consent "nullable, null = pas encore répondu"
+        datetime health_data_consent_answered_at "nullable"
+        datetime last_active_at "dernier jour d'utilisation"
+        datetime inactivity_warned_at "nullable"
         datetime created_at
     }
 
@@ -208,6 +213,15 @@ erDiagram
         string user_agent "nullable"
         datetime registered_at "activation, puis chaque connexion"
     }
+
+    RESET_PASSWORD_REQUEST {
+        int id PK
+        int user_id FK
+        string selector "moitié publique du lien"
+        string hashed_token "empreinte de l'autre moitié"
+        datetime requested_at
+        datetime expires_at "1 heure après"
+    }
 ```
 
 `PRESCRIPTION` n'est **pas une table** : c'est un `#[ORM\Embeddable]` dont les colonnes
@@ -265,7 +279,8 @@ progression par exercice (A7).
 
 1. **Invitation avant création de compte** : `coach_athlete.athlete_id` est nullable et
    `invited_email` + `token` portent l'invitation, pour couvrir « lien mail → création de
-   compte » (§6.1). Pas de table `Invitation` séparée.
+   compte » (§6.1). Le lien expire 7 jours après `invited_at` (`CoachAthlete::INVITATION_DAYS`),
+   sans statut dédié. Pas de table `Invitation` séparée.
 2. **Pas d'`athlete_id` sur `workout_session`** (diffère du CDC) : l'athlète se retrouve via
    `program_day → program_week → program.athlete_id`, qui ne change jamais. Une seule source
    de vérité, pas d'invariant à maintenir. La requête « séances d'un athlète » est écrite
@@ -298,6 +313,8 @@ progression par exercice (A7).
    chaque séance d'une liste) ; `rest_timer.trigger_set_log_id` en `SET NULL` : supprimer une série n'arrête
    pas le repos en cours ; `PushSubscription` part avec le compte (`ON DELETE CASCADE`), à la déconnexion
    de l'appareil, ou quand son service push répond qu'il n'existe plus ;
+   `ResetPasswordRequest` part avec le compte (`ON DELETE CASCADE`), dès que le mot de passe ou l'adresse
+   e-mail change, ou au plus tôt une semaine après son expiration ;
    `Exercise` en `NO ACTION` (suppression interdite si utilisé, §6.3 C5 ; supprimer un coach
    dont les exercices privés servent dans ses propres programmes passe quand même la cascade,
    vérifié par `ProgramTest::testDeletingTheAthleteDeletesTheirPrograms`) ;
@@ -314,6 +331,16 @@ progression par exercice (A7).
    privés partent aussi, sauf ceux prescrits ou joués chez un autre athlète : cet athlète en reçoit
    une copie privée (`Exercise::copyFor()`), vers laquelle pointent ses lignes, pour que ses programmes
    et son historique restent entiers. Le dernier administrateur actif ne peut pas supprimer son compte.
+   **Accord pour les données de santé** (RGPD, `HealthDataConsent`) : `user.health_data_consent` et la date
+   de la dernière réponse, qui sert de preuve. Sans accord, ni check-in ni note d'athlète
+   (`workout_session.athlete_note`, `session_exercise.athlete_note`) ; un refus ou un retrait efface ceux
+   déjà enregistrés. Les séries, le RPE et la durée restent.
+   **Comptes inactifs** (RGPD, révision du 25/12/2026, `InactiveAccounts`) : un compte inutilisé depuis
+   2 ans est supprimé de la même façon, au moins 30 jours après un e-mail d'avertissement
+   (`inactivity_warned_at`, rempli une fois l'e-mail remis au serveur d'envoi). Toute utilisation de
+   l'app remet `last_active_at` au jour même et vide `inactivity_warned_at`. Ne sont jamais supprimés
+   ainsi : les administrateurs, les coachs qui suivent encore un athlète et les comptes désactivés, dont
+   le propriétaire ne peut pas se connecter pour garder son compte.
 8. **Hors MCD** : table `messenger_messages` (transport Doctrine), gérée par Messenger.
 9. **Pas de données recalculables stockées** (révision du 27/11/2026) :
    - `youtube_id` est extrait de `youtube_url` en PHP (méthode de l'entité / un service),

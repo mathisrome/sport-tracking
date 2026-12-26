@@ -44,6 +44,8 @@ final class AccessControlArchitectureTest extends KernelTestCase
         'app_login' => 'form_login posts to it; the authenticator checks the CSRF token',
         'app_logout' => 'intercepted by the firewall, which checks the CSRF token',
         'app_invitation_register' => 'a classic Symfony form page (GET shows it, POST submits it): the form checks its own CSRF token',
+        'app_reset_password_request' => 'a classic Symfony form page, like app_invitation_register',
+        'app_reset_password_change' => 'a classic Symfony form page, like app_invitation_register',
     ];
 
     /** Top-level folders of src/: organised by type, never by feature (CLAUDE.md, "Directory structure"). */

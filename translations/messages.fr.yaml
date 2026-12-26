@@ -14,8 +14,6 @@ security:
         password: Mot de passe
         forgot_password: Mot de passe oublié ?
         submit: Se connecter
-        no_account: Pas encore de compte ?
-        sign_up: Créer un compte
     logout: Se déconnecter
 
 layout:
@@ -95,11 +93,11 @@ coaching:
     dashboard:
         title: Tableau de bord coach
         empty_help: Invitez un athlète pour suivre son programme et ses séances ici.
-        no_program: Aucun programme actif
+        no_program: Aucun programme actif de votre part
         week: "Jours faits cette semaine : %done% sur %planned%"
         no_planned_day: Aucun jour prévu cette semaine
         last_session: Dernière séance le %date%
-        no_session: Aucune séance terminée
+        no_session: Aucune séance terminée sur vos programmes
         sessions: Dernières séances terminées
     athletes:
         title: Mes athlètes
@@ -110,33 +108,40 @@ coaching:
             submit: Envoyer l'invitation
         section:
             athletes: Athlètes suivis
-            invitations: Invitations en attente
+            invitations: Invitations sans réponse
         empty: Vous ne suivez encore aucun athlète.
         no_match: Aucun athlète ne correspond à cette recherche.
         filter:
             search: Rechercher un nom ou un e-mail…
         invited_on: Invité le %date%
-        invitations_empty: Aucune invitation en attente.
+        expires_on: Expire le %date%
+        expired: Expirée
+        invitations_empty: Aucune invitation sans réponse.
         field:
             name: Nom
             email: E-mail
             since: Suivi depuis le
             invited_at: Invité le
+            expires_at: Expire le
             actions: Actions
         action:
             remove: Retirer l'athlète
             cancel_invitation: Annuler l'invitation
             keep_invitation: Garder l'invitation
+            remove_invitation: Retirer l'invitation
         remove:
             title: Retirer %name% de vos athlètes ?
             description: Vous ne pourrez plus lui construire de programmes ni suivre ses séances. Il gardera son compte et son historique.
         cancel_invitation:
             title: Annuler l'invitation envoyée à %email% ?
             description: Le lien reçu par e-mail ne fonctionnera plus.
+            title_expired: Retirer de la liste l'invitation envoyée à %email% ?
+            description_expired: Le lien reçu par e-mail ne fonctionne plus. Vous pourrez toujours inviter à nouveau cette personne.
         flash:
             invited: Invitation envoyée.
             removed: L'athlète a été retiré de votre liste.
             invitation_cancelled: L'invitation a été annulée.
+            invitation_removed: L'invitation a été retirée de la liste.
     athlete:
         since: Suivi depuis le %date%
         tab:
@@ -144,7 +149,8 @@ coaching:
             sessions: Séances
             progress: Progression
         sessions:
-            empty: Aucune séance pour le moment.
+            empty: Aucune séance sur vos programmes pour le moment.
+            empty_help: Vous voyez ici les séances faites sur vos programmes depuis le début de votre suivi.
             no_match: Aucune séance ne correspond à ce filtre.
             filter:
                 all_statuses: Tous les statuts
@@ -154,6 +160,11 @@ coaching:
                 program: Programme
                 status: Statut
                 actions: Actions
+        programs:
+            empty: Vous n'avez pas encore créé de programme pour cet athlète.
+        progress:
+            empty: Aucune série enregistrée sur vos programmes.
+            empty_help: La progression compte les séances terminées sur vos programmes depuis le début de votre suivi.
 
 form_sheet:
     close: Fermer
@@ -173,24 +184,51 @@ invitation:
         register: Créer mon compte
         login: J'ai déjà un compte
     register:
+        age: En créant un compte, vous confirmez avoir au moins 15 ans.
         title: Créer votre compte
         intro: Votre compte sera lié à votre coach, %coach%.
         submit: Créer mon compte et accepter
     invalid:
         title: Invitation introuvable
-        description: Ce lien n'est plus valable, l'invitation a déjà été acceptée ou annulée. Demandez à votre coach de vous en envoyer une nouvelle.
+        description: "Ce lien n'est plus valable : l'invitation a expiré, ou elle a déjà été acceptée ou annulée. Demandez à votre coach de vous en envoyer une nouvelle."
     flash:
         accepted: Invitation acceptée, vous êtes maintenant suivi par votre coach.
     email:
         subject: "%coach% vous invite sur Sport Tracking"
         body: "%coach% vous invite à rejoindre son suivi sur Sport Tracking : il pourra vous construire des programmes et suivre vos séances."
         cta: Voir l'invitation
+        expires: Le lien est valable %days% jours.
         ignore: Si vous ne connaissez pas cette personne, ignorez simplement ce message.
 
 registration:
     field:
         password: Mot de passe
         password_repeat: Confirmer le mot de passe
+
+reset_password:
+    request:
+        title: Mot de passe oublié
+        intro: Indiquez l'adresse e-mail de votre compte pour recevoir un lien et choisir un nouveau mot de passe.
+        submit: Envoyer le lien
+    check_email:
+        title: Consultez vos e-mails
+        description: Si un compte existe avec cette adresse, un e-mail vient de lui être envoyé. Son lien fonctionne pendant %minutes% minutes.
+        not_received: "Rien reçu ? Vérifiez l'adresse saisie et vos courriers indésirables. Un nouvel e-mail peut être envoyé %minutes% minutes après le précédent."
+    change:
+        title: Choisir un nouveau mot de passe
+        intro: "Pour le compte %email%. Vos appareils déjà connectés devront se reconnecter avec ce mot de passe."
+        submit: Changer le mot de passe
+    invalid:
+        title: Lien non valable
+        description: Ce lien a expiré ou a déjà servi. Demandez-en un nouveau pour changer votre mot de passe.
+        action: Demander un nouveau lien
+    flash:
+        changed: Votre mot de passe a été changé.
+    email:
+        subject: Choisissez un nouveau mot de passe
+        body: "Vous avez demandé à changer le mot de passe de votre compte Sport Tracking. Ce lien fonctionne une seule fois, pendant %minutes% minutes."
+        cta: Choisir un nouveau mot de passe
+        ignore: "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe ne change pas."
 
 admin:
     title: Administration
@@ -351,6 +389,7 @@ program:
     publish:
         no_published_week: "Publiez au moins une semaine avant de publier le programme."
         other_active: "Cet athlète suit déjà un programme actif : archivez-le avant de publier celui-ci."
+        other_active_not_yours: "Cet athlète suit déjà un programme actif que vous n'avez pas créé. S'il l'a créé lui-même, demandez-lui de l'archiver avant de publier le vôtre."
     quota:
         title: Vous avez déjà créé votre programme
         description: "Un sportif crée lui-même un seul programme, même archivé ou supprimé. Les programmes créés par votre coach ne comptent pas : demandez-lui le suivant."
@@ -507,6 +546,7 @@ workout:
         other_in_progress: "Une autre séance est déjà en cours : la voici."
         finished: "Séance terminée : voici votre récap."
         feedback_saved: Ressenti enregistré.
+        feedback_saved_without_note: "Ressenti enregistré, sans votre note : vous avez retiré votre accord pour la garder."
     block:
         progress: Bloc %current%/%total%
         navigation: Blocs de la séance
@@ -683,7 +723,7 @@ workout:
             equal: Identique
             none: Pas de comparaison
         compared_with: "Évolution par rapport à la séance du %date%."
-        first_time: Aucune séance précédente avec cet exercice.
+        first_time: Aucune séance précédente à comparer pour cet exercice.
         note: "Note de l'athlète"
 
 progress:
@@ -826,6 +866,15 @@ publication:
         cta: Voir le programme
         preferences: "Pour choisir comment être prévenu, ou ne plus l'être, ouvrez votre profil :"
 
+inactivity:
+    email:
+        subject: Votre compte Sport Tracking va être supprimé
+        body: "Vous n'avez pas utilisé Sport Tracking depuis le %last_active%. Si vous ne vous connectez pas avant le %deletion%, votre compte et vos données d'entraînement seront supprimés, sans récupération possible."
+        cta: Me connecter et garder mon compte
+        footer: "Une simple connexion suffit pour garder votre compte. Mot de passe oublié ? Choisissez-en un nouveau depuis la page de connexion. Si vous ne voulez plus de votre compte, vous n'avez rien à faire. Pour garder une copie de vos données, connectez-vous et téléchargez-les depuis votre profil, où vous pouvez ensuite supprimer votre compte."
+    flash:
+        kept: Votre compte est conservé, il ne sera pas supprimé.
+
 notification_event:
     week_published: Semaine ou programme publié
     coach_comment: Commentaire du coach
@@ -911,3 +960,79 @@ profile:
             deleted: Votre compte a été supprimé.
             wrong_password: Mot de passe incorrect. Votre compte n'a pas été supprimé.
             last_admin: Vous êtes le seul administrateur. Votre compte n'a pas été supprimé.
+
+health_data:
+    title: Données de santé
+    question: Acceptez-vous que l'application garde ce que vous dites de votre corps ?
+    kept:
+        check_in: "Votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation)."
+        notes: Vos notes, où vous pouvez parler d'une douleur.
+    purpose: Elles servent à adapter votre entraînement. Vous les voyez, et votre coach aussi pour ses programmes, tant qu'il vous suit.
+    refusal: "Si vous refusez, vos programmes, séances et séries restent. Seules la forme du jour et les notes disparaissent, même celles déjà enregistrées."
+    age: Vous devez avoir au moins 15 ans pour accepter.
+    change: Vous pouvez changer d'avis depuis votre profil.
+    answered:
+        given: Vous avez accepté le %date%.
+        refused: Vous avez refusé le %date%.
+    status:
+        given: "Forme du jour et notes : vous avez accepté"
+        none: "Forme du jour et notes : vous n'avez pas accepté"
+    action:
+        give: Accepter
+        refuse: Refuser
+        withdraw: Retirer mon accord
+    confirm:
+        title: Effacer votre forme du jour et vos notes ?
+        description: "Toutes celles déjà enregistrées seront effacées, pour vous et pour votre coach. C'est définitif. Vos séances et vos séries restent. Pour garder une copie, téléchargez d'abord vos données depuis votre profil."
+    flash:
+        given: Vous pouvez maintenant indiquer votre forme et écrire des notes.
+        refused: Votre refus est enregistré.
+        erased: Votre forme du jour et vos notes ont été effacées.
+    more: Tout savoir sur vos données
+
+privacy:
+    title: Confidentialité
+    controller:
+        title: Qui est responsable de vos données
+        name: "%name% est responsable des données gardées par Sport Tracking."
+        contact: "Pour toute question ou demande :"
+        unset: Le responsable n'est pas renseigné sur cette installation.
+    age:
+        title: Âge minimum
+        rule: L'application est réservée aux personnes de 15 ans et plus.
+    account:
+        title: Votre compte
+        data: "Nous gardons votre nom, votre e-mail, votre mot de passe (sous une forme illisible), votre photo si vous en ajoutez une, vos réglages, le dernier jour où vous avez utilisé l'application et vos liens avec votre coach ou vos athlètes. Si un coach vous invite, nous gardons l'e-mail qu'il a saisi."
+        basis: "Ces données sont nécessaires au service que vous utilisez (contrat). Seule la photo est facultative."
+        login: "Pour protéger les comptes (intérêt légitime), nous comptons pendant 15 minutes les essais de connexion ratés depuis une même adresse réseau."
+    training:
+        title: Votre entraînement
+        data: "Nous gardons vos programmes, vos séances et vos séries : répétitions, charges, RPE, durée et repos."
+        basis: "C'est l'objet même du service (contrat) : suivre votre entraînement et vous montrer votre progression."
+    health:
+        title: Votre santé
+        data: "Avec votre accord seulement, nous gardons votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation) et vos notes sur vos séances et vos exercices."
+        basis: "Elles servent à adapter votre entraînement. Ce sont des données sensibles : nous vous demandons un accord explicite, et l'application fonctionne sans."
+        withdraw: "Vous pouvez retirer cet accord à tout moment depuis votre profil, rubrique « Mes données ». Ces données sont alors effacées."
+    recipients:
+        title: Qui voit vos données
+        coach: "Votre coach voit les programmes qu'il a écrits pour vous et les séances que vous y faites depuis qu'il vous suit : vos résultats et, avec votre accord, votre forme et vos notes. Il ne voit ni ce qui date d'avant, ni ce que vous faites seul ou avec un autre coach. S'il ne vous suit plus, il n'a plus accès à rien."
+        admin: "L'administrateur gère les comptes. L'application ne lui montre pas vos séances. Les personnes qui entretiennent le serveur peuvent techniquement y accéder."
+        providers: "OVH, notre hébergeur, et Mailjet, qui envoie nos e-mails, traitent des données pour nous. Nous ne vendons rien et ne faisons pas de publicité."
+        youtube: "Si vous ouvrez la vidéo d'un exercice, YouTube (Google) reçoit votre adresse IP. Rien ne lui est envoyé avant."
+        push: "Si vous activez les notifications, elles passent, chiffrées, par le service de votre navigateur (Google, Apple, Mozilla ou Microsoft), qui peut se trouver hors de l'Union européenne."
+    retention:
+        title: Combien de temps
+        account: "Vos données sont gardées tant que votre compte existe. Quand vous le supprimez, elles sont effacées de l'application."
+        inactive: "Un compte inutilisé depuis 2 ans est supprimé, avec ses données. Nous vous prévenons par e-mail au moins 30 jours avant, et il suffit de vous connecter pour le garder. Cette règle ne concerne pas les administrateurs, les coachs qui suivent encore un athlète et les comptes désactivés."
+        health: Votre forme et vos notes sont effacées plus tôt si vous retirez votre accord.
+        coach: "Si vous êtes coach, vos athlètes gardent les programmes que vous leur avez écrits, sans votre nom."
+    cookies:
+        title: Cookies
+        use: "Nous n'utilisons que les cookies nécessaires au fonctionnement : votre connexion et vos préférences d'affichage. Aucun ne sert à vous suivre."
+    rights:
+        title: Vos droits
+        list: "Vous pouvez consulter, corriger, récupérer ou effacer vos données, en limiter l'utilisation ou vous y opposer."
+        app: "Depuis votre profil, vous pouvez modifier vos informations, télécharger vos données et supprimer votre compte."
+        contact: "Pour le reste, écrivez à l'adresse donnée en haut de cette page."
+    complaint: "Si vous pensez que vos droits ne sont pas respectés, vous pouvez vous adresser à la CNIL :"

@@ -11,6 +11,10 @@ More detail, read when the task touches it:
 - `docs/dev-environment.md`: Docker stacks, worktree URLs, cloud sessions, Messenger worker, mail,
   test DB, troubleshooting.
 - `docs/live-components.md`: forms, lists, testing Live Components.
+- `docs/PRODUCT.md`: how to decide when two needs conflict; read it before designing a feature or
+  writing an issue.
+- `docs/SECURITY.md`: what to protect, against whom, the accepted risks; read it before adding a
+  protection or judging a risk.
 - `docs/DESIGN.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
   languages, accessibility), then the shadcn kit and its local fixes; read it before building a page.
 - `.claude/rules/writing-fr.md`: writing French; read it before writing an issue, which no file
@@ -102,8 +106,9 @@ Follow https://symfony.com/doc/current/best_practices.html:
   in the class. A YAML service definition is the last resort.
 - Controllers extend `AbstractController`, stay thin, and delegate to services.
 - **Persistence goes through a service**: only `Service/` writes through the EntityManager
-  (`persist`, `remove`, `flush`) and `Repository/` queries (its one write is Symfony's
-  `UserRepository::upgradePassword()`); fixtures are the other exception. A controller, a Live Component, a form, a
+  (`persist`, `remove`, `flush`) and `Repository/` queries (two of them also write, as a
+  bundle asks: Symfony's `UserRepository::upgradePassword()`, and `ResetPasswordRequestRepository`, the storage of
+  `symfonycasts/reset-password-bundle`, called by services only); fixtures are the other exception. A controller, a Live Component, a form, a
   voter or a listener never touches the EntityManager: it calls a service method named after the
   action (`ExerciseLibrary::save()`, `ProgramEditor::saveDay()`), tested as a service.
 - Use the framework for what it already does (Form, Validator, Serializer, Messenger, voters,

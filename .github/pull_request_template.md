@@ -43,8 +43,8 @@ Otherwise, remove this section. -->
 ## Risk
 
 <!-- Low / medium / sensitive, following the "Risk grid" of REVIEW.md. Sensitive: touches a path of
-.github/sensitive-paths.txt (access, invitations, uploads, users and roles, CI, agent settings,
-production), or a path of .github/watched-paths.txt (entities, migrations, configuration,
+.github/sensitive-paths.txt (access, invitations, uploads, roles, personal data, CI, agent
+settings, production), or a path of .github/watched-paths.txt (entities, migrations, configuration,
 dependencies, check tools...) in a way that loses or loosens something: say what could go wrong and
 how it was checked. Claude's review in the CI also sets a `risk:*` label: if they differ, say why. -->
 

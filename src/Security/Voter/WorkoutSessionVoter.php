@@ -7,6 +7,7 @@ namespace App\Security\Voter;
 use App\Entity\ProgramDay;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
+use App\Repository\CoachAthleteRepository;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
@@ -17,7 +18,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  * Workout session rights (§3):
  * - START (subject: a program day): the program's athlete only (a coach trains on their own programs),
  *   while the program is active and the day's week is published;
- * - VIEW: its athlete, and their active coach (another coach, or a former one, sees nothing);
+ * - VIEW: its athlete, and their active coach if they wrote its program and it was launched since
+ *   they coach the athlete (CoachAthlete::covers()); another coach, or a former one, sees nothing;
  * - PLAY (move between blocks, check in, time its rests, end it): its athlete, while the session is in progress;
  * - LOG (log or correct sets, skip, note): its athlete, while the session is in progress, then for 24 h after
  *   its end (A6, WorkoutSession::isCorrectable()); it is frozen afterwards;
@@ -37,6 +39,7 @@ final class WorkoutSessionVoter extends Voter
 
     public function __construct(
         private readonly AccessDecisionManagerInterface $accessDecisionManager,
+        private readonly CoachAthleteRepository $coachAthleteRepository,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -60,7 +63,8 @@ final class WorkoutSessionVoter extends Voter
 
         if (self::VIEW === $attribute) {
             return $subject->getAthlete() === $user
-                || $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $subject->getAthlete());
+                || $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $subject->getAthlete())
+                    && true === $this->coachAthleteRepository->findActiveForAthlete($subject->getAthlete())?->covers($subject);
         }
 
         if ($subject->getAthlete() !== $user) {

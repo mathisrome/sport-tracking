@@ -8,6 +8,7 @@ use App\Enum\NotificationEvent;
 use App\Enum\Role;
 use App\Enum\WeightUnit;
 use App\Repository\UserRepository;
+use Doctrine\DBAL\Schema\DefaultExpression\CurrentTimestamp;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\User\EquatableInterface;
@@ -78,6 +79,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     /** A deactivated account can no longer log in (§6.4, App\Security\UserChecker). */
     #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
+
+    /** Whether the app may keep what they say about their body (App\Service\HealthDataConsent); null until they answer. */
+    #[ORM\Column(nullable: true)]
+    private ?bool $healthDataConsent = null;
+
+    /** When they last answered: the proof of the consent (GDPR, art. 7). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $healthDataConsentAnsweredAt = null;
+
+    /**
+     * Last day the person used the app (App\Service\ActivityRecorder). The database default gives an account
+     * created before this column, or by hand in SQL, a date to count from: never an account already inactive.
+     */
+    #[ORM\Column(options: ['default' => new CurrentTimestamp()])]
+    private \DateTimeImmutable $lastActiveAt;
+
+    /** When the mail announcing the deletion for inactivity left (App\Service\InactiveAccounts); any use clears it. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $inactivityWarnedAt = null;
+
+    public function __construct()
+    {
+        $this->lastActiveAt = new \DateTimeImmutable();
+    }
 
     public function getId(): ?int
     {
@@ -282,11 +307,67 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         return $this->active;
     }
 
+    /**
+     * The person could not log in while deactivated: a warning sent before no longer counts.
+     */
     public function setActive(bool $active): static
     {
         $this->active = $active;
+        $this->inactivityWarnedAt = null;
 
         return $this;
+    }
+
+    public function getLastActiveAt(): \DateTimeImmutable
+    {
+        return $this->lastActiveAt;
+    }
+
+    public function getInactivityWarnedAt(): ?\DateTimeImmutable
+    {
+        return $this->inactivityWarnedAt;
+    }
+
+    /**
+     * The person uses the app: they keep their account, whatever was announced.
+     */
+    public function recordActivity(\DateTimeImmutable $now): static
+    {
+        $this->lastActiveAt = $now;
+        $this->inactivityWarnedAt = null;
+
+        return $this;
+    }
+
+    public function markInactivityWarned(\DateTimeImmutable $now): static
+    {
+        $this->inactivityWarnedAt = $now;
+
+        return $this;
+    }
+
+    public function answerHealthDataConsent(bool $given, \DateTimeImmutable $at): static
+    {
+        $this->healthDataConsent = $given;
+        $this->healthDataConsentAnsweredAt = $at;
+
+        return $this;
+    }
+
+    /**
+     * False as long as they haven't answered: nothing is kept without a clear yes.
+     */
+    public function hasHealthDataConsent(): bool
+    {
+        return true === $this->healthDataConsent;
+    }
+
+    /**
+     * Null until they answer.
+     */
+    public function getHealthDataConsentAnsweredAt(): ?\DateTimeImmutable
+    {
+        return $this->healthDataConsentAnsweredAt;
     }
 
     /**

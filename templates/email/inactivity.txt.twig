@@ -1,0 +1,8 @@
+{{ 'email.greeting'|trans }}
+
+{{ 'inactivity.email.body'|trans({'%last_active%': last_active_at|format_date('long'), '%deletion%': deletion_at|format_date('long')}) }}
+
+{{ 'inactivity.email.cta'|trans }}
+{{ url('app_login') }}
+
+{{ 'inactivity.email.footer'|trans }}

@@ -177,6 +177,9 @@ final class SessionExerciseCard extends AbstractController
     public function saveNote(): void
     {
         $this->denyUnlessLogging();
+        if (!$this->canWriteNote()) {
+            throw $this->createAccessDeniedException('The athlete has not consented to their health data being kept.');
+        }
         $this->recorder->saveNote($this->exercise, mb_substr($this->note, 0, SessionExercise::NOTE_MAX_LENGTH));
         $this->note = $this->exercise->getAthleteNote() ?? '';
     }
@@ -285,12 +288,20 @@ final class SessionExerciseCard extends AbstractController
     }
 
     /**
+     * A note may tell about a pain: only with the athlete's consent (HealthDataConsent).
+     */
+    public function canWriteNote(): bool
+    {
+        return $this->canLog() && $this->exercise->getSession()->getAthlete()->hasHealthDataConsent();
+    }
+
+    /**
      * What the athlete did last time on this exercise (§5.8), for their "Last session" drawer; null
      * the first time. Only for whoever logs: the coach's read-only view has no such drawer.
      */
     public function getPrevious(): ?PreviousPerformance
     {
-        $this->previous ??= ($this->canLog() ? $this->previousSetsProvider->getPreviousPerformance($this->exercise) : null) ?? false;
+        $this->previous ??= ($this->canLog() ? $this->previousSetsProvider->getPreviousPerformance($this->exercise, $this->exercise->getSession()->getAthlete()) : null) ?? false;
 
         return $this->previous ?: null;
     }

@@ -26,8 +26,8 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * and the status change and sorted by a click on a header (template: components/ProgramList.html.twig).
  * Filters and order are in the URL (?q=&status=&sort=&direction=), kept on reload.
  *
- * On an athlete's page (C2), $athlete narrows it to the programs that athlete follows, whoever wrote
- * them; the Athlete column is then left out.
+ * On an athlete's page (C2), $athlete narrows it to the programs the coach wrote for that athlete;
+ * the Athlete column is then left out.
  *
  * Its requests go to /_components: the rows are always the logged-in user's, each one checked by
  * ProgramVoter, and $athlete (not writable: its checksum stops a client from swapping it) is checked
@@ -42,7 +42,7 @@ final class ProgramList extends AbstractController
     #[LiveProp(writable: true, url: true)]
     public string $q = '';
 
-    /** Null = the programs the user follows or wrote; an athlete = the ones that athlete follows. */
+    /** Null = the programs the user follows or wrote; an athlete = the ones the user wrote for them. */
     #[LiveProp]
     public ?User $athlete = null;
 

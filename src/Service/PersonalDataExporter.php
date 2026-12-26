@@ -42,11 +42,11 @@ use Symfony\Component\Serializer\SerializerInterface;
  * One top-level section per kind of data, each built by its own method from the user's point of view:
  * a new kind of data (body weight, photos…) is one more section, and FORMAT_VERSION goes
  * up when an existing section changes shape. Dates are ISO 8601, enums their stored value; free text
- * (notes, names) is exported as typed. Secrets (password hash, invitation tokens, the address and keys of a device) are left out.
+ * (notes, names) is exported as typed. Secrets (password hash, invitation tokens, password reset links, the address and keys of a device) are left out.
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 2;
+    public const int FORMAT_VERSION = 4;
 
     public function __construct(
         private SerializerInterface $serializer,
@@ -107,7 +107,12 @@ final readonly class PersonalDataExporter
             'weightUnit' => $user->getWeightUnit(),
             'autoStartRest' => $user->isAutoStartRest(),
             'notifications' => $notifications,
+            'healthDataConsent' => [
+                'given' => $user->hasHealthDataConsent(),
+                'answeredAt' => $user->getHealthDataConsentAnsweredAt(),
+            ],
             'avatar' => $this->avatarStorage->url($user),
+            'lastActiveAt' => $user->getLastActiveAt(),
         ];
     }
 

@@ -20,6 +20,7 @@
                 {{ form_row(form.email) }}
                 {{ form_row(form.plainPassword.first) }}
                 {{ form_row(form.plainPassword.second) }}
+                <p class="text-sm text-muted-foreground" data-test="registration-age">{{ 'invitation.register.age'|trans }}</p>
                 <twig:Button type="submit">{{ 'invitation.register.submit'|trans }}</twig:Button>
             {{ form_end(form) }}
         </twig:Card:Content>
