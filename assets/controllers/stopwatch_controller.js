@@ -111,9 +111,12 @@ export default class extends Controller {
         const running = Boolean(this.#state?.startedAt);
         this.idleTargets.forEach((element) => (element.hidden = running));
         this.runningTargets.forEach((element) => (element.hidden = !running));
-        const typing = this.#typing || [...this.minutesTargets, ...this.secondsTargets].some((field) => '' !== field.value);
-        this.fieldsTargets.forEach((element) => (element.hidden = running || !typing));
-        this.typeTargets.forEach((element) => (element.hidden = running || typing));
+        // Without that button, on a stored set being corrected, the fields always show.
+        if (this.hasTypeTarget) {
+            this.#typing ||= [...this.minutesTargets, ...this.secondsTargets].some((field) => '' !== field.value);
+            this.fieldsTargets.forEach((element) => (element.hidden = running || !this.#typing));
+            this.typeTarget.hidden = running || this.#typing;
+        }
         if (running && this.hasReadoutTarget) {
             const seconds = this.#elapsed();
             this.readoutTarget.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

@@ -85,6 +85,18 @@ final class StopwatchTest extends BrowserTestCase
         $this->test('stopwatch-type')->tap();
         $this->test('stopwatch-type')->assertHidden();
         $this->test('set-minutes')->assertFocused();
+        // A time refused, then erased: the fields stay, and its error goes with them once the stopwatch runs.
+        $this->test('set-seconds')->fill('75');
+        $this->test('set-minutes')->tap();
+        $this->test('set-time-errors')->assertVisible();
+        $this->test('stopwatch-start')->tap();
+        $this->test('set-time-errors')->assertHidden();
+        $this->test('stopwatch-cancel')->tap();
+        $this->test('set-seconds')->fill('');
+        $this->test('set-minutes')->tap();
+        $this->page->waitUntilIdle();
+        $this->test('set-time-errors')->assertCount(0);
+        $this->test('set-minutes')->assertFocused();
         $this->test('set-minutes')->fill('4');
         $this->test('set-seconds')->fill('20');
         $this->test('set-reps')->fill('100');
@@ -96,6 +108,21 @@ final class StopwatchTest extends BrowserTestCase
         $this->test('set-time')->assertText('4 min 20');
         $this->remove();
         $this->test('set-minutes')->assertHidden();
+    }
+
+    public function testTheTimeForgottenIsAddedAfterLeavingTheApp(): void
+    {
+        $this->test('set-reps')->fill('100');
+        $this->test('set-load')->fill('PDC');
+        $this->test('set-validate')->tap();
+        $this->test('set-edit')->tap();
+        $this->test('set-minutes')->assertVisible();
+        // Back from the clock app, where the time was read.
+        $this->page->evaluate('() => document.dispatchEvent(new Event("visibilitychange"))');
+        $this->test('set-minutes')->assertVisible();
+        $this->test('set-remove')->tap();
+        $this->test('stopwatch-start')->assertVisible();
+        $this->page->waitUntilIdle();
     }
 
     public function testADoubleTapDoesNotUndoTheFirst(): void
