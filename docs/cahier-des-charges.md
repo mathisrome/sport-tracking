@@ -336,7 +336,9 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
 - **Mobile-first** pour A1–A5 : gros boutons, clavier numérique (`inputmode="decimal"`),
   écran qui reste allumé pendant la séance (Wake Lock API).
 - **Séance résiliente** : sauvegarde à chaque série, reprise d'une séance en cours.
-  ❓ Mode hors-ligne (salle sans réseau) — V2.
+  Sans réseau, l'athlète continue de saisir les séries de la séance ouverte : elles sont gardées sur son
+  téléphone, puis envoyées au retour de la connexion, sans doublon. Les notes, le repos et la fin de séance
+  attendent le réseau, comme le lancement d'une séance.
 - **Bilingue FR / EN sur toute l'application** :
   - interface traduite via Symfony Translation (fichiers `translations/*.fr.yaml` /
     `*.en.yaml`, clés plutôt que textes en dur dans Twig et les contraintes de validation) ;

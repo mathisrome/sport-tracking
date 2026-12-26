@@ -95,35 +95,56 @@ final readonly class WorkoutSessionRecorder
     {
         // Together: a set stored without its rest would pass for a correction at the next try.
         return $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit): SetLog {
-            $session = $exercise->getSession();
             $logged = $exercise->getSetLog($type, $number);
-            $before = $logged?->getPerformance($unit);
+            $isNew = !$logged instanceof SetLog;
             $dropsBefore = \count($logged?->getDrops() ?? []);
-            // Logging a set un-skips its exercise: a change by itself.
-            $wasSkipped = $exercise->isSkipped();
-            $set = $exercise->logSet(
-                $type,
-                $number,
-                (int) $data->reps,
-                $data->toLoad($unit),
-                $data->loadLabel(),
-                $data->rpeValue(),
-                $this->clock->now(),
-                $data->durationSeconds(),
-            );
-            $set->recordDrops(array_map(
-                static fn (SetDropData $drop): array => ['reps' => (int) $drop->reps, 'load' => $drop->toLoad($unit), 'loadLabel' => $drop->loadLabel(), 'rpe' => $drop->rpeValue()],
-                $data->filledDrops(),
-            ));
-            $this->flushChange($session, $wasSkipped || $set->getPerformance($unit) !== $before);
+            $set = $this->store($exercise, $type, $number, $data, $unit, $this->clock->now());
             // A set added once the session is over corrects it: nobody rests after it.
-            if (null === $before && SetType::Work === $type && $session->isInProgress()) {
+            if ($isNew && SetType::Work === $type && $exercise->getSession()->isInProgress()) {
                 $this->restTimerManager->onSetLogged($set);
             } elseif (\count($set->getDrops()) > $dropsBefore) {
                 $this->restTimerManager->onDropAdded($set);
             }
 
             return $set;
+        });
+    }
+
+    /**
+     * Logs a set typed without a network (assets/offline_sets.js), performed at $loggedAt. The phone sends it until
+     * it gets an answer: logged since (a correction, or the same set already received), it stays as it is. No rest
+     * starts after it. When it is the last thing logged, the rest running before it is over and the session resumes on its
+     * block, or further; one that comes late, after sets logged with a network, changes neither.
+     */
+    public function logOfflineSet(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit, \DateTimeImmutable $loggedAt): void
+    {
+        $session = $exercise->getSession();
+        $loggedAt = max($loggedAt, $session->getStartedAt());
+        $logged = $exercise->getSetLog($type, $number);
+        if ($logged instanceof SetLog && $logged->getLoggedAt() >= $loggedAt) {
+            return;
+        }
+
+        $isLatest = !array_any(
+            $session->getExercises(),
+            static fn (SessionExercise $other): bool => array_any(
+                [...$other->getSetLogs(SetType::Warmup), ...$other->getSetLogs(SetType::Work)],
+                static fn (SetLog $set): bool => $set->getLoggedAt() > $loggedAt,
+            ),
+        );
+        $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit, $loggedAt, $logged, $session, $isLatest): void {
+            $this->store($exercise, $type, $number, $data, $unit, $loggedAt);
+            if (!$isLatest || !$session->isInProgress()) {
+                return;
+            }
+            if (!$logged instanceof SetLog && SetType::Work === $type) {
+                $this->restTimerManager->skip($session);
+            }
+            // The blocks moved through without a network.
+            $block = array_find_key($session->getBlocks(), static fn (array $exercises): bool => \in_array($exercise, $exercises, true));
+            if (null !== $block) {
+                $this->goToBlock($session, max($session->getCurrentBlock(), $block + 1));
+            }
         });
     }
 
@@ -201,6 +222,30 @@ final readonly class WorkoutSessionRecorder
             $changed = array_any($before, static fn (int|string|null $answer, int $index): bool => null !== $answer && $answer !== $after[$index]);
             $this->flushChange($session, $changed);
         });
+    }
+
+    private function store(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit, \DateTimeImmutable $loggedAt): SetLog
+    {
+        $before = $exercise->getSetLog($type, $number)?->getPerformance($unit);
+        // Logging a set un-skips its exercise: a change by itself.
+        $wasSkipped = $exercise->isSkipped();
+        $set = $exercise->logSet(
+            $type,
+            $number,
+            (int) $data->reps,
+            $data->toLoad($unit),
+            $data->loadLabel(),
+            $data->rpeValue(),
+            $loggedAt,
+            $data->durationSeconds(),
+        );
+        $set->recordDrops(array_map(
+            static fn (SetDropData $drop): array => ['reps' => (int) $drop->reps, 'load' => $drop->toLoad($unit), 'loadLabel' => $drop->loadLabel(), 'rpe' => $drop->rpeValue()],
+            $data->filledDrops(),
+        ));
+        $this->flushChange($exercise->getSession(), $wasSkipped || $set->getPerformance($unit) !== $before);
+
+        return $set;
     }
 
     /**

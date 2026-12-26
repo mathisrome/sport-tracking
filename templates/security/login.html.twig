@@ -3,7 +3,7 @@
 {% block title %}{{ 'security.login.title'|trans }}{% endblock %}
 
 {% block body %}
-    <div class="grid min-h-svh lg:grid-cols-2">
+    <div class="grid min-h-svh lg:grid-cols-2" data-controller="offline-forget" data-offline-forget-typed-value="true">
         <div class="flex flex-col gap-4 p-6 md:p-10">
             {{ include('layout/_brand_header.html.twig') }}
             <main class="flex flex-1 items-center justify-center in-data-page-loading:opacity-50">

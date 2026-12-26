@@ -29,6 +29,12 @@ exercise, and their coach's comments, with a key that is never in the database n
 `docs/production.md`). A new column for what athletes say about their body, or what may repeat it, takes the type `encrypted_text` or
 `encrypted_integer`. Sets, loads, RPE and durations stay in clear: the records are computed in SQL.
 
+**What stays on the phone**: to play a session without a network, the browser keeps a copy of its page
+(exercises, prescription, coach's notes, sets), never a check-in nor an athlete's saved note. It goes with the end
+of the session, the login page, or after a day. The sets not sent yet stay until the server has them, and are only
+sent for the account that typed them. A note being typed when the network goes waits in the tab until it is sent
+(`assets/offline_sets.js`).
+
 ## Against whom
 
 - **A logged-in user who tries what isn't theirs**: another id in a URL, a changed `LiveProp`, an

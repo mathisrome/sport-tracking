@@ -176,6 +176,14 @@ class SessionExercise
     }
 
     /**
+     * Whether the sets of $type are done against the clock: the work sets of a timed exercise.
+     */
+    public function isTimed(SetType $type): bool
+    {
+        return SetType::Work === $type && $this->prescription->isTimed();
+    }
+
+    /**
      * How many rows of $type the session screen shows: the prescribed sets, or as many as were logged, or $shown when rows were added on the screen.
      */
     public function countSetRows(SetType $type, int $shown = 0): int

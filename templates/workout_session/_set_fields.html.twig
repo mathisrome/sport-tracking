@@ -14,7 +14,7 @@
         }}) }}
         {#- The numeric keyboard has no letters: this one switches to the full keyboard for a label ("PDC"). -#}
         {#- A short text, not an icon (Apple HIG, Icons), like iOS's own key: "ABC" brings the letters, "123" the numbers. -#}
-        <button type="button" class="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-xs font-semibold text-muted-foreground hover:text-foreground" data-action="mousedown->keyboard-toggle#keep keyboard-toggle#toggle" title="{{ 'workout.set.load_keyboard'|trans }}" tabindex="-1" data-test="{{ test }}-load-keyboard">
+        <button type="button" class="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-xs font-semibold text-muted-foreground hover:text-foreground" data-action="mousedown->keyboard-toggle#keep keyboard-toggle#toggle" title="{{ 'workout.set.load_keyboard'|trans }}" tabindex="-1" data-offline-typing data-test="{{ test }}-load-keyboard">
             {#- Its name starts with the text it shows (WCAG 2.5.3), then says what it does. -#}
             <span data-keyboard-toggle-target="label">{{ (label_keyboard ? 'workout.set.load_keyboard_numbers' : 'workout.set.load_keyboard_letters')|trans }}</span>
             <span class="sr-only">{{ 'workout.set.load_keyboard'|trans }}</span>

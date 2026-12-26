@@ -66,6 +66,12 @@ error response, `assets/live_error.js` opens the dialog of `layout/_live_error.h
 instead of Live's frame holding the whole error page; in dev, the exception is in the web debug toolbar's
 request list and in `var/log/dev.log`. A 422 of `submitForm()` isn't one: the component re-renders.
 
+A request that finds no network never ends for Live, without an error: `assets/live_network.js` tells the page
+(`live:lost`), and a session being played goes on with its copy (`offline_session_controller.js`,
+`workout_session/offline.html.twig`). That page shows the same set rows (`SetLogForm`, its `offline` prop) without
+Live: a field added to `SetLogType` works there too once its error messages are in the row, and its rules in
+`errors()` of `offline_player_controller.js` when HTML can't express them (a drop, the time).
+
 ## Testing Live Components
 
 - `InteractsWithLiveComponents::createLiveComponent(..., $this->client)`, then

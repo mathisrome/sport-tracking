@@ -9,7 +9,7 @@
 {% endblock %}
 
 {% block main %}
-    <div class="flex w-full max-w-3xl flex-col gap-4" data-test="workout-recap">
+    <div class="flex w-full max-w-3xl flex-col gap-4" data-controller="offline-forget" data-test="workout-recap">
         {% embed 'workout_session/_heading.html.twig' %}
             {% block heading_title %}<twig:PageTitle>{{ 'workout.recap.title'|trans }}</twig:PageTitle>{% endblock %}
         {% endembed %}

@@ -19,6 +19,11 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  */
 abstract class EffortData
 {
+    /** The loads accepted, for the browser (a form's `pattern`): a number Load takes, or a label. */
+    public const string LOAD_HTML_PATTERN = ' *(\d *){1,4}([.,] *(\d *){1,3})?|.*[^\d\s.,+\-].*';
+
+    public const string RPE_PATTERN = '(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)';
+
     /** Looks like a number (digits, separators, a sign): then it has to be a valid load, never a label. */
     private const string NUMERIC_PATTERN = '/^[\d\s.,+-]+$/';
 
@@ -30,7 +35,7 @@ abstract class EffortData
     #[Assert\Length(max: 50)]
     public ?string $load = null;
 
-    #[Assert\Regex(pattern: '/^(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)$/', message: 'set_log.rpe_invalid')]
+    #[Assert\Regex(pattern: '/^'.self::RPE_PATTERN.'$/', message: 'set_log.rpe_invalid')]
     public ?string $rpe = null;
 
     /**

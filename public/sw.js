@@ -1,7 +1,16 @@
 /**
- * The app's service worker: shows the notifications sent by App\Service\PushNotifier, and opens their page.
- * It caches nothing and answers no request. A plain file outside AssetMapper: its address must never change.
+ * The app's service worker: shows the notifications sent by App\Service\PushNotifier, and opens their page; without a
+ * network, gives the copy of the session being played, kept by assets/offline_sets.js. With one, every answer is
+ * the server's. A plain file outside AssetMapper: its address must never change.
  */
+/** Also in assets/offline_sets.js, which writes the copy. */
+const COPY = 'offline-session';
+const COPIED_AT = 'X-Copied-At';
+/** A session is resumed on the day it was launched only. */
+const COPY_LIFETIME = 24 * 60 * 60 * 1000;
+/** A gym's network that says nothing: past this, the copy, for the pages of its session only. */
+const PATIENCE = 5000;
+
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
@@ -66,4 +75,58 @@ async function ask(message) {
         setTimeout(() => resolve({ client, answer: null }), 500);
         client.postMessage(message, [port2]);
     })));
+}
+
+self.addEventListener('fetch', (event) => {
+    const { request } = event;
+    const url = new URL(request.url);
+    if ('GET' !== request.method || url.origin !== self.location.origin) {
+        return;
+    }
+    if ('navigate' === request.mode) {
+        event.respondWith(navigate(request, url));
+    } else if (url.pathname.startsWith('/assets/')) {
+        event.respondWith(fetch(request).catch(async (error) => (await caches.match(request.url, { cacheName: COPY, ignoreVary: true })) ?? Promise.reject(error)));
+    }
+});
+
+/** Any page asked for without a network leads to the session being played: the app opened again at the gym starts on its home page. */
+async function navigate(request, url) {
+    const copy = await findCopy();
+    if (!copy) {
+        return fetch(request);
+    }
+    const session = copy.path.replace(/\/offline$/, '');
+    const isOfSession = url.pathname === session || url.pathname.startsWith(`${session}/`);
+    // Its page leads back to the session once the server answers it, however slowly: sent there again, it would for ever.
+    const isResumed = request.referrer === new URL(copy.path, self.location.origin).href;
+    try {
+        return await Promise.race([
+            fetch(request),
+            ...(isOfSession && !isResumed ? [new Promise((resolve, reject) => setTimeout(reject, PATIENCE, new Error('No answer.')))] : []),
+        ]);
+    } catch {
+        return copy.path === url.pathname ? copy.response : Response.redirect(copy.path);
+    }
+}
+
+async function findCopy() {
+    if (!(await caches.has(COPY))) {
+        return null;
+    }
+    const cache = await caches.open(COPY);
+    for (const request of await cache.keys()) {
+        const response = await cache.match(request);
+        const copiedAt = response?.headers.get(COPIED_AT);
+        if (copiedAt && Date.now() - Number(copiedAt) < COPY_LIFETIME) {
+            return { path: new URL(request.url).pathname, response };
+        }
+        if (copiedAt) {
+            await caches.delete(COPY);
+
+            return null;
+        }
+    }
+
+    return null;
 }

@@ -69,6 +69,9 @@ final class SetLogForm extends AbstractController
     #[LiveProp]
     public bool $saved = false;
 
+    /** On the page used without a network (workout_session/offline.html.twig): rendered once, its fields always open. */
+    public bool $offline = false;
+
     /** What takes the focus of the button (or the field) this request removed: "edit" once the row is locked, "form" once it is open, "add-drop" once a drop is added or removed. */
     private ?string $focusTarget = null;
 
@@ -151,6 +154,19 @@ final class SetLogForm extends AbstractController
         $this->focusTarget = $this->canAddDrop() ? 'add-drop' : 'form';
     }
 
+    /**
+     * How many drop rows show: without a network, all of them are on the page, the others hidden.
+     */
+    public function countOpenDrops(): int
+    {
+        if (!$this->offline) {
+            return \count($this->dropRows());
+        }
+        $set = $this->getSetLog();
+
+        return $set instanceof SetLog ? \count($set->getDrops()) : 1;
+    }
+
     #[LiveAction]
     public function removeDrop(#[LiveArg] int $index): void
     {
@@ -166,7 +182,7 @@ final class SetLogForm extends AbstractController
      */
     public function canAddDrop(): bool
     {
-        return $this->takesDrops() && \count($this->dropRows()) < SetLogData::MAX_DROPS;
+        return $this->takesDrops() && ($this->offline || \count($this->dropRows()) < SetLogData::MAX_DROPS);
     }
 
     /**
@@ -191,7 +207,7 @@ final class SetLogForm extends AbstractController
      */
     public function canRemove(): bool
     {
-        return $this->editing && $this->canLog() && $this->getSetLog() instanceof SetLog;
+        return !$this->offline && $this->editing && $this->canLog() && $this->getSetLog() instanceof SetLog;
     }
 
     /**
@@ -199,7 +215,12 @@ final class SetLogForm extends AbstractController
      */
     public function isOpen(): bool
     {
-        return $this->canLog() && (!$this->getSetLog() instanceof SetLog || $this->editing);
+        return $this->canLog() && (!$this->getSetLog() instanceof SetLog || $this->editing || $this->offline);
+    }
+
+    public function getExerciseName(): string
+    {
+        return $this->exercise->getExercise()->getDisplayName(Locale::resolve($this->localeSwitcher->getLocale()));
     }
 
     public function getFocusTarget(): ?string
@@ -233,7 +254,7 @@ final class SetLogForm extends AbstractController
      */
     public function isTimed(): bool
     {
-        return SetType::Work === $this->type && $this->exercise->getPrescription()->isTimed();
+        return $this->exercise->isTimed($this->type);
     }
 
     /**
@@ -338,6 +359,12 @@ final class SetLogForm extends AbstractController
         if (!$set instanceof SetLog && $this->takesDrops()) {
             // Typed once the whole drop set is done: its first drop is there to fill, or to leave empty.
             $data->drops = [new SetDropData()];
+        }
+        if ($this->offline && $this->takesDrops()) {
+            // No server to ask for another row.
+            while (\count($data->drops) < SetLogData::MAX_DROPS) {
+                $data->drops[] = new SetDropData();
+            }
         }
 
         return $this->formFactory->createNamed(

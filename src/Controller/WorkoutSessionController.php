@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Dto\OfflineNoteData;
+use App\Dto\OfflineSetData;
 use App\Dto\SessionHistoryFilter;
+use App\Dto\SetLogData;
 use App\Entity\ProgramDay;
+use App\Entity\SessionExercise;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\FlashType;
+use App\Form\SetLogType;
 use App\Security\Voter\AthleteVoter;
 use App\Security\Voter\ProgramVoter;
 use App\Security\Voter\WorkoutSessionVoter;
@@ -24,6 +29,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -48,6 +54,9 @@ final class WorkoutSessionController extends AbstractController
 {
     public const string START_TOKEN_ID = 'start-workout-session';
     public const string FINISH_TOKEN_ID = 'finish-workout-session';
+
+    public const string OFFLINE_TOKEN_ID = 'offline-set';
+    public const string OFFLINE_TOKEN_HEADER = 'X-CSRF-Token';
 
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
@@ -136,6 +145,69 @@ final class WorkoutSessionController extends AbstractController
     }
 
     /**
+     * The sets of a session being played, all its blocks at once, to be entered without a network: the browser
+     * keeps a copy (assets/offline_sets.js) that public/sw.js shows when the server can't be reached. No note nor
+     * check-in on it: health data stays off the phone.
+     */
+    #[Route('/{id<\d+>}/offline', name: 'offline', methods: ['GET'])]
+    #[Cache(noStore: true)]
+    #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
+    public function offline(WorkoutSession $session): Response
+    {
+        // Ended or abandoned meanwhile, on another device: the session.
+        if (!$this->isGranted(WorkoutSessionVoter::PLAY, $session)) {
+            return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()]);
+        }
+
+        return $this->render('workout_session/offline.html.twig', ['session' => $session]);
+    }
+
+    /**
+     * One set typed without a network, sent by assets/offline_sets.js until it gets an answer. The answers that
+     * make it give up: 404 and 422 (no such exercise, values refused), 409 (the session can no longer be corrected).
+     */
+    #[Route('/{id<\d+>}/sets', name: 'log_offline_set', methods: ['POST'])]
+    #[IsCsrfTokenValid(self::OFFLINE_TOKEN_ID, tokenKey: self::OFFLINE_TOKEN_HEADER, tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
+    public function logOfflineSet(WorkoutSession $session, #[MapRequestPayload(acceptFormat: 'json')] OfflineSetData $data): Response
+    {
+        if (!$this->isGranted(WorkoutSessionVoter::LOG, $session)) {
+            return new Response(status: $this->isReviewedByCoach($session) ? Response::HTTP_FORBIDDEN : Response::HTTP_CONFLICT);
+        }
+        $exercise = $this->exerciseOf($session, $data->exercise);
+
+        // The same form as with a network (SetLogForm). Its page asks for a required RPE; one left out, required since
+        // on another device, doesn't lose a set that was done.
+        $form = $this->createForm(SetLogType::class, $set = new SetLogData($data->type), ['csrf_protection' => false, 'timed' => $exercise->isTimed($data->type)]);
+        $form->submit($data->values);
+        if (!$form->isValid()) {
+            return new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $this->recorder->logOfflineSet($exercise, $data->type, $data->number, $set, $data->unit, $this->clock->now()->modify("-$data->secondsAgo seconds"));
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * A note typed when the network went, sent the same way. Without the athlete's consent, it isn't kept (409).
+     */
+    #[Route('/{id<\d+>}/note', name: 'save_offline_note', methods: ['POST'])]
+    #[IsCsrfTokenValid(self::OFFLINE_TOKEN_ID, tokenKey: self::OFFLINE_TOKEN_HEADER, tokenSource: IsCsrfTokenValid::SOURCE_HEADER)]
+    #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
+    public function saveOfflineNote(WorkoutSession $session, #[MapRequestPayload(acceptFormat: 'json')] OfflineNoteData $data): Response
+    {
+        if (!$this->isGranted(WorkoutSessionVoter::LOG, $session)) {
+            return new Response(status: $this->isReviewedByCoach($session) ? Response::HTTP_FORBIDDEN : Response::HTTP_CONFLICT);
+        }
+        if (!$session->getAthlete()->hasHealthDataConsent()) {
+            return new Response(status: Response::HTTP_CONFLICT);
+        }
+        $this->recorder->saveNote($this->exerciseOf($session, $data->exercise), $data->note);
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    /**
      * "Fin de séance" (§4 journey 2): the session is completed, its summary follows.
      */
     #[Route('/{id<\d+>}/finish', name: 'finish', methods: ['POST'])]
@@ -190,6 +262,12 @@ final class WorkoutSessionController extends AbstractController
             'list_query' => $this->originQuery($history, $exercise, $wellness),
             'back' => $this->backLink($session, $history, $exercise, $wellness),
         ]);
+    }
+
+    private function exerciseOf(WorkoutSession $session, int $id): SessionExercise
+    {
+        return array_find($session->getExercises(), static fn (SessionExercise $exercise): bool => $exercise->getId() === $id)
+            ?? throw $this->createNotFoundException('No such exercise in this session.');
     }
 
     /**

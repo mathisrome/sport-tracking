@@ -1,6 +1,6 @@
 {#- A4 · One set row (App\Twig\Components\SetLogForm): reps, load, RPE, the time of a timed set, the drops of a drop set, "Validate"; a logged set's values, locked until "Edit"; read-only for whoever may not log. -#}
 {%- set stopwatch = this.hasStopwatch -%}
-{%- set stopwatch_attrs = stopwatch ? {'data-stopwatch-key-value': 'stopwatch-' ~ form.vars.full_name, 'data-stopwatch-logged-value': this.setLog ? 'true' : 'false'} : {} -%}
+{%- set stopwatch_attrs = stopwatch ? {'data-stopwatch-key-value': 'stopwatch-' ~ form.vars.full_name, 'data-stopwatch-logged-value': this.setLog ? 'true' : 'false'}|merge(this.offline ? {'data-stopwatch-live-value': 'false'} : {}) : {} -%}
 <div {{ attributes.defaults({'data-controller': 'focus-after-render' ~ (stopwatch ? ' stopwatch'), 'data-test': 'set-' ~ type.value ~ '-' ~ number}|merge(stopwatch_attrs)) }}>
     {%- set set_log = this.setLog -%}
     {%- set timed = this.timed -%}
@@ -13,14 +13,28 @@
     {%- set row_object = type.rowObject(number)|trans -%}
     {%- set grid = 'grid grid-cols-[1.75rem_minmax(3.25rem,1fr)_minmax(0,1.6fr)_minmax(2.625rem,0.8fr)_2.75rem] items-start gap-2' -%}
     {%- set number_cell -%}
-        <span class="flex h-11 items-center justify-center rounded-lg text-sm font-semibold tabular-nums {{ warmup ? 'text-muted-foreground' : '' }} {{ set_log ? 'bg-primary/10 text-primary' : 'bg-muted' }}" title="{{ row_label }}">
+        <span class="flex h-11 items-center justify-center rounded-lg text-sm font-semibold tabular-nums {{ warmup ? 'text-muted-foreground' : '' }} {{ set_log ? 'bg-primary/10 text-primary' : 'bg-muted in-data-offline-locked:bg-primary/10 in-data-offline-locked:text-primary' }}" title="{{ row_label }}">
             <span aria-hidden="true">{{ warmup ? 'workout.set.warmup_short'|trans({'%number%': number}) : number }}</span>
             <span class="sr-only">{{ row_label }}</span>
         </span>
     {%- endset -%}
 
     {% if this.open %}
+        {#- Without a network (`offline`), offline_player_controller.js keeps the set, and locks the row or opens it again. -#}
+        {%- set offline_page = this.offline -%}
+        {%- set offline_attrs = offline_page ? {
+            class: grid ~ ' rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-offline-locked:**:[input]:border-transparent data-offline-locked:**:[input]:bg-transparent data-offline-locked:**:data-offline-typing:hidden data-offline-locked:**:data-[keyboard-toggle-target=input]:pe-2',
+            'data-model': false,
+            'data-action': 'submit->offline-player#submit input->offline-player#typed',
+            'data-live-action-param': false,
+            'data-exercise': this.exercise.id,
+            'data-type': type.value,
+            'data-number': number,
+            'data-label': this.exerciseName ~ ', ' ~ row_label,
+            'data-saved': type.savedMessage(number)|trans,
+        }|merge(set_log ? {'data-offline-locked': 'true'} : {}) : {} -%}
         {%- set can_add_drop = this.canAddDrop -%}
+        {%- set open_drops = this.countOpenDrops -%}
         {%- set busy = 'action(save)|action(remove)|action(addDrop)|action(removeDrop)|addAttribute(disabled)' -%}
         {#- Each field is sent on change (validated as it is left); "Validate" stores the set. -#}
         {#- The form itself takes the focus once the row opens, not a field: a phone would bring up its keyboard. -#}
@@ -32,7 +46,7 @@
             'data-action': 'submit->live#action:prevent',
             'data-live-action-param': 'save',
             'aria-label': row_label,
-        }|merge(focus_target == 'form' ? {'data-focus-after-render': 'true'} : {})}) }}
+        }|merge(focus_target == 'form' ? {'data-focus-after-render': 'true'} : {})|merge(offline_attrs)}) }}
             {{ number_cell }}
             {{ include('workout_session/_set_fields.html.twig', {form: form, reps_hint: this.repsHint, label_keyboard: this.hasLoadLabel, rpe_hint: this.rpeHint, test: 'set'}, with_context: false) }}
             <div>
@@ -45,9 +59,16 @@
                     aria-label="{{ (set_log ? 'workout.set.update' : 'workout.set.validate')|trans({'%set%': row_object}) }}"
                     data-loading="{{ busy }}"
                     data-test="set-validate"
+                    {{ ...(offline_page ? {'data-offline-validate': 'true'} : {}) }}
+                    {{ ...(offline_page and set_log ? {hidden: 'hidden'} : {}) }}
                 >
                     <twig:ux:icon name="lucide:check" class="size-5" />
                 </twig:Button>
+                {% if offline_page %}
+                    <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11" data-action="offline-player#edit" data-offline-edit="true" aria-label="{{ 'workout.set.edit'|trans({'%set%': row_object}) }}" data-test="set-edit" {{ ...(set_log ? {} : {hidden: 'hidden'}) }}>
+                        <twig:ux:icon name="lucide:pencil" class="size-4" />
+                    </twig:Button>
+                {% endif %}
             </div>
             {#- Under the whole row: inside a narrow column, a message would wrap into a tall strip on a phone. -#}
             {% if not (form.reps.vars.valid and form.load.vars.valid and form.rpe.vars.valid) %}
@@ -57,17 +78,30 @@
                     {{ form_errors(form.rpe) }}
                 </div>
             {% endif %}
+            {% if offline_page %}
+                {#- The messages of SetLogData, shown by the browser: offline_player_controller.js. -#}
+                {%- set reps_range = {'{{ min }}': form.reps.vars.attr.min, '{{ max }}': form.reps.vars.attr.max} -%}
+                {%- set effort_errors = {'reps-required': ['set_log.reps_required'], 'reps-invalid': ['set_log.reps_range', reps_range], 'load-required': ['set_log.load_required'], 'load-invalid': ['set_log.load_invalid'], 'rpe-invalid': ['set_log.rpe_invalid']} -%}
+                {{ include('workout_session/_offline_errors.html.twig', {errors: effort_errors|merge({'rpe-required': ['set_log.rpe_required']})}, with_context: false) }}
+            {% endif %}
             {% if timed %}
                 {{ include('workout_session/_set_time.html.twig', {form: form, set_log: set_log, previous: previous, stopwatch: stopwatch, row_object: row_object}, with_context: false) }}
+                {% if offline_page %}
+                    {{ include('workout_session/_offline_errors.html.twig', {errors: {
+                        'minutes-invalid': ['set_log.minutes_range', {'{{ min }}': form.minutes.vars.attr.min, '{{ max }}': form.minutes.vars.attr.max}],
+                        'seconds-invalid': ['set_log.seconds_range', {'{{ min }}': form.seconds.vars.attr.min, '{{ max }}': form.seconds.vars.attr.max}],
+                        'seconds-zero': ['set_log.duration_zero'],
+                    }}, with_context: false) }}
+                {% endif %}
             {% endif %}
             {#- The drops, under their set: stored with it by the one "Validate", so that its rest starts once all is done. -#}
             {% for drop in form.drops %}
                 {%- set drop_label = 'workout.set.drop_label'|trans({'%drop%': loop.index, '%set%': row_object}) -%}
                 {%- set remove_label = 'workout.set.remove_drop'|trans({'%drop%': loop.index, '%set%': row_object}) -%}
-                <div class="col-span-full {{ grid }}" role="group" aria-label="{{ drop_label }}" data-test="set-drop-{{ loop.index }}">
+                <div class="col-span-full {{ grid }}" role="group" aria-label="{{ drop_label }}" data-test="set-drop-{{ loop.index }}" {% if offline_page %}data-offline-drop="{{ 'workout.set.drop_short'|trans({'%drop%': loop.index}) }}"{% endif %} {{ loop.index > open_drops ? 'hidden' }}>
                     <span class="flex h-11 items-center justify-center text-sm font-semibold text-muted-foreground tabular-nums" aria-hidden="true">{{ 'workout.set.drop_short'|trans({'%drop%': loop.index}) }}</span>
                     {{ include('workout_session/_set_fields.html.twig', {form: drop, label_keyboard: this.hasLoadLabel(drop.vars.name), test: 'set-drop'}, with_context: false) }}
-                    <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeDrop" data-live-index-param="{{ drop.vars.name }}" data-loading="{{ busy }}" aria-label="{{ remove_label }}" data-test="set-drop-remove">
+                    <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11 text-destructive hover:text-destructive" data-action="{{ offline_page ? 'offline-player#removeDrop' : 'live#action' }}" data-offline-typing data-live-action-param="removeDrop" data-live-index-param="{{ drop.vars.name }}" data-loading="{{ busy }}" aria-label="{{ remove_label }}" data-test="set-drop-remove">
                         <twig:ux:icon name="lucide:trash-2" class="size-4" />
                     </twig:Button>
                     {% if not drop.vars.valid %}
@@ -80,10 +114,17 @@
                 </div>
             {% endfor %}
             {% do form.drops.setRendered %}
+            {% if offline_page and can_add_drop %}
+                {%- set drop_errors = {} -%}
+                {%- for error, message in effort_errors|merge({'rpe-required': ['set_log.drop_rpe_required']}) -%}
+                    {%- set drop_errors = drop_errors|merge({('drop-' ~ error): message}) -%}
+                {%- endfor -%}
+                {{ include('workout_session/_offline_errors.html.twig', {errors: drop_errors}, with_context: false) }}
+            {% endif %}
             {% if can_add_drop or this.canRemove %}
                 <div class="col-span-full flex flex-wrap justify-between gap-2">
                     {% if can_add_drop %}
-                        <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="live#action" data-live-action-param="addDrop" data-loading="{{ busy }}" aria-label="{{ 'workout.set.add_drop_label'|trans({'%set%': row_object}) }}" data-test="set-add-drop" {{ ...(focus_target == 'add-drop' ? {'data-focus-after-render': 'true'} : {}) }}>
+                        <twig:Button type="button" variant="outline" size="lg" class="h-11" data-action="{{ offline_page ? 'offline-player#addDrop' : 'live#action' }}" data-offline-typing data-offline-add-drop data-live-action-param="addDrop" data-loading="{{ busy }}" aria-label="{{ 'workout.set.add_drop_label'|trans({'%set%': row_object}) }}" data-test="set-add-drop" {{ ...(focus_target == 'add-drop' ? {'data-focus-after-render': 'true'} : {}) }}>
                             <twig:ux:icon name="lucide:plus" data-icon="inline-start" />
                             {{ 'workout.set.add_drop'|trans }}
                         </twig:Button>

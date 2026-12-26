@@ -8,12 +8,14 @@ use App\Dto\SessionFeedbackData;
 use App\Dto\SetDropData;
 use App\Dto\SetLogData;
 use App\Entity\Program;
+use App\Entity\RestTimer;
 use App\Entity\SessionExercise;
 use App\Entity\User;
 use App\Entity\WorkoutSession;
 use App\Enum\Muscle;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
+use App\Service\RestTimerManager;
 use App\Service\WorkoutSessionRecorder;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesUsers;
@@ -115,6 +117,42 @@ final class WorkoutSessionRecorderTest extends KernelTestCase
 
         self::log($this->recorder, $this->exercise(), 1, 8, '180', '8', WeightUnit::Lb);
         self::assertTrue($this->stored()->isCorrected());
+    }
+
+    public function testASetDoneWithoutANetworkEndsTheRestBeforeItAndStartsNone(): void
+    {
+        $exercise = $this->exercise();
+        $exercise->getPrescription()->setRestSeconds(90);
+        $this->session->getAthlete()->setAutoStartRest(true);
+        self::log($this->recorder, $exercise, 2, 8, '80', '8');
+        $rests = self::getContainer()->get(RestTimerManager::class);
+        self::assertInstanceOf(RestTimer::class, $rests->current($this->session)->running);
+
+        $data = new SetLogData();
+        $data->reps = 8;
+        $data->load = '80';
+        self::mockTime('2026-12-07 18:01');
+        $this->recorder->logOfflineSet($exercise, SetType::Work, 3, $data, WeightUnit::Kg, new \DateTimeImmutable('2026-12-07 18:00:30'));
+
+        self::assertNotNull($exercise->getSetLog(SetType::Work, 3));
+        self::assertNull($rests->current($this->session)->running);
+    }
+
+    public function testASetThatComesLateLeavesTheRestAndTheBlockAlone(): void
+    {
+        $exercise = $this->exercise();
+        $exercise->getPrescription()->setRestSeconds(90);
+        $this->session->getAthlete()->setAutoStartRest(true);
+        self::mockTime('2026-12-07 18:05');
+        self::log($this->recorder, $exercise, 3, 8, '80', '8');
+
+        $data = new SetLogData();
+        $data->reps = 8;
+        $data->load = '80';
+        $this->recorder->logOfflineSet($exercise, SetType::Work, 2, $data, WeightUnit::Kg, new \DateTimeImmutable('2026-12-07 18:02'));
+
+        self::assertNotNull($exercise->getSetLog(SetType::Work, 2));
+        self::assertInstanceOf(RestTimer::class, self::getContainer()->get(RestTimerManager::class)->current($this->session)->running);
     }
 
     public function testDropsAreStoredWithTheirSetAndCorrected(): void

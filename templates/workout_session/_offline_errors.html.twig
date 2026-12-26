@@ -1,0 +1,6 @@
+{#- The error messages of a set row without a network (SetLogForm), all hidden until offline_player_controller.js shows one: `errors` holds, by field and problem ("reps-required"), the message and its parameters. -#}
+<div class="col-span-full grid gap-2 text-sm text-destructive not-has-[:not([hidden])]:hidden">
+    {% for error, message in errors %}
+        <p role="alert" data-offline-error="{{ error }}" hidden>{{ message[0]|trans(message[1] ?? {}, 'validators') }}</p>
+    {% endfor %}
+</div>

@@ -62,6 +62,8 @@
             {{ include('workout_session/_push_prompt.html.twig', with_context: false) }}
         {% endif %}
 
-        <twig:WorkoutPlayer :session="session" :block="opened_block" />
+        <div {% if focus_mode %}data-controller="offline-session" data-offline-session-url-value="{{ path('app_workout_session_offline', {id: session.id}) }}" data-offline-session-note-url-value="{{ path('app_workout_session_save_offline_note', {id: session.id}) }}"{% endif %}>
+            <twig:WorkoutPlayer :session="session" :block="opened_block" />
+        </div>
     </div>
 {% endblock %}

@@ -1,5 +1,4 @@
 import { Controller } from '@hotwired/stimulus';
-import { getComponent } from '@symfony/ux-live-component';
 
 /** What the two fields can hold: 99 min 59. */
 const MAX_SECONDS = 5999;
@@ -17,7 +16,8 @@ const DOUBLE_TAP = 500;
  */
 export default class extends Controller {
     static targets = ['idle', 'running', 'fields', 'type', 'readout', 'start', 'stop', 'minutes', 'seconds'];
-    static values = { key: String, logged: Boolean };
+    // live: false on the page used without a network, which has no Live Component.
+    static values = { key: String, logged: Boolean, live: { type: Boolean, default: true } };
 
     #timeout;
     /** { startedAt } while it runs, { seconds } once stopped, null otherwise. */
@@ -46,6 +46,9 @@ export default class extends Controller {
         this.element.addEventListener('input', this.onInput);
         document.addEventListener('visibilitychange', this.update);
         if (this.loggedValue) {
+            // Without a network, the row of a stored set keeps its fields.
+            this.update();
+
             return;
         }
         this.#state = this.#read();
@@ -126,7 +129,10 @@ export default class extends Controller {
 
     /** Puts back a time stopped before the page was reloaded, once Live listens: it would not know of it otherwise. */
     async #restore() {
-        await getComponent(this.element);
+        if (this.liveValue) {
+            const { getComponent } = await import('@symfony/ux-live-component');
+            await getComponent(this.element);
+        }
         if (this.#state?.seconds && this.hasMinutesTarget && '' === this.minutesTarget.value && '' === this.secondsTarget.value) {
             this.#fill(this.#state.seconds);
             this.update();

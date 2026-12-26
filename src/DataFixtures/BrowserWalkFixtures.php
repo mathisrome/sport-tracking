@@ -38,7 +38,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
  * (tests/Browser/GroupedBlockTest.php, which logs sets on it), browser.rest one on an exercise with a 90 s
  * rest (tests/Browser/RestTimerTest.php), after a completed one of two blocks (tests/Browser/TabBarFocusTest.php), browser.timed one on
- * an exercise done against the clock, after a completed one (tests/Browser/StopwatchTest.php).
+ * an exercise done against the clock, after a completed one (tests/Browser/StopwatchTest.php), browser.drops one on a
+ * drop set, the RPE required (tests/Browser/OfflineSetsTest.php).
  * The programs are built by ProgramEditor and the sessions by WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
@@ -51,6 +52,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
     public const string SUPERSET = 'browser.superset@sport-tracking.test';
     public const string REST = 'browser.rest@sport-tracking.test';
     public const string TIMED = 'browser.timed@sport-tracking.test';
+    public const string DROPS = 'browser.drops@sport-tracking.test';
     public const string ATHLETE = 'browser.sportif@sport-tracking.test';
 
     public function __construct(
@@ -97,6 +99,22 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         $this->startSuperset($manager);
         $this->startWithRest($manager);
         $this->startTimed($manager);
+        $this->startDropSet($manager);
+    }
+
+    /**
+     * browser.drops's session in progress: two sets of a drop set, whose RPE they ask of themselves.
+     */
+    private function startDropSet(ObjectManager $manager): void
+    {
+        $athlete = $this->user($manager, self::DROPS, User::ROLE_COACH, 'Drop set')->setRpeRequired(true);
+        $raise = new Exercise($athlete, Muscle::Shoulders)->setNameEn('Lateral raise')->setNameFr('Élévation latérale');
+        $manager->persist($raise);
+        $manager->flush();
+
+        [$day] = $this->publishedDays($athlete, $athlete, 'Browser check (drops)', $raise, 1);
+        $day->getOrderedExercises()[0]->getPrescription()->setSets(2)->setTechnique(SetTechnique::DropSet);
+        $this->workoutSessionRecorder->start($day);
     }
 
     /**

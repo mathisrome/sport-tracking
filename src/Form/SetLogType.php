@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form;
 
+use App\Dto\EffortData;
 use App\Dto\SetLogData;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -63,13 +64,12 @@ final class SetLogType extends AbstractType
             ])
             ->add('load', TextType::class, [
                 'label' => 'workout.set.field.load',
-                'required' => false,
-                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 50],
+                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 50, 'pattern' => EffortData::LOAD_HTML_PATTERN],
             ])
             ->add('rpe', TextType::class, [
                 'label' => 'workout.set.field.rpe',
                 'required' => $rpeRequired,
-                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4],
+                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4, 'pattern' => EffortData::RPE_PATTERN],
             ]);
     }
 

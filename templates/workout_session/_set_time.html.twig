@@ -2,14 +2,14 @@
 {%- set field_class = 'h-11 px-2 text-base text-foreground tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none' -%}
 {#- With a stopwatch, its controller shows the fields: once stopped, or with "Enter the time". Always sent hidden, whatever they hold: a re-render then leaves its choice alone. -#}
 {%- set has_stopwatch = stopwatch and not set_log -%}
-<div class="col-span-full flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.field.time'|trans }}" data-test="set-timing">
+<div class="col-span-full flex flex-col gap-2" role="group" aria-label="{{ 'workout.set.field.time'|trans }}" data-stopwatch-timing data-test="set-timing">
     <div class="flex flex-wrap items-center gap-2">
         {% if has_stopwatch %}
-            <twig:Button type="button" variant="outline" size="lg" class="h-11 flex-1" data-stopwatch-target="idle start" data-action="stopwatch#start" aria-label="{{ 'workout.set.time.start_label'|trans({'%set%': row_object}) }}" data-test="stopwatch-start">
+            <twig:Button type="button" variant="outline" size="lg" class="h-11 flex-1" data-stopwatch-target="idle start" data-offline-typing data-action="stopwatch#start" aria-label="{{ 'workout.set.time.start_label'|trans({'%set%': row_object}) }}" data-test="stopwatch-start">
                 <twig:ux:icon name="lucide:timer" data-icon="inline-start" />
                 {{ 'workout.set.time.start'|trans }}
             </twig:Button>
-            <twig:Button type="button" variant="ghost" size="lg" class="h-11" data-stopwatch-target="type" data-action="stopwatch#type" aria-label="{{ 'workout.set.time.type_label'|trans({'%set%': row_object}) }}" data-test="stopwatch-type">{{ 'workout.set.time.type'|trans }}</twig:Button>
+            <twig:Button type="button" variant="ghost" size="lg" class="h-11" data-stopwatch-target="type" data-offline-typing data-action="stopwatch#type" aria-label="{{ 'workout.set.time.type_label'|trans({'%set%': row_object}) }}" data-test="stopwatch-type">{{ 'workout.set.time.type'|trans }}</twig:Button>
             {#- The controller writes in it: a re-render leaves it alone. -#}
             <span id="{{ form.vars.id }}_stopwatch" role="timer" class="min-w-16 text-xl font-semibold tabular-nums" data-stopwatch-target="running readout" data-live-ignore hidden data-test="stopwatch-readout">0:00</span>
             <twig:Button type="button" size="lg" class="h-11 flex-1" data-stopwatch-target="running stop" data-action="stopwatch#pressStop" aria-label="{{ 'workout.set.time.stop_label'|trans({'%set%': row_object}) }}" hidden data-test="stopwatch-stop">
