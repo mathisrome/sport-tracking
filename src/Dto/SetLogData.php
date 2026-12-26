@@ -23,7 +23,7 @@ final class SetLogData
     private const string NUMERIC_PATTERN = '/^[\d\s.,+-]+$/';
 
     /** The loads accepted, for the browser (a form's `pattern`): a number Load takes, or a label. */
-    public const string LOAD_HTML_PATTERN = '\s*\d{1,4}([.,]\d{1,3})?\s*|.*[^\d\s.,+\-].*';
+    public const string LOAD_HTML_PATTERN = ' *(\d *){1,4}([.,] *(\d *){1,3})?|.*[^\d\s.,+\-].*';
 
     public const string RPE_PATTERN = '(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)';
 

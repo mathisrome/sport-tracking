@@ -76,7 +76,7 @@ final class OfflineSetsTest extends BrowserTestCase
         $second->find('[data-test="set-load"]')->fill('-5');
         $second->find('[data-test="set-validate"]')->click();
         $second->find('[data-offline-error="load-invalid"]')->assertVisible();
-        $second->find('[data-test="set-load"]')->fill('20');
+        $second->find('[data-test="set-load"]')->fill('2 0');
         $second->find('[data-test="set-validate"]')->click();
         $second->find('[data-test="set-edit"]')->assertVisible();
         $this->page->find('[data-test="offline-waiting"]')->assertContains('2');

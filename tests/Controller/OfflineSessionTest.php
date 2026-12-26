@@ -133,6 +133,17 @@ final class OfflineSessionTest extends WebTestCase
         self::assertEquals($session->getStartedAt(), $this->exercise(1)->getSetLogs(SetType::Work)[0]->getLoggedAt());
     }
 
+    public function testASetOfAnEarlierBlockDoesNotMoveTheSessionBack(): void
+    {
+        $this->send(['exercise' => $this->exercise(1)->getId(), 'secondsAgo' => 60]);
+        $this->send(['secondsAgo' => 600]);
+        self::assertCount(1, $this->exercise(0)->getSetLogs(SetType::Work));
+        self::assertSame(2, $this->session()->getCurrentBlock());
+
+        $this->send(['number' => 2, 'secondsAgo' => 0]);
+        self::assertSame(2, $this->session()->getCurrentBlock());
+    }
+
     /**
      * @return iterable<string, array{array<string, mixed>, int}>
      */

@@ -96,11 +96,14 @@ async function navigate(request, url) {
     if (!copy) {
         return fetch(request);
     }
-    const isOfSession = copy.path.startsWith(`${url.pathname}/`) || copy.path === url.pathname;
+    const session = copy.path.replace(/\/offline$/, '');
+    const isOfSession = url.pathname === session || url.pathname.startsWith(`${session}/`);
+    // Its page leads back to the session once the server answers it, however slowly: sent there again, it would for ever.
+    const isResumed = request.referrer === new URL(copy.path, self.location.origin).href;
     try {
         return await Promise.race([
             fetch(request),
-            ...(isOfSession && '/' !== url.pathname ? [new Promise((resolve, reject) => setTimeout(reject, PATIENCE, new Error('No answer.')))] : []),
+            ...(isOfSession && !isResumed ? [new Promise((resolve, reject) => setTimeout(reject, PATIENCE, new Error('No answer.')))] : []),
         ]);
     } catch {
         return copy.path === url.pathname ? copy.response : Response.redirect(copy.path);

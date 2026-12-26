@@ -108,7 +108,8 @@ final readonly class WorkoutSessionRecorder
     /**
      * Logs a set typed without a network (assets/offline_sets.js), performed at $loggedAt. The phone sends it until
      * it gets an answer: logged since (a correction, or the same set already received), it stays as it is. No rest
-     * starts after it, the one running before it is over.
+     * starts after it. When it is the last thing logged, the rest running before it is over and the session resumes on its
+     * block, or further; one that comes late, after sets logged with a network, changes neither.
      */
     public function logOfflineSet(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit, \DateTimeImmutable $loggedAt): void
     {
@@ -119,15 +120,25 @@ final readonly class WorkoutSessionRecorder
             return;
         }
 
-        $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit, $loggedAt, $logged, $session): void {
+        $isLatest = !array_any(
+            $session->getExercises(),
+            static fn (SessionExercise $other): bool => array_any(
+                [...$other->getSetLogs(SetType::Warmup), ...$other->getSetLogs(SetType::Work)],
+                static fn (SetLog $set): bool => $set->getLoggedAt() > $loggedAt,
+            ),
+        );
+        $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit, $loggedAt, $logged, $session, $isLatest): void {
             $this->store($exercise, $type, $number, $data, $unit, $loggedAt);
-            if (!$logged instanceof SetLog && SetType::Work === $type && $session->isInProgress()) {
+            if (!$isLatest || !$session->isInProgress()) {
+                return;
+            }
+            if (!$logged instanceof SetLog && SetType::Work === $type) {
                 $this->restTimerManager->skip($session);
             }
-            // The blocks moved through without a network: the session resumes where the last set was done.
+            // The blocks moved through without a network.
             $block = array_find_key($session->getBlocks(), static fn (array $exercises): bool => \in_array($exercise, $exercises, true));
-            if ($session->isInProgress() && null !== $block) {
-                $this->goToBlock($session, $block + 1);
+            if (null !== $block) {
+                $this->goToBlock($session, max($session->getCurrentBlock(), $block + 1));
             }
         });
     }
