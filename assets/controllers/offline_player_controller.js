@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { copyPage, keepSet, keptSets, readDrafts, rowFields, rowValues, send, writeDrafts } from '../offline_sets.js';
+import { copyPage, dropFields, fieldName, isEmpty, isRowEmpty, keepSet, keptSets, readDrafts, rowFields, rowValues, send, valuesOf, writeDrafts } from '../offline_sets.js';
 
 const RETRY_DELAY = 20_000;
 
@@ -66,10 +66,31 @@ export default class extends Controller {
     }
 
     fill(form, values) {
-        for (const field of rowFields(form)) {
-            field.value = values[field.name.match(/\[(\w+)\]$/)[1]] ?? '';
-        }
+        this.fillFields(rowFields(form), values);
+        this.fillDrops(form, values.drops ?? []);
         this.reveal(form);
+    }
+
+    fillFields(fields, values = {}) {
+        fields.forEach((field) => {
+            field.value = values[fieldName(field)] ?? '';
+        });
+    }
+
+    /** All the rows a set can have for its drops are on the page: the first ones take the values, the others hide. */
+    fillDrops(form, drops, shown = drops.length) {
+        dropFields(form).forEach((fields, index) => {
+            this.fillFields(fields, drops[index]);
+            fields[0].closest('[data-offline-drop]').hidden = index >= shown;
+        });
+        const adder = form.querySelector('[data-offline-add-drop]');
+        if (adder) {
+            adder.hidden = shown >= dropFields(form).length;
+        }
+    }
+
+    shownDrops(form) {
+        return dropFields(form).filter(([field]) => !field.closest('[data-offline-drop]').hidden);
     }
 
     keepDrafts() {
@@ -125,7 +146,7 @@ export default class extends Controller {
     typed({ target }) {
         const form = target.closest('form');
         form.toggleAttribute('data-offline-typed', true);
-        this.showErrors(form, false);
+        this.showErrors(form);
         this.keepDrafts();
     }
 
@@ -136,6 +157,24 @@ export default class extends Controller {
         }
     }
 
+    addDrop({ currentTarget }) {
+        const { form } = currentTarget;
+        const drops = this.shownDrops(form).map(valuesOf);
+        this.fillDrops(form, drops, drops.length + 1);
+        if (currentTarget.hidden) {
+            form.focus();
+        }
+    }
+
+    removeDrop({ currentTarget }) {
+        const { form } = currentTarget;
+        const removed = currentTarget.closest('[data-offline-drop]');
+        const drops = this.shownDrops(form).filter(([field]) => !removed.contains(field)).map(valuesOf);
+        this.fillDrops(form, drops);
+        this.typed({ target: form });
+        form.querySelector('[data-offline-add-drop]').focus();
+    }
+
     edit({ currentTarget }) {
         const { form } = currentTarget;
         this.lock(form, false);
@@ -143,11 +182,10 @@ export default class extends Controller {
     }
 
     validate(form) {
-        const fields = rowFields(form);
-        const invalid = fields.find((field) => !field.validity.valid || (field.required && '' === field.value.trim()));
-        this.showErrors(form, true);
-        if (invalid) {
-            invalid.focus();
+        const errors = this.errors(form);
+        this.showErrors(form, errors);
+        if (errors.size > 0) {
+            errors.keys().next().value.focus();
 
             return false;
         }
@@ -157,7 +195,7 @@ export default class extends Controller {
                 url: this.setUrlValue,
                 name: form.getAttribute('name'),
                 label,
-                summary: fields.filter(({ value }) => '' !== value.trim()).map((field) => `${field.labels[0].textContent.trim()} ${field.value}`).join(', '),
+                summary: this.summary(form),
                 set: { exercise: Number(exercise), type, number: Number(number), unit: this.unitValue, values: rowValues(form) },
             });
         } catch {
@@ -174,25 +212,67 @@ export default class extends Controller {
         return true;
     }
 
-    showErrors(form, checked) {
-        for (const field of rowFields(form)) {
-            const empty = '' === field.value.trim() && !field.validity.badInput;
-            const invalid = checked && (empty ? field.required : !field.validity.valid);
-            field.setAttribute('aria-invalid', String(invalid));
-            for (const message of form.querySelectorAll(`[data-offline-error^="${field.name.match(/\[(\w+)\]$/)[1]}-"]`)) {
-                message.hidden = !invalid || message.dataset.offlineError.endsWith('-required') !== empty;
+    /** What SetLogData refuses. @returns {Map<HTMLInputElement, string>} by field, the message to show */
+    errors(form) {
+        const errors = new Map();
+        const check = (field, prefix, required) => {
+            const empty = isEmpty([field]);
+            if (empty ? required : !field.validity.valid) {
+                errors.set(field, `${prefix}${fieldName(field)}-${empty ? 'required' : 'invalid'}`);
             }
+        };
+        const fields = rowFields(form);
+        fields.forEach((field) => check(field, '', field.required));
+        const time = fields.filter((field) => ['minutes', 'seconds'].includes(fieldName(field)));
+        if (!isEmpty(time) && time.every((field) => !errors.has(field) && 0 === Number(field.value))) {
+            errors.set(time.at(-1), 'seconds-zero');
         }
+        const isRpeRequired = fields.some((field) => 'rpe' === fieldName(field) && field.required);
+        dropFields(form).filter((drop) => !isEmpty(drop)).flat().forEach((field) => check(field, 'drop-', 'rpe' !== fieldName(field) || isRpeRequired));
+
+        return errors;
+    }
+
+    showErrors(form, errors = new Map()) {
+        [...rowFields(form), ...dropFields(form).flat()].forEach((field) => field.setAttribute('aria-invalid', String(errors.has(field))));
+        const shown = [...errors.values()];
+        form.querySelectorAll('[data-offline-error]').forEach((message) => {
+            message.hidden = !shown.includes(message.dataset.offlineError);
+        });
+    }
+
+    /** "Reps 8, Load 80, D1 Reps 5, Load 30" */
+    summary(form) {
+        const list = (fields) => fields.filter((field) => !isEmpty([field])).map((field) => `${field.labels[0].textContent.trim()} ${field.value}`).join(', ');
+        const drops = dropFields(form).filter((drop) => !isEmpty(drop));
+
+        return [list(rowFields(form)), ...drops.map((drop) => `${drop[0].closest('[data-offline-drop]').dataset.offlineDrop} ${list(drop)}`)].join(', ');
     }
 
     lock(form, locked) {
         form.toggleAttribute('data-offline-locked', locked);
-        form.toggleAttribute('data-offline-typed', !locked && Object.values(rowValues(form)).some((value) => '' !== value.trim()));
-        rowFields(form).forEach((field) => {
+        form.toggleAttribute('data-offline-typed', !locked && !isRowEmpty(form));
+        if (locked) {
+            // No drop left empty.
+            this.fillDrops(form, rowValues(form).drops);
+        }
+        [...rowFields(form), ...dropFields(form).flat()].forEach((field) => {
             field.readOnly = locked;
         });
         form.querySelector('[data-offline-validate]').hidden = locked;
         form.querySelector('[data-offline-edit]').hidden = !locked;
+        this.lockTime(form, locked);
+    }
+
+    /** The time taken from the stopwatch, or typed; its row goes when a locked set has none. */
+    lockTime(form, locked) {
+        const row = form.querySelector('[data-stopwatch-timing]');
+        if (row) {
+            const watch = form.closest('[data-controller~="stopwatch"]');
+            watch?.setAttribute('data-stopwatch-logged-value', String(locked));
+            watch && this.application.getControllerForElementAndIdentifier(watch, 'stopwatch')?.update();
+            row.hidden = locked && isEmpty([...row.querySelectorAll('input')]);
+        }
     }
 
     // The network.

@@ -90,6 +90,17 @@ final class SessionReviewProviderTest extends KernelTestCase
         self::assertSame('2026-06-01 11:00', $row->previousDate?->format('Y-m-d H:i'));
     }
 
+    public function testAtEqualLoadAndRepsTheTimeDecidesWhenBothSetsHaveOne(): void
+    {
+        $this->session('2026-06-01 10:00', [[100, 'PDC', null, 280], [100, 'PDC', null, 280], [100, 'PDC', null, 280], [100, 'PDC']]);
+        $session = $this->session('2026-06-08 10:00', [[100, 'PDC', null, 270], [100, 'PDC', null, 290], [110, 'PDC', null, 300], [100, 'PDC', null, 270]]);
+
+        self::assertSame(
+            [1 => SetChange::Up, 2 => SetChange::Down, 3 => SetChange::Up, 4 => SetChange::Equal],
+            $this->changes($this->row($session)),
+        );
+    }
+
     public function testLoadsAreComparedInKilogramsSoAUnitSwitchIsNoChange(): void
     {
         $this->session('2026-06-01 10:00', [[8, '80'], [8, '82.5'], [8, '82.5'], [8, '80']]);
@@ -155,8 +166,8 @@ final class SessionReviewProviderTest extends KernelTestCase
     /**
      * A session of the day, completed an hour after $startedAt, with these sets on its first exercise.
      *
-     * @param list<array{0: int, 1: string, 2?: numeric-string|null}> $work    reps, load (a number in $unit or a label) and RPE
-     * @param list<array{0: int, 1: string, 2?: numeric-string|null}> $warmups the same for the warm-up sets
+     * @param list<array{0: int, 1: string, 2?: numeric-string|null, 3?: int}> $work    reps, load (a number in $unit or a label), RPE and time in seconds
+     * @param list<array{0: int, 1: string, 2?: numeric-string|null, 3?: int}> $warmups the same for the warm-up sets
      */
     private function session(string $startedAt, array $work, array $warmups = [], WeightUnit $unit = WeightUnit::Kg): WorkoutSession
     {
@@ -172,13 +183,13 @@ final class SessionReviewProviderTest extends KernelTestCase
     }
 
     /**
-     * @param list<array{0: int, 1: string, 2?: numeric-string|null}> $sets
+     * @param list<array{0: int, 1: string, 2?: numeric-string|null, 3?: int}> $sets
      */
     private function log(SessionExercise $exercise, SetType $type, array $sets, WeightUnit $unit): void
     {
         foreach ($sets as $index => $set) {
             $load = Load::tryFromInput($set[1], $unit);
-            $exercise->logSet($type, $index + 1, $set[0], $load, $load instanceof Load ? null : $set[1], $set[2] ?? null, new \DateTimeImmutable());
+            $exercise->logSet($type, $index + 1, $set[0], $load, $load instanceof Load ? null : $set[1], $set[2] ?? null, new \DateTimeImmutable(), $set[3] ?? null);
         }
     }
 

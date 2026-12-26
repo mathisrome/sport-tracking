@@ -15,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 final readonly class OfflineSetData
 {
     /**
-     * @param array<string, string> $values
+     * @param array<string, mixed> $values the drops in a list, under "drops"
      */
     public function __construct(
         public int $exercise,

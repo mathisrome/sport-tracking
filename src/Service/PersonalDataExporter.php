@@ -15,6 +15,7 @@ use App\Entity\ProgramWeek;
 use App\Entity\PushSubscription;
 use App\Entity\RestTimer;
 use App\Entity\SessionExercise;
+use App\Entity\SetDrop;
 use App\Entity\SetLog;
 use App\Entity\User;
 use App\Entity\WellnessCheckIn;
@@ -46,7 +47,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 4;
+    public const int FORMAT_VERSION = 8;
 
     public function __construct(
         private SerializerInterface $serializer,
@@ -106,6 +107,7 @@ final readonly class PersonalDataExporter
             'locale' => $user->getLocale(),
             'weightUnit' => $user->getWeightUnit(),
             'autoStartRest' => $user->isAutoStartRest(),
+            'rpeRequired' => $user->isRpeRequired(),
             'notifications' => $notifications,
             'healthDataConsent' => [
                 'given' => $user->hasHealthDataConsent(),
@@ -137,6 +139,7 @@ final readonly class PersonalDataExporter
             'invitedAt' => $link->getInvitedAt(),
             'acceptedAt' => $link->getAcceptedAt(),
             'endedAt' => $link->getEndedAt(),
+            'rpeRequired' => $link->isRpeRequired(),
         ], $links);
     }
 
@@ -212,6 +215,7 @@ final readonly class PersonalDataExporter
             'durationMinutes' => $session->getDurationMinutes(),
             'athleteNote' => $session->getAthleteNote(),
             'coachComment' => $session->getCoachComment(),
+            'coachCommentedAt' => $session->getCoachCommentedAt(),
             'exercises' => array_map(fn (SessionExercise $line): array => [
                 'letter' => $line->getLetter(),
                 'exercise' => $this->exerciseName($line->getExercise()),
@@ -226,7 +230,15 @@ final readonly class PersonalDataExporter
                     'loadUnit' => $set->getLoad()?->unit,
                     'loadLabel' => $set->getLoadLabel(),
                     'rpe' => $set->getRpe(),
+                    'durationSeconds' => $set->getDurationSeconds(),
                     'loggedAt' => $set->getLoggedAt(),
+                    'drops' => array_map(static fn (SetDrop $drop): array => [
+                        'reps' => $drop->getReps(),
+                        'load' => $drop->getLoad()?->value,
+                        'loadUnit' => $drop->getLoad()?->unit,
+                        'loadLabel' => $drop->getLoadLabel(),
+                        'rpe' => $drop->getRpe(),
+                    ], $set->getDrops()),
                 ], array_merge(...array_map($line->getSetLogs(...), SetType::cases()))),
             ], $session->getExercises()),
         ];
@@ -302,6 +314,7 @@ final readonly class PersonalDataExporter
             'repsMin' => $prescription->getRepsMin(),
             'repsMax' => $prescription->getRepsMax(),
             'amrap' => $prescription->isAmrap(),
+            'timed' => $prescription->isTimed(),
             'tempo' => $tempo instanceof Tempo ? (string) $tempo : null,
             'restSeconds' => $prescription->getRestSeconds(),
             'percentRm' => $prescription->getPercentRm(),

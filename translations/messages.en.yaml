@@ -1,6 +1,5 @@
 app:
     name: Sport Tracking
-    tagline: Training tracker
 
 locale:
     switcher_label: Language
@@ -9,7 +8,6 @@ security:
     login:
         title: Sign in
         heading: Sign in to your account
-        intro: Enter your email below to sign in to your account
         email: Email
         password: Password
         forgot_password: Forgot your password?
@@ -61,13 +59,11 @@ home:
     greeting: Hello %name%
     coaching:
         title: Coaching
-        description: Follow your athletes and prepare their programs.
         dashboard: Coach dashboard
         athletes: My athletes
         programs: Programs
     admin:
         title: Administration
-        description: Manage the accounts and the global exercise library.
         users: Users
         exercises: Exercises
     workout:
@@ -87,7 +83,6 @@ home:
         day_done: Done
         last_title: Last session
         last_finished: Finished on %date%
-        coach_comment: Coach comment
 
 coaching:
     dashboard:
@@ -112,7 +107,7 @@ coaching:
         empty: You are not coaching any athlete yet.
         no_match: No athlete matches this search.
         filter:
-            search: Search a name or an email…
+            search: Search a name or an email
         invited_on: Invited on %date%
         expires_on: Expires on %date%
         expired: Expired
@@ -144,9 +139,16 @@ coaching:
             invitation_removed: The invitation was removed from the list.
     athlete:
         since: Coached since %date%
+        rpe_required:
+            label: Mandatory RPE
+            help: "Once on, the athlete can't validate a work set without its RPE. Warm-up sets and sets for time are not concerned."
+            saving: Saving…
+            saved: Saved
+            unsaved: "Not saved: check your connection and try again."
         tab:
             programs: Programs
             sessions: Sessions
+            wellness: Wellness
             progress: Progress
         sessions:
             empty: No session on your programs yet.
@@ -162,6 +164,16 @@ coaching:
                 actions: Actions
         programs:
             empty: You have not created a program for this athlete yet.
+        wellness:
+            empty: No check-in before a session on your programs.
+            empty_help: You see here how the athlete says they felt, if they wish to, before the sessions done on your programs since you started coaching them.
+            curves: How they felt before each session
+            curve: "How they felt before each session: %criterion%"
+            session: "%date%, %day%"
+            value: "%session%: %rating%"
+            actions: Actions
+            sessions: Sessions
+            date: Date
         progress:
             empty: No set logged on your programs.
             empty_help: Progress counts the sessions completed on your programs since you started coaching this athlete.
@@ -238,7 +250,7 @@ admin:
         self: Your account
         empty: No user matches these filters.
         filter:
-            search: Search a name or an email…
+            search: Search a name or an email
             all_roles: All roles
             all_statuses: All statuses
         new:
@@ -450,6 +462,7 @@ program:
         sets_reps: "%sets% × %reps%"
         sets_reps_range: "%sets% × %min%–%max%"
         sets_amrap: "%sets% × AMRAP"
+        timed: "%volume% for time"
         rest_none: No rest
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
@@ -512,11 +525,13 @@ program:
 
 prescription:
     help:
+        timed: "As fast as possible: the athlete times each set."
         warmup: "Number of sets or range, no rest. The athlete is asked for the minimum: 0-1 is optional."
         tempo: "Control, Paused, or digits: 3-1-1"
         rest_seconds: "0 or empty: go straight on, no rest."
         technique_block: "The block's type: change it in the block's header."
     field:
+        timed: For time
         target_muscle: Target muscle
         technique: Technique
         warmup: Warm-up
@@ -611,13 +626,25 @@ workout:
         video_title: "Video: %name%"
         skipped: Skipped
         note: My note
-        note_placeholder: How it felt, machine settings…
+        note_placeholder: How it felt, machine settings
     previous:
         open: Last session
         title: Last session
         date: "%name%, %date%"
         empty: "No completed session with this exercise yet: this is the first time."
     set:
+        time:
+            start: Start
+            type: Enter the time
+            type_label: Enter the time for %set%
+            start_label: Start the stopwatch for %set%
+            stop: Stop
+            stop_label: Stop the stopwatch for %set%
+            cancel: Cancel
+            minutes_short: min
+            seconds_short: s
+            previous: "{1}Last time: %count% rep in %time%|[0,Inf[Last time: %count% reps in %time%"
+            beaten: Time beaten
         table: Sets of %name%
         warmup_label: Warm-up %number%
         warmup_short: W%number%
@@ -629,8 +656,14 @@ workout:
         edit: Edit %set%
         remove: Delete %set%
         remove_short: Delete
+        remove_whole: Delete set
         saved_warmup: Warm-up %number% saved
         saved_work: Set %number% saved
+        add_drop: Drop
+        add_drop_label: Add a drop to %set%
+        remove_drop: Delete drop %drop% of %set%
+        drop_label: Drop %drop% of %set%
+        drop_short: D%drop%
         load_keyboard: Text or numeric keyboard (label such as “BW”)
         load_keyboard_letters: ABC
         load_keyboard_numbers: "123"
@@ -639,12 +672,16 @@ workout:
             load: Load (%unit%)
             action: Validate
         field:
+            time: Time
+            minutes: "Time, minutes"
+            seconds: "Time, seconds"
             reps: Reps
             load: Load
             rpe: RPE
     back:
         athlete: "%name%'s sessions"
         athlete_progress: "%name%'s progress"
+        athlete_wellness: "%name%'s wellness"
     finish:
         action: Finish session
         confirm: Finish the session
@@ -683,6 +720,8 @@ workout:
         finished_on: "Finished on %date%"
         set: "%reps% × %load%"
         set_with_rpe: "%reps% × %load% (RPE %rpe%)"
+        drop: "drop %reps% × %load%"
+        drop_with_rpe: "drop %reps% × %load% (RPE %rpe%)"
         prescribed: Prescribed
         prescribed_rpe: RPE %rpe%
         prescribed_percent_rm: "%percent%% of max"
@@ -697,7 +736,7 @@ workout:
             records: Records
         missing_rpe:
             title: '{1}1 set without RPE|]1,Inf[%count% sets without RPE'
-            description: "RPE is optional. You can fill it in if you remember it."
+            description: "You can fill it in if you remember it."
             action: Fill in the RPE
         records:
             title: Records
@@ -720,6 +759,22 @@ workout:
         help:
             rpe: From 1 (very easy) to 10 (maximal effort).
             duration: "Calculated: %minutes% min. Correct it if needed, from 1 to 300 min."
+    comment:
+        title: Coach comment
+        field: Comment
+        help: "Your athlete is told, and finds it on this session. Keep to the training, without details about their health."
+        help_edit: "Your athlete sees it on this session. They are not told of a change. Empty the field to remove the comment."
+        send: Send the comment
+        save: Save the comment
+        written_on: "Written on %date%."
+        flash:
+            sent: Your comment is sent.
+            updated: Your comment is updated.
+            removed: Your comment is removed.
+        notice:
+            title: Your coach commented on a session
+            body: "%coach% commented on your session “%day%”."
+            cta: Read the comment
     review:
         open: See the review
         title: Session review
@@ -750,7 +805,7 @@ progress:
         week_values: "Week of %date%: top load %load%, volume %volume%"
         load: Top load
         volume: Volume
-        help: "Volume: reps × load of the work sets. Warm-ups and sets without a numeric load don't count."
+        help: "Volume: reps × load of the work sets. Warm-ups, drops and sets without a numeric load don't count."
         truncated: "The curve shows the last year, the table every session."
         none: "No numeric load on this exercise: there is no curve to draw."
     sessions:
@@ -786,6 +841,7 @@ wellness:
     rating:
         none: Not set
         summary: "%value%/5, %label%"
+        short: "%value%/5"
         1: very bad
         2: bad
         3: average
@@ -793,7 +849,7 @@ wellness:
         5: very good
     field:
         note: Note
-        note_placeholder: Pain, short night, skipped meal…
+        note_placeholder: Pain, short night, skipped meal
     action:
         open: Say how I feel
         edit: Change how I feel
@@ -874,9 +930,10 @@ publication:
     week:
         title: "Week %number% published"
         body: "%coach% published week %number% of your program “%program%”."
-    email:
-        cta: View the program
-        preferences: "To choose how you are told, or to stop, open your profile:"
+    cta: View the program
+
+coach_news:
+    preferences: "To choose how you are told, or to stop, open your profile:"
 
 inactivity:
     email:
@@ -938,11 +995,14 @@ profile:
         locale: Language
         weight_unit: Load unit
         auto_start_rest: Start the rest automatically after each set
+        rpe_required: Mandatory RPE
     help:
         avatar: JPEG, PNG or WebP, 2 MB at most.
         password: Leave these fields empty to keep your current password.
         new_password: At least 8 characters.
         auto_start_rest: The rest timer starts as soon as a set is validated.
+        rpe_required: "For your own sessions: a work set can't be validated without its RPE. Warm-up sets and sets for time are not concerned."
+        rpe_required_by_coach: "Your coach made the RPE mandatory: you can't change it here."
         notifications: How to be told about each event. Tick nothing to get no notification.
     action:
         choose_avatar: Choose a photo
@@ -980,7 +1040,7 @@ health_data:
         check_in: "How you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation)."
         notes: Your notes, where you may mention a pain.
     purpose: They are used to adapt your training. You see them, and so does your coach for their programs, for as long as they coach you.
-    refusal: "If you refuse, your programs, sessions and sets stay. Only what you say about how you feel and your notes go away, even what is already saved."
+    refusal: "If you refuse, your programs, sessions and sets stay. Only what you say about how you feel and your notes go away, even what is already saved. The comments your coach has already written, which may mention it, are erased too."
     age: You must be at least 15 to agree.
     change: You can change your mind from your profile.
     answered:
@@ -994,12 +1054,12 @@ health_data:
         refuse: Refuse
         withdraw: Withdraw my consent
     confirm:
-        title: "Erase what you said about how you feel, and your notes?"
+        title: "Erase what you said about how you feel, your notes and your coach's comments?"
         description: "Everything already saved will be erased, for you and for your coach. This cannot be undone. Your sessions and your sets stay. To keep a copy, download your data from your profile first."
     flash:
         given: You can now say how you feel and write notes.
         refused: Your refusal is saved.
-        erased: What you said about how you feel and your notes have been erased.
+        erased: "What you said about how you feel, your notes and your coach's comments have been erased."
     more: All about your data
 
 privacy:
@@ -1019,14 +1079,14 @@ privacy:
         login: "To protect accounts (legitimate interest), we count failed login attempts from the same network address for 15 minutes."
     training:
         title: Your training
-        data: "We keep your programs, your sessions and your sets: reps, loads, RPE, duration and rests."
+        data: "We keep your programs, your sessions and your sets: reps, loads, RPE, duration and rests, along with your coach's comments on your sessions."
         basis: "This is what the service is for (contract): following your training and showing you your progress."
         phone: "So that you can enter your sets without a network, your browser keeps a copy of the session in progress, without how you feel nor your notes. It is erased at the end of the session, when you sign out, or after 24 hours. Sets entered without a network stay on the device until they are sent. A note being typed when the network drops stays there until it is sent or the tab is closed."
     health:
         title: Your health
         data: "Only if you agree, we keep how you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation) and your notes on your sessions and exercises."
         basis: "They are used to adapt your training. This is sensitive data: we ask for your explicit consent, and the app works without it."
-        withdraw: "You can withdraw this consent at any time from your profile, under “My data”. This data is then erased."
+        withdraw: "You can withdraw this consent at any time from your profile, under “My data”. This data is then erased, along with your coach's comments, which may mention it."
     recipients:
         title: Who sees your data
         coach: "Your coach sees the programs they wrote for you and the sessions you do on them since they started coaching you: your results and, if you agree, how you feel and your notes. They don't see anything older, nor what you do alone or with another coach. Once they no longer coach you, they have access to nothing."
@@ -1038,7 +1098,7 @@ privacy:
         title: For how long
         account: "Your data is kept for as long as your account exists. When you delete it, the data is erased from the app."
         inactive: "An account unused for 2 years is deleted, with its data. We warn you by email at least 30 days before, and signing in is enough to keep it. This rule does not apply to administrators, coaches who still coach an athlete and deactivated accounts."
-        health: What you said about how you feel and your notes are erased earlier if you withdraw your consent.
+        health: "What you said about how you feel, your notes and your coach's comments are erased earlier if you withdraw your consent."
         coach: "If you are a coach, your athletes keep the programs you wrote for them, without your name."
     cookies:
         title: Cookies

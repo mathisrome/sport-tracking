@@ -52,6 +52,9 @@ prescription:
     rest_range: Indiquez un repos de {{ min }} à {{ max }} secondes.
     percent_rm_range: "Indiquez un %RM de {{ min }} à {{ max }}."
 
+session_comment:
+    blank: Écrivez votre commentaire.
+
 session_feedback:
     rpe_range: Le RPE de la séance va de {{ min }} à {{ max }}.
     duration_range: "Indiquez une durée de {{ min }} à {{ max }} minutes."
@@ -63,8 +66,13 @@ set_log:
     reps_required: Indiquez les répétitions.
     reps_range: Indiquez de {{ min }} à {{ max }} répétitions.
     rpe_invalid: Le RPE va de 1 à 10, par pas de 0,5.
+    rpe_required: Indiquez le RPE de la série (de 1 à 10).
+    drop_rpe_required: Indiquez le RPE du drop (de 1 à 10).
     load_required: "Indiquez la charge (ex. 82,5) ou un libellé (ex. PDC)."
     load_invalid: "La charge est un nombre positif (ex. 82,5) ou un libellé (ex. PDC)."
+    minutes_range: "Indiquez de {{ min }} à {{ max }} minutes."
+    seconds_range: "Indiquez de {{ min }} à {{ max }} secondes."
+    duration_zero: "Indiquez un temps d'au moins 1 seconde, ou laissez-le vide."
 user:
     first_name:
         required: Indiquez le prénom.

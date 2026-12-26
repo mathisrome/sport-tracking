@@ -38,6 +38,7 @@
     {{ attributes.defaults({
         class: style.apply({variant: variant, size: size})|tailwind_classes,
         type: as == 'button' ? 'button' : false,
+        title: size starts with 'icon' ? (attributes.all['aria-label'] ?? false) : false,
     }) }}
 >
     {##- The button label and/or icon. -#}

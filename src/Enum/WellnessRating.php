@@ -39,4 +39,12 @@ enum WellnessRating: int implements TranslatableInterface
     {
         return new TranslatableMessage('wellness.rating.summary', ['%value%' => $this->value, '%label%' => $this->label()]);
     }
+
+    /**
+     * The figure alone ("4/5"), for a table.
+     */
+    public function short(): TranslatableMessage
+    {
+        return new TranslatableMessage('wellness.rating.short', ['%value%' => $this->value]);
+    }
 }

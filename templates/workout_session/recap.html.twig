@@ -1,4 +1,4 @@
-{#- A5 · The summary of a completed session (WorkoutSessionController::recap()): each exercise's work sets against its prescription, duration, records, and what the athlete felt (SessionFeedbackForm, read-only once the session is frozen, A6). Their coach gets review.html.twig instead. -#}
+{#- A5 · The summary of a completed session (WorkoutSessionController::recap()): each exercise's work sets against its prescription, duration, the coach's comment, records, and what the athlete felt (SessionFeedbackForm, read-only once the session is frozen, A6). Their coach gets review.html.twig instead. -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'workout.recap.title'|trans }}{% endblock %}
@@ -34,7 +34,21 @@
             </div>
         </dl>
 
-        {#- The RPE is optional: a reminder, only while the sets can still be corrected (A6). -#}
+        {% if session.coachComment is not null %}
+            <section class="flex flex-col gap-2" data-test="workout-recap-comment">
+                <twig:SectionTitle id="workout-recap-comment-title">{{ 'workout.comment.title'|trans }}</twig:SectionTitle>
+                <twig:Item:Group role="group" aria-labelledby="workout-recap-comment-title">
+                    <twig:Item>
+                        <twig:Item:Content>
+                            <p class="break-words whitespace-pre-line" data-test="workout-recap-comment-text">{{- session.coachComment -}}</p>
+                        </twig:Item:Content>
+                    </twig:Item>
+                </twig:Item:Group>
+                <p class="px-4 text-sm text-muted-foreground" data-test="workout-recap-comment-date">{{ 'workout.comment.written_on'|trans({'%date%': session.coachCommentedAt|format_date('long')}) }}</p>
+            </section>
+        {% endif %}
+
+        {#- Sets logged while the RPE was optional: a reminder, only while the sets can still be corrected (A6). -#}
         {% if correction_left and recap.setsWithoutRpeCount > 0 %}
             <twig:Alert data-test="workout-recap-missing-rpe">
                 <twig:ux:icon name="lucide:info" />
@@ -101,7 +115,7 @@
                                     {% else %}
                                         <ol class="flex flex-wrap gap-x-4" aria-label="{{ 'workout.set.table'|trans({'%name%': row.exercise.name}) }}">
                                             {% for set in row.sets %}
-                                                <li data-test="workout-recap-set">{{ (set.rpe ? 'workout.recap.set_with_rpe' : 'workout.recap.set')|trans({'%reps%': set.reps|format_number, '%load%': set.load ? set.load|load : set.loadLabel, '%rpe%': set.rpe ? set.rpe|format_number : ''}) }}</li>
+                                                <li data-test="workout-recap-set">{{ (set.rpe ? 'workout.recap.set_with_rpe' : 'workout.recap.set')|trans({'%reps%': set.reps|format_number, '%load%': set.load ? set.load|load : set.loadLabel, '%rpe%': set.rpe ? set.rpe|format_number : ''}) }}{% if set.durationSeconds %}, {{ set.durationSeconds|set_time }}{% endif %}{% for drop in set.drops %}, {{ (drop.rpe ? 'workout.recap.drop_with_rpe' : 'workout.recap.drop')|trans({'%reps%': drop.reps|format_number, '%load%': drop.load ? drop.load|load : drop.loadLabel, '%rpe%': drop.rpe ? drop.rpe|format_number : ''}) }}{% endfor %}</li>
                                             {% endfor %}
                                         </ol>
                                     {% endif %}

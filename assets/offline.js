@@ -6,8 +6,10 @@ import { Application } from '@hotwired/stimulus';
 import KeyboardToggleController from './controllers/keyboard_toggle_controller.js';
 import OfflinePlayerController from './controllers/offline_player_controller.js';
 import OfflineSetsController from './controllers/offline_sets_controller.js';
+import StopwatchController from './controllers/stopwatch_controller.js';
 
 const app = Application.start();
 app.register('keyboard-toggle', KeyboardToggleController);
 app.register('offline-player', OfflinePlayerController);
 app.register('offline-sets', OfflineSetsController);
+app.register('stopwatch', StopwatchController);

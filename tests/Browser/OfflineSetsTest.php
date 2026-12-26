@@ -7,14 +7,15 @@ namespace App\Tests\Browser;
 use App\DataFixtures\BrowserWalkFixtures;
 use App\Tests\Support\Browser\BrowserTestCase;
 use App\Tests\Support\Browser\Locator;
+use App\Tests\Support\Browser\Page;
 use App\Tests\Support\Browser\PageChecks;
 use App\Tests\Support\Browser\Screen;
 use App\Tests\Support\Browser\ServiceWorker;
 
 /**
  * A session played without a network (#42): the page kept by the browser, given by the service worker, takes over
- * with what was being typed, and its sets are stored once the network is back. On browser.superset's session: a
- * block of two exercises, then a block of one. Each test leaves the session as it found it.
+ * with what was being typed, and its sets are stored once the network is back. On browser.superset's session, a
+ * block of two exercises, then a block of one, unless the test takes another. Each test leaves the session as it found it.
  */
 final class OfflineSetsTest extends BrowserTestCase
 {
@@ -25,17 +26,113 @@ final class OfflineSetsTest extends BrowserTestCase
         return Screen::phone();
     }
 
-    protected function setUp(): void
+    public function testTheStopwatchRunsOnWithoutANetwork(): void
     {
-        parent::setUp();
-        $this->logIn(BrowserWalkFixtures::SUPERSET);
+        $this->play(BrowserWalkFixtures::TIMED);
+        $session = $this->page->path();
+        $this->page->find('[data-test="stopwatch-start"]')->tap();
+        $this->page->evaluate("() => Object.keys(localStorage).filter((key) => key.startsWith('stopwatch-')).forEach((key) => localStorage.setItem(key, JSON.stringify({ startedAt: Date.now() - 270000 })))");
+        $this->worker->cutNetwork();
+        $this->page->client->get($this->page->origin.$session);
+        $this->page->waitForUrl("#^$session/offline$#");
+
+        $row = $this->page->find('form[data-type="work"][data-number="1"]');
+        self::assertMatchesRegularExpression('/^4:3\d$/', $row->find('[data-test="stopwatch-readout"]')->texts()[0]);
+        $row->find('[data-test="set-minutes"]')->assertHidden();
+        $this->fill($row, '100', 'PDC');
+        $row->find('[data-test="set-validate"]')->tap();
+        $row->find('[data-test="set-edit"]')->assertVisible();
+        $row->find('[data-test="stopwatch-start"]')->assertHidden();
+        $row->find('[data-test="set-minutes"]')->assertValue('4');
+
+        // Opened again: the time is still there, then corrected by hand.
+        $this->page->client->get($this->page->origin.$session);
+        $this->page->waitForUrl("#^$session/offline$#");
+        $row->find('[data-test="set-minutes"]')->assertVisible();
+        $row->find('[data-test="set-minutes"]')->assertValue('4');
+        $row->find('[data-test="set-edit"]')->tap();
+        $row->find('[data-test="set-seconds"]')->fill('75');
+        $row->find('[data-test="set-validate"]')->tap();
+        $row->find('[data-offline-error="seconds-invalid"]')->assertVisible();
+        $row->find('[data-test="set-minutes"]')->fill('0');
+        $row->find('[data-test="set-seconds"]')->fill('0');
+        $row->find('[data-test="set-validate"]')->tap();
+        $row->find('[data-offline-error="seconds-zero"]')->assertVisible();
+        $row->find('[data-test="set-minutes"]')->fill('4');
+        $row->find('[data-test="set-seconds"]')->fill('35');
+        $row->find('[data-test="set-validate"]')->tap();
+        $this->page->find('[data-test="offline-waiting"]')->assertContains('1');
+
+        $this->backToSession($session);
+        $this->page->find('[data-test="set-time"]')->assertText('4 min 35');
+        $this->removeFirstSet();
+    }
+
+    public function testDropsAndTheRequiredRpeWithoutANetwork(): void
+    {
+        $this->play(BrowserWalkFixtures::DROPS);
+        $checks = new PageChecks($this->page);
+        $session = $this->page->path();
+        $this->fill($this->page, '12', '10');
+        $this->page->find('[data-test="set-drop-1"] [data-test="set-drop-reps"]')->first()->fill('8');
+        $this->worker->cutNetwork();
+        $this->page->find('[data-test="set-drop-1"] [data-test="set-drop-load"]')->first()->fill('7,5');
+        $this->page->find('[data-test="set-rpe"]')->first()->focus();
+        $this->page->waitForUrl("#^$session/offline$#");
+
+        $row = $this->page->find('form[data-type="work"][data-number="1"]');
+        $row->find('[data-test="set-drop-1"] [data-test="set-drop-load"]')->assertValue('7,5');
+        $row->find('[data-test="set-validate"]')->tap();
+        $row->find('[data-offline-error="rpe-required"]')->assertVisible();
+        $row->find('[data-test="set-rpe"]')->fill('9');
+        $row->find('[data-test="set-validate"]')->tap();
+        $row->find('[data-offline-error="drop-rpe-required"]')->assertVisible();
+        $row->find('[data-test="set-drop-1"] [data-test="set-drop-rpe"]')->fill('9,5');
+
+        // A second drop, a third left empty; the first one removed: the second takes its place.
+        $row->find('[data-test="set-add-drop"]')->tap();
+        $second = $row->find('[data-test="set-drop-2"]');
+        $second->find('[data-test="set-drop-reps"]')->fill('6');
+        $second->find('[data-test="set-drop-load"]')->fill('5');
+        $second->find('[data-test="set-drop-rpe"]')->fill('10');
+        $row->find('[data-test="set-add-drop"]')->tap();
+        $row->find('[data-test="set-drop-3"]')->assertVisible();
+        self::assertSame([], $checks->layout());
+        self::assertSame([], $checks->touch(phone: true));
+        $row->find('[data-test="set-drop-1"] [data-test="set-drop-remove"]')->tap();
+        $row->find('[data-test="set-drop-1"] [data-test="set-drop-reps"]')->assertValue('6');
+        $row->find('[data-test="set-validate"]')->tap();
+        $row->find('[data-test="set-edit"]')->assertVisible();
+        $second->assertHidden();
+        $row->find('[data-test="set-add-drop"]')->assertHidden();
+
+        $this->backToSession($session);
+        $this->page->find('[data-test="set-readonly"] [data-test="set-drop-reps"]')->assertCount(1);
+        $this->page->find('[data-test="set-readonly"] [data-test="set-drop-reps"]')->assertText('6');
+        $this->page->find('[data-test="set-readonly"] [data-test="set-drop-rpe"]')->assertText('10');
+        $this->removeFirstSet();
+    }
+
+    private function play(string $athlete): void
+    {
+        $this->logIn($athlete);
         $this->resumeSession();
         $this->waitForCopy();
         $this->worker = new ServiceWorker($this->page);
     }
 
+    private function backToSession(string $session): void
+    {
+        $this->worker->cutNetwork(false);
+        $this->page->evaluate("() => { window.dispatchEvent(new Event('online')); }");
+        $this->page->find('[data-test="offline-waiting"]')->assertHidden();
+        $this->page->find('[data-test="offline-resume"]')->click();
+        $this->page->waitForUrl("#^$session$#");
+    }
+
     public function testSetsAreEnteredWithoutANetworkThenStoredOnce(): void
     {
+        $this->play(BrowserWalkFixtures::SUPERSET);
         $session = $this->page->path();
         $this->page->find('[data-test="exercise-note"]')->first()->fill('Prise neutre');
         $this->page->find('[data-test="set-reps"]')->first()->focus();
@@ -112,6 +209,7 @@ final class OfflineSetsTest extends BrowserTestCase
 
     public function testANoteBeingTypedIsSentAndSigningOutErasesTheCopy(): void
     {
+        $this->play(BrowserWalkFixtures::SUPERSET);
         $session = $this->page->path();
         $this->worker->cutNetwork();
         $note = $this->page->find('[data-test="exercise-note"]')->first();
@@ -138,6 +236,7 @@ final class OfflineSetsTest extends BrowserTestCase
 
     public function testASetTheServerRefusesIsShownUntilTheAthleteHasReadIt(): void
     {
+        $this->play(BrowserWalkFixtures::SUPERSET);
         $this->page->evaluate(<<<'JS'
             () => localStorage.setItem(`offline-sets-${document.getElementById('offline-sets').dataset.user}`, JSON.stringify([{
                 url: `${location.pathname}/sets`, name: 'set_0_work_1', label: 'Développé couché, Série 1', summary: 'Répétitions 8, Charge 80', at: Date.now(),
@@ -148,17 +247,16 @@ final class OfflineSetsTest extends BrowserTestCase
         $refused = $this->page->find('[data-test="offline-refused"]');
         $refused->assertVisible();
         $refused->find('li')->assertText('Développé couché, Série 1, Répétitions 8, Charge 80');
-        $this->page->screenshot('.browser/refused.png');
         $this->page->find('[data-test="offline-refused-dismiss"]')->click();
         $refused->assertHidden();
         $this->page->reload();
         $refused->assertHidden();
     }
 
-    private function fill(Locator $row, string $reps, string $load): void
+    private function fill(Locator|Page $row, string $reps, string $load): void
     {
-        $row->find('[data-test="set-reps"]')->fill($reps);
-        $row->find('[data-test="set-load"]')->fill($load);
+        $row->find('[data-test="set-reps"]')->first()->fill($reps);
+        $row->find('[data-test="set-load"]')->first()->fill($load);
     }
 
     private function removeFirstSet(): void

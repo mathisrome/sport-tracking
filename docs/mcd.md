@@ -32,6 +32,7 @@ erDiagram
     SESSION_EXERCISE ||--|| PRESCRIPTION : "embarque (copie)"
     SESSION_EXERCISE ||--o{ SET_LOG : "séries"
     WORKOUT_SESSION ||--o{ REST_TIMER : "minuteurs"
+    SET_LOG ||--o{ SET_DROP : "drops"
     SET_LOG |o--o{ REST_TIMER : "déclenche"
 
     USER {
@@ -44,6 +45,7 @@ erDiagram
         string locale "fr | en"
         string weight_unit "kg | lb"
         bool auto_start_rest "défaut false"
+        bool rpe_required "choix de l'athlète, défaut false"
         json notification_prefs "push/mail par événement"
         string avatar_path "nullable"
         bool is_active
@@ -64,6 +66,7 @@ erDiagram
         datetime invited_at
         datetime accepted_at "nullable"
         datetime ended_at "nullable"
+        bool rpe_required "choix du coach, défaut false"
     }
 
     EXERCISE {
@@ -134,6 +137,7 @@ erDiagram
         int reps_min "nullable"
         int reps_max "nullable"
         bool amrap
+        bool timed "au chrono : le plus vite possible"
         string tempo "nullable"
         int rest_seconds "0–600, après l'exo"
         int percent_rm "nullable"
@@ -151,7 +155,7 @@ erDiagram
         int session_rpe "nullable, 1–10"
         int duration_minutes "nullable"
         text athlete_note_encrypted "chiffré, nullable"
-        text coach_comment "nullable"
+        text coach_comment "chiffré, nullable"
         datetime coach_commented_at "nullable"
         datetime corrected_at "nullable, modif. < 24 h"
     }
@@ -190,7 +194,19 @@ erDiagram
         string load_unit "nullable, kg | lb, requis si load"
         string load_label "nullable : PDC, élastiques"
         decimal rpe "nullable, 1–10 pas 0,5"
+        int duration_seconds "nullable, série au chrono"
         datetime logged_at
+    }
+
+    SET_DROP {
+        int id PK
+        int set_log_id FK
+        int position "1, 2… dans l'ordre d'exécution"
+        int reps "0–200"
+        decimal rpe "nullable, 1–10 pas 0,5"
+        decimal load "nullable, valeur tapée"
+        string load_unit "nullable, kg | lb, requis si load"
+        string load_label "nullable : PDC, élastiques"
     }
 
     REST_TIMER {
@@ -260,6 +276,7 @@ lancement de séance devient un simple `clone`.
 | `wellness_check_in` | unique `(session_id)` | 1–1 optionnel |
 | `set_log` | unique `(session_exercise_id, type, set_number)` | numérotation séparée échauffement / travail |
 | `set_log` | `CHECK ((load IS NULL) = (load_unit IS NULL))` | une unité seulement s'il y a une charge chiffrée (« PDC » n'en a pas) |
+| `set_drop` | unique `(set_log_id, position)`, même `CHECK` sur `load` et `load_unit` | ordre des drops d'une série |
 | `rest_timer` | unique `(running_session_id)`, comme `coach_athlete` | un seul minuteur actif (§5.5) |
 | `push_subscription` | unique `(endpoint_hash)` (l'endpoint est trop long pour un index) | un abonnement par appareil |
 
@@ -296,6 +313,10 @@ progression par exercice (A7).
    stats (records, progression, volume). Si les stats deviennent lentes, on pourra
    ajouter une colonne générée (`AS (…) PERSISTENT`) sans changer
    la saisie.
+   **Drops d'un drop set** (`set_drop`, révision du 26/12/2026) : rattachés à leur série plutôt
+   qu'enregistrés comme des séries de plus, qui fausseraient le nombre de séries, le volume et le repos.
+   Une série et ses drops comptent pour une série, avec un seul repos, lancé à la fin ; chaque drop a son RPE.
+   Volume, records et statistiques ne lisent que la série elle-même.
 4. **`session_exercise.source_program_exercise_id`** (ajouté) : lien nullable vers la ligne
    prescrite d'origine (écart prescrit / réalisé). `ON DELETE SET NULL` : l'historique reste
    intact via la copie embarquée. La recherche « même jour, même lettre » de la semaine
@@ -308,7 +329,7 @@ progression par exercice (A7).
 6. **Préférences de notification** en JSON sur `user` plutôt qu'une table dédiée : peu
    d'événements, jamais requêtées en SQL.
 7. **Suppression** : `ProgramWeek`, `ProgramDay`, `ProgramExercise`, `SessionExercise`,
-   `SetLog` en cascade (`orphanRemoval`) depuis leur parent ; `WellnessCheckIn` et `RestTimer` par
+   `SetLog`, `SetDrop` en cascade (`orphanRemoval`) depuis leur parent ; `WellnessCheckIn` et `RestTimer` par
    la base seule (`ON DELETE CASCADE`), car la séance ne les connaît pas (Doctrine relirait le check-in à
    chaque séance d'une liste) ; `rest_timer.trigger_set_log_id` en `SET NULL` : supprimer une série n'arrête
    pas le repos en cours ; `PushSubscription` part avec le compte (`ON DELETE CASCADE`), à la déconnexion
@@ -355,10 +376,10 @@ progression par exercice (A7).
     début, un numéro recalculé changerait pour toutes les anciennes séances ; le stocker
     fige la semaine au moment de la séance (comme la copie de la prescription).
 11. **Données de santé chiffrées** (25/12/2026) : les notes et le texte du check-in, la note de séance et celle
-    de chaque exercice sont chiffrés par l'app avant d'arriver en base (`HealthDataCipher`, types Doctrine
-    `encrypted_text` et `encrypted_integer`, colonnes en `_encrypted`). La clé est hors de la base
+    de chaque exercice, et le commentaire du coach (26/12/2026), sont chiffrés par l'app avant d'arriver en base (`HealthDataCipher`, types Doctrine
+    `encrypted_text` et `encrypted_integer`, colonnes en `_encrypted`, sauf `coach_comment`, qui n'avait jamais servi en clair). La clé est hors de la base
     (`docs/production.md`). En SQL, on sait seulement si une valeur existe : une moyenne ou un filtre se calcule en
-    PHP. Les séries (répétitions, charge, RPE), le RPE global et la durée restent en clair, pour les records et la progression.
+    PHP. Les séries (répétitions, charge, RPE, temps), le RPE global et la durée restent en clair, pour les records et la progression.
 
 ## 5. Vidéos personnalisées par coach (ajout du 26/11/2026)
 

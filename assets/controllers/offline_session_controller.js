@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import { visit } from '@hotwired/turbo';
-import { copyPage, hasCopy, keepNotes, rowValues, writeDrafts } from '../offline_sets.js';
+import { copyPage, hasCopy, isRowEmpty, keepNotes, rowValues, writeDrafts } from '../offline_sets.js';
 
 const COPY_DELAY = 1000;
 
@@ -67,8 +67,8 @@ export default class extends Controller {
         const forms = [...this.element.querySelectorAll('form[name^="set_"]')];
         writeDrafts({
             rows: forms
-                .map((form) => ({ name: form.getAttribute('name'), values: rowValues(form), submitted: this.submitted.has(form.getAttribute('name')) }))
-                .filter(({ values }) => Object.values(values).some((value) => '' !== value.trim())),
+                .filter((form) => !isRowEmpty(form))
+                .map((form) => ({ name: form.getAttribute('name'), values: rowValues(form), submitted: this.submitted.has(form.getAttribute('name')) })),
             focus: document.activeElement?.name,
             move: actions.includes('next') ? 1 : actions.includes('previous') ? -1 : 0,
         });

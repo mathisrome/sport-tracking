@@ -17,6 +17,7 @@ use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Enum\WellnessRating;
 use App\Service\ProgramEditor;
+use App\Service\SessionCommenter;
 use App\Service\WellnessCheckInRecorder;
 use App\Service\WorkoutSessionRecorder;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -30,12 +31,15 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
  * private library, with a video and French instructions), with two sessions completed on it (the coach's
  * review, C4, compares the second with the first and shows the check-in given before it, A3;
- * corrected after its end, A6) and one started,
+ * a check-in before each of the two gives the curves of the athlete's page, C2;
+ * corrected after its end, A6; commented by the coach) and one started,
  * with no check-in yet, so that their home page offers to resume it and the session links to the check-in.
  * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
  * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
  * (tests/Browser/GroupedBlockTest.php, which logs sets on it), browser.rest one on an exercise with a 90 s
- * rest (tests/Browser/RestTimerTest.php), after a completed one of two blocks (tests/Browser/TabBarFocusTest.php).
+ * rest (tests/Browser/RestTimerTest.php), after a completed one of two blocks (tests/Browser/TabBarFocusTest.php), browser.timed one on
+ * an exercise done against the clock, after a completed one (tests/Browser/StopwatchTest.php), browser.drops one on a
+ * drop set, the RPE required (tests/Browser/OfflineSetsTest.php).
  * The programs are built by ProgramEditor and the sessions by WorkoutSessionRecorder, as the app does.
  *
  * Loaded with the other fixtures, or alone on a dev database that already has them (no purge, and
@@ -47,6 +51,8 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
     public const string COACH = 'browser.coach@sport-tracking.test';
     public const string SUPERSET = 'browser.superset@sport-tracking.test';
     public const string REST = 'browser.rest@sport-tracking.test';
+    public const string TIMED = 'browser.timed@sport-tracking.test';
+    public const string DROPS = 'browser.drops@sport-tracking.test';
     public const string ATHLETE = 'browser.sportif@sport-tracking.test';
 
     public function __construct(
@@ -54,6 +60,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         private readonly ProgramEditor $programEditor,
         private readonly WorkoutSessionRecorder $workoutSessionRecorder,
         private readonly WellnessCheckInRecorder $wellnessCheckInRecorder,
+        private readonly SessionCommenter $sessionCommenter,
     ) {
     }
 
@@ -81,15 +88,49 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         [$day] = $this->publishedDays($coach, $athlete, 'Browser check', $exercise, 1);
         $day->getOrderedExercises()[0]->getPrescription()->setWarmup('1-2');
         // Two sessions completed (the second reviewed against the first, C4, an RPE left out), then one in progress (the session screen, A4).
-        $this->complete($day, [[8, '80', '8'], [8, '80', '8,5'], [10, 'PDC', '9']]);
-        $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', ''], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn());
+        $this->complete($day, [[8, '80', '8'], [8, '80', '8,5'], [10, 'PDC', '9']], checkIn: $this->checkIn(WellnessRating::VeryGood));
+        $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', ''], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn(WellnessRating::Bad, 'Nuit courte.'));
         // The second one corrected since: marked for the coach and in the athlete's history (A6).
         $this->workoutSessionRecorder->saveNote($reviewed->getExercises()[0], 'Épaule un peu raide au début, puis plus rien.');
+        $this->sessionCommenter->save($reviewed, "Belle progression au développé.\nGardez 80 kg la semaine prochaine, en descendant moins vite.");
         $this->workoutSessionRecorder->start($day);
         // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
         $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
         $this->startSuperset($manager);
         $this->startWithRest($manager);
+        $this->startTimed($manager);
+        $this->startDropSet($manager);
+    }
+
+    /**
+     * browser.drops's session in progress: two sets of a drop set, whose RPE they ask of themselves.
+     */
+    private function startDropSet(ObjectManager $manager): void
+    {
+        $athlete = $this->user($manager, self::DROPS, User::ROLE_COACH, 'Drop set')->setRpeRequired(true);
+        $raise = new Exercise($athlete, Muscle::Shoulders)->setNameEn('Lateral raise')->setNameFr('Élévation latérale');
+        $manager->persist($raise);
+        $manager->flush();
+
+        [$day] = $this->publishedDays($athlete, $athlete, 'Browser check (drops)', $raise, 1);
+        $day->getOrderedExercises()[0]->getPrescription()->setSets(2)->setTechnique(SetTechnique::DropSet);
+        $this->workoutSessionRecorder->start($day);
+    }
+
+    /**
+     * browser.timed's session in progress: one set of 100 reps done as fast as possible, in 4 min 40 last time.
+     */
+    private function startTimed(ObjectManager $manager): void
+    {
+        $athlete = $this->user($manager, self::TIMED, User::ROLE_COACH, 'Chrono');
+        $lunges = new Exercise($athlete, Muscle::Quadriceps)->setNameEn('Walking lunges')->setNameFr('Fentes marchées');
+        $manager->persist($lunges);
+        $manager->flush();
+
+        [$day] = $this->publishedDays($athlete, $athlete, 'Browser check (timed)', $lunges, 1);
+        $day->getOrderedExercises()[0]->getPrescription()->setSets(1)->setReps(100)->setTimed(true)->setRestSeconds(0);
+        $this->complete($day, [[100, 'PDC', '', 280]]);
+        $this->workoutSessionRecorder->start($day);
     }
 
     /**
@@ -163,7 +204,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
     /**
      * A session of $day played to its end: a warm-up, then the work sets of its exercise, $note on it, $checkIn before it.
      *
-     * @param list<array{int, string, string}> $sets reps, load and RPE of each work set, as typed
+     * @param list<array{0: int, 1: string, 2: string, 3?: int}> $sets reps, load and RPE of each work set, as typed, then its time in seconds
      */
     private function complete(ProgramDay $day, array $sets, ?string $note = null, ?WellnessCheckInData $checkIn = null): WorkoutSession
     {
@@ -173,11 +214,15 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         }
         $exercise = $session->getExercises()[0];
         foreach ([[SetType::Warmup, [[12, '40', '']]], [SetType::Work, $sets]] as [$type, $typed]) {
-            foreach ($typed as $index => [$reps, $load, $rpe]) {
+            foreach ($typed as $index => $set) {
+                [$reps, $load, $rpe] = $set;
                 $data = new SetLogData($type);
                 $data->reps = $reps;
                 $data->load = $load;
                 $data->rpe = $rpe;
+                if (isset($set[3])) {
+                    [$data->minutes, $data->seconds] = [intdiv($set[3], 60), $set[3] % 60];
+                }
                 $this->workoutSessionRecorder->logSet($exercise, $type, $index + 1, $data, WeightUnit::Kg);
             }
         }
@@ -187,15 +232,15 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         return $session;
     }
 
-    private function checkIn(): WellnessCheckInData
+    private function checkIn(WellnessRating $sleep, ?string $note = null): WellnessCheckInData
     {
         $data = new WellnessCheckInData();
         $data->mood = WellnessRating::Good;
-        $data->sleep = WellnessRating::Bad;
+        $data->sleep = $sleep;
         $data->energy = WellnessRating::Average;
         $data->sorenessUpper = WellnessRating::VeryGood;
         $data->stress = WellnessRating::Good;
-        $data->note = 'Nuit courte.';
+        $data->note = $note;
 
         return $data;
     }

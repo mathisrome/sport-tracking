@@ -93,6 +93,22 @@ final readonly class RestTimerManager
     }
 
     /**
+     * A drop was added to a set already validated: the rest follows the complete set, so the one running after it
+     * starts again. Nothing when none runs, or when it follows another set.
+     */
+    public function onDropAdded(SetLog $set): void
+    {
+        $session = $set->getSessionExercise()->getSession();
+        $this->exclusively($session, function () use ($session, $set): void {
+            $timer = $this->restTimerRepository->findRunning($session);
+            if ($timer instanceof RestTimer && $timer->getTriggerSetLog() === $set && !$timer->isDue($this->clock->now())) {
+                $this->stopRunning($session);
+                $this->launch($set);
+            }
+        });
+    }
+
+    /**
      * "+15 s": the messages already sent come too early and are ignored, others are sent.
      */
     public function extend(WorkoutSession $session): void

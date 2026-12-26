@@ -115,6 +115,7 @@
                         {#- Set by the reps type (an action), never typed. -#}
                         {% do form.amrap.setRendered() %}
                     </fieldset>
+                    {{ form_row(form.timed) }}
 
                     <div class="grid gap-2">
                         {{ form_row(form.restSeconds, {attr: {autofocus: focus == 'restSeconds'}}) }}

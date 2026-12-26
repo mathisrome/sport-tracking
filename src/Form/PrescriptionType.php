@@ -101,6 +101,11 @@ final class PrescriptionType extends AbstractType
                     $prescription->setAmrap($amrap);
                 },
             ])
+            ->add('timed', CheckboxType::class, [
+                'label' => 'prescription.field.timed',
+                'required' => false,
+                'help' => 'prescription.help.timed',
+            ])
             ->add('tempo', TextType::class, [
                 'label' => 'prescription.field.tempo',
                 'required' => false,

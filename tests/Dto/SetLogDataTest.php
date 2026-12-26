@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Dto;
 
+use App\Dto\SetDropData;
 use App\Dto\SetLogData;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
@@ -13,7 +14,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * §7 "Série réalisée": reps 0–200, a load ≥ 0 with a decimal comma or a free label, an RPE 1–10 by
- * steps of 0.5, always optional.
+ * steps of 0.5, optional unless required; the time of a timed set, always optional.
  */
 final class SetLogDataTest extends KernelTestCase
 {
@@ -49,6 +50,23 @@ final class SetLogDataTest extends KernelTestCase
         self::assertSame([], $this->violations($this->data(SetType::Work, 10, '40', null)));
     }
 
+    public function testEachDropIsCheckedLikeItsSet(): void
+    {
+        $data = $this->data(SetType::Work, 14, '40', '10');
+        $data->drops = [$this->drop(5, '32,5'), $this->drop(8, 'PDC')];
+        self::assertSame([], $this->violations($data));
+
+        $data->drops = [$this->drop(null, '30'), $this->drop(5, '-5'), $this->drop(5, null)];
+        self::assertSame(['drops[0].reps', 'drops[1].load', 'drops[2].load'], $this->violations($data));
+
+        $data->drops = [$this->drop(null, ' '), $this->drop(5, '30', '10,5'), $this->drop(null, null, '9')];
+        self::assertSame(['drops[1].rpe', 'drops[2].reps', 'drops[2].load'], $this->violations($data), 'A row left empty is no drop.');
+        self::assertCount(2, $data->filledDrops());
+
+        $data->drops = array_fill(0, SetLogData::MAX_DROPS + 1, $this->drop(5, '30'));
+        self::assertSame(['drops'], $this->violations($data));
+    }
+
     public function testInvalidValuesAreReported(): void
     {
         self::assertSame(['reps'], $this->violations($this->data(SetType::Work, null, '40', '8')));
@@ -60,9 +78,33 @@ final class SetLogDataTest extends KernelTestCase
         self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', '0')));
     }
 
-    private function data(SetType $type, ?int $reps, ?string $load, ?string $rpe): SetLogData
+    public function testTheTimeIsTypedInMinutesAndSeconds(): void
     {
-        $data = new SetLogData($type);
+        foreach ([[4, 40, 280], [5, null, 300], [null, 45, 45], [null, null, null]] as [$minutes, $seconds, $expected]) {
+            $data = $this->data(SetType::Work, 100, 'PDC', null);
+            [$data->minutes, $data->seconds] = [$minutes, $seconds];
+
+            self::assertSame([], $this->violations($data));
+            self::assertSame($expected, $data->durationSeconds());
+        }
+        foreach ([[4, 60], [0, 0], [null, 0]] as [$minutes, $seconds]) {
+            $data = $this->data(SetType::Work, 100, 'PDC', null);
+            [$data->minutes, $data->seconds] = [$minutes, $seconds];
+
+            self::assertSame(['seconds'], $this->violations($data));
+        }
+    }
+
+    public function testARequiredRpeIsAskedForOnAWorkSetOnly(): void
+    {
+        self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', null, true)));
+        self::assertSame([], $this->violations($this->data(SetType::Work, 8, '40', '8', true)));
+        self::assertSame([], $this->violations($this->data(SetType::Warmup, 8, '40', null, true)));
+    }
+
+    private function data(SetType $type, ?int $reps, ?string $load, ?string $rpe, bool $rpeRequired = false): SetLogData
+    {
+        $data = new SetLogData($type, $rpeRequired);
         $data->reps = $reps;
         $data->load = $load;
         $data->rpe = $rpe;
@@ -78,5 +120,15 @@ final class SetLogDataTest extends KernelTestCase
         $violations = self::getContainer()->get(ValidatorInterface::class)->validate($data);
 
         return array_values(array_map(static fn (ConstraintViolationInterface $v): string => $v->getPropertyPath(), iterator_to_array($violations)));
+    }
+
+    private function drop(?int $reps, ?string $load, ?string $rpe = null): SetDropData
+    {
+        $drop = new SetDropData();
+        $drop->reps = $reps;
+        $drop->load = $load;
+        $drop->rpe = $rpe;
+
+        return $drop;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Dto\SessionFeedbackData;
+use App\Dto\SetDropData;
 use App\Dto\SetLogData;
 use App\Entity\ProgramDay;
 use App\Entity\SessionExercise;
@@ -94,11 +95,15 @@ final readonly class WorkoutSessionRecorder
     {
         // Together: a set stored without its rest would pass for a correction at the next try.
         return $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit): SetLog {
-            $isNew = !$exercise->getSetLog($type, $number) instanceof SetLog;
+            $logged = $exercise->getSetLog($type, $number);
+            $isNew = !$logged instanceof SetLog;
+            $dropsBefore = \count($logged?->getDrops() ?? []);
             $set = $this->store($exercise, $type, $number, $data, $unit, $this->clock->now());
             // A set added once the session is over corrects it: nobody rests after it.
             if ($isNew && SetType::Work === $type && $exercise->getSession()->isInProgress()) {
                 $this->restTimerManager->onSetLogged($set);
+            } elseif (\count($set->getDrops()) > $dropsBefore) {
+                $this->restTimerManager->onDropAdded($set);
             }
 
             return $set;
@@ -232,7 +237,12 @@ final readonly class WorkoutSessionRecorder
             $data->loadLabel(),
             $data->rpeValue(),
             $loggedAt,
+            $data->durationSeconds(),
         );
+        $set->recordDrops(array_map(
+            static fn (SetDropData $drop): array => ['reps' => (int) $drop->reps, 'load' => $drop->toLoad($unit), 'loadLabel' => $drop->loadLabel(), 'rpe' => $drop->rpeValue()],
+            $data->filledDrops(),
+        ));
         $this->flushChange($exercise->getSession(), $wasSkipped || $set->getPerformance($unit) !== $before);
 
         return $set;

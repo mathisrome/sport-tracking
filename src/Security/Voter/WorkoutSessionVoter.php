@@ -20,6 +20,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *   while the program is active and the day's week is published;
  * - VIEW: its athlete, and their active coach if they wrote its program and it was launched since
  *   they coach the athlete (CoachAthlete::covers()); another coach, or a former one, sees nothing;
+ * - COMMENT (the coach's comment on its review, C4): that same coach, once it is completed;
  * - PLAY (move between blocks, check in, time its rests, end it): its athlete, while the session is in progress;
  * - LOG (log or correct sets, skip, note): its athlete, while the session is in progress, then for 24 h after
  *   its end (A6, WorkoutSession::isCorrectable()); it is frozen afterwards;
@@ -33,6 +34,7 @@ final class WorkoutSessionVoter extends Voter
 {
     public const string START = 'WORKOUT_SESSION_START';
     public const string VIEW = 'WORKOUT_SESSION_VIEW';
+    public const string COMMENT = 'WORKOUT_SESSION_COMMENT';
     public const string PLAY = 'WORKOUT_SESSION_PLAY';
     public const string LOG = 'WORKOUT_SESSION_LOG';
     public const string FEEDBACK = 'WORKOUT_SESSION_FEEDBACK';
@@ -47,7 +49,7 @@ final class WorkoutSessionVoter extends Voter
     protected function supports(string $attribute, mixed $subject): bool
     {
         return self::START === $attribute && $subject instanceof ProgramDay
-            || \in_array($attribute, [self::VIEW, self::PLAY, self::LOG, self::FEEDBACK], true) && $subject instanceof WorkoutSession;
+            || \in_array($attribute, [self::VIEW, self::COMMENT, self::PLAY, self::LOG, self::FEEDBACK], true) && $subject instanceof WorkoutSession;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
@@ -62,9 +64,11 @@ final class WorkoutSessionVoter extends Voter
         }
 
         if (self::VIEW === $attribute) {
-            return $subject->getAthlete() === $user
-                || $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $subject->getAthlete())
-                    && true === $this->coachAthleteRepository->findActiveForAthlete($subject->getAthlete())?->covers($subject);
+            return $subject->getAthlete() === $user || $this->isFollowedBy($token, $subject);
+        }
+
+        if (self::COMMENT === $attribute) {
+            return $subject->getAthlete() !== $user && $subject->isCompleted() && $this->isFollowedBy($token, $subject);
         }
 
         if ($subject->getAthlete() !== $user) {
@@ -87,6 +91,15 @@ final class WorkoutSessionVoter extends Voter
         }
 
         return $allowed;
+    }
+
+    /**
+     * Whether the user is the active coach the session is open to.
+     */
+    private function isFollowedBy(TokenInterface $token, WorkoutSession $session): bool
+    {
+        return $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $session->getAthlete())
+            && true === $this->coachAthleteRepository->findActiveForAthlete($session->getAthlete())?->covers($session);
     }
 
     private function canStart(User $user, ProgramDay $day, ?Vote $vote): bool

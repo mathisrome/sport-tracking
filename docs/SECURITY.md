@@ -24,9 +24,9 @@ programs since the coaching began, with their results, notes and check-ins. Noth
 another coach's programs or those the athlete wrote alone, and nothing at all once it ends. The full rule is
 in `docs/cahier-des-charges.md`, §3.
 
-**What the database holds encrypted**: the check-ins (ratings and note) and the athletes' notes on a session or an
-exercise, with a key that is never in the database nor in the repository (`HealthDataCipher`,
-`docs/production.md`). A new column for what athletes say about their body takes the type `encrypted_text` or
+**What the database holds encrypted**: the check-ins (ratings and note), the athletes' notes on a session or an
+exercise, and their coach's comments, with a key that is never in the database nor in the repository (`HealthDataCipher`,
+`docs/production.md`). A new column for what athletes say about their body, or what may repeat it, takes the type `encrypted_text` or
 `encrypted_integer`. Sets, loads, RPE and durations stay in clear: the records are computed in SQL.
 
 **What stays on the phone**: to play a session without a network, the browser keeps a copy of its page

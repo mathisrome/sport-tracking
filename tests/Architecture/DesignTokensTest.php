@@ -185,6 +185,11 @@ final class DesignTokensTest extends TestCase
             }
         }
 
+        // The kit's look, which a refresh of the component brings back.
+        if (str_contains($this->templates()['components/Empty.html.twig'], 'border-dashed') || str_contains($this->templates()['components/Empty/Media.html.twig'], 'bg-muted')) {
+            $breaches[] = 'The kit\'s dashed outline or icon tile is back in <twig:Empty>.';
+        }
+
         self::assertSame([], $breaches, 'docs/DESIGN.md, "Page structure".');
         self::assertSame([], array_keys(array_diff_key(self::OWN_SECTION_TITLE, $found)), 'No longer has an <h2>: remove it from OWN_SECTION_TITLE.');
     }

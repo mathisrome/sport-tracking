@@ -130,12 +130,43 @@ export function keepNotes(notes) {
     }
 }
 
-/** What an athlete typed in a set row, by field: "reps" for `set_12_work_3[reps]`. */
+// A set row, on the session's page as without a network. Its fields are named `set_12_work_3[reps]`, those of its drops
+// `set_12_work_3[drops][0][reps]`.
+
+const DROP_FIELD = /\[drops\]\[(\d+)\]\[\w+\]$/;
+
+/** @returns {object} what an athlete typed, by field, and in `drops` those of each drop not left empty */
 export function rowValues(form) {
-    return Object.fromEntries(rowFields(form).map((field) => [field.name.match(/\[(\w+)\]$/)[1], field.value]));
+    return { ...valuesOf(rowFields(form)), drops: dropFields(form).filter((fields) => !isEmpty(fields)).map(valuesOf) };
 }
 
+/** The fields of the set itself. */
 export function rowFields(form) {
+    return typedFields(form).filter(({ name }) => !DROP_FIELD.test(name));
+}
+
+/** @returns {Array<Array<HTMLInputElement>>} the fields of each drop, in their order on the page */
+export function dropFields(form) {
+    const drops = new Map();
+    for (const field of typedFields(form)) {
+        const row = field.name.match(DROP_FIELD)?.[1];
+        if (row) {
+            drops.set(row, [...(drops.get(row) ?? []), field]);
+        }
+    }
+
+    return [...drops.values()];
+}
+
+export const fieldName = ({ name }) => name.match(/\[(\w+)\]$/)[1];
+
+export const valuesOf = (fields) => Object.fromEntries(fields.map((field) => [fieldName(field), field.value]));
+
+export const isEmpty = (fields) => fields.every((field) => '' === field.value.trim() && !field.validity.badInput);
+
+export const isRowEmpty = (form) => isEmpty(typedFields(form));
+
+function typedFields(form) {
     return [...form.elements].filter(({ name, type }) => /\[\w+\]$/.test(name) && 'hidden' !== type);
 }
 
