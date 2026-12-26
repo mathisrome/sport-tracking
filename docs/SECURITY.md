@@ -12,7 +12,7 @@ commit or a pull request before it is fixed.
 1. **What athletes say about their body**: check-ins (sleep, stress, soreness, mood), notes about pain,
    sessions and loads. For the athlete, and for their active coach within the rule below. Never for another
    athlete, another coach or a former one, the admin's pages, nor a log line.
-2. **Accounts**: passwords, open sessions, roles, invitation links.
+2. **Accounts**: passwords, open sessions, roles, invitation and password reset links.
 3. **The training history.** Months of sets can't be typed again: losing or corrupting them is as serious as
    leaking them.
 4. **A coach's work**: their programs and private exercises, for them and the athletes they are written for.
