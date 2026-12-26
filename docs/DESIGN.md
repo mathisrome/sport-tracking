@@ -145,8 +145,8 @@ An exception to a test goes in the test itself (`EXCEPTIONS`), with its reason.
   an account stay on the plain background (`--background`).
 - Settings, a menu of links and a read-only summary are grouped lists, as in iOS's Settings
   (the kit's `<twig:Item:Group>`, an `Item` per row and an `Item:Separator` between two): a title
-  above the group, its explanation below, rows of 44 px at least split by an inset separator. No card
-  around a group. A list the user filters or sorts stays a table ("3. Lists").
+  above the group, its explanation below (only when it says something the rows don't), rows of 44 px at least
+  split by an inset separator. No card around a group. A list the user filters or sorts stays a table ("3. Lists").
 - A section's title is `<twig:SectionTitle>` (an `<h2>`, small and grey, starting where the text of the
   block under it does), the one style on every page.
 - From 768 px, a page starts at the left, beside the sidebar: lists and dashboards take the whole width, the
@@ -240,7 +240,7 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
 
 - Filters and sort as in `docs/live-components.md`; their state is in the URL, so back, reload and
   sharing a link keep it, and so does coming back from a form (save, delete or cancel).
-- An empty list shows `<twig:Empty>` (a white block as high as its text, not stretched to the bottom of the page) with an icon and a title, and tells **"nothing yet"** apart from
+- An empty list shows `<twig:Empty>` (a white block as high as its text, not stretched to the bottom of the page) with a bare grey icon (no tinted tile behind it) and a title, and tells **"nothing yet"** apart from
   **"nothing matches the filters"** (`ProgramList`, `AthleteList`). When the user can fix it, add the
   action (create the first one, clear the filters).
 - Row actions sit in the last column, right-aligned, as icon buttons with an `aria-label`.
@@ -396,7 +396,8 @@ Stimulus controller.
   gap, whose `role="list"` can be replaced (`role="group"` around form fields); an `Item` in it is a row
   of 44 px at least without a border, its focus ring inside, at full strength (`in-data-[slot=item-group]:…`);
   `Table` is a white block too (`bg-card`, `rounded-xl`), its rows' first and last cells 16 px from its edge; `Card` has no
-  ring inside `Sidebar/Inset`; `Empty` is a `bg-card` block that doesn't grow (the kit's `flex-1`). `Input`,
+  ring inside `Sidebar/Inset`; `Empty` is a `bg-card` block that doesn't grow (the kit's `flex-1`)
+  nor has a dashed outline, and `Empty/Media`'s icon has no tinted tile (the kit's `border-dashed`, `bg-muted`). `Input`,
   `InputGroup`, `NativeSelect`, `Select/Trigger` and `Textarea` are in `bg-card` (the kit's `bg-transparent`), white on the grey page.
   `Item/Separator` starts at the text and has no margin above or below; `Item/Content` has `min-w-0`. An `Item`
   link shows when it is pressed (`[a]:active:bg-muted`), hovered at half that tint.
