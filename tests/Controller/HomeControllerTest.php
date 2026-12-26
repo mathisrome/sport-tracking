@@ -102,7 +102,7 @@ final class HomeControllerTest extends WebTestCase
         self::assertRouteSame('app_coaching_dashboard');
     }
 
-    public function testTheAdminReachesUsersAndExercisesFromHome(): void
+    public function testAnAdminReachesTheirTrainingCoachingAndAdministrationFromHome(): void
     {
         $client = self::createFrenchClient();
         $client->loginUser(self::createUser('home-admin@sport-tracking.test', [User::ROLE_ADMIN]));
@@ -110,10 +110,10 @@ final class HomeControllerTest extends WebTestCase
         $crawler = $client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('[data-test="today-workout"]');
-        self::assertSelectorNotExists('[data-test="home-coaching"]');
+        self::assertSelectorExists('[data-test="today-workout"]');
+        self::assertSelectorExists('[data-test="home-coaching"]');
         self::assertSame('/admin/users', $crawler->filter('[data-test="home-admin-users"]')->attr('href'));
-        self::assertSame('/exercises', $crawler->filter('[data-test="home-admin-exercises"]')->attr('href'));
+        self::assertSame('/exercises', $crawler->filter('[data-test="home-coaching"] [data-test="home-coaching-exercises"]')->attr('href'));
     }
 
     public function testTheNextDayNotDoneIsSuggestedThenResumedThenTheFollowingOne(): void

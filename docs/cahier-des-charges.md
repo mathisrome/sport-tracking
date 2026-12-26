@@ -53,21 +53,26 @@ Remplacer le fichier Excel de programmation musculation par une application web 
 | | Admin | Coach | Athlète |
 |---|---|---|---|
 | Gérer les utilisateurs | ✅ | — | — |
-| Bibliothèque d'exercices globale | ✅ CRUD | lecture + ses exercices privés | lecture seule (exercices privés : V2, avec le paiement) |
-| Remplacer la vidéo d'un exercice global | (vidéo par défaut) | ✅ la sienne | — |
-| Lier un athlète | ✅ | inviter / retirer ses athlètes | accepter une invitation |
-| Créer un programme | — | pour **ses** athlètes **et pour lui-même**, sans limite | pour lui-même, **1 seul au total** (même archivé ou supprimé ; hors programmes créés par son coach) |
-| Modifier un programme | — | ceux qu'il a créés | uniquement celui qu'il a créé |
-| Lancer une séance / saisir | — | ✅ sur **ses propres** programmes (❓ saisie pour un athlète en salle plus tard) | ✅ sur ses programmes actifs |
-| Voir les programmes | — | les siens + ceux qu'il a créés pour ses athlètes | ceux qu'il suit |
-| Voir les séances (résultats et check-in) | — | les siennes + celles de ses athlètes sur les programmes qu'il a créés, depuis le début de la collaboration | les siennes, sans limite |
-| Commenter une séance | — | ✅ | répondre ❓ |
+| Bibliothèque d'exercices globale | ✅ CRUD + ses exercices privés | lecture + ses exercices privés | lecture seule (exercices privés : V2, avec le paiement) |
+| Remplacer la vidéo d'un exercice global | ✅ la sienne (et la vidéo par défaut) | ✅ la sienne | — |
+| Lier un athlète | comme un coach | inviter / retirer ses athlètes | accepter une invitation |
+| Créer un programme | comme un coach | pour **ses** athlètes **et pour lui-même**, sans limite | pour lui-même, **1 seul au total** (même archivé ou supprimé ; hors programmes créés par son coach) |
+| Modifier un programme | comme un coach | ceux qu'il a créés | uniquement celui qu'il a créé |
+| Lancer une séance / saisir | comme un coach | ✅ sur **ses propres** programmes (❓ saisie pour un athlète en salle plus tard) | ✅ sur ses programmes actifs |
+| Voir les programmes | comme un coach | les siens + ceux qu'il a créés pour ses athlètes | ceux qu'il suit |
+| Voir les séances (résultats et check-in) | comme un coach | les siennes + celles de ses athlètes sur les programmes qu'il a créés, depuis le début de la collaboration | les siennes, sans limite |
+| Commenter une séance | comme un coach | ✅ | répondre ❓ |
 
 **Coach = athlète + capacités de coaching.** Concrètement, `ROLE_COACH` hérite de
 `ROLE_ATHLETE` (`role_hierarchy`) : un coach a accès à tous les écrans athlète (§6.2) pour
 son propre entraînement, plus les écrans coach (§6.3). Dans la sidebar, deux sections :
 « Mon entraînement » et « Coaching ». Le « propriétaire » d'un programme est toujours
 l'athlète qui le suit (`Program.athlete`), l'auteur peut être lui-même ou son coach.
+
+**Admin = coach + gestion de la plateforme.** `ROLE_ADMIN` hérite de `ROLE_COACH` : un admin
+s'entraîne, invite des athlètes et leur écrit des programmes comme un coach, et la sidebar lui
+ajoute une troisième section, « Administration ». Être admin ne donne aucun accès de plus aux
+données des athlètes : il ne voit que ce qu'un coach verrait à sa place (règles ci-dessous).
 
 Contrôle d'accès via des **Voters** Symfony (`ProgramVoter`, `WorkoutSessionVoter`,
 `AthleteVoter`).
@@ -305,7 +310,8 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 
 ### 6.4 Admin
 - **Utilisateurs** : liste, création, rôle, désactivation.
-- **Bibliothèque globale** : même écran que C5 avec droits complets.
+- **Bibliothèque globale** : même écran que C5 avec droits complets ; à la création, l'admin
+  choisit la bibliothèque de l'exercice (globale ou privée).
 
 ## 7. Formulaires et règles de validation
 

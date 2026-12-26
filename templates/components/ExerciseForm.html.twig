@@ -6,6 +6,13 @@
         'data-action': 'live#action:prevent',
         'data-live-action-param': 'save',
     }}) }}
+        {% if form.library is defined %}
+            {{ form_row(form.library) }}
+        {% elseif this.editedByAdmin %}
+            <p class="text-sm text-muted-foreground" data-test="exercise-library">
+                {{- initialFormData.global ? 'exercise.edit.global'|trans : 'exercise.edit.private'|trans -}}
+            </p>
+        {% endif %}
         {#- The names help is about both fields: shown once under the pair, so both stay aligned. -#}
         <div class="grid gap-2">
             <div class="grid items-start gap-6 sm:grid-cols-2">

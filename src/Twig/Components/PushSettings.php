@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
- * What assets/push_device.js needs to turn notifications on, on every signed-in page. Empty for who gets none
- * (the admin) and on a server without keys: nothing then offers them.
+ * What assets/push_device.js needs to turn notifications on, on every signed-in page. Empty on a server
+ * without keys: nothing then offers them.
  */
 #[AsTwigComponent]
 final readonly class PushSettings

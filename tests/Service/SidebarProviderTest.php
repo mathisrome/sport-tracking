@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Service\SidebarProvider;
 use App\Tests\Support\AuthenticatesAs;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -26,7 +27,7 @@ final class SidebarProviderTest extends KernelTestCase
     {
         yield 'athlete' => [User::ROLE_ATHLETE, ['training']];
         yield 'coach inherits athlete' => [User::ROLE_COACH, ['training', 'coaching']];
-        yield 'admin' => [User::ROLE_ADMIN, ['admin']];
+        yield 'admin inherits coach' => [User::ROLE_ADMIN, ['training', 'coaching', 'admin']];
     }
 
     /**
@@ -50,25 +51,14 @@ final class SidebarProviderTest extends KernelTestCase
         self::assertTrue($coaching->items[0]->active);
     }
 
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function exerciseLibrarySections(): iterable
-    {
-        yield 'coach' => [User::ROLE_COACH, 'coaching'];
-        yield 'admin: the global library' => [User::ROLE_ADMIN, 'admin'];
-    }
-
-    #[DataProvider('exerciseLibrarySections')]
-    public function testAListItemStaysActiveOnItsSubPages(string $role, string $sectionKey): void
+    #[TestWith([User::ROLE_COACH])]
+    #[TestWith([User::ROLE_ADMIN])]
+    public function testAListItemStaysActiveOnItsSubPages(string $role): void
     {
         foreach (['app_exercise_index', 'app_exercise_new', 'app_exercise_edit'] as $route) {
-            $sections = array_filter($this->sectionsFor([$role], $route), static fn (SidebarSection $s): bool => $s->key === $sectionKey);
-            self::assertCount(1, $sections, $route);
-            $section = array_first($sections);
-            $active = array_values(array_filter($section->items, static fn (SidebarItem $item): bool => $item->active));
+            $items = array_merge(...array_map(static fn (SidebarSection $s): array => $s->items, $this->sectionsFor([$role], $route)));
+            $active = array_values(array_filter($items, static fn (SidebarItem $item): bool => $item->active));
 
-            self::assertTrue($section->open, $route);
             self::assertCount(1, $active, $route);
             self::assertSame('app_exercise_index', $active[0]->route, $route);
         }
@@ -96,7 +86,7 @@ final class SidebarProviderTest extends KernelTestCase
 
     public function testEveryItemPointsToAnExistingRoute(): void
     {
-        $sections = $this->sectionsFor([User::ROLE_COACH, User::ROLE_ADMIN]);
+        $sections = $this->sectionsFor([User::ROLE_ADMIN]);
         $routes = self::getContainer()->get(RouterInterface::class)->getRouteCollection();
 
         self::assertCount(3, $sections);

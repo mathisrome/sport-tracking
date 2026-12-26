@@ -169,14 +169,12 @@ final class HealthDataControllerTest extends WebTestCase
         self::assertResponseRedirects('/profile', 303);
     }
 
-    public function testTheAdminWhoDoesNotTrainIsNotAsked(): void
+    public function testAnAdminIsAskedToo(): void
     {
         $this->client->loginUser(self::createUser('admin@health-data.test', [User::ROLE_ADMIN], healthDataConsent: null));
 
         $this->client->request('GET', '/');
-        self::assertResponseIsSuccessful();
-        $this->client->request('GET', '/health-data');
-        self::assertResponseStatusCodeSame(403);
+        self::assertResponseRedirects('/health-data');
     }
 
     private function athlete(?bool $consent): User

@@ -13,7 +13,7 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * Builds the application sidebar for the current user and page: one section per role
- * (role_hierarchy gives a coach the athlete section too), with the active item marked. Every
+ * (role_hierarchy gives a coach the athlete section too, and an admin all three), with the active item marked. Every
  * section starts expanded: a coach's work is in the second one, and three short sections fit.
  */
 final readonly class SidebarProvider
@@ -86,7 +86,6 @@ final readonly class SidebarProvider
                 'items' => [
                     'app_admin_dashboard' => new TranslatableMessage('sidebar.item.admin_dashboard'),
                     'app_admin_user_index' => [new TranslatableMessage('sidebar.item.users'), 'app_admin_user_'],
-                    'app_exercise_index' => [new TranslatableMessage('sidebar.item.global_exercises'), 'app_exercise_'],
                 ],
             ],
         ];

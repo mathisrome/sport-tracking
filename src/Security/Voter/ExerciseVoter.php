@@ -14,14 +14,14 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Exercise library rights (§3):
- * - admin: CRUD on global exercises (and nothing on private ones);
+ * - admin: a coach who also has CRUD on global exercises (and nothing on others' private ones);
  * - coach: read global exercises, CRUD on their own private ones;
  * - athlete (with or without a coach): read global exercises only. Athletes' private exercises
  *   come in V2, with payment (§3, §10);
  * - deleting also requires the exercise to be unused (ExerciseUsage).
  *
- * CREATE has no subject: it tells whether the user may add exercises to the library they manage
- * (global for the admin, private for a coach). Usage: #[IsGranted(ExerciseVoter::EDIT, 'exercise')].
+ * CREATE has no subject: it tells whether the user may add exercises to a library
+ * (their private one for a coach, the global one too for an admin). Usage: #[IsGranted(ExerciseVoter::EDIT, 'exercise')].
  *
  * @extends Voter<string, ?Exercise>
  */

@@ -24,7 +24,7 @@ tab_bar:
     programs: Programs
     athletes: Athletes
     users: Users
-    exercises: Exercises
+    exercises: Library
     sessions: Sessions
     progress: Progress
     profile: Profile
@@ -43,7 +43,6 @@ sidebar:
         progress: My progress
         coaching_dashboard: Coach dashboard
         exercises: Exercise library
-        global_exercises: "Global exercise library"
         admin_dashboard: Admin dashboard
         users: Users
         athletes: My athletes
@@ -62,10 +61,10 @@ home:
         dashboard: Coach dashboard
         athletes: My athletes
         programs: Programs
+        exercises: Exercise library
     admin:
         title: Administration
         users: Users
-        exercises: Exercises
     workout:
         title: Today's session
         week: "%program%, week %number%"
@@ -190,7 +189,6 @@ invitation:
     heading: "%coach% invites you to join their coaching"
     intro: Once you accept, %coach% can build your programs and follow your sessions.
     signed_in_as: Signed in as %email%.
-    not_athlete: This account cannot be coached.
     action:
         accept: Accept the invitation
         register: Create my account
@@ -861,16 +859,18 @@ coach_athlete:
 exercise:
     library:
         title: Exercise library
-        global_title: "Global exercise library"
         empty: No exercise matches these filters.
         used: In use
     new:
         title: New exercise
     edit:
         title: Edit exercise
+        global: "Global exercise: every coach and athlete will see your changes."
+        private: Exercise of your private library.
     delete:
         title: Delete "%name%"?
         description: The exercise will be removed from your library. This cannot be undone.
+        global_description: The exercise will be removed from the global library, for every coach and athlete. This cannot be undone.
     field:
         name: Name
         name_fr: Name (French)
@@ -884,6 +884,7 @@ exercise:
         video: Video
         actions: Actions
     help:
+        library: "Global: every coach and athlete sees the exercise. Private: it stays in your library. This choice is final."
         youtube_url: A youtube.com/watch, youtu.be or youtube.com/shorts link.
         names: Fill in at least one name; when the other language is empty, this name is shown instead.
     scope:
@@ -1077,7 +1078,7 @@ privacy:
     recipients:
         title: Who sees your data
         coach: "Your coach sees the programs they wrote for you and the sessions you do on them since they started coaching you: your results and, if you agree, how you feel and your notes. They don't see anything older, nor what you do alone or with another coach. Once they no longer coach you, they have access to nothing."
-        admin: "The administrator manages the accounts. The app does not show them your sessions. The people who maintain the server can technically access them."
+        admin: "The administrator manages the accounts. The app does not show them your sessions, unless they are also your coach. The people who maintain the server can technically access them."
         providers: "OVH, our host, and Mailjet, which sends our emails, process data for us. We sell nothing and show no advertising."
         youtube: "If you open an exercise's video, YouTube (Google) receives your IP address. Nothing is sent to it before that."
         push: "If you turn notifications on, they go, encrypted, through your browser's service (Google, Apple, Mozilla or Microsoft), which may be outside the European Union."
