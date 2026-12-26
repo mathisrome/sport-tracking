@@ -322,7 +322,8 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
 ## 8. Accessibility
 
 - One `<main>` landmark per page, one `<h1>`.
-- An icon-only button has an `aria-label`; a decorative icon `aria-hidden`.
+- An icon-only button has an `aria-label`, which `<twig:Button>` also shows as its tooltip (`title`) on its icon
+  sizes; a decorative icon `aria-hidden`.
 - Everything works with the keyboard: Tab order follows the page, focus is visible (the kit's
   `focus-visible` ring; a list row opened by its name's link, `data-row-link`, is ringed whole),
   Escape closes a dialog or a sheet, Enter submits a form. The first Tab stop of a signed-in page is
@@ -377,6 +378,8 @@ Stimulus controller.
   `DropdownMenu/Content` and `DropdownMenu/SubContent` are `fixed` as popovers (`[&[popover]]:fixed`, the
   kit's `absolute`): their position fallbacks then measure the screen, not the page, so a menu opened low
   on a phone flips above its trigger instead of opening below the screen.
+  `Button` and `InputGroup/Button` show their `aria-label` as a `title` on their icon sizes ("8. Accessibility"), `Sidebar/Trigger` its `label`;
+  `Calendar`'s days, which show their number, have none (its controller rewrites their `aria-label` only).
   `Combobox/Input` takes a `triggerLabel` prop (the kit hardcodes "Toggle the list").
   Contrast (Apple HIG): `Button` has a `destructive-solid` variant, which `AlertDialog/Action` uses for
   `variant="destructive"` (a solid red confirm button; the kit's tinted one is about 3.7:1);
