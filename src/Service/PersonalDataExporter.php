@@ -46,7 +46,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 2;
+    public const int FORMAT_VERSION = 3;
 
     public function __construct(
         private SerializerInterface $serializer,
@@ -108,6 +108,7 @@ final readonly class PersonalDataExporter
             'autoStartRest' => $user->isAutoStartRest(),
             'notifications' => $notifications,
             'avatar' => $this->avatarStorage->url($user),
+            'lastActiveAt' => $user->getLastActiveAt(),
         ];
     }
 

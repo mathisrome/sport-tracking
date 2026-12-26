@@ -356,7 +356,8 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
 - UI : kit shadcn Symfony UX déjà en place (Card, Tabs, Sheet, Drawer, Table, Combobox,
   Slider, Badge, Progress).
 - Tests fonctionnels `WebTestCase` pour chaque écran et Voter.
-- RGPD : données de santé légères (check-in, poids plus tard) → export/suppression du compte.
+- RGPD : données de santé légères (check-in, poids plus tard), donc export et suppression du compte ;
+  un compte inutilisé depuis 2 ans est supprimé, 30 jours au moins après un e-mail.
 
 ## 9. Découpage en lots
 
