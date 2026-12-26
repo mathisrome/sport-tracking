@@ -1,6 +1,5 @@
 {#- A4 · One set row (App\Twig\Components\SetLogForm): reps, load, RPE, the time of a timed set, "Validate"; a logged set's values, locked until "Edit"; read-only for whoever may not log. -#}
-{#- A stopwatch only while the session is in progress: a time corrected afterwards is typed. -#}
-{%- set stopwatch = this.timed and exercise.session.inProgress -%}
+{%- set stopwatch = this.hasStopwatch -%}
 {%- set stopwatch_attrs = stopwatch ? {'data-stopwatch-key-value': 'stopwatch-' ~ form.vars.full_name, 'data-stopwatch-logged-value': this.setLog ? 'true' : 'false'} : {} -%}
 <div {{ attributes.defaults({'data-controller': 'focus-after-render' ~ (stopwatch ? ' stopwatch'), 'data-test': 'set-' ~ type.value ~ '-' ~ number}|merge(stopwatch_attrs)) }}>
     {%- set set_log = this.setLog -%}

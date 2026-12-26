@@ -58,6 +58,8 @@ final class StopwatchTest extends BrowserTestCase
         $this->test('stopwatch-start')->tap();
         $this->test('stopwatch-cancel')->tap();
         $this->test('set-minutes')->assertValue('4');
+        $this->page->reload();
+        $this->test('set-minutes')->assertValue('4');
 
         // Corrected by hand, then validated.
         $this->test('set-seconds')->fill('35');

@@ -88,8 +88,10 @@ export default class extends Controller {
         this.startTarget.focus();
     }
 
+    /** The time the fields still show, stopped before, is kept again: "Start" had replaced it. */
     cancel() {
-        this.#keep(null);
+        const seconds = 60 * Number(this.minutesTarget.value) + Number(this.secondsTarget.value);
+        this.#keep(seconds > 0 ? { seconds } : null);
         this.update();
         this.startTarget.focus();
     }

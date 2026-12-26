@@ -193,6 +193,14 @@ final class SetLogForm extends AbstractController
     }
 
     /**
+     * Whether the row has a stopwatch: only while the session is in progress, a time corrected afterwards is typed.
+     */
+    public function hasStopwatch(): bool
+    {
+        return $this->isTimed() && $this->exercise->getSession()->isInProgress();
+    }
+
+    /**
      * The same set last time (§5.8), when it was timed; null for whoever may not log, as the "Last session" drawer.
      */
     public function getPreviousTimedSet(): ?SetLog
