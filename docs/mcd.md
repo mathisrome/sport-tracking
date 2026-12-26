@@ -15,6 +15,7 @@ erDiagram
     USER ||--o{ PROGRAM : "suit (athlete)"
     USER ||--o{ PROGRAM : "écrit (author)"
     USER ||--o{ PUSH_SUBSCRIPTION : "abonne"
+    USER ||--o{ RESET_PASSWORD_REQUEST : "demande"
 
     PROGRAM ||--|{ PROGRAM_WEEK : "contient"
     PROGRAM_WEEK |o--o{ PROGRAM_WEEK : "dupliquée depuis"
@@ -210,6 +211,15 @@ erDiagram
         string user_agent "nullable"
         datetime registered_at "activation, puis chaque connexion"
     }
+
+    RESET_PASSWORD_REQUEST {
+        int id PK
+        int user_id FK
+        string selector "moitié publique du lien"
+        string hashed_token "empreinte de l'autre moitié"
+        datetime requested_at
+        datetime expires_at "1 heure après"
+    }
 ```
 
 `PRESCRIPTION` n'est **pas une table** : c'est un `#[ORM\Embeddable]` dont les colonnes
@@ -267,7 +277,8 @@ progression par exercice (A7).
 
 1. **Invitation avant création de compte** : `coach_athlete.athlete_id` est nullable et
    `invited_email` + `token` portent l'invitation, pour couvrir « lien mail → création de
-   compte » (§6.1). Pas de table `Invitation` séparée.
+   compte » (§6.1). Le lien expire 7 jours après `invited_at` (`CoachAthlete::INVITATION_DAYS`),
+   sans statut dédié. Pas de table `Invitation` séparée.
 2. **Pas d'`athlete_id` sur `workout_session`** (diffère du CDC) : l'athlète se retrouve via
    `program_day → program_week → program.athlete_id`, qui ne change jamais. Une seule source
    de vérité, pas d'invariant à maintenir. La requête « séances d'un athlète » est écrite
@@ -300,6 +311,8 @@ progression par exercice (A7).
    chaque séance d'une liste) ; `rest_timer.trigger_set_log_id` en `SET NULL` : supprimer une série n'arrête
    pas le repos en cours ; `PushSubscription` part avec le compte (`ON DELETE CASCADE`), à la déconnexion
    de l'appareil, ou quand son service push répond qu'il n'existe plus ;
+   `ResetPasswordRequest` part avec le compte (`ON DELETE CASCADE`), dès que le mot de passe ou l'adresse
+   e-mail change, ou au plus tôt une semaine après son expiration ;
    `Exercise` en `NO ACTION` (suppression interdite si utilisé, §6.3 C5 ; supprimer un coach
    dont les exercices privés servent dans ses propres programmes passe quand même la cascade,
    vérifié par `ProgramTest::testDeletingTheAthleteDeletesTheirPrograms`) ;

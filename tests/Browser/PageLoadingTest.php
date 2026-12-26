@@ -88,7 +88,9 @@ final class PageLoadingTest extends BrowserTestCase
     {
         $this->page->open('/login');
         $this->page->hold('^/login$');
-        $this->page->find('main a[href="#"]')->first()->tap();
+        // No page has one that Turbo follows: the test adds its own.
+        $this->page->evaluate("() => document.querySelector('main form').insertAdjacentHTML('beforeend', '<a href=\"#\">Here</a>')");
+        $this->page->find('main a[href="#"]')->tap();
         $this->page->pause(700);
 
         $this->page->find('main')->assertStyle('opacity', '1');

@@ -59,7 +59,8 @@ class ProgramRepository extends ServiceEntityRepository
     }
 
     /**
-     * The active program of each of the coach's active athletes, by athlete id, with its weeks and days.
+     * The active program the coach wrote for each of their active athletes, by athlete id, with its weeks and
+     * days. An athlete who follows a program of their own or of another author is left out.
      *
      * @return array<int, Program>
      */
@@ -70,7 +71,9 @@ class ProgramRepository extends ServiceEntityRepository
             ->leftJoin('p.weeks', 'w')
             ->leftJoin('w.days', 'd')
             ->where('p.status = :status')
-            ->setParameter('status', ProgramStatus::Active);
+            ->andWhere('p.author = :coach')
+            ->setParameter('status', ProgramStatus::Active)
+            ->setParameter('coach', $coach);
 
         /** @var list<Program> $programs */
         $programs = CoachAthleteRepository::whereActiveAthleteOf($qb, 'p.athlete', $coach)->getQuery()->getResult();
@@ -85,8 +88,8 @@ class ProgramRepository extends ServiceEntityRepository
 
     /**
      * The programs the user follows or wrote (for their athletes) matching $filter (search in the
-     * name), archived last, then sorted as $filter says. With $athlete, the programs that athlete
-     * follows instead, whoever wrote them (a coach's view of one athlete).
+     * name), archived last, then sorted as $filter says. With $athlete, only the programs
+     * the user wrote for that athlete (a coach's view of one athlete).
      *
      * @return list<Program>
      */
@@ -98,10 +101,11 @@ class ProgramRepository extends ServiceEntityRepository
             ->leftJoin('p.author', 'author');
 
         if ($athlete instanceof User) {
-            $qb->where('p.athlete = :athlete')->setParameter('athlete', $athlete);
+            $qb->where('p.athlete = :athlete AND p.author = :user')->setParameter('athlete', $athlete);
         } else {
-            $qb->where('p.athlete = :user OR p.author = :user')->setParameter('user', $user);
+            $qb->where('p.athlete = :user OR p.author = :user');
         }
+        $qb->setParameter('user', $user);
 
         if ($filter->status instanceof ProgramStatus) {
             $qb->andWhere('p.status = :status')->setParameter('status', $filter->status);

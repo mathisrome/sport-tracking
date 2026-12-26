@@ -28,7 +28,8 @@ use Symfony\UX\LiveComponent\Metadata\UrlMapping;
  * (?exercise=), kept on reload.
  *
  * Its requests go to /_components: $athlete is not writable (its checksum stops a client from swapping it)
- * and access is checked again on each render: the athlete themself, or their active coach.
+ * and access is checked again on each render: the athlete themself, or their active coach,
+ * who only finds there the sessions they may read (CoachAthleteRepository::whereSessionFollowedBy()).
  */
 #[AsLiveComponent]
 #[IsGranted(User::ROLE_ATHLETE)]
@@ -82,7 +83,7 @@ final class AthleteProgress extends AbstractController
     {
         $exercise = $this->getExercise();
 
-        return $exercise instanceof Exercise ? $this->progressProvider->build($this->athlete, $exercise, $this->loadExtension->viewerUnit()) : null;
+        return $exercise instanceof Exercise ? $this->progressProvider->build($this->athlete, $exercise, $this->viewer(), $this->loadExtension->viewerUnit()) : null;
     }
 
     public function draw(ProgressChart $chart): Chart
@@ -105,6 +106,14 @@ final class AthleteProgress extends AbstractController
             $this->denyAccessUnlessGranted(AthleteVoter::VIEW, $this->athlete);
         }
 
-        return $this->done ??= $this->progressProvider->exercises($this->athlete);
+        return $this->done ??= $this->progressProvider->exercises($this->athlete, $this->viewer());
+    }
+
+    private function viewer(): User
+    {
+        $viewer = $this->getUser();
+        \assert($viewer instanceof User);
+
+        return $viewer;
     }
 }
