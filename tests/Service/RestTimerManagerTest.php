@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Dto\SetDropData;
 use App\Dto\SetLogData;
 use App\Entity\Program;
 use App\Entity\RestTimer;
@@ -117,6 +118,26 @@ final class RestTimerManagerTest extends KernelTestCase
 
         self::assertSame([RestTimerStatus::Skipped, RestTimerStatus::Running], $this->statuses());
         self::assertSame($second, $this->manager()->current($this->session)->running?->getTriggerSetLog());
+    }
+
+    public function testADropAddedToAValidatedSetStartsItsRunningRestAgain(): void
+    {
+        $this->athlete->setAutoStartRest(true);
+        $this->em->flush();
+        $set = $this->log(1, 1, drops: 1);
+        self::assertCount(1, $this->timers(), 'One rest after the set and its drop.');
+
+        self::mockTime('2026-12-02 10:00:30');
+        $this->log(1, 1, drops: 1);
+        self::assertSame([RestTimerStatus::Running], $this->statuses(), 'Nothing added: the rest goes on.');
+        $this->log(1, 1, drops: 2);
+        $running = $this->manager()->current($this->session)->running ?? self::fail('No rest is running.');
+        self::assertSame([$set, '10:02:30'], [$running->getTriggerSetLog(), $running->getEndsAt()->format('H:i:s')]);
+        self::assertSame([RestTimerStatus::Skipped, RestTimerStatus::Running], $this->statuses());
+
+        $this->manager()->skip($this->session);
+        $this->log(1, 1, drops: 3);
+        self::assertNull($this->manager()->current($this->session)->running, 'A rest skipped stays so.');
     }
 
     public function testAWarmUpSetLeavesTheRunningRestAlone(): void
@@ -241,12 +262,17 @@ final class RestTimerManagerTest extends KernelTestCase
         return $this->manager()->current($this->session)->running ?? self::fail('No rest is running.');
     }
 
-    private function log(int $exercise, int $number, SetType $type = SetType::Work): SetLog
+    private function log(int $exercise, int $number, SetType $type = SetType::Work, int $drops = 0): SetLog
     {
         $data = new SetLogData($type);
         $data->reps = 8;
         $data->load = '80';
         $data->rpe = '8';
+        for ($index = 0; $index < $drops; ++$index) {
+            $data->drops[$index] = new SetDropData();
+            $data->drops[$index]->reps = 5;
+            $data->drops[$index]->load = '60';
+        }
 
         return self::getContainer()->get(WorkoutSessionRecorder::class)->logSet($this->session->getExercises()[$exercise], $type, $number, $data, WeightUnit::Kg);
     }

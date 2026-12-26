@@ -70,7 +70,7 @@
                     <twig:Item:Actions class="*:flex-1">
                         <twig:AlertDialog id="delete-account">
                             <twig:AlertDialog:Trigger>
-                                <twig:Button variant="outline" class="w-full text-destructive hover:text-destructive sm:w-auto" data-test="profile-delete" {{ ...alert_dialog_trigger_attrs }}>
+                                <twig:Button variant="outline" class="w-full text-destructive hover:bg-muted/50 hover:text-destructive sm:w-auto dark:hover:bg-input/20" data-test="profile-delete" {{ ...alert_dialog_trigger_attrs }}>
                                     <twig:ux:icon name="lucide:user-x" aria-hidden="true" />
                                     {{ 'profile.delete.action'|trans }}
                                 </twig:Button>

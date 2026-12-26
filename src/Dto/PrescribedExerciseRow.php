@@ -67,17 +67,19 @@ final readonly class PrescribedExerciseRow
     }
 
     /**
-     * "3 × 6–8", "3 × 10" or "3 × AMRAP".
+     * "3 × 6–8", "3 × 10" or "3 × AMRAP", and "1 × 100 for time" when the sets are timed.
      */
     public function volume(): TranslatableMessage
     {
         $p = $this->prescription;
 
-        return match (true) {
+        $volume = match (true) {
             $p->isAmrap() => new TranslatableMessage('program.exercise.sets_amrap', ['%sets%' => $p->getSets()]),
             null !== $p->getRepsMax() => new TranslatableMessage('program.exercise.sets_reps_range', ['%sets%' => $p->getSets(), '%min%' => $p->getRepsMin(), '%max%' => $p->getRepsMax()]),
             default => new TranslatableMessage('program.exercise.sets_reps', ['%sets%' => $p->getSets(), '%reps%' => $p->getRepsMin()]),
         };
+
+        return $p->isTimed() ? new TranslatableMessage('program.exercise.timed', ['%volume%' => $volume]) : $volume;
     }
 
     public function rest(): TranslatableMessage

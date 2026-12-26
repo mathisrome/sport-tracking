@@ -176,6 +176,7 @@ suggéré (optionnel, ex. lundi).
 | warm-up | nombre de séries ou fourchette (0 à 10), sans repos | 2-3 |
 | séries* | int 1–10 | 1 |
 | reps min / reps max / AMRAP | int, int, bool | 6 – 8 |
+| au chrono | bool : le plus vite possible, l'athlète note le temps de chaque série | non |
 | tempo | texte (Control, Paused, 3-1-1) | Control |
 | repos | secondes, **après** cet exercice (0 = enchaîner) | 120 |
 | %RM | int, optionnel | — |
@@ -194,10 +195,19 @@ les modifications du coach n'altèrent pas l'historique), ordre, note athlète, 
 **SetLog** : sessionExercise, n° de série, reps (int), charge (décimal, nullable,
 valeur telle que tapée), unité de saisie (`kg` | `lb`, pour réafficher exactement ce que
 l'athlète a tapé sans arrondi parasite), libellé de charge (texte, nullable : « PDC »,
-« 1 noir + 2 rouges »), RPE (décimal, nullable), type (`warmup` | `work`). Les séries
+« 1 noir + 2 rouges »), RPE (décimal, nullable), temps en secondes (nullable, exercice au chrono seulement),
+type (`warmup` | `work`). Le RPE est facultatif, sauf si l'athlète (dans son profil) ou son coach actuel
+(sur la fiche athlète) l'a rendu obligatoire : une série de travail ne se valide alors pas sans lui,
+une série d'échauffement ou au chrono si. Les séries
 d'échauffement se saisissent comme les autres : autant de lignes que le minimum prescrit
 (2 pour « 2-3 »), les suivantes avec le bouton « + Échauffement ». Elles n'ont pas de repos
 et sont exclues du volume, des stats, des records et de la « semaine précédente ».
+
+**SetDrop** : setLog, ordre, reps, charge et unité ou libellé, RPE, comme la série. L'athlète finit tout son drop set avant
+de noter : sous chaque série d'un exercice prescrit en drop set, une première ligne de drop est déjà ouverte, le
+bouton « + Drop » en ajoute d'autres, et le tout s'enregistre d'un coup. Chaque drop a son RPE, obligatoire dès que
+celui de la série l'est. Le tout compte pour une série et le repos suit l'ensemble. Une ligne de drop laissée vide
+ne compte pas : une série sans drop reste valide.
 
 **WellnessCheckIn** : séance, humeur, sommeil, énergie, courbatures haut, courbatures bas,
 nutrition, stress, motivation (1–5 chacun), note.
@@ -270,7 +280,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 - **Layout sidebar** (fait) — entrées selon le rôle.
 - **Profil** : nom, prénom, email, mot de passe, langue (FR/EN), **unité de charge
   (kg/lb)**, photo ; préférences de séance : repos automatique après chaque série (off
-  par défaut), notifications activées sur cet appareil ; préférences de notification :
+  par défaut), RPE obligatoire (off par défaut ; coché et non modifiable quand le coach l'exige), notifications activées sur cet appareil ; préférences de notification :
   push et/ou mail pour « semaine ou programme publié » et « commentaire du coach ».
 - **Acceptation d'invitation coach** (lien mail → création de compte ou liaison), valable 7 jours.
 - **Connexion limitée** : après 5 essais ratés pour une même adresse e-mail depuis la
@@ -283,7 +293,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | **A1 · Tableau de bord** 📱 | Carte « Séance du jour » (nom du jour, nb d'exos, muscles, durée estimée), progression de la semaine (jours faits / prévus), dernière séance et commentaire coach, mini-graphe RPE/volume. | Lancer / reprendre la séance, voir le programme |
 | **A2 · Mon programme** 📱🖥️ | En-tête (nom, coach, semaine n/N), onglets Jour 1…7, liste des exercices avec prescription compacte, récap volume par muscle. | Lancer un jour précis, modifier (si auteur) |
 | **A3 · Lancement — check-in** 📱 | 8 curseurs 1–5 (humeur, sommeil…), note. | Valider / Passer |
-| **A4 · Lancement — bloc** 📱 | Progression (bloc 3/11), badge muscle, nom, lettre, technique, warm-up, séries × reps, tempo, repos, RPE cible, notes coach ; bouton **Vidéo** (panneau `Sheet`/`Drawer` avec iframe YouTube + consignes) ; tableau de saisie par série (reps, charge, RPE) avec **valeurs de la semaine précédente** en grisé en placeholder ; note athlète. Après chaque série : barre **« Lancer le repos »** (durée du coach), puis compte à rebours serveur avec +15 s / Passer. **Bloc groupé** : une fiche compacte par exercice puis la saisie **par tours en alternance**, avec le repos indiqué entre chaque exercice. | Valider série, lancer le repos, ajouter une série, bloc précédent/suivant, **Fin de séance** (dernier bloc), pause (✕) |
+| **A4 · Lancement — bloc** 📱 | Progression (bloc 3/11), badge muscle, nom, lettre, technique, warm-up, séries × reps, tempo, repos, RPE cible, notes coach ; bouton **Vidéo** (panneau `Sheet`/`Drawer` avec iframe YouTube + consignes) ; tableau de saisie par série (reps, charge, RPE) avec **valeurs de la semaine précédente** en grisé en placeholder ; note athlète. Exercice **au chrono** : un chronomètre par série, qui reprend au bon temps après un rechargement et remplit le temps (corrigeable), à côté du temps de la dernière fois ; un temps battu à répétitions égales est signalé. Après chaque série : barre **« Lancer le repos »** (durée du coach), puis compte à rebours serveur avec +15 s / Passer. **Bloc groupé** : une fiche compacte par exercice puis la saisie **par tours en alternance**, avec le repos indiqué entre chaque exercice. | Valider série, lancer le repos, ajouter une série, bloc précédent/suivant, **Fin de séance** (dernier bloc), pause (✕) |
 | **A5 · Récap de séance** 📱 | Séance déjà clôturée par « Fin de séance » : récap (séries, durée calculée, records), rappel des séries sans RPE à compléter, RPE séance, durée modifiable, note, tous facultatifs. | Enregistrer le ressenti |
 | **A6 · Historique** 📱🖥️ | Liste des séances par semaine, filtres. Détail séance = prescrit vs réalisé. | Ouvrir, corriger une saisie **pendant 24 h** après la fin de séance (ensuite figée, le coach voit « corrigée » si modifiée) |
 | **A7 · Progression d'un exercice** 📱🖥️ | Courbe charge max / volume par semaine, tableau des séances. | — |
@@ -292,7 +302,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | Écran | Contenu | Actions |
 |---|---|---|
 | **C1 · Tableau de bord** 🖥️ | Liste des athlètes : programme actif créé par le coach, dernière séance, adhérence de la semaine, alertes (pas de séance depuis X jours, check-in bas, RPE ≥ 9,5 répétés). Fil des dernières séances terminées. | Ouvrir athlète, revoir séance, inviter |
-| **C2 · Fiche athlète** 🖥️ | Onglets : Programmes, Séances, Bien-être (courbes check-in), Progression, limités à ce que le coach peut voir (§3). | Nouveau programme, dupliquer un programme |
+| **C2 · Fiche athlète** 🖥️ | Onglets : Programmes, Séances, Bien-être (courbes check-in), Progression, limités à ce que le coach peut voir (§3). | Nouveau programme, dupliquer un programme, rendre le RPE obligatoire ou facultatif pour cet athlète |
 | **C3 · Éditeur de programme** 🖥️ | Infos générales ; **sélecteur de semaine** (S1, S2… avec statut brouillon/publiée) et bouton **« Dupliquer la semaine »** (choix de la semaine source) ; onglets jours (ajout jusqu'à 7, renommer, réordonner, dupliquer) ; tableau des exercices éditable en ligne (ajout via `Combobox` de la bibliothèque, glisser-déposer, grouper en Bi/Giant set) ; panneau latéral **récap volume** (sets / muscle, % du total, comme l'Excel). | Enregistrer brouillon, publier la semaine, dupliquer une semaine, archiver / dupliquer le programme |
 | **C4 · Revue de séance** 🖥️ | Check-in, puis par exercice : prescription, séries réalisées, delta vs semaine précédente (↑ ↓, parmi les séances que le coach peut voir), notes athlète ; stats de séance (RPE moyen avec le nombre de séries couvertes, RPE manquant « non renseigné »). | Commenter, ajuster le programme |
 | **C5 · Bibliothèque d'exercices** 🖥️ | Tableau filtrable (muscle, recherche, global/privé), indicateur « vidéo perso ». | Créer, modifier, supprimer (si non utilisé), **remplacer la vidéo** d'un exercice global par la sienne / revenir à la vidéo par défaut |
@@ -311,7 +321,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | Jour | nom, jour de semaine | 1 à 7 jours par programme, positions uniques |
 | Exercice prescrit | cf. §5.4 | échauffement 0–10, nombre ou fourchette ; séries 1–10 ; repsMin ≤ repsMax ; AMRAP exclut les reps ; RPE 1–10 pas 0,5 ; repos 0–600 s |
 | Exercice (bibliothèque) | nom, muscle, muscles secondaires, URL YouTube, consignes | URL YouTube valide (watch, youtu.be, shorts) ; nom unique par propriétaire |
-| Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE facultatif, 1–10 pas 0,5 |
+| Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE, temps (minutes et secondes, exercice au chrono) | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE 1–10 pas 0,5, facultatif sauf si l'athlète ou son coach l'a rendu obligatoire (séries de travail, hors chrono) ; temps facultatif, de 1 s à 99 min 59 ; en drop set, jusqu'à 10 drops par série, chacun avec ses reps, sa charge et son RPE |
 | Check-in | 8 notes 1–5, note | tous optionnels |
 | Fin de séance | RPE, durée, note | RPE 1–10 ; durée 1–300 min |
 | Invitation | email | email valide, pas déjà lié |

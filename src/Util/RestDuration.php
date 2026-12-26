@@ -8,7 +8,8 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * A rest between sets as shown everywhere (list rows, presets, the session and its button): minutes from 60 s on,
- * like its countdown ("2 min", "1 min 30", "45 s"), or "No rest" for 0 (straight to the next exercise).
+ * like its countdown ("2 min", "1 min 30", "45 s"), or "No rest" for 0 (straight to the next exercise). The time of a
+ * timed set, never 0, is written the same way (App\Twig\Extension\SetTimeExtension).
  */
 final class RestDuration
 {

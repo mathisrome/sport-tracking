@@ -113,6 +113,7 @@
                                                 <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.reps'|trans }}</th>
                                                 <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.load'|trans }}</th>
                                                 <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.rpe'|trans }}</th>
+                                                {% if exercise.prescription.timed %}<th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.time'|trans }}</th>{% endif %}
                                                 {% if row.previousDate %}
                                                     <th scope="col" class="py-1 text-start font-normal">{{ 'workout.review.change.title'|trans }}</th>
                                                 {% endif %}
@@ -125,6 +126,7 @@
                                                     <td class="py-2 pe-2">{{ set.log.reps ?? '—' }}</td>
                                                     <td class="py-2 pe-2 wrap-anywhere">{{ set.log.load ? set.log.load|load : (set.log.loadLabel ?? '—') }}</td>
                                                     <td class="py-2 pe-2{{ set.log.rpe is null ? ' text-muted-foreground' }}">{{ set.log.rpe is null ? 'workout.recap.field.rpe_none'|trans : set.log.rpe|format_number }}</td>
+                                                    {% if exercise.prescription.timed %}<td class="py-2 pe-2" data-test="workout-review-time">{{ set.log.durationSeconds ? set.log.durationSeconds|set_time : '—' }}</td>{% endif %}
                                                     {% if row.previousDate %}
                                                         <td class="py-2">
                                                             {% if set.change %}
@@ -140,6 +142,7 @@
                                                         </td>
                                                     {% endif %}
                                                 </tr>
+                                                {{ include('workout_session/_drop_rows.html.twig', {set: set.log, columns_left: (row.previousDate ? 1 : 0) + (exercise.prescription.timed ? 1 : 0), no_rpe: 'workout.recap.field.rpe_none'|trans}, with_context: false) }}
                                             {% endfor %}
                                         </tbody>
                                     </table>

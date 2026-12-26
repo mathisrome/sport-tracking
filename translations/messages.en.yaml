@@ -1,6 +1,5 @@
 app:
     name: Sport Tracking
-    tagline: Training tracker
 
 locale:
     switcher_label: Language
@@ -9,7 +8,6 @@ security:
     login:
         title: Sign in
         heading: Sign in to your account
-        intro: Enter your email below to sign in to your account
         email: Email
         password: Password
         forgot_password: Forgot your password?
@@ -60,14 +58,12 @@ home:
     greeting: Hello %name%
     coaching:
         title: Coaching
-        description: Follow your athletes and prepare their programs.
         dashboard: Coach dashboard
         athletes: My athletes
         programs: Programs
         exercises: Exercise library
     admin:
         title: Administration
-        description: Manage the platform's accounts.
         users: Users
     workout:
         title: Today's session
@@ -110,7 +106,7 @@ coaching:
         empty: You are not coaching any athlete yet.
         no_match: No athlete matches this search.
         filter:
-            search: Search a name or an email…
+            search: Search a name or an email
         invited_on: Invited on %date%
         expires_on: Expires on %date%
         expired: Expired
@@ -142,6 +138,12 @@ coaching:
             invitation_removed: The invitation was removed from the list.
     athlete:
         since: Coached since %date%
+        rpe_required:
+            label: Mandatory RPE
+            help: "Once on, the athlete can't validate a work set without its RPE. Warm-up sets and sets for time are not concerned."
+            saving: Saving…
+            saved: Saved
+            unsaved: "Not saved: check your connection and try again."
         tab:
             programs: Programs
             sessions: Sessions
@@ -246,7 +248,7 @@ admin:
         self: Your account
         empty: No user matches these filters.
         filter:
-            search: Search a name or an email…
+            search: Search a name or an email
             all_roles: All roles
             all_statuses: All statuses
         new:
@@ -458,6 +460,7 @@ program:
         sets_reps: "%sets% × %reps%"
         sets_reps_range: "%sets% × %min%–%max%"
         sets_amrap: "%sets% × AMRAP"
+        timed: "%volume% for time"
         rest_none: No rest
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
@@ -520,11 +523,13 @@ program:
 
 prescription:
     help:
+        timed: "As fast as possible: the athlete times each set."
         warmup: "Number of sets or range, no rest. The athlete is asked for the minimum: 0-1 is optional."
         tempo: "Control, Paused, or digits: 3-1-1"
         rest_seconds: "0 or empty: go straight on, no rest."
         technique_block: "The block's type: change it in the block's header."
     field:
+        timed: For time
         target_muscle: Target muscle
         technique: Technique
         warmup: Warm-up
@@ -607,13 +612,25 @@ workout:
         video_title: "Video: %name%"
         skipped: Skipped
         note: My note
-        note_placeholder: How it felt, machine settings…
+        note_placeholder: How it felt, machine settings
     previous:
         open: Last session
         title: Last session
         date: "%name%, %date%"
         empty: "No completed session with this exercise yet: this is the first time."
     set:
+        time:
+            start: Start
+            type: Enter the time
+            type_label: Enter the time for %set%
+            start_label: Start the stopwatch for %set%
+            stop: Stop
+            stop_label: Stop the stopwatch for %set%
+            cancel: Cancel
+            minutes_short: min
+            seconds_short: s
+            previous: "{1}Last time: %count% rep in %time%|[0,Inf[Last time: %count% reps in %time%"
+            beaten: Time beaten
         table: Sets of %name%
         warmup_label: Warm-up %number%
         warmup_short: W%number%
@@ -625,8 +642,14 @@ workout:
         edit: Edit %set%
         remove: Delete %set%
         remove_short: Delete
+        remove_whole: Delete set
         saved_warmup: Warm-up %number% saved
         saved_work: Set %number% saved
+        add_drop: Drop
+        add_drop_label: Add a drop to %set%
+        remove_drop: Delete drop %drop% of %set%
+        drop_label: Drop %drop% of %set%
+        drop_short: D%drop%
         load_keyboard: Text or numeric keyboard (label such as “BW”)
         load_keyboard_letters: ABC
         load_keyboard_numbers: "123"
@@ -635,6 +658,9 @@ workout:
             load: Load (%unit%)
             action: Validate
         field:
+            time: Time
+            minutes: "Time, minutes"
+            seconds: "Time, seconds"
             reps: Reps
             load: Load
             rpe: RPE
@@ -680,6 +706,8 @@ workout:
         finished_on: "Finished on %date%"
         set: "%reps% × %load%"
         set_with_rpe: "%reps% × %load% (RPE %rpe%)"
+        drop: "drop %reps% × %load%"
+        drop_with_rpe: "drop %reps% × %load% (RPE %rpe%)"
         prescribed: Prescribed
         prescribed_rpe: RPE %rpe%
         prescribed_percent_rm: "%percent%% of max"
@@ -694,7 +722,7 @@ workout:
             records: Records
         missing_rpe:
             title: '{1}1 set without RPE|]1,Inf[%count% sets without RPE'
-            description: "RPE is optional. You can fill it in if you remember it."
+            description: "You can fill it in if you remember it."
             action: Fill in the RPE
         records:
             title: Records
@@ -763,7 +791,7 @@ progress:
         week_values: "Week of %date%: top load %load%, volume %volume%"
         load: Top load
         volume: Volume
-        help: "Volume: reps × load of the work sets. Warm-ups and sets without a numeric load don't count."
+        help: "Volume: reps × load of the work sets. Warm-ups, drops and sets without a numeric load don't count."
         truncated: "The curve shows the last year, the table every session."
         none: "No numeric load on this exercise: there is no curve to draw."
     sessions:
@@ -807,7 +835,7 @@ wellness:
         5: very good
     field:
         note: Note
-        note_placeholder: Pain, short night, skipped meal…
+        note_placeholder: Pain, short night, skipped meal
     action:
         open: Say how I feel
         edit: Change how I feel
@@ -956,11 +984,14 @@ profile:
         locale: Language
         weight_unit: Load unit
         auto_start_rest: Start the rest automatically after each set
+        rpe_required: Mandatory RPE
     help:
         avatar: JPEG, PNG or WebP, 2 MB at most.
         password: Leave these fields empty to keep your current password.
         new_password: At least 8 characters.
         auto_start_rest: The rest timer starts as soon as a set is validated.
+        rpe_required: "For your own sessions: a work set can't be validated without its RPE. Warm-up sets and sets for time are not concerned."
+        rpe_required_by_coach: "Your coach made the RPE mandatory: you can't change it here."
         notifications: How to be told about each event. Tick nothing to get no notification.
     action:
         choose_avatar: Choose a photo
