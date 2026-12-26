@@ -11,7 +11,7 @@ use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
  * On every page of an athlete: sends the sets this browser kept while it had no network (assets/offline_sets.js),
- * and says which ones the server refused. Empty for who logs no set (the admin).
+ * and says which ones the server refused. Empty for who logs no set.
  */
 #[AsTwigComponent]
 final readonly class OfflineSets
