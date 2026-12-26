@@ -63,7 +63,7 @@ final class PersonalDataExporterTest extends KernelTestCase
         $line = $session->getExercises()[0];
         $line->logSet(SetType::Warmup, 1, 10, Load::fromInput('40', WeightUnit::Kg), null, null, new \DateTimeImmutable('-1 day'));
         $set = $line->logSet(SetType::Work, 1, 5, Load::fromInput('82.5', WeightUnit::Kg), null, '8', new \DateTimeImmutable('-1 day'), 95);
-        $set->recordDrops([['reps' => 4, 'load' => null, 'loadLabel' => 'PDC']]);
+        $set->recordDrops([['reps' => 4, 'load' => null, 'loadLabel' => 'PDC', 'rpe' => '9.5']]);
         $rest = new RestTimer($set, 120, new \DateTimeImmutable('-1 day'));
         $rest->stop(new \DateTimeImmutable());
         $em->persist($rest);
@@ -104,7 +104,7 @@ final class PersonalDataExporterTest extends KernelTestCase
         $sets = $session['exercises'][0]['sets'];
         self::assertSame([[SetType::Warmup, 10, '40'], [SetType::Work, 5, '82.5']], array_map(static fn (array $set): array => [$set['type'], $set['reps'], $set['load']], $sets));
         self::assertSame(WeightUnit::Kg, $sets[1]['loadUnit']);
-        self::assertSame([['reps' => 4, 'load' => null, 'loadUnit' => null, 'loadLabel' => 'PDC']], $sets[1]['drops']);
+        self::assertSame([['reps' => 4, 'load' => null, 'loadUnit' => null, 'loadLabel' => 'PDC', 'rpe' => '9.5']], $sets[1]['drops']);
         self::assertSame([null, 95], array_column($sets, 'durationSeconds'));
         self::assertTrue($prescription['timed']);
 

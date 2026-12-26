@@ -1,4 +1,4 @@
-{#- The drops of `set` under its row in a table of sets (number, reps, load, then `columns_left` columns a drop has no value for: the RPE and the time are the whole set's). -#}
+{#- The drops of `set` under its row in a table of sets (number, reps, load, RPE, then `columns_left` columns a drop has no value for: the time is the whole set's). -#}
 {% for drop in set.drops %}
     <tr class="text-muted-foreground" data-test="set-{{ set.setNumber }}-drop-{{ drop.position }}">
         <th scope="row" class="pe-2 pb-2 text-start font-normal">
@@ -7,6 +7,7 @@
         </th>
         <td class="pe-2 pb-2">{{ drop.reps }}</td>
         <td class="pe-2 pb-2 wrap-anywhere">{{ drop.load ? drop.load|load : drop.loadLabel }}</td>
-        <td colspan="{{ columns_left }}"></td>
+        <td class="pe-2 pb-2">{{ drop.rpe ? drop.rpe|format_number : '—' }}</td>
+        {% if columns_left > 0 %}<td colspan="{{ columns_left }}"></td>{% endif %}
     </tr>
 {% endfor %}

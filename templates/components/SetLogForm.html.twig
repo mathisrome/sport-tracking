@@ -34,11 +34,7 @@
             'aria-label': row_label,
         }|merge(focus_target == 'form' ? {'data-focus-after-render': 'true'} : {})}) }}
             {{ number_cell }}
-            {{ include('workout_session/_set_fields.html.twig', {form: form, reps_hint: this.repsHint, label_keyboard: this.hasLoadLabel, test: 'set'}, with_context: false) }}
-            <div class="grid gap-2">
-                {{ form_label(form.rpe, null, {label_attr: {class: 'sr-only'}}) }}
-                {{ form_widget(form.rpe, {attr: {class: 'h-11 px-2 text-base tabular-nums', placeholder: this.rpeHint, 'data-test': 'set-rpe'}}) }}
-            </div>
+            {{ include('workout_session/_set_fields.html.twig', {form: form, reps_hint: this.repsHint, label_keyboard: this.hasLoadLabel, rpe_hint: this.rpeHint, test: 'set'}, with_context: false) }}
             <div>
                 {#- No :disabled with data-loading: addAttribute(disabled) removes the attribute once the request ends. -#}
                 <twig:Button
@@ -71,7 +67,6 @@
                 <div class="col-span-full {{ grid }}" role="group" aria-label="{{ drop_label }}" data-test="set-drop-{{ loop.index }}">
                     <span class="flex h-11 items-center justify-center text-sm font-semibold text-muted-foreground tabular-nums" aria-hidden="true">{{ 'workout.set.drop_short'|trans({'%drop%': loop.index}) }}</span>
                     {{ include('workout_session/_set_fields.html.twig', {form: drop, label_keyboard: this.hasLoadLabel(drop.vars.name), test: 'set-drop'}, with_context: false) }}
-                    <span></span>
                     <twig:Button type="button" variant="ghost" size="icon-lg" class="size-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="removeDrop" data-live-index-param="{{ drop.vars.name }}" data-loading="{{ busy }}" aria-label="{{ remove_label }}" data-test="set-drop-remove">
                         <twig:ux:icon name="lucide:trash-2" class="size-4" />
                     </twig:Button>
@@ -79,6 +74,7 @@
                         <div class="col-span-full grid gap-2" data-test="set-drop-errors">
                             {{ form_errors(drop.reps) }}
                             {{ form_errors(drop.load) }}
+                            {{ form_errors(drop.rpe) }}
                         </div>
                     {% endif %}
                 </div>
@@ -146,6 +142,7 @@
                     <span class="flex justify-center font-semibold tabular-nums" aria-hidden="true">{{ 'workout.set.drop_short'|trans({'%drop%': drop.position}) }}</span>
                     <span class="tabular-nums" data-test="set-drop-reps">{{ drop.reps }}</span>
                     <span class="wrap-anywhere tabular-nums" data-test="set-drop-load">{{ drop.load ? drop.load|load : drop.loadLabel }}</span>
+                    <span class="tabular-nums" data-test="set-drop-rpe">{{ drop.rpe ? drop.rpe|format_number : '–' }}</span>
                 </div>
             {% endfor %}
         </div>

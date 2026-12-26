@@ -163,7 +163,7 @@ final class TrainingLogFixtures extends Fixture implements DependentFixtureInter
                 $numeric = Load::tryFromInput($load, WeightUnit::Kg);
                 $set = $exercise->logSet(SetType::Work, $number + 1, $reps, $numeric, $load, $rpe, $finishedAt, \is_int($timeOrDrops) ? $timeOrDrops : null);
                 $set->recordDrops(array_map(
-                    static fn (array $drop): array => ['reps' => $drop[0], 'load' => Load::tryFromInput($drop[1], WeightUnit::Kg), 'loadLabel' => $drop[1]],
+                    static fn (array $drop): array => ['reps' => $drop[0], 'load' => Load::tryFromInput($drop[1], WeightUnit::Kg), 'loadLabel' => $drop[1], 'rpe' => null],
                     \is_array($timeOrDrops) ? $timeOrDrops : [],
                 ));
             }

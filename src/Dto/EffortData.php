@@ -13,11 +13,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Reps and the load they were done at, as the athlete types them for a set (SetLogData) or one of its drops
- * (SetDropData): the load is either a number in the profile unit ("82,5", the decimal comma accepted) or a free
- * label. It is required ("PDC" for bodyweight).
+ * Reps, the load they were done at and their RPE, as the athlete types them for a set (SetLogData) or one of its
+ * drops (SetDropData), the decimal comma accepted: the load is either a number in the profile unit ("82,5") or a
+ * free label. It is required ("PDC" for bodyweight), the RPE isn't by itself.
  */
-abstract class RepsAndLoadData
+abstract class EffortData
 {
     /** Looks like a number (digits, separators, a sign): then it has to be a valid load, never a label. */
     private const string NUMERIC_PATTERN = '/^[\d\s.,+-]+$/';
@@ -29,6 +29,9 @@ abstract class RepsAndLoadData
     #[Assert\NotBlank(message: 'set_log.load_required', normalizer: 'trim')]
     #[Assert\Length(max: 50)]
     public ?string $load = null;
+
+    #[Assert\Regex(pattern: '/^(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)$/', message: 'set_log.rpe_invalid')]
+    public ?string $rpe = null;
 
     /**
      * A numeric load, in $unit; null for a label or no load.
@@ -60,6 +63,19 @@ abstract class RepsAndLoadData
         return null !== $load && 1 !== preg_match(self::NUMERIC_PATTERN, $load);
     }
 
+    /**
+     * @return numeric-string|null "8.5" for "8,5"
+     */
+    public function rpeValue(): ?string
+    {
+        $rpe = BlankText::toNull($this->rpe);
+        if (null === $rpe || !is_numeric($rpe = str_replace(',', '.', $rpe))) {
+            return null;
+        }
+
+        return $rpe;
+    }
+
     #[Assert\Callback]
     public function validateLoad(ExecutionContextInterface $context): void
     {
@@ -77,5 +93,7 @@ abstract class RepsAndLoadData
         $this->reps = $logged->getReps();
         $load = $logged->getLoad();
         $this->load = $load instanceof Load ? str_replace('.', $decimalSeparator, $load->in($unit)) : $logged->getLoadLabel();
+        $rpe = $logged->getRpe();
+        $this->rpe = null === $rpe ? null : str_replace('.', $decimalSeparator, rtrim(rtrim($rpe, '0'), '.'));
     }
 }

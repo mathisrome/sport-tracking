@@ -94,19 +94,19 @@ class SetLog
     /**
      * Replaces the drops by $drops, in the order performed; an empty list removes them.
      *
-     * @param list<array{reps: int, load: ?Load, loadLabel: ?string}> $drops
+     * @param list<array{reps: int, load: ?Load, loadLabel: ?string, rpe: ?numeric-string}> $drops
      */
     public function recordDrops(array $drops): void
     {
         // By position, the rows kept: Doctrine inserts before it deletes, and would break the unique index.
         $recorded = $this->getDrops();
-        foreach ($drops as $index => ['reps' => $reps, 'load' => $load, 'loadLabel' => $loadLabel]) {
+        foreach ($drops as $index => ['reps' => $reps, 'load' => $load, 'loadLabel' => $loadLabel, 'rpe' => $rpe]) {
             $drop = $recorded[$index] ?? null;
             if (!$drop instanceof SetDrop) {
                 $drop = new SetDrop($this, $index + 1);
                 $this->drops->add($drop);
             }
-            $drop->record($reps, $load, $loadLabel);
+            $drop->record($reps, $load, $loadLabel, $rpe);
         }
         foreach (\array_slice($recorded, \count($drops)) as $removed) {
             $this->drops->removeElement($removed);
@@ -117,7 +117,7 @@ class SetLog
      * What was performed, its drops included, the load as shown in $unit, to tell a correction from the same values validated again
      * (a load shown converted, since the athlete changed their unit, included).
      *
-     * @return array{?int, ?string, ?string, ?float, ?int, list<array{int, ?string, ?string}>}
+     * @return array{?int, ?string, ?string, ?float, ?int, list<array{int, ?string, ?string, ?float}>}
      */
     public function getPerformance(WeightUnit $unit): array
     {
@@ -127,7 +127,7 @@ class SetLog
             $this->loadLabel,
             null === $this->rpe ? null : (float) $this->rpe,
             $this->durationSeconds,
-            array_map(static fn (SetDrop $drop): array => [$drop->getReps(), $drop->getLoad()?->in($unit), $drop->getLoadLabel()], $this->getDrops()),
+            array_map(static fn (SetDrop $drop): array => [$drop->getReps(), $drop->getLoad()?->in($unit), $drop->getLoadLabel(), null === $drop->getRpe() ? null : (float) $drop->getRpe()], $this->getDrops()),
         ];
     }
 

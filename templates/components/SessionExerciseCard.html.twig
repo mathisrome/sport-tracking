@@ -145,7 +145,7 @@
                                                         <td class="py-2 pe-2">{{ set.rpe ? set.rpe|format_number : '—' }}</td>
                                                         {% if p.timed %}<td class="py-2 pe-2" data-test="exercise-previous-time">{{ set.durationSeconds ? set.durationSeconds|set_time : '—' }}</td>{% endif %}
                                                     </tr>
-                                                    {{ include('workout_session/_drop_rows.html.twig', {set: set, columns_left: p.timed ? 2 : 1}, with_context: false) }}
+                                                    {{ include('workout_session/_drop_rows.html.twig', {set: set, columns_left: p.timed ? 1 : 0}, with_context: false) }}
                                                 {% endfor %}
                                             </tbody>
                                         </table>

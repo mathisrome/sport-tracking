@@ -191,13 +191,14 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->setRow($press, SetType::Warmup, 1)->render();
         self::assertSelectorNotExists('[data-test="set-add-drop"]', 'Nor on a warm-up.');
 
-        // Two rows added, the first removed: the other keeps its values. Nothing is stored before "Validate".
+        // A first row is open; one more, the first removed: the other keeps its values. Nothing is stored before "Validate".
         $row = $this->setRow($press, SetType::Work, 1);
-        $row->call('addDrop');
+        $row->render();
         self::assertSelectorExists('[data-test="set-drop-1"][aria-label="Drop 1 de la série 1"]');
-        self::assertSelectorNotExists('[data-test="set-drop-errors"]', 'Nothing typed yet.');
-        self::assertSelectorExists('[data-test="set-add-drop"][data-focus-after-render]');
+        self::assertSelectorNotExists('[data-test="set-drop-2"]');
         $row->call('addDrop');
+        self::assertSelectorExists('[data-test="set-drop-2"]');
+        self::assertSelectorExists('[data-test="set-add-drop"][data-focus-after-render]');
         $row->set($name.'.drops.1.reps', '5')->set($name.'.drops.1.load', '30');
         $row->call('removeDrop', ['index' => 0]);
         self::assertSelectorExists('[data-test="set-drop-1"] input[data-test="set-drop-reps"][value="5"]');
@@ -215,10 +216,11 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="set-drop-1"] [data-test="set-drop-errors"]');
         self::assertSelectorNotExists('[data-test="set-drop-2"] [data-test="set-drop-errors"]');
 
-        $row->set($name.'.drops.1.reps', '5')->set($name.'.drops.1.load', '32,5')->set($name.'.drops.2.reps', '8')->set($name.'.drops.2.load', 'PDC');
+        $row->set($name.'.drops.1.reps', '5')->set($name.'.drops.1.load', '32,5')->set($name.'.drops.1.rpe', '9,5')->set($name.'.drops.2.reps', '8')->set($name.'.drops.2.load', 'PDC');
         $row->call('save');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="set-drop-1"]', '32,5 kg');
+        self::assertSelectorTextSame('[data-test="set-drop-1"] [data-test="set-drop-rpe"]', '9,5');
         self::assertSelectorTextContains('[data-test="set-drop-2"]', 'PDC');
         self::assertCount(1, $this->reloadExercise($press)->getSetLogs(SetType::Work));
         self::assertNotNull(self::getContainer()->get(RestTimerManager::class)->current($this->reloadSession($session))->offered, 'One rest, after the whole set.');
@@ -227,6 +229,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row = $this->setRow($press, SetType::Work, 1);
         $row->call('edit');
         self::assertSelectorExists('[data-test="set-drop-1"] input[data-test="set-drop-load"][value="32,5"]');
+        self::assertSelectorExists('[data-test="set-drop-1"] input[data-test="set-drop-rpe"][value="9,5"]');
         self::assertSelectorExists('[data-test="set-drop-2"] input[data-test="set-drop-load"][inputmode="text"][value="PDC"]');
         self::assertSelectorTextContains('[data-test="set-remove"]', 'Supprimer la série');
         $row->call('removeDrop', ['index' => 0]);
@@ -242,6 +245,33 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSame([], $this->reloadExercise($press)->getSetLog(SetType::Work, 1)?->getDrops(), 'A drop set without a drop stays valid.');
     }
 
+    public function testADropLeftEmptyIsNoneAndAFilledOneNeedsItsRpeWhenItIsRequired(): void
+    {
+        $this->prescribeDropSet();
+        $this->requireRpe(true);
+        $this->client->loginUser($this->athlete);
+        $press = $this->start()->getExercises()[0];
+        $row = $this->setRow($press, SetType::Work, 1);
+        $name = $this->formName($press, SetType::Work, 1);
+        $row->set($name.'.reps', '14')->set($name.'.load', '40')->set($name.'.rpe', '10');
+        $row->call('save');
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->reloadExercise($press)->getSetLog(SetType::Work, 1)?->getDrops());
+
+        $row = $this->setRow($press, SetType::Work, 2);
+        $name = $this->formName($press, SetType::Work, 2);
+        foreach (['reps' => '14', 'load' => '40', 'rpe' => '10', 'drops.0.reps' => '5', 'drops.0.load' => '30'] as $field => $value) {
+            $row->set($name.'.'.$field, $value);
+        }
+        $row->call('save');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-test="set-drop-errors"]', 'Indiquez le RPE du drop');
+        self::assertSelectorNotExists('[data-test="set-errors"]');
+        $row->set($name.'.drops.0.rpe', '9');
+        $row->call('save');
+        self::assertSame(['9.0'], array_map(static fn (SetDrop $drop): ?string => $drop->getRpe(), $this->reloadExercise($press)->getSetLog(SetType::Work, 2)?->getDrops() ?? []));
+    }
+
     public function testATimedDropSetKeepsItsTimeAndItsDrops(): void
     {
         $this->prescribeDropSet(timed: true);
@@ -249,7 +279,6 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $press = $this->start()->getExercises()[0];
         $name = $this->formName($press, SetType::Work, 1);
         $row = $this->setRow($press, SetType::Work, 1);
-        $row->call('addDrop');
         foreach (['reps' => '12', 'load' => '40', 'minutes' => '1', 'seconds' => '5', 'drops.0.reps' => '6', 'drops.0.load' => '30'] as $field => $value) {
             $row->set($name.'.'.$field, $value);
         }
@@ -266,23 +295,25 @@ final class WorkoutSessionControllerTest extends WebTestCase
     {
         $this->prescribeDropSet();
         $session = $this->completedSession('-3 days', [[12, '40', '9'], [14, '40', '10']]);
-        $session->getExercises()[0]->getSetLog(SetType::Work, 2)?->recordDrops([['reps' => 5, 'load' => Load::fromInput('30', WeightUnit::Kg), 'loadLabel' => null], ['reps' => 8, 'load' => null, 'loadLabel' => 'PDC']]);
+        $session->getExercises()[0]->getSetLog(SetType::Work, 2)?->recordDrops([['reps' => 5, 'load' => Load::fromInput('30', WeightUnit::Kg), 'loadLabel' => null, 'rpe' => '9.5'], ['reps' => 8, 'load' => null, 'loadLabel' => 'PDC', 'rpe' => null]]);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
         $recap = \sprintf('/sessions/%d/recap', $session->getId());
 
         $this->client->loginUser($this->athlete);
         $crawler = $this->client->request('GET', $recap);
-        self::assertSame(['12 × 40 kg (RPE 9)', '14 × 40 kg (RPE 10), drop 5 × 30 kg, drop 8 × PDC'], $crawler->filter('[data-test="workout-recap-set"]')->each(static fn (Crawler $set): string => $set->text()));
+        self::assertSame(['12 × 40 kg (RPE 9)', '14 × 40 kg (RPE 10), drop 5 × 30 kg (RPE 9,5), drop 8 × PDC'], $crawler->filter('[data-test="workout-recap-set"]')->each(static fn (Crawler $set): string => $set->text()));
         self::assertSelectorTextSame('[data-test="workout-recap-sets"]', '2');
         $this->client->request('GET', '/progress?exercise='.$session->getExercises()[0]->getExercise()->getId());
         self::assertSelectorTextContains('[data-test="progress-session-sets"]', '14 × 40 kg, drop 5 × 30 kg, drop 8 × PDC');
         $this->card($this->start()->getExercises()[0])->render();
         self::assertSelectorTextContains('[data-test="exercise-previous-sets"] [data-test="set-2-drop-1"]', '30 kg');
+        self::assertSelectorTextContains('[data-test="exercise-previous-sets"] [data-test="set-2-drop-1"]', '9,5');
         self::assertSelectorTextContains('[data-test="exercise-previous-sets"] [data-test="set-2-drop-2"]', 'PDC');
 
         $this->client->loginUser($this->coach);
         $this->client->request('GET', $recap);
         self::assertSelectorTextContains('[data-test="workout-review-set-2"] + [data-test="set-2-drop-1"]', '30 kg');
+        self::assertSelectorTextContains('[data-test="workout-review-set-2"] + [data-test="set-2-drop-1"]', '9,5');
         self::assertSelectorTextSame('[data-test="workout-review-sets"]', '2');
         self::assertSelectorTextSame('[data-test="workout-review-reps"]', '26');
     }

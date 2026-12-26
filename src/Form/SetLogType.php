@@ -23,17 +23,13 @@ final class SetLogType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        self::addRepsAndLoad($builder);
+        self::addEffort($builder, $options['rpe_required']);
         $builder
-            ->add('rpe', TextType::class, [
-                'label' => 'workout.set.field.rpe',
-                'required' => $options['rpe_required'],
-                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4],
-            ])
             // Rows added and removed by SetLogForm: the keys tell them apart.
             ->add('drops', CollectionType::class, [
                 'label' => false,
                 'entry_type' => SetDropType::class,
+                'entry_options' => ['required' => false], // A row left empty is no drop.
                 'allow_add' => true,
                 'allow_delete' => true,
                 'prototype' => false,
@@ -54,11 +50,11 @@ final class SetLogType extends AbstractType
     }
 
     /**
-     * The two fields a set and each of its drops share.
+     * The fields a set and each of its drops share.
      *
      * @param FormBuilderInterface<covariant mixed> $builder
      */
-    public static function addRepsAndLoad(FormBuilderInterface $builder): void
+    public static function addEffort(FormBuilderInterface $builder, bool $rpeRequired = false): void
     {
         $builder
             ->add('reps', IntegerType::class, [
@@ -69,6 +65,11 @@ final class SetLogType extends AbstractType
                 'label' => 'workout.set.field.load',
                 'required' => false,
                 'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 50],
+            ])
+            ->add('rpe', TextType::class, [
+                'label' => 'workout.set.field.rpe',
+                'required' => $rpeRequired,
+                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4],
             ]);
     }
 

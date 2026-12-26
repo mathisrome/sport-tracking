@@ -18,7 +18,7 @@ final class SetDropType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
-        SetLogType::addRepsAndLoad($builder);
+        SetLogType::addEffort($builder);
     }
 
     public function configureOptions(OptionsResolver $resolver): void

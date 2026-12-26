@@ -112,8 +112,8 @@ final readonly class WorkoutSessionRecorder
                 $data->durationSeconds(),
             );
             $set->recordDrops(array_map(
-                static fn (SetDropData $drop): array => ['reps' => (int) $drop->reps, 'load' => $drop->toLoad($unit), 'loadLabel' => $drop->loadLabel()],
-                array_values($data->drops),
+                static fn (SetDropData $drop): array => ['reps' => (int) $drop->reps, 'load' => $drop->toLoad($unit), 'loadLabel' => $drop->loadLabel(), 'rpe' => $drop->rpeValue()],
+                $data->filledDrops(),
             ));
             $this->flushChange($session, $wasSkipped || $set->getPerformance($unit) !== $before);
             // A set added once the session is over corrects it: nobody rests after it.

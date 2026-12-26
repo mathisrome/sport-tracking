@@ -203,6 +203,7 @@ erDiagram
         int set_log_id FK
         int position "1, 2… dans l'ordre d'exécution"
         int reps "0–200"
+        decimal rpe "nullable, 1–10 pas 0,5"
         decimal load "nullable, valeur tapée"
         string load_unit "nullable, kg | lb, requis si load"
         string load_label "nullable : PDC, élastiques"
@@ -314,7 +315,7 @@ progression par exercice (A7).
    la saisie.
    **Drops d'un drop set** (`set_drop`, révision du 26/12/2026) : rattachés à leur série plutôt
    qu'enregistrés comme des séries de plus, qui fausseraient le nombre de séries, le volume et le repos.
-   Une série et ses drops comptent pour une série, avec un seul RPE et un seul repos, lancé à la fin.
+   Une série et ses drops comptent pour une série, avec un seul repos, lancé à la fin ; chaque drop a son RPE.
    Volume, records et statistiques ne lisent que la série elle-même.
 4. **`session_exercise.source_program_exercise_id`** (ajouté) : lien nullable vers la ligne
    prescrite d'origine (écart prescrit / réalisé). `ON DELETE SET NULL` : l'historique reste

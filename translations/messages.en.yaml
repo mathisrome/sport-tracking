@@ -709,6 +709,7 @@ workout:
         set: "%reps% × %load%"
         set_with_rpe: "%reps% × %load% (RPE %rpe%)"
         drop: "drop %reps% × %load%"
+        drop_with_rpe: "drop %reps% × %load% (RPE %rpe%)"
         prescribed: Prescribed
         prescribed_rpe: RPE %rpe%
         prescribed_percent_rm: "%percent%% of max"

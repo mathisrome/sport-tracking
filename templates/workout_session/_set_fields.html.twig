@@ -1,4 +1,4 @@
-{#- The reps and load fields of a set or of one of its drops (SetLogForm), in their two columns: `form` holds the two, `reps_hint` is shown in the empty reps field, `label_keyboard` when the load typed is a label, `test` prefixes the data-test. -#}
+{#- The reps, load and RPE fields of a set or of one of its drops (SetLogForm), in their three columns: `form` holds them, `reps_hint` and `rpe_hint` are shown in the empty fields, `label_keyboard` when the load typed is a label, `test` prefixes the data-test. -#}
 <div class="grid gap-2">
     {{ form_label(form.reps, null, {label_attr: {class: 'sr-only'}}) }}
     {{ form_widget(form.reps, {attr: {class: 'h-11 px-2 text-base tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none', placeholder: reps_hint|default(null), 'data-test': test ~ '-reps'}}) }}
@@ -20,4 +20,8 @@
             <span class="sr-only">{{ 'workout.set.load_keyboard'|trans }}</span>
         </button>
     </div>
+</div>
+<div class="grid gap-2">
+    {{ form_label(form.rpe, null, {label_attr: {class: 'sr-only'}}) }}
+    {{ form_widget(form.rpe, {attr: {class: 'h-11 px-2 text-base tabular-nums', placeholder: rpe_hint|default(null), 'data-test': test ~ '-rpe'}}) }}
 </div>

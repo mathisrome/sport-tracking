@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig\Components;
 
+use App\Dto\SetDropData;
 use App\Dto\SetLogData;
 use App\Entity\SessionExercise;
 use App\Entity\SetLog;
@@ -142,11 +143,6 @@ final class SetLogForm extends AbstractController
             return;
         }
         $rows = $this->dropRows();
-        if ($this->isValidated) {
-            // The errors on screen stay, but the new row doesn't show its fields as missing before anything is typed.
-            $this->isValidated = false;
-            $this->validatedFields = $this->fieldPaths($rows);
-        }
         $rows[[] === $rows ? 0 : max(array_keys($rows)) + 1] = [];
         $this->formValues['drops'] = $rows;
         $this->saved = false;
@@ -164,14 +160,11 @@ final class SetLogForm extends AbstractController
     }
 
     /**
-     * Whether the row offers "+ Drop": a work set of an exercise prescribed as a drop set. A set without any drop
-     * stays valid: the coach may want one on the last set only.
+     * Whether the row offers "+ Drop".
      */
     public function canAddDrop(): bool
     {
-        return SetType::Work === $this->type
-            && SetTechnique::DropSet === $this->exercise->getPrescription()->getTechnique()
-            && \count($this->dropRows()) < SetLogData::MAX_DROPS;
+        return $this->takesDrops() && \count($this->dropRows()) < SetLogData::MAX_DROPS;
     }
 
     /**
@@ -299,6 +292,15 @@ final class SetLogForm extends AbstractController
     }
 
     /**
+     * A work set of an exercise prescribed as a drop set. One without any drop stays valid: the coach may want one
+     * on the last set only.
+     */
+    private function takesDrops(): bool
+    {
+        return SetType::Work === $this->type && SetTechnique::DropSet === $this->exercise->getPrescription()->getTechnique();
+    }
+
+    /**
      * The drops being typed, by row; written by the browser.
      *
      * @return array<int, array<mixed>>
@@ -308,23 +310,6 @@ final class SetLogForm extends AbstractController
         $rows = $this->formValues['drops'] ?? null;
 
         return \is_array($rows) ? array_filter($rows, static fn (mixed $row, int|string $index): bool => \is_int($index) && \is_array($row), \ARRAY_FILTER_USE_BOTH) : [];
-    }
-
-    /**
-     * The fields of the set and of its drops $rows, as named in $validatedFields.
-     *
-     * @param array<int, array<mixed>> $rows
-     *
-     * @return list<string>
-     */
-    private function fieldPaths(array $rows): array
-    {
-        $paths = ['reps', 'load', 'rpe', ...($this->isTimed() ? ['minutes', 'seconds'] : [])];
-        foreach (array_keys($rows) as $row) {
-            array_push($paths, \sprintf('drops.%d.reps', $row), \sprintf('drops.%d.load', $row));
-        }
-
-        return array_map(fn (string $path): string => $this->getFormName().'.'.$path, $paths);
     }
 
     /**
@@ -348,6 +333,10 @@ final class SetLogForm extends AbstractController
         // Read again on each request: the coach may have changed it since the page was opened. Never on a timed set.
         $rpeRequired = !$this->isTimed() && $this->rpeRequirement->isRequiredFor($this->exercise->getSession()->getAthlete());
         $data = $set instanceof SetLog ? SetLogData::fromSetLog($set, $this->viewer()->getWeightUnit(), $this->decimalSeparator(), $rpeRequired) : new SetLogData($this->type, $rpeRequired);
+        if (!$set instanceof SetLog && $this->takesDrops()) {
+            // Typed once the whole drop set is done: its first drop is there to fill, or to leave empty.
+            $data->drops = [new SetDropData()];
+        }
 
         return $this->formFactory->createNamed(
             \sprintf('set_%d_%s_%d', $this->exercise->getId(), $this->type->value, $this->number),

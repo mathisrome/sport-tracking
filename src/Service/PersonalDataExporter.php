@@ -237,6 +237,7 @@ final readonly class PersonalDataExporter
                         'load' => $drop->getLoad()?->value,
                         'loadUnit' => $drop->getLoad()?->unit,
                         'loadLabel' => $drop->getLoadLabel(),
+                        'rpe' => $drop->getRpe(),
                     ], $set->getDrops()),
                 ], array_merge(...array_map($line->getSetLogs(...), SetType::cases()))),
             ], $session->getExercises()),
