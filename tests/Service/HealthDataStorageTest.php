@@ -15,6 +15,7 @@ use App\Enum\WellnessCriterion;
 use App\Enum\WellnessRating;
 use App\Repository\WellnessCheckInRepository;
 use App\Service\PersonalDataExporter;
+use App\Service\SessionCommenter;
 use App\Service\WellnessCheckInRecorder;
 use App\Service\WorkoutSessionRecorder;
 use App\Tests\Support\CreatesExercises;
@@ -63,6 +64,7 @@ final class HealthDataStorageTest extends KernelTestCase
         $feedback->sessionRpe = 8;
         $feedback->note = 'Genou qui tire';
         $recorder->saveFeedback($this->session, $feedback);
+        self::getContainer()->get(SessionCommenter::class)->save($this->session, 'Ménagez ce genou');
     }
 
     public function testTheDatabaseHoldsNoneOfItInClear(): void
@@ -77,6 +79,7 @@ final class HealthDataStorageTest extends KernelTestCase
         foreach ([
             ...$checkIn,
             'session' => $connection->fetchOne('SELECT athlete_note_encrypted FROM workout_session WHERE id = ?', [$id]),
+            'comment' => $connection->fetchOne('SELECT coach_comment FROM workout_session WHERE id = ?', [$id]),
             'exercise' => $connection->fetchOne('SELECT athlete_note_encrypted FROM session_exercise WHERE session_id = ?', [$id]),
         ] as $column => $value) {
             self::assertMatchesRegularExpression('~^v1:[A-Za-z0-9+/]{50,}=*$~', (string) $value, $column);
@@ -95,8 +98,8 @@ final class HealthDataStorageTest extends KernelTestCase
             self::assertSame(WellnessRating::Bad, $checkIn->getRating($criterion));
         }
         self::assertSame(
-            ['Nuit courte', 'Genou qui tire', 'Épaule douloureuse'],
-            [$checkIn->getNote(), $session->getAthleteNote(), $session->getExercises()[0]->getAthleteNote()],
+            ['Nuit courte', 'Genou qui tire', 'Épaule douloureuse', 'Ménagez ce genou'],
+            [$checkIn->getNote(), $session->getAthleteNote(), $session->getExercises()[0]->getAthleteNote(), $session->getCoachComment()],
         );
     }
 
@@ -107,7 +110,7 @@ final class HealthDataStorageTest extends KernelTestCase
         self::assertInstanceOf(User::class, $athlete);
         $export = (string) self::getContainer()->get(PersonalDataExporter::class)->export($athlete);
 
-        foreach (['Nuit courte', 'Genou qui tire', 'Épaule douloureuse'] as $note) {
+        foreach (['Nuit courte', 'Genou qui tire', 'Épaule douloureuse', 'Ménagez ce genou', 'coachCommentedAt'] as $note) {
             self::assertStringContainsString($note, $export);
         }
         self::assertStringNotContainsString('"v1:', $export);

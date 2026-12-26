@@ -52,6 +52,9 @@ prescription:
     rest_range: Enter a rest from {{ min }} to {{ max }} seconds.
     percent_rm_range: "Enter a %RM from {{ min }} to {{ max }}."
 
+session_comment:
+    blank: Write your comment.
+
 session_feedback:
     rpe_range: The session RPE goes from {{ min }} to {{ max }}.
     duration_range: "Enter a duration from {{ min }} to {{ max }} minutes."
