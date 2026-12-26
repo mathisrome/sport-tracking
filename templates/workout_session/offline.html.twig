@@ -10,7 +10,7 @@
 
 {% block body %}
     <main class="min-h-svh bg-grouped p-4 pb-0">
-        <div class="mx-auto flex max-w-xl flex-col gap-4">
+        <div class="mx-auto flex max-w-xl flex-col gap-4" data-focus-mode>
             <twig:OfflineSets />
             <h1 class="truncate text-xl font-bold" data-test="offline-day">{{ session.programDay.name }}</h1>
             <twig:OfflinePlayer :session="session" />

@@ -160,10 +160,14 @@ final class OfflineSetsTest extends BrowserTestCase
         self::assertSame([], $checks->touch(phone: true));
 
         $block = $this->page->find('[data-test="offline-block-1"]');
+        $block->find('[data-test="exercise-technique"]')->first()->assertText('Superset');
+        $block->find('[data-test="offline-alternate"]')->assertContains('A + B');
         $typed = $block->find('form[data-type="work"][data-number="1"]');
         $typed->nth(1)->find('[data-test="set-reps"]')->assertValue('9');
         $typed->nth(1)->find('[data-test="set-load"]')->assertValue('PDC');
-        $this->page->find('[data-test="offline-next"]')->click();
+        $this->page->find('[data-test="offline-next"]')->focus();
+        $this->page->press('Enter');
+        $this->page->find('[data-test="offline-previous"]')->assertFocused();
 
         // Refused in the browser, with the server's message.
         $second = $this->page->find('[data-test="offline-block-2"] form[data-type="work"][data-number="1"]');
@@ -174,7 +178,9 @@ final class OfflineSetsTest extends BrowserTestCase
         $second->find('[data-test="set-validate"]')->click();
         $second->find('[data-offline-error="load-invalid"]')->assertVisible();
         $second->find('[data-test="set-load"]')->fill('2 0');
-        $second->find('[data-test="set-validate"]')->click();
+        $second->find('[data-test="set-validate"]')->focus();
+        $this->page->press('Enter');
+        $second->find('[data-test="set-edit"]')->assertFocused();
         $second->find('[data-test="set-edit"]')->assertVisible();
         $this->page->find('[data-test="offline-waiting"]')->assertContains('2');
 

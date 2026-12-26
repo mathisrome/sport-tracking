@@ -23,7 +23,7 @@
         {#- Without a network (`offline`), offline_player_controller.js keeps the set, and locks the row or opens it again. -#}
         {%- set offline_page = this.offline -%}
         {%- set offline_attrs = offline_page ? {
-            class: grid ~ ' rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-offline-locked:**:[input]:border-transparent data-offline-locked:**:[input]:bg-transparent data-offline-locked:**:data-offline-typing:hidden',
+            class: grid ~ ' rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-offline-locked:**:[input]:border-transparent data-offline-locked:**:[input]:bg-transparent data-offline-locked:**:data-offline-typing:hidden data-offline-locked:**:data-[keyboard-toggle-target=input]:pe-2',
             'data-model': false,
             'data-action': 'submit->offline-player#submit input->offline-player#typed',
             'data-live-action-param': false,

@@ -551,6 +551,7 @@ workout:
         description: "Continuez à saisir vos séries : elles sont gardées sur ce téléphone et envoyées au retour du réseau. Les notes, le repos et la fin de séance attendent la connexion."
         waiting: "Séries à envoyer :"
         storage: "Ce navigateur refuse de garder la série. Notez-la, puis validez-la une fois la connexion revenue."
+        alternate: "En alternance, une série de chaque : %exercises%"
         back: Connexion revenue
         back_description: Vous pouvez reprendre la séance.
         resume: Reprendre la séance

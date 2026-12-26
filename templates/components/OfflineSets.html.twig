@@ -13,7 +13,7 @@
             <twig:Alert class="border-warning/30 bg-warning/10 *:[svg]:text-warning">
                 <twig:ux:icon name="lucide:info" />
                 <twig:Alert:Title>{{ 'workout.offline.refused.title'|trans }}</twig:Alert:Title>
-                <twig:Alert:Description class="flex flex-col gap-2">
+                <twig:Alert:Description class="flex flex-col gap-2 text-foreground [&_p:not(:last-child)]:mb-0">
                     <p>{{ 'workout.offline.refused.description'|trans }}</p>
                     <ul class="ms-4 list-disc" data-offline-sets-target="list"></ul>
                     <twig:Button type="button" variant="outline" class="self-start" data-action="offline-sets#dismiss" data-test="offline-refused-dismiss">{{ 'workout.offline.refused.dismiss'|trans }}</twig:Button>

@@ -21,10 +21,7 @@
         <twig:Alert role="none" class="border-success/30 bg-success/10 *:[svg]:text-success" data-offline-player-target="online" data-test="offline-online" hidden>
             <twig:ux:icon name="lucide:circle-check" />
             <twig:Alert:Title>{{ 'workout.offline.back'|trans }}</twig:Alert:Title>
-            <twig:Alert:Description class="flex flex-col gap-2">
-                <p>{{ 'workout.offline.back_description'|trans }}</p>
-                <twig:Button type="button" size="lg" class="h-11 self-start" data-action="offline-player#leave" data-offline-player-message-param="{{ 'workout.unsaved_sets'|trans }}" data-test="offline-resume">{{ 'workout.offline.resume'|trans }}</twig:Button>
-            </twig:Alert:Description>
+            <twig:Alert:Description class="text-foreground">{{ 'workout.offline.back_description'|trans }}</twig:Alert:Description>
         </twig:Alert>
         <p class="text-sm text-muted-foreground" data-offline-player-target="waiting" data-test="offline-waiting" hidden>{{ 'workout.offline.waiting'|trans }} <span class="tabular-nums" data-offline-player-target="count"></span></p>
         <p class="text-sm text-destructive" data-offline-player-target="storage" hidden>{{ 'workout.offline.storage'|trans }}</p>
@@ -34,16 +31,24 @@
         {%- set block_title = 'workout.block.progress'|trans({'%current%': loop.index, '%total%': session_blocks|length}) -%}
         <section class="flex flex-col gap-4" aria-labelledby="offline-block-{{ loop.index }}" data-offline-player-target="block" data-test="offline-block-{{ loop.index }}" {{ loop.index == session.currentBlock ? '' : 'hidden' }}>
             <twig:SectionTitle id="offline-block-{{ loop.index }}">{{ block_title }}</twig:SectionTitle>
+            {#- With a network, the sets of a grouped block come round by round (SessionBlockRounds). -#}
+            {% if block_exercises|length > 1 %}
+                <p class="text-sm" data-test="offline-alternate">{{ 'workout.offline.alternate'|trans({'%exercises%': block_exercises|map(e => e.letter)|join(' + ')}) }}</p>
+            {% endif %}
             {% for exercise in block_exercises %}
                 {%- set session_exercise = exercise -%}
                 {%- set row = player.row(exercise) -%}
-                <twig:Card>
+                {%- set technique = row.technique -%}
+                <twig:Card class="ring-0">
                     <twig:Card:Header>
                         <div class="flex items-start gap-2">
                             <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-base font-semibold">{{ row.letter }}</span>
                             <div class="min-w-0 flex-1">
                                 <twig:Card:Title class="text-base break-words">{{ row.name }}</twig:Card:Title>
-                                {% if session_exercise.skipped %}<twig:Badge variant="warning">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
+                                <div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                                    <span data-test="exercise-muscle">{{- row.prescription.targetMuscle|trans -}}{%- if technique %}, <span data-test="exercise-technique">{{ technique|trans }}</span>{% endif -%}</span>
+                                    {% if session_exercise.skipped %}<twig:Badge variant="warning">{{ 'workout.exercise.skipped'|trans }}</twig:Badge>{% endif %}
+                                </div>
                             </div>
                         </div>
                     </twig:Card:Header>
@@ -76,7 +81,8 @@
         </section>
     {% endfor %}
 
-    <nav class="sticky bottom-0 z-10 -mx-4 grid grid-cols-2 gap-2 border-t bg-grouped px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" aria-label="{{ 'workout.block.navigation'|trans }}" {{ session_blocks|length < 2 ? 'hidden' }}>
+    <nav data-workout-nav data-controller="tab-bar" data-offline-player-target="nav" data-action="focusin@document->tab-bar#reveal" class="sticky bottom-0 z-10 -mx-4 grid grid-cols-2 gap-2 border-t bg-grouped px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]" aria-label="{{ 'workout.block.navigation'|trans }}" {{ session_blocks|length < 2 ? 'hidden' }}>
+        <twig:Button type="button" size="lg" class="col-span-2 h-11" data-action="offline-player#leave" data-offline-player-target="online" data-offline-player-message-param="{{ 'workout.unsaved_sets'|trans }}" data-test="offline-resume" hidden>{{ 'workout.offline.resume'|trans }}</twig:Button>
         <twig:Button type="button" variant="outline" size="lg" class="col-start-1 h-11" data-action="offline-player#previous" data-offline-player-target="previous" data-test="offline-previous">
             <twig:ux:icon name="lucide:chevron-left" data-icon="inline-start" />
             {{ 'workout.block.previous'|trans }}

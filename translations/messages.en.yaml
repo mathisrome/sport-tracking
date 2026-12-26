@@ -551,6 +551,7 @@ workout:
         description: "Keep entering your sets: they stay on this phone and are sent once the network is back. Notes, rests and the end of the session wait for the connection."
         waiting: "Sets to send:"
         storage: "This browser refuses to keep the set. Write it down, then validate it once the connection is back."
+        alternate: "Alternate, one set of each: %exercises%"
         back: Connection is back
         back_description: You can resume the session.
         resume: Resume the session

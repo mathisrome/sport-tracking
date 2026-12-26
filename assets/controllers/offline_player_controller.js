@@ -9,7 +9,7 @@ const RETRY_DELAY = 20_000;
  * by itself when the page was opened with a network and nothing is being typed.
  */
 export default class extends Controller {
-    static targets = ['block', 'previous', 'next', 'offline', 'online', 'waiting', 'count', 'storage'];
+    static targets = ['block', 'nav', 'previous', 'next', 'offline', 'online', 'waiting', 'count', 'storage'];
     static values = { url: String, sessionUrl: String, setUrl: String, block: Number, unit: String };
 
     connect() {
@@ -118,15 +118,26 @@ export default class extends Controller {
         this.blockTargets.forEach((block, index) => {
             block.hidden = index + 1 !== this.blockValue;
         });
+        const { activeElement } = document;
         this.previousTarget.hidden = 1 === this.blockValue;
         this.nextTarget.hidden = this.blockValue >= this.blockTargets.length;
+        // The button pressed is gone: the other one takes the focus.
+        if (this.nextTarget === activeElement && this.nextTarget.hidden) {
+            this.previousTarget.focus();
+        } else if (this.previousTarget === activeElement && this.previousTarget.hidden) {
+            this.nextTarget.focus();
+        }
     }
 
     /** "Add a set": the page has a few rows more than prescribed, hidden. */
     add({ currentTarget }) {
-        const spare = this.spares(currentTarget.dataset.offlineAdd);
-        spare[0].hidden = false;
-        currentTarget.hidden = 1 === spare.length;
+        const [row, ...others] = this.spares(currentTarget.dataset.offlineAdd);
+        const isPressed = currentTarget === document.activeElement;
+        row.hidden = false;
+        currentTarget.hidden = 0 === others.length;
+        if (isPressed && currentTarget.hidden) {
+            row.querySelector('form').focus();
+        }
     }
 
     reveal(form) {
@@ -204,7 +215,11 @@ export default class extends Controller {
             return false;
         }
         this.storageTarget.hidden = true;
+        const isFocused = form.contains(document.activeElement);
         this.lock(form, true);
+        if (isFocused) {
+            form.querySelector('[data-offline-edit]').focus();
+        }
         form.closest('[data-offline-row]').querySelector('[aria-live]').textContent = form.dataset.saved;
         this.keepDrafts();
         this.showWaiting();
@@ -283,7 +298,10 @@ export default class extends Controller {
         // Read after the sets are sent, the copy has them: they are no longer kept here.
         this.reachable = await copyPage(this.urlValue);
         this.showWaiting();
-        this.onlineTarget.hidden = !this.reachable;
+        this.onlineTargets.forEach((element) => {
+            element.hidden = !this.reachable;
+        });
+        this.navTarget.hidden = !this.reachable && this.blockTargets.length < 2;
         this.offlineTarget.hidden = this.reachable;
         if (!this.reachable && this.element.isConnected) {
             clearTimeout(this.timer);
