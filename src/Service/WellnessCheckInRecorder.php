@@ -12,18 +12,17 @@ use App\Enum\SetType;
 use App\Enum\WellnessCriterion;
 use App\Repository\WellnessCheckInRepository;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Lock\LockFactory;
 
 /**
  * How the athlete feels before a session (§4 journey 2, A3), which they may pass. Rights are checked by
- * the caller (WorkoutSessionVoter::PLAY).
+ * the caller (WorkoutSessionVoter::PLAY). Never offered nor kept without the athlete's consent (HealthDataConsent).
  */
 final readonly class WellnessCheckInRecorder
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
         private WellnessCheckInRepository $wellnessCheckInRepository,
-        private LockFactory $lockFactory,
+        private HealthDataConsent $consent,
     ) {
     }
 
@@ -34,6 +33,7 @@ final readonly class WellnessCheckInRecorder
     public function isOffered(WorkoutSession $session): bool
     {
         return $session->isInProgress()
+            && $session->getAthlete()->hasHealthDataConsent()
             && !array_any($session->getExercises(), $this->hasSets(...))
             && !$this->isGiven($session);
     }
@@ -51,10 +51,11 @@ final readonly class WellnessCheckInRecorder
      */
     public function save(WorkoutSession $session, WellnessCheckInData $data): bool
     {
-        $lock = $this->lockFactory->createLock(WorkoutSessionRecorder::lockName($session->getAthlete()));
-        $lock->acquire(true);
+        return $this->consent->locked($session->getAthlete(), function (bool $consented) use ($session, $data): bool {
+            if (!$consented) {
+                throw new \LogicException('The athlete has not consented to their health data being kept.');
+            }
 
-        try {
             $checkIn = $this->wellnessCheckInRepository->findForSession($session);
             if ($data->isEmpty()) {
                 if ($checkIn instanceof WellnessCheckIn) {
@@ -74,9 +75,7 @@ final readonly class WellnessCheckInRecorder
             $this->entityManager->flush();
 
             return true;
-        } finally {
-            $lock->release();
-        }
+        });
     }
 
     private function hasSets(SessionExercise $exercise): bool

@@ -16,12 +16,17 @@ final class HomeController extends AbstractController
 {
     /**
      * For an athlete (a coach included), the session to resume or the next day to launch, their week and
-     * their last session; for a coach and the admin, the way to their own work.
+     * their last session; for a coach and the admin, the way to their own work. Whoever trains is first asked, once,
+     * whether the app may keep their health data (HealthDataController).
      */
     #[Route('/', name: 'app_home', methods: ['GET'])]
     #[IsGranted('ROLE_USER')]
     public function index(#[CurrentUser] User $user, TodayWorkoutProvider $todayWorkoutProvider): Response
     {
+        if ($this->isGranted(User::ROLE_ATHLETE) && !$user->getHealthDataConsentAnsweredAt() instanceof \DateTimeImmutable) {
+            return $this->redirectToRoute('app_health_data');
+        }
+
         return $this->render('home/index.html.twig', [
             'today' => $this->isGranted(User::ROLE_ATHLETE) ? $todayWorkoutProvider->for($user) : null,
             // A coach's and the admin's own work, reached from the first screen.

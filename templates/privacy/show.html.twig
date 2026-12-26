@@ -1,0 +1,38 @@
+{#- What the app keeps about its users (PrivacyController). A change of what the app keeps, or of who sees it, changes this page. -#}
+{% extends 'layout/centered.html.twig' %}
+
+{% block title %}{{ 'privacy.title'|trans }}{% endblock %}
+
+{% block main %}
+    <twig:BackLink href="{{ back.url }}" label="{{ back.label|trans }}" data-test="privacy-back" />
+    <h1 class="text-2xl font-bold">{{ 'privacy.title'|trans }}</h1>
+    <section class="flex flex-col gap-2 text-sm" data-test="privacy-controller">
+        <twig:SectionTitle class="px-0">{{ 'privacy.controller.title'|trans }}</twig:SectionTitle>
+        {% if controller and contact %}
+            <p>{{ 'privacy.controller.name'|trans({'%name%': controller}) }}</p>
+            <p>{{ 'privacy.controller.contact'|trans }} <a href="mailto:{{ contact }}" class="break-words underline underline-offset-4">{{ contact }}</a></p>
+        {% else %}
+            <p>{{ 'privacy.controller.unset'|trans }}</p>
+        {% endif %}
+    </section>
+    {% for section, paragraphs in {
+        age: ['rule'],
+        account: ['data', 'basis', 'login'],
+        training: ['data', 'basis'],
+        health: ['data', 'basis', 'withdraw'],
+        recipients: ['coach', 'admin', 'providers', 'youtube', 'push'],
+        retention: ['account', 'inactive', 'health', 'coach'],
+        cookies: ['use'],
+        rights: ['list', 'app', 'contact'],
+    } %}
+        <section class="flex flex-col gap-2 text-sm" data-test="privacy-{{ section }}">
+            <twig:SectionTitle class="px-0">{{ ('privacy.' ~ section ~ '.title')|trans }}</twig:SectionTitle>
+            {% for paragraph in paragraphs %}
+                <p>{{ ('privacy.' ~ section ~ '.' ~ paragraph)|trans }}</p>
+            {% endfor %}
+        </section>
+    {% endfor %}
+    <p class="text-sm">{{ 'privacy.complaint'|trans }} <a href="https://www.cnil.fr/fr/plaintes" class="underline underline-offset-4">www.cnil.fr/fr/plaintes</a></p>
+{% endblock %}
+
+{% block footer %}{% endblock %}

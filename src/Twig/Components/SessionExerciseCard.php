@@ -177,6 +177,9 @@ final class SessionExerciseCard extends AbstractController
     public function saveNote(): void
     {
         $this->denyUnlessLogging();
+        if (!$this->canWriteNote()) {
+            throw $this->createAccessDeniedException('The athlete has not consented to their health data being kept.');
+        }
         $this->recorder->saveNote($this->exercise, mb_substr($this->note, 0, SessionExercise::NOTE_MAX_LENGTH));
         $this->note = $this->exercise->getAthleteNote() ?? '';
     }
@@ -282,6 +285,14 @@ final class SessionExerciseCard extends AbstractController
     public function canLog(): bool
     {
         return $this->isGranted(WorkoutSessionVoter::LOG, $this->exercise->getSession());
+    }
+
+    /**
+     * A note may tell about a pain: only with the athlete's consent (HealthDataConsent).
+     */
+    public function canWriteNote(): bool
+    {
+        return $this->canLog() && $this->exercise->getSession()->getAthlete()->hasHealthDataConsent();
     }
 
     /**

@@ -184,6 +184,7 @@ invitation:
         register: Créer mon compte
         login: J'ai déjà un compte
     register:
+        age: En créant un compte, vous confirmez avoir au moins 15 ans.
         title: Créer votre compte
         intro: Votre compte sera lié à votre coach, %coach%.
         submit: Créer mon compte et accepter
@@ -545,6 +546,7 @@ workout:
         other_in_progress: "Une autre séance est déjà en cours : la voici."
         finished: "Séance terminée : voici votre récap."
         feedback_saved: Ressenti enregistré.
+        feedback_saved_without_note: "Ressenti enregistré, sans votre note : vous avez retiré votre accord pour la garder."
     block:
         progress: Bloc %current%/%total%
         navigation: Blocs de la séance
@@ -958,3 +960,79 @@ profile:
             deleted: Votre compte a été supprimé.
             wrong_password: Mot de passe incorrect. Votre compte n'a pas été supprimé.
             last_admin: Vous êtes le seul administrateur. Votre compte n'a pas été supprimé.
+
+health_data:
+    title: Données de santé
+    question: Acceptez-vous que l'application garde ce que vous dites de votre corps ?
+    kept:
+        check_in: "Votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation)."
+        notes: Vos notes, où vous pouvez parler d'une douleur.
+    purpose: Elles servent à adapter votre entraînement. Vous les voyez, et votre coach aussi pour ses programmes, tant qu'il vous suit.
+    refusal: "Si vous refusez, vos programmes, séances et séries restent. Seules la forme du jour et les notes disparaissent, même celles déjà enregistrées."
+    age: Vous devez avoir au moins 15 ans pour accepter.
+    change: Vous pouvez changer d'avis depuis votre profil.
+    answered:
+        given: Vous avez accepté le %date%.
+        refused: Vous avez refusé le %date%.
+    status:
+        given: "Forme du jour et notes : vous avez accepté"
+        none: "Forme du jour et notes : vous n'avez pas accepté"
+    action:
+        give: Accepter
+        refuse: Refuser
+        withdraw: Retirer mon accord
+    confirm:
+        title: Effacer votre forme du jour et vos notes ?
+        description: "Toutes celles déjà enregistrées seront effacées, pour vous et pour votre coach. C'est définitif. Vos séances et vos séries restent. Pour garder une copie, téléchargez d'abord vos données depuis votre profil."
+    flash:
+        given: Vous pouvez maintenant indiquer votre forme et écrire des notes.
+        refused: Votre refus est enregistré.
+        erased: Votre forme du jour et vos notes ont été effacées.
+    more: Tout savoir sur vos données
+
+privacy:
+    title: Confidentialité
+    controller:
+        title: Qui est responsable de vos données
+        name: "%name% est responsable des données gardées par Sport Tracking."
+        contact: "Pour toute question ou demande :"
+        unset: Le responsable n'est pas renseigné sur cette installation.
+    age:
+        title: Âge minimum
+        rule: L'application est réservée aux personnes de 15 ans et plus.
+    account:
+        title: Votre compte
+        data: "Nous gardons votre nom, votre e-mail, votre mot de passe (sous une forme illisible), votre photo si vous en ajoutez une, vos réglages, le dernier jour où vous avez utilisé l'application et vos liens avec votre coach ou vos athlètes. Si un coach vous invite, nous gardons l'e-mail qu'il a saisi."
+        basis: "Ces données sont nécessaires au service que vous utilisez (contrat). Seule la photo est facultative."
+        login: "Pour protéger les comptes (intérêt légitime), nous comptons pendant 15 minutes les essais de connexion ratés depuis une même adresse réseau."
+    training:
+        title: Votre entraînement
+        data: "Nous gardons vos programmes, vos séances et vos séries : répétitions, charges, RPE, durée et repos."
+        basis: "C'est l'objet même du service (contrat) : suivre votre entraînement et vous montrer votre progression."
+    health:
+        title: Votre santé
+        data: "Avec votre accord seulement, nous gardons votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation) et vos notes sur vos séances et vos exercices."
+        basis: "Elles servent à adapter votre entraînement. Ce sont des données sensibles : nous vous demandons un accord explicite, et l'application fonctionne sans."
+        withdraw: "Vous pouvez retirer cet accord à tout moment depuis votre profil, rubrique « Mes données ». Ces données sont alors effacées."
+    recipients:
+        title: Qui voit vos données
+        coach: "Votre coach voit les programmes qu'il a écrits pour vous et les séances que vous y faites depuis qu'il vous suit : vos résultats et, avec votre accord, votre forme et vos notes. Il ne voit ni ce qui date d'avant, ni ce que vous faites seul ou avec un autre coach. S'il ne vous suit plus, il n'a plus accès à rien."
+        admin: "L'administrateur gère les comptes. L'application ne lui montre pas vos séances. Les personnes qui entretiennent le serveur peuvent techniquement y accéder."
+        providers: "OVH, notre hébergeur, et Mailjet, qui envoie nos e-mails, traitent des données pour nous. Nous ne vendons rien et ne faisons pas de publicité."
+        youtube: "Si vous ouvrez la vidéo d'un exercice, YouTube (Google) reçoit votre adresse IP. Rien ne lui est envoyé avant."
+        push: "Si vous activez les notifications, elles passent, chiffrées, par le service de votre navigateur (Google, Apple, Mozilla ou Microsoft), qui peut se trouver hors de l'Union européenne."
+    retention:
+        title: Combien de temps
+        account: "Vos données sont gardées tant que votre compte existe. Quand vous le supprimez, elles sont effacées de l'application."
+        inactive: "Un compte inutilisé depuis 2 ans est supprimé, avec ses données. Nous vous prévenons par e-mail au moins 30 jours avant, et il suffit de vous connecter pour le garder. Cette règle ne concerne pas les administrateurs, les coachs qui suivent encore un athlète et les comptes désactivés."
+        health: Votre forme et vos notes sont effacées plus tôt si vous retirez votre accord.
+        coach: "Si vous êtes coach, vos athlètes gardent les programmes que vous leur avez écrits, sans votre nom."
+    cookies:
+        title: Cookies
+        use: "Nous n'utilisons que les cookies nécessaires au fonctionnement : votre connexion et vos préférences d'affichage. Aucun ne sert à vous suivre."
+    rights:
+        title: Vos droits
+        list: "Vous pouvez consulter, corriger, récupérer ou effacer vos données, en limiter l'utilisation ou vous y opposer."
+        app: "Depuis votre profil, vous pouvez modifier vos informations, télécharger vos données et supprimer votre compte."
+        contact: "Pour le reste, écrivez à l'adresse donnée en haut de cette page."
+    complaint: "Si vous pensez que vos droits ne sont pas respectés, vous pouvez vous adresser à la CNIL :"

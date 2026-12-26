@@ -11,7 +11,7 @@
             {{ form_row(form.sessionRpe) }}
             {{ form_row(form.durationMinutes) }}
         </div>
-        {{ form_row(form.note) }}
+        {% if form.note is defined %}{{ form_row(form.note) }}{% endif %}
         {{ form_rest(form) }}
         <div>
             <twig:Button type="submit" data-loading="action(save)|addAttribute(disabled)" data-test="session-feedback-save">{{ 'workout.recap.feedback.save'|trans }}</twig:Button>

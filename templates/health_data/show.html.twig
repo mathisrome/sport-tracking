@@ -1,0 +1,73 @@
+{#- Whether the app may keep the athlete's health data (HealthDataController): asked once before the home page, then opened from the profile. Accepting and refusing weigh the same: two outline buttons, side by side. -#}
+{% extends 'layout/app.html.twig' %}
+
+{% block title %}{{ 'health_data.title'|trans }}{% endblock %}
+
+{% block meta %}
+    {#- Going back after an answer asks the server again: Turbo's copy would still show the previous one. -#}
+    <meta name="turbo-cache-control" content="no-cache">
+{% endblock %}
+
+{% block main %}
+    <div class="flex w-full max-w-3xl flex-col gap-4" data-test="health-data">
+        {% if back_to_profile %}
+            <twig:BackLink href="{{ path('app_profile') }}" label="{{ 'profile.title'|trans }}" data-test="health-data-back" />
+        {% endif %}
+        <twig:PageTitle>{{ 'health_data.title'|trans }}</twig:PageTitle>
+
+        <twig:Card>
+            <twig:Card:Content class="flex flex-col gap-4 text-sm">
+                <p class="text-base font-medium">{{ 'health_data.question'|trans }}</p>
+                <ul class="ms-4 list-disc">
+                    <li>{{ 'health_data.kept.check_in'|trans }}</li>
+                    <li>{{ 'health_data.kept.notes'|trans }}</li>
+                </ul>
+                <p>{{ 'health_data.purpose'|trans }}</p>
+                <p>{{ 'health_data.refusal'|trans }}</p>
+                <p>{{ 'health_data.change'|trans }} {{ 'health_data.age'|trans }}</p>
+                {% if answered_at %}
+                    <p class="font-medium" data-test="health-data-status">{{ ('health_data.answered.' ~ (given ? 'given' : 'refused'))|trans({'%date%': answered_at|format_date('long')}) }}</p>
+                {% endif %}
+
+                <div class="flex flex-wrap gap-2">
+                    {% if not given %}
+                        <form method="post" action="{{ path('app_health_data_give', {from: from}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
+                            <twig:Button type="submit" variant="outline" data-test="health-data-give">{{ 'health_data.action.give'|trans }}</twig:Button>
+                        </form>
+                    {% endif %}
+                    {% if given or not answered_at %}
+                        {%- set refuse_label = ('health_data.action.' ~ (given ? 'withdraw' : 'refuse'))|trans -%}
+                        {% if has_data %}
+                            <twig:AlertDialog id="health-data-refuse">
+                                <twig:AlertDialog:Trigger>
+                                    <twig:Button type="button" variant="outline" data-test="health-data-refuse" {{ ...alert_dialog_trigger_attrs }}>{{ refuse_label }}</twig:Button>
+                                </twig:AlertDialog:Trigger>
+                                <twig:AlertDialog:Content>
+                                    <twig:AlertDialog:Header>
+                                        <twig:AlertDialog:Title>{{ 'health_data.confirm.title'|trans }}</twig:AlertDialog:Title>
+                                        <twig:AlertDialog:Description>{{ 'health_data.confirm.description'|trans }}</twig:AlertDialog:Description>
+                                    </twig:AlertDialog:Header>
+                                    <form method="post" action="{{ path('app_health_data_refuse', {from: from}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
+                                        <twig:AlertDialog:Footer>
+                                            <twig:AlertDialog:Cancel type="button">{{ 'confirm_dialog.cancel'|trans }}</twig:AlertDialog:Cancel>
+                                            <twig:AlertDialog:Action type="submit" variant="destructive" data-test="health-data-refuse-confirm">{{ refuse_label }}</twig:AlertDialog:Action>
+                                        </twig:AlertDialog:Footer>
+                                    </form>
+                                </twig:AlertDialog:Content>
+                            </twig:AlertDialog>
+                        {% else %}
+                            <form method="post" action="{{ path('app_health_data_refuse', {from: from}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
+                                <twig:Button type="submit" variant="outline" data-test="health-data-refuse">{{ refuse_label }}</twig:Button>
+                            </form>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </twig:Card:Content>
+        </twig:Card>
+
+        <a href="{{ path('app_privacy', {from: back_to_profile ? 'profile-health-data' : 'health-data'}) }}" class="inline-flex items-center self-start text-sm underline underline-offset-4 pointer-coarse:min-h-11" data-test="health-data-privacy">{{ 'health_data.more'|trans }}</a>
+    </div>
+{% endblock %}

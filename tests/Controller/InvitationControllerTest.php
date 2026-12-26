@@ -67,6 +67,9 @@ final class InvitationControllerTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/');
+        // A new account is first asked about its health data (HealthDataController).
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/health-data');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-test="flash-success"]', 'Invitation acceptée');
@@ -91,6 +94,7 @@ final class InvitationControllerTest extends WebTestCase
         $link = self::createInvitation($this->coach, self::ATHLETE_EMAIL);
 
         $this->client->request('GET', '/invitation/'.$link->getToken().'/register');
+        self::assertSelectorExists(\sprintf('[data-test="privacy-link"][href="/privacy?invitation=%s"]', $link->getToken()));
         $this->client->submitForm('Créer mon compte et accepter', [
             'registration[firstName]' => 'Sacha',
             'registration[lastName]' => 'Sportif',

@@ -358,6 +358,12 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
 - Tests fonctionnels `WebTestCase` pour chaque écran et Voter.
 - RGPD : données de santé légères (check-in, poids plus tard), donc export et suppression du compte ;
   un compte inutilisé depuis 2 ans est supprimé, 30 jours au moins après un e-mail.
+  L'application demande une fois à chaque athlète (coach compris), depuis l'accueil, s'il accepte qu'elle garde
+  ses check-ins et ses notes de séance. Accepter et refuser sont aussi simples l'un que l'autre. Sans
+  accord, le reste fonctionne ; l'accord se donne ou se retire depuis le profil, et le retirer efface ces données.
+  Une nouvelle donnée de santé (poids, mensurations, photos) passe par le même accord, dont le texte est alors
+  à compléter, et chacun est interrogé de nouveau. La page « Confidentialité » (`/privacy`), publique, dit ce qui est
+  gardé, pourquoi, combien de temps et qui le voit : elle change avec l'application.
 
 ## 9. Découpage en lots
 

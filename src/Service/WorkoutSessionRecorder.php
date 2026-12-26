@@ -33,12 +33,14 @@ final readonly class WorkoutSessionRecorder
         private ClockInterface $clock,
         private LockFactory $lockFactory,
         private RestTimerManager $restTimerManager,
+        private HealthDataConsent $consent,
     ) {
     }
 
     /**
-     * Name of the lock held while an athlete's sessions are started or ended, their check-in saved
-     * (WellnessCheckInRecorder), or one of their days removed.
+     * Name of the lock held while an athlete's sessions are started or ended, one of their days removed, their
+     * check-in, notes or feedback saved, or their consent refused (HealthDataConsent::locked()). Never taken twice
+     * in one request: the second one would wait for the first.
      */
     public static function lockName(User $athlete): string
     {
@@ -129,11 +131,20 @@ final readonly class WorkoutSessionRecorder
         $this->flushChange($exercise->getSession(), $changed);
     }
 
+    /**
+     * Only with the athlete's consent (HealthDataConsent): a note may tell about a pain.
+     */
     public function saveNote(SessionExercise $exercise, ?string $note): void
     {
-        $before = $exercise->getAthleteNote();
-        $exercise->setAthleteNote($note);
-        $this->flushChange($exercise->getSession(), $exercise->getAthleteNote() !== $before);
+        $this->consent->locked($exercise->getSession()->getAthlete(), function (bool $consented) use ($exercise, $note): void {
+            if (!$consented) {
+                throw new \LogicException('The athlete has not consented to their health data being kept.');
+            }
+
+            $before = $exercise->getAthleteNote();
+            $exercise->setAthleteNote($note);
+            $this->flushChange($exercise->getSession(), $exercise->getAthleteNote() !== $before);
+        });
     }
 
     /**
@@ -167,16 +178,19 @@ final readonly class WorkoutSessionRecorder
 
     /**
      * What the athlete felt, given on the summary (A5): session RPE, corrected duration, note. Giving it is
-     * the normal end of a session; changing an answer already given corrects the session.
+     * the normal end of a session; changing an answer already given corrects the session. Without the athlete's
+     * consent (HealthDataConsent), the note stays as it was.
      */
     public function saveFeedback(WorkoutSession $session, SessionFeedbackData $data): void
     {
-        $before = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
-        $session->recordFeedback($data->sessionRpe, $data->durationMinutes, $data->note);
-        $after = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
+        $this->consent->locked($session->getAthlete(), function (bool $consented) use ($session, $data): void {
+            $before = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
+            $session->recordFeedback($data->sessionRpe, $data->durationMinutes, $consented ? $data->note : $session->getAthleteNote());
+            $after = [$session->getSessionRpe(), $session->getDurationMinutes(), $session->getAthleteNote()];
 
-        $changed = array_any($before, static fn (int|string|null $answer, int $index): bool => null !== $answer && $answer !== $after[$index]);
-        $this->flushChange($session, $changed);
+            $changed = array_any($before, static fn (int|string|null $answer, int $index): bool => null !== $answer && $answer !== $after[$index]);
+            $this->flushChange($session, $changed);
+        });
     }
 
     /**

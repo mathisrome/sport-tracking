@@ -46,7 +46,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 3;
+    public const int FORMAT_VERSION = 4;
 
     public function __construct(
         private SerializerInterface $serializer,
@@ -107,6 +107,10 @@ final readonly class PersonalDataExporter
             'weightUnit' => $user->getWeightUnit(),
             'autoStartRest' => $user->isAutoStartRest(),
             'notifications' => $notifications,
+            'healthDataConsent' => [
+                'given' => $user->hasHealthDataConsent(),
+                'answeredAt' => $user->getHealthDataConsentAnsweredAt(),
+            ],
             'avatar' => $this->avatarStorage->url($user),
             'lastActiveAt' => $user->getLastActiveAt(),
         ];

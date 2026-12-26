@@ -28,7 +28,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * A3 · How the athlete feels before a session (App\Form\WellnessCheckInType), then on to the session.
  *
  * Its requests go to /_components: each one needs WorkoutSessionVoter::PLAY (the session's athlete, while
- * it is in progress), checked again by save().
+ * it is in progress), checked again by save(), and the athlete's consent (HealthDataConsent).
  */
 #[AsLiveComponent]
 #[IsGranted(User::ROLE_ATHLETE)]
@@ -50,6 +50,9 @@ final class WellnessCheckInForm extends AbstractController
     public function denyUnlessAthlete(): void
     {
         $this->denyAccessUnlessGranted(WorkoutSessionVoter::PLAY, $this->session);
+        if (!$this->session->getAthlete()->hasHealthDataConsent()) {
+            throw $this->createAccessDeniedException('The athlete has not consented to their health data being kept.');
+        }
     }
 
     #[LiveAction]

@@ -54,7 +54,7 @@
             <p class="text-sm text-muted-foreground" data-test="workout-correction-frozen">{{ 'workout.correction.frozen'|trans }}</p>
         {% endif %}
 
-        {% if focus_mode %}
+        {% if can_check_in %}
             <twig:Button as="a" href="{{ path('app_workout_session_check_in', {id: session.id}) }}" variant="outline" class="self-start" data-workout-leave data-test="wellness-open">{{ (check_in_given ? 'wellness.action.edit' : 'wellness.action.open')|trans }}</twig:Button>
         {% endif %}
 

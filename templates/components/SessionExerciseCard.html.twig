@@ -6,6 +6,7 @@
     {%- set session_exercise = exercise -%}
     {%- set exercise_id = exercise.id -%}
     {%- set can_log = this.canLog -%}
+    {%- set can_write_note = this.canWriteNote -%}
     {%- set skipped = exercise.skipped -%}
     {#- One of a block's exercises: compact, its sets are in the rounds below (SessionBlockRounds). -#}
     {%- set grouped = this.grouped -%}
@@ -213,7 +214,9 @@
                         {% endif %}
                     </div>
                 {% endif %}
+            {% endif %}
 
+            {% if can_write_note %}
                 <div class="{{ grouped ? 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2' : 'grid gap-2' }}">
                     <twig:Label for="note-{{ exercise_id }}">{{ 'workout.exercise.note'|trans }}</twig:Label>
                     {#- Stored when the field is left: the model goes with the action, without a re-render per key.

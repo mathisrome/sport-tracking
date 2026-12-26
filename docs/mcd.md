@@ -47,6 +47,8 @@ erDiagram
         json notification_prefs "push/mail par événement"
         string avatar_path "nullable"
         bool is_active
+        bool health_data_consent "nullable, null = pas encore répondu"
+        datetime health_data_consent_answered_at "nullable"
         datetime last_active_at "dernier jour d'utilisation"
         datetime inactivity_warned_at "nullable"
         datetime created_at
@@ -329,6 +331,10 @@ progression par exercice (A7).
    privés partent aussi, sauf ceux prescrits ou joués chez un autre athlète : cet athlète en reçoit
    une copie privée (`Exercise::copyFor()`), vers laquelle pointent ses lignes, pour que ses programmes
    et son historique restent entiers. Le dernier administrateur actif ne peut pas supprimer son compte.
+   **Accord pour les données de santé** (RGPD, `HealthDataConsent`) : `user.health_data_consent` et la date
+   de la dernière réponse, qui sert de preuve. Sans accord, ni check-in ni note d'athlète
+   (`workout_session.athlete_note`, `session_exercise.athlete_note`) ; un refus ou un retrait efface ceux
+   déjà enregistrés. Les séries, le RPE et la durée restent.
    **Comptes inactifs** (RGPD, révision du 25/12/2026, `InactiveAccounts`) : un compte inutilisé depuis
    2 ans est supprimé de la même façon, au moins 30 jours après un e-mail d'avertissement
    (`inactivity_warned_at`, rempli une fois l'e-mail remis au serveur d'envoi). Toute utilisation de

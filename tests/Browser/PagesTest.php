@@ -35,13 +35,13 @@ final class PagesTest extends BrowserTestCase
         ],
         'coach' => [
             'email' => BrowserWalkFixtures::COACH,
-            'areas' => ['/coaching', '/exercises', '/programs', '/sessions', '/progress', '/profile', '/'],
+            'areas' => ['/coaching', '/exercises', '/programs', '/sessions', '/progress', '/profile', '/health-data', '/'],
             // Filled by the session's athlete only: a coach is sent to the session.
             'without' => ['app_workout_session_check_in'],
         ],
         'athlete' => [
             'email' => BrowserWalkFixtures::ATHLETE,
-            'areas' => ['/programs', '/sessions', '/progress', '/profile', '/reset-password', '/'],
+            'areas' => ['/programs', '/sessions', '/progress', '/profile', '/health-data', '/reset-password', '/'],
             // The program editor is its author's: browser.sportif follows their coach's program.
             'without' => ['app_program_edit'],
         ],
@@ -53,6 +53,7 @@ final class PagesTest extends BrowserTestCase
         '/^ux_live_component$/' => 'entry point of the Live Components, called by the pages',
         '/^app_logout$/' => 'ends the walk\'s session',
         '/^app_login$/' => 'visited by each walk before it signs in',
+        '/^app_privacy$/' => 'visited by each walk before it signs in',
         '/^app_locale_switch$/' => 'redirects; used by each walk to pick its language',
         '/^app_profile_export$/' => 'downloads a JSON file (covered by ProfileControllerTest)',
         '/^app_not_found$/' => 'catch-all route of unknown URLs: always a 404 page (covered by ErrorPageTest)',
@@ -112,6 +113,7 @@ final class PagesTest extends BrowserTestCase
         };
 
         $this->page->open("/locale/$locale");
+        $visit('app_privacy', '/privacy');
         $visit('app_login', '/login');
         self::assertSame($locale, $this->page->evaluate('() => document.documentElement.lang'));
         $this->page->submitLogin($email);

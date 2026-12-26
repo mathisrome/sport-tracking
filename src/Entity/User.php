@@ -80,6 +80,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
+    /** Whether the app may keep what they say about their body (App\Service\HealthDataConsent); null until they answer. */
+    #[ORM\Column(nullable: true)]
+    private ?bool $healthDataConsent = null;
+
+    /** When they last answered: the proof of the consent (GDPR, art. 7). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $healthDataConsentAnsweredAt = null;
+
     /**
      * Last day the person used the app (App\Service\ActivityRecorder). The database default gives an account
      * created before this column, or by hand in SQL, a date to count from: never an account already inactive.
@@ -336,6 +344,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
         $this->inactivityWarnedAt = $now;
 
         return $this;
+    }
+
+    public function answerHealthDataConsent(bool $given, \DateTimeImmutable $at): static
+    {
+        $this->healthDataConsent = $given;
+        $this->healthDataConsentAnsweredAt = $at;
+
+        return $this;
+    }
+
+    /**
+     * False as long as they haven't answered: nothing is kept without a clear yes.
+     */
+    public function hasHealthDataConsent(): bool
+    {
+        return true === $this->healthDataConsent;
+    }
+
+    /**
+     * Null until they answer.
+     */
+    public function getHealthDataConsentAnsweredAt(): ?\DateTimeImmutable
+    {
+        return $this->healthDataConsentAnsweredAt;
     }
 
     /**
