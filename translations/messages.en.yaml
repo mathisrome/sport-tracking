@@ -93,11 +93,11 @@ coaching:
     dashboard:
         title: Coach dashboard
         empty_help: Invite an athlete to follow their program and sessions here.
-        no_program: No active program
+        no_program: No active program from you
         week: "Days done this week: %done% of %planned%"
         no_planned_day: No day planned this week
         last_session: Last session on %date%
-        no_session: No completed session
+        no_session: No completed session on your programs
         sessions: Latest completed sessions
     athletes:
         title: My athletes
@@ -108,33 +108,40 @@ coaching:
             submit: Send the invitation
         section:
             athletes: Coached athletes
-            invitations: Pending invitations
+            invitations: Unanswered invitations
         empty: You are not coaching any athlete yet.
         no_match: No athlete matches this search.
         filter:
             search: Search a name or an email…
         invited_on: Invited on %date%
-        invitations_empty: No pending invitation.
+        expires_on: Expires on %date%
+        expired: Expired
+        invitations_empty: No unanswered invitation.
         field:
             name: Name
             email: Email
             since: Coached since
             invited_at: Invited on
+            expires_at: Expires on
             actions: Actions
         action:
             remove: Remove the athlete
             cancel_invitation: Cancel the invitation
             keep_invitation: Keep the invitation
+            remove_invitation: Remove the invitation
         remove:
             title: Remove %name% from your athletes?
             description: You will no longer build their programs or follow their sessions. They keep their account and history.
         cancel_invitation:
             title: Cancel the invitation sent to %email%?
             description: The link in the email will stop working.
+            title_expired: Remove the invitation sent to %email% from the list?
+            description_expired: The link in the email no longer works. You can still invite this person again.
         flash:
             invited: Invitation sent.
             removed: The athlete was removed from your list.
             invitation_cancelled: The invitation was cancelled.
+            invitation_removed: The invitation was removed from the list.
     athlete:
         since: Coached since %date%
         tab:
@@ -142,7 +149,8 @@ coaching:
             sessions: Sessions
             progress: Progress
         sessions:
-            empty: No session yet.
+            empty: No session on your programs yet.
+            empty_help: You see the sessions done on your programs since you started coaching this athlete.
             no_match: No session matches this filter.
             filter:
                 all_statuses: All statuses
@@ -152,6 +160,11 @@ coaching:
                 program: Program
                 status: Status
                 actions: Actions
+        programs:
+            empty: You have not created a program for this athlete yet.
+        progress:
+            empty: No set logged on your programs.
+            empty_help: Progress counts the sessions completed on your programs since you started coaching this athlete.
 
 form_sheet:
     close: Close
@@ -176,13 +189,14 @@ invitation:
         submit: Create my account and accept
     invalid:
         title: Invitation not found
-        description: This link is no longer valid, the invitation was already accepted or cancelled. Ask your coach to send you a new one.
+        description: "This link is no longer valid: the invitation has expired, or was already accepted or cancelled. Ask your coach to send you a new one."
     flash:
         accepted: Invitation accepted, your coach now follows your training.
     email:
         subject: "%coach% invites you to Sport Tracking"
         body: "%coach% invites you to join their coaching on Sport Tracking: they will build your programs and follow your sessions."
         cta: View the invitation
+        expires: The link is valid for %days% days.
         ignore: If you do not know this person, just ignore this message.
 
 registration:
@@ -374,6 +388,7 @@ program:
     publish:
         no_published_week: "Publish at least one week before publishing the program."
         other_active: "This athlete already follows an active program: archive it before publishing this one."
+        other_active_not_yours: "This athlete already follows an active program you did not create. If they created it themself, ask them to archive it before you publish yours."
     quota:
         title: You have already created your program
         description: "An athlete creates a single program themself, even archived or deleted. Programs created by your coach do not count: ask them for the next one."
@@ -706,7 +721,7 @@ workout:
             equal: Same
             none: Not compared
         compared_with: "Change since the session of %date%."
-        first_time: No earlier session with this exercise.
+        first_time: No earlier session to compare for this exercise.
         note: "Athlete's note"
 
 progress:

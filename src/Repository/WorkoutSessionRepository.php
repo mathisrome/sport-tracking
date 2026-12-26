@@ -80,15 +80,35 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
+     * The athlete's sessions their coach may read (CoachAthleteRepository::whereSessionFollowedBy()), the
+     * latest first, with a given status or all of them.
+     *
+     * @return list<WorkoutSession>
+     */
+    public function findForCoach(User $coach, User $athlete, ?WorkoutSessionStatus $status = null): array
+    {
+        $qb = CoachAthleteRepository::whereSessionFollowedBy($this->forAthlete($athlete), $coach)
+            ->addSelect('d', 'w', 'p')
+            ->orderBy('s.startedAt', \SortDirection::Descending)
+            ->addOrderBy('s.id', \SortDirection::Descending);
+
+        if ($status instanceof WorkoutSessionStatus) {
+            $qb->andWhere('s.status = :status')->setParameter('status', $status);
+        }
+
+        /* @var list<WorkoutSession> */
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
      * The ids of $week's days completed in calendar week $programWeekNumber of the program (it differs
-     * from the week's own number when the week is replayed).
+     * from the week's own number when the week is replayed), in sessions launched since $since if given.
      *
      * @return list<int>
      */
-    public function findCompletedDayIds(ProgramWeek $week, int $programWeekNumber): array
+    public function findCompletedDayIds(ProgramWeek $week, int $programWeekNumber, ?\DateTimeImmutable $since = null): array
     {
-        /* @var list<int> */
-        return $this->createQueryBuilder('s')
+        $qb = $this->createQueryBuilder('s')
             ->select('DISTINCT d.id')
             ->join('s.programDay', 'd')
             ->where('d.week = :week')
@@ -96,9 +116,13 @@ class WorkoutSessionRepository extends ServiceEntityRepository
             ->andWhere('s.status = :completed')
             ->setParameter('week', $week)
             ->setParameter('number', $programWeekNumber)
-            ->setParameter('completed', WorkoutSessionStatus::Completed)
-            ->getQuery()
-            ->getSingleColumnResult();
+            ->setParameter('completed', WorkoutSessionStatus::Completed);
+        if ($since instanceof \DateTimeImmutable) {
+            $qb->andWhere('s.startedAt >= :since')->setParameter('since', $since);
+        }
+
+        /* @var list<int> */
+        return $qb->getQuery()->getSingleColumnResult();
     }
 
     /**
@@ -125,7 +149,7 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
-     * The latest sessions completed by the coach's active athletes, all together, the last ended first.
+     * The latest completed sessions the coach may read, of all their athletes together, the last ended first.
      *
      * @return list<WorkoutSession>
      */
@@ -143,8 +167,8 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
-     * When each of the coach's active athletes ended their last completed session, by athlete id (an
-     * athlete without any is left out).
+     * When each of the coach's athletes ended their last completed session the coach may read, by athlete id
+     * (an athlete without any is left out).
      *
      * @return array<int, \DateTimeImmutable>
      */
@@ -164,7 +188,7 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
-     * The completed sessions of the coach's active athletes, their day as "d", its week as "w" and its
+     * The completed sessions the coach may read (CoachAthleteRepository::whereSessionFollowedBy()), their day as "d", its week as "w" and its
      * program as "p".
      */
     private function completedByAthletesOf(User $coach): QueryBuilder
@@ -176,7 +200,7 @@ class WorkoutSessionRepository extends ServiceEntityRepository
             ->where('s.status = :completed')
             ->setParameter('completed', WorkoutSessionStatus::Completed);
 
-        return CoachAthleteRepository::whereActiveAthleteOf($qb, 'p.athlete', $coach);
+        return CoachAthleteRepository::whereSessionFollowedBy($qb, $coach);
     }
 
     /**

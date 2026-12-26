@@ -206,6 +206,24 @@ final class ResetPasswordControllerTest extends WebTestCase
         self::assertResponseRedirects('/login');
     }
 
+    public function testWhoeverTriedTooManyPasswordsSignsInRightAfterTheReset(): void
+    {
+        // Its own address: the attempts of the other tests, and of earlier runs, don't count.
+        $this->client->setServerParameter('REMOTE_ADDR', long2ip(random_int(ip2long('10.0.0.1'), ip2long('10.255.255.254'))));
+        for ($attempt = 1; $attempt <= 6; ++$attempt) {
+            $this->logIn('wrong-password');
+        }
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('#login-error', 'Trop de tentatives');
+
+        $this->client->request('GET', $this->sendLink());
+        $this->client->followRedirect();
+        $this->submitNewPassword(self::NEW_PASSWORD);
+
+        $this->logIn(self::NEW_PASSWORD);
+        self::assertResponseRedirects('/');
+    }
+
     public function testChangingThePasswordClosesTheOpenSessions(): void
     {
         $this->client->loginUser($this->user);

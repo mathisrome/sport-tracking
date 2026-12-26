@@ -25,16 +25,17 @@ final readonly class WeekProgressProvider
     }
 
     /**
-     * Null while the program has no published week.
+     * Null while the program has no published week. With $since, only the sessions launched from then on count
+     * (a coach reads none from before they coached the athlete).
      */
-    public function for(Program $program): ?WeekProgress
+    public function for(Program $program, ?\DateTimeImmutable $since = null): ?WeekProgress
     {
         $week = $this->schedule->playedWeek($program);
         if (!$week instanceof ProgramWeek) {
             return null;
         }
 
-        $doneIds = $this->workoutSessionRepository->findCompletedDayIds($week, $this->schedule->currentWeekNumber($program));
+        $doneIds = $this->workoutSessionRepository->findCompletedDayIds($week, $this->schedule->currentWeekNumber($program), $since);
 
         return new WeekProgress($week, array_values(array_filter(
             $week->getOrderedDays(),

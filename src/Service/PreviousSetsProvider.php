@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Dto\PreviousPerformance;
 use App\Entity\SessionExercise;
+use App\Entity\User;
 use App\Enum\SetType;
 use App\Repository\SessionExerciseRepository;
 
@@ -23,12 +24,13 @@ final readonly class PreviousSetsProvider
     }
 
     /**
-     * Null the first time the athlete does the exercise.
+     * Null the first time the athlete does the exercise, or when $viewer, their coach, may read no earlier
+     * session of it.
      */
-    public function getPreviousPerformance(SessionExercise $exercise): ?PreviousPerformance
+    public function getPreviousPerformance(SessionExercise $exercise, User $viewer): ?PreviousPerformance
     {
-        $previous = $this->sessionExerciseRepository->findPreviousOccurrence($exercise, true)
-            ?? $this->sessionExerciseRepository->findPreviousOccurrence($exercise, false);
+        $previous = $this->sessionExerciseRepository->findPreviousOccurrence($exercise, true, $viewer)
+            ?? $this->sessionExerciseRepository->findPreviousOccurrence($exercise, false, $viewer);
         if (!$previous instanceof SessionExercise) {
             return null;
         }

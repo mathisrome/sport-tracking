@@ -78,14 +78,13 @@ class ExerciseRepository extends ServiceEntityRepository
 
     /**
      * The exercises $athlete logged work sets on in completed sessions, whoever owns them, the last one
-     * done first.
+     * done first. A $viewer other than the athlete is their coach: only from the sessions they may read.
      *
      * @return list<Exercise>
      */
-    public function findCompletedBy(User $athlete): array
+    public function findCompletedBy(User $athlete, User $viewer): array
     {
-        /** @var list<int|string> $ids */
-        $ids = WorkoutSessionRepository::whereAthlete(
+        $qb = WorkoutSessionRepository::whereAthlete(
             $this->getEntityManager()->createQueryBuilder()->from(SessionExercise::class, 'se')->join('se.session', 's'),
             's',
             $athlete,
@@ -98,9 +97,12 @@ class ExerciseRepository extends ServiceEntityRepository
             ->setParameter('work', SetType::Work)
             ->groupBy('se.exercise')
             ->orderBy('lastAt', \SortDirection::Descending)
-            ->addOrderBy('exercise')
-            ->getQuery()
-            ->getSingleColumnResult();
+            ->addOrderBy('exercise');
+        if ($viewer !== $athlete) {
+            CoachAthleteRepository::whereSessionFollowedBy($qb, $viewer);
+        }
+        /** @var list<int|string> $ids */
+        $ids = $qb->getQuery()->getSingleColumnResult();
 
         $rank = array_flip(array_map(intval(...), $ids));
         $exercises = $this->findBy(['id' => array_keys($rank)]);

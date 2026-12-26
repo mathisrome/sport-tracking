@@ -93,11 +93,11 @@ coaching:
     dashboard:
         title: Tableau de bord coach
         empty_help: Invitez un athlète pour suivre son programme et ses séances ici.
-        no_program: Aucun programme actif
+        no_program: Aucun programme actif de votre part
         week: "Jours faits cette semaine : %done% sur %planned%"
         no_planned_day: Aucun jour prévu cette semaine
         last_session: Dernière séance le %date%
-        no_session: Aucune séance terminée
+        no_session: Aucune séance terminée sur vos programmes
         sessions: Dernières séances terminées
     athletes:
         title: Mes athlètes
@@ -108,33 +108,40 @@ coaching:
             submit: Envoyer l'invitation
         section:
             athletes: Athlètes suivis
-            invitations: Invitations en attente
+            invitations: Invitations sans réponse
         empty: Vous ne suivez encore aucun athlète.
         no_match: Aucun athlète ne correspond à cette recherche.
         filter:
             search: Rechercher un nom ou un e-mail…
         invited_on: Invité le %date%
-        invitations_empty: Aucune invitation en attente.
+        expires_on: Expire le %date%
+        expired: Expirée
+        invitations_empty: Aucune invitation sans réponse.
         field:
             name: Nom
             email: E-mail
             since: Suivi depuis le
             invited_at: Invité le
+            expires_at: Expire le
             actions: Actions
         action:
             remove: Retirer l'athlète
             cancel_invitation: Annuler l'invitation
             keep_invitation: Garder l'invitation
+            remove_invitation: Retirer l'invitation
         remove:
             title: Retirer %name% de vos athlètes ?
             description: Vous ne pourrez plus lui construire de programmes ni suivre ses séances. Il gardera son compte et son historique.
         cancel_invitation:
             title: Annuler l'invitation envoyée à %email% ?
             description: Le lien reçu par e-mail ne fonctionnera plus.
+            title_expired: Retirer de la liste l'invitation envoyée à %email% ?
+            description_expired: Le lien reçu par e-mail ne fonctionne plus. Vous pourrez toujours inviter à nouveau cette personne.
         flash:
             invited: Invitation envoyée.
             removed: L'athlète a été retiré de votre liste.
             invitation_cancelled: L'invitation a été annulée.
+            invitation_removed: L'invitation a été retirée de la liste.
     athlete:
         since: Suivi depuis le %date%
         tab:
@@ -142,7 +149,8 @@ coaching:
             sessions: Séances
             progress: Progression
         sessions:
-            empty: Aucune séance pour le moment.
+            empty: Aucune séance sur vos programmes pour le moment.
+            empty_help: Vous voyez ici les séances faites sur vos programmes depuis le début de votre suivi.
             no_match: Aucune séance ne correspond à ce filtre.
             filter:
                 all_statuses: Tous les statuts
@@ -152,6 +160,11 @@ coaching:
                 program: Programme
                 status: Statut
                 actions: Actions
+        programs:
+            empty: Vous n'avez pas encore créé de programme pour cet athlète.
+        progress:
+            empty: Aucune série enregistrée sur vos programmes.
+            empty_help: La progression compte les séances terminées sur vos programmes depuis le début de votre suivi.
 
 form_sheet:
     close: Fermer
@@ -176,13 +189,14 @@ invitation:
         submit: Créer mon compte et accepter
     invalid:
         title: Invitation introuvable
-        description: Ce lien n'est plus valable, l'invitation a déjà été acceptée ou annulée. Demandez à votre coach de vous en envoyer une nouvelle.
+        description: "Ce lien n'est plus valable : l'invitation a expiré, ou elle a déjà été acceptée ou annulée. Demandez à votre coach de vous en envoyer une nouvelle."
     flash:
         accepted: Invitation acceptée, vous êtes maintenant suivi par votre coach.
     email:
         subject: "%coach% vous invite sur Sport Tracking"
         body: "%coach% vous invite à rejoindre son suivi sur Sport Tracking : il pourra vous construire des programmes et suivre vos séances."
         cta: Voir l'invitation
+        expires: Le lien est valable %days% jours.
         ignore: Si vous ne connaissez pas cette personne, ignorez simplement ce message.
 
 registration:
@@ -374,6 +388,7 @@ program:
     publish:
         no_published_week: "Publiez au moins une semaine avant de publier le programme."
         other_active: "Cet athlète suit déjà un programme actif : archivez-le avant de publier celui-ci."
+        other_active_not_yours: "Cet athlète suit déjà un programme actif que vous n'avez pas créé. S'il l'a créé lui-même, demandez-lui de l'archiver avant de publier le vôtre."
     quota:
         title: Vous avez déjà créé votre programme
         description: "Un sportif crée lui-même un seul programme, même archivé ou supprimé. Les programmes créés par votre coach ne comptent pas : demandez-lui le suivant."
@@ -706,7 +721,7 @@ workout:
             equal: Identique
             none: Pas de comparaison
         compared_with: "Évolution par rapport à la séance du %date%."
-        first_time: Aucune séance précédente avec cet exercice.
+        first_time: Aucune séance précédente à comparer pour cet exercice.
         note: "Note de l'athlète"
 
 progress:

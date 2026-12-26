@@ -12,6 +12,8 @@ use App\Form\NewPasswordType;
 use App\Form\PasswordForgottenType;
 use App\Service\PasswordReset;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\RateLimiter\RequestRateLimiterInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,6 +32,8 @@ final class ResetPasswordController extends AbstractController
 
     public function __construct(
         private readonly PasswordReset $passwordReset,
+        #[Autowire(service: 'security.login_throttling.main.limiter')]
+        private readonly RequestRateLimiterInterface $loginLimiter,
     ) {
     }
 
@@ -87,6 +91,9 @@ final class ResetPasswordController extends AbstractController
             $this->cleanSessionAfterReset();
             // The sign-in form is filled with the account's email, spelled as it expects it.
             $request->getSession()->set(SecurityRequestAttributes::LAST_USERNAME, $user->getEmail());
+            // Failed sign-ins before the reset don't make them wait: as after a sign-in, the count starts again.
+            $request->attributes->set(SecurityRequestAttributes::LAST_USERNAME, $user->getEmail());
+            $this->loginLimiter->reset($request);
             $this->addFlash(FlashType::Success->value, 'reset_password.flash.changed');
 
             return $this->redirectToRoute('app_login', status: Response::HTTP_SEE_OTHER);

@@ -8,6 +8,7 @@ use App\Dto\RegistrationData;
 use App\Entity\CoachAthlete;
 use App\Entity\User;
 use App\Enum\Locale;
+use App\Repository\CoachAthleteRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mailer\MailerInterface;
@@ -22,12 +23,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * link from the mail and accepts with their account, or creates one; either side can end the link.
  *
  * The link carries the invitation's secret token (CoachAthlete::$token, 256 random bits, single use:
- * it only opens a pending invitation).
+ * it only opens a pending invitation, for CoachAthlete::INVITATION_DAYS days).
  */
 final readonly class CoachingInvitations
 {
     public function __construct(
         private EntityManagerInterface $entityManager,
+        private CoachAthleteRepository $coachAthleteRepository,
         private MailerInterface $mailer,
         private TranslatorInterface $translator,
         private LocaleSwitcher $localeSwitcher,
@@ -38,10 +40,14 @@ final readonly class CoachingInvitations
 
     /**
      * Records the invitation and mails its link, in the coach's current language (the invitee may
-     * have no account, hence no language of their own).
+     * have no account, hence no language of their own). It replaces their expired invitations to this email.
      */
     public function invite(User $coach, string $email): CoachAthlete
     {
+        foreach ($this->coachAthleteRepository->findExpiredForCoachAndEmail($coach, $email) as $expired) {
+            $expired->end();
+        }
+
         $link = new CoachAthlete($coach, $email);
         $this->entityManager->persist($link);
         $this->entityManager->flush();
@@ -56,7 +62,7 @@ final readonly class CoachingInvitations
             ->htmlTemplate('email/invitation.html.twig')
             ->textTemplate('email/invitation.txt.twig')
             // Scalars only: the message is serialized for the async transport.
-            ->context(['coach_name' => $coachName, 'token' => $link->getToken()]));
+            ->context(['coach_name' => $coachName, 'token' => $link->getToken(), 'days' => CoachAthlete::INVITATION_DAYS]));
 
         return $link;
     }

@@ -80,4 +80,27 @@ final class SecurityControllerTest extends WebTestCase
         self::assertInputValueSame('_username', self::EMAIL);
         self::assertSelectorExists('input[name="_username"][aria-invalid="true"]');
     }
+
+    public function testLoginIsBlockedAfterFiveFailedAttempts(): void
+    {
+        // Its own address: the attempts of the other tests, and of earlier runs, don't count.
+        $this->client->setServerParameter('REMOTE_ADDR', long2ip(random_int(ip2long('10.0.0.1'), ip2long('10.255.255.254'))));
+
+        for ($attempt = 1; $attempt <= 5; ++$attempt) {
+            $this->logIn('wrong-password');
+            self::assertSelectorTextNotContains('#login-error', 'Trop de tentatives');
+        }
+
+        // Even the right password has to wait.
+        $this->logIn(UserFixtures::PASSWORD);
+        self::assertSelectorTextContains('#login-error', 'Trop de tentatives de connexion échouées, veuillez réessayer dans 15 minutes.');
+    }
+
+    private function logIn(string $password): void
+    {
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Se connecter', ['_username' => self::EMAIL, '_password' => $password]);
+        self::assertResponseRedirects('/login');
+        $this->client->followRedirect();
+    }
 }
