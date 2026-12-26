@@ -70,10 +70,13 @@ programmes.
 - Pendant la séance, il **saisit ses séries une par une** (échauffement et séries de travail) :
   répétitions, charge (nombre en kg ou lb, ou libellé libre comme « élastique rouge » ou « PDC »),
   RPE ; il peut corriger une série saisie.
+- Le coach **commente une séance terminée** depuis sa revue. L'athlète est prévenu (notification ou e-mail, selon son
+  profil) et retrouve le commentaire sur son accueil, si c'est sa dernière séance, et dans son historique. Il ne peut
+  pas y répondre dans l'application.
 
 ## Pas encore fait (voir les issues ouvertes)
 
 Minuteur de repos, semaine précédente en regard, vidéo pendant la séance, fin de séance et récap,
 historique, check-in de forme avant la séance, volume par muscle, progression sur un exercice,
-tableau de bord et fiche athlète du coach, commentaires du coach, notifications, poids de corps,
+tableau de bord et fiche athlète du coach, notifications, poids de corps,
 mensurations, photos, nutrition, paiement, mode hors ligne, export et suppression du compte.
