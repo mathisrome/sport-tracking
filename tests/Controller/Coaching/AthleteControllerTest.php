@@ -511,7 +511,6 @@ final class AthleteControllerTest extends WebTestCase
 
         $this->rpeSetting($link)->set('required', true)->call('save');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextSame('[data-test="athlete-rpe-saved"]', 'Enregistré');
         self::assertTrue($this->activeLinkOf($this->athlete)->isRpeRequired());
         self::assertFalse($this->activeLinkOf($other)->isRpeRequired(), 'The other athletes are not concerned.');
         self::assertNotSame($link->getId(), $otherLink->getId());

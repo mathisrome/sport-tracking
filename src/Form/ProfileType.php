@@ -101,12 +101,12 @@ final class ProfileType extends AbstractType
                 'help' => 'profile.help.auto_start_rest',
                 'required' => false,
             ])
-            // Required by the coach: shown ticked and locked, apart from the user's own choice, which is kept.
+            // Required by the coach: shown ticked and locked. A disabled field writes nothing: the user's own choice is kept.
             ->add('rpeRequired', CheckboxType::class, [
                 'label' => 'profile.field.rpe_required',
                 'help' => $options['rpe_required_by_coach'] ? 'profile.help.rpe_required_by_coach' : 'profile.help.rpe_required',
                 'required' => false,
-            ] + ($options['rpe_required_by_coach'] ? ['mapped' => false, 'data' => true, 'disabled' => true] : []));
+            ] + ($options['rpe_required_by_coach'] ? ['data' => true, 'disabled' => true] : []));
 
         $notifications = $builder->create('notifications', FormType::class, ['label' => false]);
         foreach (NotificationEvent::cases() as $event) {

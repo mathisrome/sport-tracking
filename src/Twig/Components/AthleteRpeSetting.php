@@ -18,7 +18,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * C2 · The switch of an athlete's page that makes the RPE mandatory for them, saved as soon as it is changed
- * (template: components/AthleteRpeSetting.html.twig).
+ * (template: components/AthleteRpeSetting.html.twig, state of the save: live_switch_controller.js).
  *
  * Its requests go to /_components: the coach's right on the link is checked again on each one.
  */
@@ -33,9 +33,6 @@ final class AthleteRpeSetting extends AbstractController
 
     #[LiveProp(writable: true)]
     public bool $required = false;
-
-    /** Shows "Saved" once changed. */
-    private bool $saved = false;
 
     public function __construct(
         private readonly RpeRequirement $rpeRequirement,
@@ -59,11 +56,5 @@ final class AthleteRpeSetting extends AbstractController
     {
         $this->denyAccessUnlessGranted(CoachAthleteVoter::REQUIRE_RPE, $this->link);
         $this->rpeRequirement->saveCoachChoice($this->link, $this->required);
-        $this->saved = true;
-    }
-
-    public function isSaved(): bool
-    {
-        return $this->saved;
     }
 }

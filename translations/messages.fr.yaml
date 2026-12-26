@@ -147,7 +147,9 @@ coaching:
         rpe_required:
             label: RPE obligatoire
             help: "L'athlète doit indiquer le RPE de chaque série de travail pour la valider."
+            saving: Enregistrement…
             saved: Enregistré
+            unsaved: Non enregistré
         tab:
             programs: Programmes
             sessions: Séances

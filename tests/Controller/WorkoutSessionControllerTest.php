@@ -158,7 +158,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // The coach's target stays in sight, in the empty field.
         $row = $this->setRow($press, SetType::Work, 1);
         $row->render();
-        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-rpe"][placeholder="8,5"]');
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-rpe"][placeholder="8,5"]:not([required])');
+        self::assertSelectorTextSame(\sprintf('label[for="%s_rpe"]', $this->formName($press, SetType::Work, 1)), 'RPE');
         $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '']], 'save');
         self::assertResponseIsSuccessful();
         $set = $this->reloadExercise($press)->getSetLog(SetType::Work, 1) ?? self::fail('The set was not stored.');

@@ -147,7 +147,9 @@ coaching:
         rpe_required:
             label: Mandatory RPE
             help: "The athlete has to enter the RPE of each work set to validate it."
+            saving: Saving…
             saved: Saved
+            unsaved: Not saved
         tab:
             programs: Programs
             sessions: Sessions
