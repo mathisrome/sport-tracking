@@ -144,6 +144,10 @@ coaching:
             invitation_removed: The invitation was removed from the list.
     athlete:
         since: Coached since %date%
+        rpe_required:
+            label: Mandatory RPE
+            help: "The athlete has to enter the RPE of each work set to validate it."
+            saved: Saved
         tab:
             programs: Programs
             sessions: Sessions
@@ -685,7 +689,7 @@ workout:
             records: Records
         missing_rpe:
             title: '{1}1 set without RPE|]1,Inf[%count% sets without RPE'
-            description: "RPE is optional. You can fill it in if you remember it."
+            description: "You can fill it in if you remember it."
             action: Fill in the RPE
         records:
             title: Records
@@ -926,11 +930,14 @@ profile:
         locale: Language
         weight_unit: Load unit
         auto_start_rest: Start the rest automatically after each set
+        rpe_required: Make the RPE mandatory
     help:
         avatar: JPEG, PNG or WebP, 2 MB at most.
         password: Leave these fields empty to keep your current password.
         new_password: At least 8 characters.
         auto_start_rest: The rest timer starts as soon as a set is validated.
+        rpe_required: "A work set can't be validated without its RPE. Warm-up sets are not concerned."
+        rpe_required_by_coach: "Your coach made the RPE mandatory: you can't change it here."
         notifications: How to be told about each event. Tick nothing to get no notification.
     action:
         choose_avatar: Choose a photo

@@ -34,7 +34,7 @@
             </div>
         </dl>
 
-        {#- The RPE is optional: a reminder, only while the sets can still be corrected (A6). -#}
+        {#- Sets logged while the RPE was optional: a reminder, only while the sets can still be corrected (A6). -#}
         {% if correction_left and recap.setsWithoutRpeCount > 0 %}
             <twig:Alert data-test="workout-recap-missing-rpe">
                 <twig:ux:icon name="lucide:info" />

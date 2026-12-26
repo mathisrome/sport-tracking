@@ -1,0 +1,17 @@
+{#- C2 · "Mandatory RPE" for one athlete (App\Twig\Components\AthleteRpeSetting): a switch, saved as soon as it is changed. -#}
+<div {{ attributes.defaults({class: 'flex w-full max-w-3xl flex-col gap-2', 'data-test': 'athlete-rpe'}) }}>
+    {%- set checked = required -%}
+    {%- set is_saved = this.saved -%}
+    {#- The model is on the form: a kit component reads its own data-model as a parent→child binding. -#}
+    <form data-model="norender|*" data-action="change->live#action submit->live#action:prevent" data-live-action-param="save">
+        <twig:Item:Group role="group" aria-label="{{ 'coaching.athlete.rpe_required.label'|trans }}">
+            <div class="flex items-center gap-4 px-4 text-sm">
+                <label for="athlete-rpe-required" class="flex min-h-11 flex-1 cursor-pointer items-center font-medium">{{ 'coaching.athlete.rpe_required.label'|trans }}</label>
+                {#- In the row, always there: what follows doesn't move when it fills in. -#}
+                <span class="text-muted-foreground" role="status" data-test="athlete-rpe-saved">{{ is_saved ? 'coaching.athlete.rpe_required.saved'|trans : '' }}</span>
+                <twig:Switch id="athlete-rpe-required" name="required" :checked="checked" aria-describedby="athlete-rpe-help" data-test="athlete-rpe-switch" />
+            </div>
+        </twig:Item:Group>
+    </form>
+    <p id="athlete-rpe-help" class="px-4 text-sm text-muted-foreground">{{ 'coaching.athlete.rpe_required.help'|trans }}</p>
+</div>
