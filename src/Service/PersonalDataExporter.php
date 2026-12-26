@@ -46,7 +46,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 5;
+    public const int FORMAT_VERSION = 6;
 
     public function __construct(
         private SerializerInterface $serializer,
