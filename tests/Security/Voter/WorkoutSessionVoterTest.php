@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Security\Voter;
 
+use App\Entity\CoachAthlete;
 use App\Entity\Program;
 use App\Entity\ProgramDay;
 use App\Entity\User;
@@ -118,6 +119,33 @@ final class WorkoutSessionVoterTest extends KernelTestCase
 
         self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::LOG, $session));
         self::assertFalse($this->isGranted($this->athlete, WorkoutSessionVoter::FEEDBACK, $session));
+    }
+
+    public function testOnlyTheCoachWhoReadsACompletedSessionCommentsIt(): void
+    {
+        $session = $this->session($this->day($this->athlete, $this->coach));
+        self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::COMMENT, $session), 'Not before its end.');
+
+        $session->finish(new \DateTimeImmutable());
+        self::assertTrue($this->isGranted($this->coach, WorkoutSessionVoter::COMMENT, $session));
+        foreach ([$this->athlete, $this->otherCoach, $this->otherAthlete] as $other) {
+            self::assertFalse($this->isGranted($other, WorkoutSessionVoter::COMMENT, $session));
+        }
+
+        $own = $this->session($this->day($this->coach, $this->coach));
+        $own->finish(new \DateTimeImmutable());
+        self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::COMMENT, $own), 'Nobody comments their own session.');
+    }
+
+    public function testAFormerCoachNoLongerComments(): void
+    {
+        $session = $this->session($this->day($this->athlete, $this->coach));
+        $session->finish(new \DateTimeImmutable());
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $em->getRepository(CoachAthlete::class)->findOneBy(['coach' => $this->coach, 'athlete' => $this->athlete])?->end();
+        $em->flush();
+
+        self::assertFalse($this->isGranted($this->coach, WorkoutSessionVoter::COMMENT, $session));
     }
 
     public function testACoachPlaysTheirOwnProgram(): void

@@ -82,7 +82,7 @@ The private key stays in that file: never in the repository. Keep the same pair 
 with the public key, so a new pair cuts off every device already registered until its owner's next visit to the app. The worker must be able to reach the push services over HTTPS (Google, Mozilla, Apple, Microsoft).
 
 `HEALTH_DATA_KEY` encrypts what athletes say about their body: the check-ins, and their notes on a session or an
-exercise (`HealthDataCipher`). Someone who opens the database, or gets a copy of it, can't read them without the key.
+exercise, with their coach's comments (`HealthDataCipher`). Someone who opens the database, or gets a copy of it, can't read them without the key.
 Create it once, on the server (the command leaves an existing key alone):
 
 ```sh
@@ -157,7 +157,8 @@ TAG=<the tag that has them> docker compose run --rm --no-deps --entrypoint docke
 ```
 
 If the deploy failed on `Version20261225170000` or `Version20261225170100`, give the last name only: nothing is encrypted yet.
-The older version then serves again.
+The older version then serves again. It shows a coach's comment written meanwhile as encrypted text on the athlete's home page:
+nothing is lost, a newer version reads it again.
 
 ## By hand
 

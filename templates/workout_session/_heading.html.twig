@@ -17,7 +17,7 @@
         {% endif %}
     </div>
     {% if adjust_url|default(null) %}
-        <twig:Button as="a" href="{{ adjust_url }}" data-test="workout-review-adjust">
+        <twig:Button as="a" href="{{ adjust_url }}" variant="outline" data-test="workout-review-adjust">
             <twig:ux:icon name="lucide:pencil" data-icon="inline-start" />
             {{ 'workout.review.adjust'|trans }}
         </twig:Button>

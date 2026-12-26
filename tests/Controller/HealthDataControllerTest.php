@@ -107,6 +107,9 @@ final class HealthDataControllerTest extends WebTestCase
         self::assertFalse($this->reload($athlete)->hasHealthDataConsent());
         [$checkIn, $sessionNote, $exerciseNote, $rpe, $sets] = $this->healthData($session);
         self::assertSame([null, null, null], [$checkIn, $sessionNote, $exerciseNote]);
+        $erased = $this->reloadSession($session);
+        self::assertSame([null, null], [$erased->getCoachComment(), $erased->getCoachCommentedAt()], 'It may answer a note.');
+        self::assertSame('Ménagez ce genou', $this->reloadSession($kept)->getCoachComment());
         self::assertSame([7, 1], [$rpe, $sets], 'The training log stays.');
         self::assertSame(['Nuit courte', 'Fatigué', 'Mal au genou', 7, 1], $this->healthData($kept));
     }
@@ -199,6 +202,7 @@ final class HealthDataControllerTest extends WebTestCase
     {
         $session = self::logSession($this->day($athlete), '-2 hours', [[8, '80']]);
         $session->recordFeedback(7, null, 'Fatigué');
+        $session->comment('Ménagez ce genou', new \DateTimeImmutable());
         $session->getExercises()[0]->setAthleteNote('Mal au genou');
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->persist(new WellnessCheckIn($session)->rate(WellnessCriterion::Sleep, WellnessRating::Bad)->setNote('Nuit courte'));
