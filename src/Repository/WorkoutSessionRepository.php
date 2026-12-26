@@ -150,7 +150,8 @@ class WorkoutSessionRepository extends ServiceEntityRepository
     }
 
     /**
-     * Whether the athlete said something about their body: a check-in, or a note on a session or an exercise.
+     * Whether the athlete said something about their body: a check-in, a note on a session or an
+     * exercise, or a coach's comment, which may answer one.
      */
     public function hasHealthData(User $athlete): bool
     {
@@ -158,7 +159,7 @@ class WorkoutSessionRepository extends ServiceEntityRepository
             ->select('1')
             ->leftJoin('s.exercises', 'e')
             ->leftJoin(WellnessCheckIn::class, 'c', 'ON', 'c.session = s')
-            ->andWhere('c.id IS NOT NULL OR s.athleteNote IS NOT NULL OR e.athleteNote IS NOT NULL')
+            ->andWhere('c.id IS NOT NULL OR s.athleteNote IS NOT NULL OR e.athleteNote IS NOT NULL OR s.coachComment IS NOT NULL')
             ->setMaxResults(1);
 
         return [] !== self::whereAthlete($qb, 's', $athlete)->getQuery()->getScalarResult();

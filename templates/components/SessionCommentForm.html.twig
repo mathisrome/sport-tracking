@@ -1,0 +1,17 @@
+{#- C4 · The coach's comment on a completed session (App\Twig\Components\SessionCommentForm). -#}
+{%- set commented = this.commented -%}
+<div {{ attributes }}>
+    {{ form_start(form, {attr: {
+        class: 'flex flex-col gap-6',
+        novalidate: 'novalidate',
+        'data-test': 'session-comment-form',
+        'data-action': 'live#action:prevent',
+        'data-live-action-param': 'save',
+    }}) }}
+        {{ form_row(form.comment) }}
+        {{ form_rest(form) }}
+        <div>
+            <twig:Button type="submit" data-loading="action(save)|addAttribute(disabled)" data-test="session-comment-save">{{ (commented ? 'workout.comment.save' : 'workout.comment.send')|trans }}</twig:Button>
+        </div>
+    {{ form_end(form) }}
+</div>

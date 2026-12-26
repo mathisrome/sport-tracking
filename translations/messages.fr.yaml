@@ -87,7 +87,6 @@ home:
         day_done: Fait
         last_title: Dernière séance
         last_finished: Terminée le %date%
-        coach_comment: Commentaire du coach
 
 coaching:
     dashboard:
@@ -708,6 +707,22 @@ workout:
         help:
             rpe: De 1 (très facile) à 10 (effort maximal).
             duration: "Calculée : %minutes% min. Corrigez-la si besoin, de 1 à 300 min."
+    comment:
+        title: Commentaire du coach
+        field: Commentaire
+        help: "Votre athlète est prévenu et le retrouve sur cette séance. Restez sur l'entraînement, sans détailler sa santé."
+        help_edit: "Votre athlète le voit sur cette séance. Il n'est pas prévenu d'une modification. Videz le champ pour retirer le commentaire."
+        send: Envoyer le commentaire
+        save: Enregistrer le commentaire
+        written_on: "Écrit le %date%."
+        flash:
+            sent: Votre commentaire est envoyé.
+            updated: Votre commentaire est modifié.
+            removed: Votre commentaire est retiré.
+        notice:
+            title: Votre coach a commenté une séance
+            body: "%coach% a commenté votre séance « %day% »."
+            cta: Lire le commentaire
     review:
         open: Voir la revue
         title: Revue de séance
@@ -862,9 +877,10 @@ publication:
     week:
         title: "Semaine %number% publiée"
         body: "%coach% a publié la semaine %number% de votre programme « %program% »."
-    email:
-        cta: Voir le programme
-        preferences: "Pour choisir comment être prévenu, ou ne plus l'être, ouvrez votre profil :"
+    cta: Voir le programme
+
+coach_news:
+    preferences: "Pour choisir comment être prévenu, ou ne plus l'être, ouvrez votre profil :"
 
 inactivity:
     email:
@@ -968,7 +984,7 @@ health_data:
         check_in: "Votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation)."
         notes: Vos notes, où vous pouvez parler d'une douleur.
     purpose: Elles servent à adapter votre entraînement. Vous les voyez, et votre coach aussi pour ses programmes, tant qu'il vous suit.
-    refusal: "Si vous refusez, vos programmes, séances et séries restent. Seules la forme du jour et les notes disparaissent, même celles déjà enregistrées."
+    refusal: "Si vous refusez, vos programmes, séances et séries restent. Seules la forme du jour et les notes disparaissent, même celles déjà enregistrées. Les commentaires déjà écrits par votre coach, qui peuvent en parler, sont aussi effacés."
     age: Vous devez avoir au moins 15 ans pour accepter.
     change: Vous pouvez changer d'avis depuis votre profil.
     answered:
@@ -982,12 +998,12 @@ health_data:
         refuse: Refuser
         withdraw: Retirer mon accord
     confirm:
-        title: Effacer votre forme du jour et vos notes ?
-        description: "Toutes celles déjà enregistrées seront effacées, pour vous et pour votre coach. C'est définitif. Vos séances et vos séries restent. Pour garder une copie, téléchargez d'abord vos données depuis votre profil."
+        title: Effacer votre forme du jour, vos notes et les commentaires de votre coach ?
+        description: "Tout ce qui est déjà enregistré sera effacé, pour vous et pour votre coach. C'est définitif. Vos séances et vos séries restent. Pour garder une copie, téléchargez d'abord vos données depuis votre profil."
     flash:
         given: Vous pouvez maintenant indiquer votre forme et écrire des notes.
         refused: Votre refus est enregistré.
-        erased: Votre forme du jour et vos notes ont été effacées.
+        erased: Votre forme du jour, vos notes et les commentaires de votre coach ont été effacés.
     more: Tout savoir sur vos données
 
 privacy:
@@ -1007,13 +1023,13 @@ privacy:
         login: "Pour protéger les comptes (intérêt légitime), nous comptons pendant 15 minutes les essais de connexion ratés depuis une même adresse réseau."
     training:
         title: Votre entraînement
-        data: "Nous gardons vos programmes, vos séances et vos séries : répétitions, charges, RPE, durée et repos."
+        data: "Nous gardons vos programmes, vos séances et vos séries : répétitions, charges, RPE, durée et repos, ainsi que les commentaires de votre coach sur vos séances."
         basis: "C'est l'objet même du service (contrat) : suivre votre entraînement et vous montrer votre progression."
     health:
         title: Votre santé
         data: "Avec votre accord seulement, nous gardons votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation) et vos notes sur vos séances et vos exercices."
         basis: "Elles servent à adapter votre entraînement. Ce sont des données sensibles : nous vous demandons un accord explicite, et l'application fonctionne sans."
-        withdraw: "Vous pouvez retirer cet accord à tout moment depuis votre profil, rubrique « Mes données ». Ces données sont alors effacées."
+        withdraw: "Vous pouvez retirer cet accord à tout moment depuis votre profil, rubrique « Mes données ». Ces données sont alors effacées, avec les commentaires de votre coach, qui peuvent en parler."
     recipients:
         title: Qui voit vos données
         coach: "Votre coach voit les programmes qu'il a écrits pour vous et les séances que vous y faites depuis qu'il vous suit : vos résultats et, avec votre accord, votre forme et vos notes. Il ne voit ni ce qui date d'avant, ni ce que vous faites seul ou avec un autre coach. S'il ne vous suit plus, il n'a plus accès à rien."
@@ -1025,7 +1041,7 @@ privacy:
         title: Combien de temps
         account: "Vos données sont gardées tant que votre compte existe. Quand vous le supprimez, elles sont effacées de l'application."
         inactive: "Un compte inutilisé depuis 2 ans est supprimé, avec ses données. Nous vous prévenons par e-mail au moins 30 jours avant, et il suffit de vous connecter pour le garder. Cette règle ne concerne pas les administrateurs, les coachs qui suivent encore un athlète et les comptes désactivés."
-        health: Votre forme et vos notes sont effacées plus tôt si vous retirez votre accord.
+        health: "Votre forme, vos notes et les commentaires de votre coach sont effacés plus tôt si vous retirez votre accord."
         coach: "Si vous êtes coach, vos athlètes gardent les programmes que vous leur avez écrits, sans votre nom."
     cookies:
         title: Cookies
