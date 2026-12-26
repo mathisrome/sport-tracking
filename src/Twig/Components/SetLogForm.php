@@ -106,6 +106,8 @@ final class SetLogForm extends AbstractController
         $isNew = !$before instanceof SetLog;
         $dropsBefore = \count($before?->getDrops() ?? []);
         $set = $this->recorder->logSet($this->exercise, $this->type, $this->number, $data, $this->viewer()->getWeightUnit());
+        // Reopened, the row shows what is stored: no drop left empty.
+        $this->resetForm();
         $this->saved = true;
         $this->editing = false;
         $this->focusTarget = 'edit';

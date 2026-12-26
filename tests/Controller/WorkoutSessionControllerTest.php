@@ -239,8 +239,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row->call('addDrop');
         self::assertSelectorExists('[data-test="set-drop-2"]');
         self::assertSelectorNotExists('[data-test="set-drop-errors"]');
-        $row->call('removeDrop', ['index' => 2]);
         $row->call('removeDrop', ['index' => 1]);
+        $row->call('removeDrop', ['index' => 0]);
         $row->call('save');
         self::assertSame([], $this->reloadExercise($press)->getSetLog(SetType::Work, 1)?->getDrops(), 'A drop set without a drop stays valid.');
     }
@@ -257,6 +257,10 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row->call('save');
         self::assertResponseIsSuccessful();
         self::assertSame([], $this->reloadExercise($press)->getSetLog(SetType::Work, 1)?->getDrops());
+        $row->call('edit');
+        self::assertSelectorNotExists('[data-test="set-drop-1"]', 'Reopened as stored.');
+        self::assertSelectorExists('input[data-test="set-load"][value="40"]');
+        self::assertSelectorExists('input[data-test="set-rpe"][value="10"]');
 
         $row = $this->setRow($press, SetType::Work, 2);
         $name = $this->formName($press, SetType::Work, 2);
@@ -314,6 +318,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $this->client->request('GET', $recap);
         self::assertSelectorTextContains('[data-test="workout-review-set-2"] + [data-test="set-2-drop-1"]', '30 kg');
         self::assertSelectorTextContains('[data-test="workout-review-set-2"] + [data-test="set-2-drop-1"]', '9,5');
+        self::assertSelectorTextContains('[data-test="workout-review-set-2"] ~ [data-test="set-2-drop-2"]', 'Non renseigné');
         self::assertSelectorTextSame('[data-test="workout-review-sets"]', '2');
         self::assertSelectorTextSame('[data-test="workout-review-reps"]', '26');
     }

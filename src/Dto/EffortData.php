@@ -94,6 +94,6 @@ abstract class EffortData
         $load = $logged->getLoad();
         $this->load = $load instanceof Load ? str_replace('.', $decimalSeparator, $load->in($unit)) : $logged->getLoadLabel();
         $rpe = $logged->getRpe();
-        $this->rpe = null === $rpe ? null : str_replace('.', $decimalSeparator, rtrim(rtrim($rpe, '0'), '.'));
+        $this->rpe = null === $rpe ? null : str_replace('.', $decimalSeparator, (string) (float) $rpe);
     }
 }
