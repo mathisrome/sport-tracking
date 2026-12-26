@@ -11,6 +11,10 @@ More detail, read when the task touches it:
 - `docs/dev-environment.md`: Docker stacks, worktree URLs, cloud sessions, Messenger worker, mail,
   test DB, troubleshooting.
 - `docs/live-components.md`: forms, lists, testing Live Components.
+- `docs/PRODUCT.md`: how to decide when two needs conflict; read it before designing a feature or
+  writing an issue.
+- `docs/SECURITY.md`: what to protect, against whom, the accepted risks; read it before adding a
+  protection or judging a risk.
 - `docs/DESIGN.md`: the UX rules (mobile first, lists, forms, feedback, confirmations,
   languages, accessibility), then the shadcn kit and its local fixes; read it before building a page.
 - `.claude/rules/writing-fr.md`: writing French; read it before writing an issue, which no file
