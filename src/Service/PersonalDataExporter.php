@@ -46,7 +46,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 6;
+    public const int FORMAT_VERSION = 7;
 
     public function __construct(
         private SerializerInterface $serializer,
@@ -229,6 +229,7 @@ final readonly class PersonalDataExporter
                     'loadUnit' => $set->getLoad()?->unit,
                     'loadLabel' => $set->getLoadLabel(),
                     'rpe' => $set->getRpe(),
+                    'durationSeconds' => $set->getDurationSeconds(),
                     'loggedAt' => $set->getLoggedAt(),
                 ], array_merge(...array_map($line->getSetLogs(...), SetType::cases()))),
             ], $session->getExercises()),
@@ -305,6 +306,7 @@ final readonly class PersonalDataExporter
             'repsMin' => $prescription->getRepsMin(),
             'repsMax' => $prescription->getRepsMax(),
             'amrap' => $prescription->isAmrap(),
+            'timed' => $prescription->isTimed(),
             'tempo' => $tempo instanceof Tempo ? (string) $tempo : null,
             'restSeconds' => $prescription->getRestSeconds(),
             'percentRm' => $prescription->getPercentRm(),

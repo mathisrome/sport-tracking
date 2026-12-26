@@ -52,7 +52,7 @@
                     {#- The only way to end the session (§4 journey 2); confirmed: what follows is a correction, marked as such, for 24 h only (A6). data-workout-leave: sets typed but not validated are asked about first. -#}
                     <twig:AlertDialog id="workout-finish-{{ session_id }}">
                         <twig:AlertDialog:Trigger>
-                            <twig:Button type="button" size="lg" class="h-11 w-full" data-workout-leave data-test="workout-finish" {{ ...alert_dialog_trigger_attrs }}>
+                            <twig:Button type="button" size="lg" class="h-11 w-full" data-workout-leave="end" data-test="workout-finish" {{ ...alert_dialog_trigger_attrs }}>
                                 <twig:ux:icon name="lucide:circle-check" data-icon="inline-start" />
                                 {{ 'workout.finish.action'|trans }}
                             </twig:Button>

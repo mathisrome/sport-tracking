@@ -62,6 +62,7 @@ final class WorkoutSessionRecorderTest extends KernelTestCase
         yield 'another load' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '82,5', '8'), true];
         yield 'a label instead of the load' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, 'PDC', '8'), true];
         yield 'another RPE' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '80', '8,5'), true];
+        yield 'a time alone' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '80', '8', seconds: 45), true];
         yield 'a set forgotten' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 2, 8, '80', '8'), true];
         yield 'the same set validated again' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '80', '8'), false];
         yield 'a set deleted' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->removeSet($e, SetType::Work, 1), true];
@@ -136,12 +137,13 @@ final class WorkoutSessionRecorderTest extends KernelTestCase
         $this->recorder->saveFeedback($this->stored(), $data);
     }
 
-    private static function log(WorkoutSessionRecorder $recorder, SessionExercise $exercise, int $number, int $reps, string $load, string $rpe, WeightUnit $unit = WeightUnit::Kg): void
+    private static function log(WorkoutSessionRecorder $recorder, SessionExercise $exercise, int $number, int $reps, string $load, string $rpe, WeightUnit $unit = WeightUnit::Kg, ?int $seconds = null): void
     {
         $data = new SetLogData(SetType::Work);
         $data->reps = $reps;
         $data->load = $load;
         $data->rpe = $rpe;
+        $data->seconds = $seconds;
         $recorder->logSet($exercise, SetType::Work, $number, $data, $unit);
     }
 

@@ -59,7 +59,7 @@
                             {%- set sets -%}
                                 {%- for set in row.sets -%}
                                     {%- set set_load = set.load ? set.load|load : set.loadLabel -%}
-                                    <span>{{ set.reps ?? '—' }}{% if set_load %} × {{ set_load }}{% endif %}{% if not loop.last %},{% endif %}</span>
+                                    <span>{{ set.reps ?? '—' }}{% if set_load %} × {{ set_load }}{% endif %}{% if set.durationSeconds %} ({{ set.durationSeconds|set_time }}){% endif %}{% if not loop.last %},{% endif %}</span>
                                 {% endfor -%}
                             {%- endset -%}
                             {#- The whole row opens the session's recap, which leads back here (?exercise=): the date's link stretches over it, one link per row. -#}

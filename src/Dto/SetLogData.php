@@ -16,7 +16,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
  * One set as the athlete types it (§7 "Série réalisée", App\Form\SetLogType): reps, a load that is
  * either a number in the profile unit ("82,5") or a free label ("PDC"), and the RPE, the decimal
  * comma accepted. The load is required ("PDC" for bodyweight); the RPE is
- * optional, unless $rpeRequired (App\Service\RpeRequirement), and always is on a warm-up set.
+ * optional, unless $rpeRequired (App\Service\RpeRequirement), and always is on a warm-up set. So is the
+ * time of a set done against the clock, in minutes and seconds.
  */
 final class SetLogData
 {
@@ -33,6 +34,12 @@ final class SetLogData
 
     #[Assert\Regex(pattern: '/^(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)$/', message: 'set_log.rpe_invalid')]
     public ?string $rpe = null;
+
+    #[Assert\Range(notInRangeMessage: 'set_log.minutes_range', min: 0, max: 99)]
+    public ?int $minutes = null;
+
+    #[Assert\Range(notInRangeMessage: 'set_log.seconds_range', min: 0, max: 59)]
+    public ?int $seconds = null;
 
     public function __construct(
         public readonly SetType $type = SetType::Work,
@@ -52,6 +59,11 @@ final class SetLogData
         $data->load = $load instanceof Load ? str_replace('.', $decimalSeparator, $load->in($unit)) : $set->getLoadLabel();
         $rpe = $set->getRpe();
         $data->rpe = null === $rpe ? null : str_replace('.', $decimalSeparator, rtrim(rtrim($rpe, '0'), '.'));
+        $duration = $set->getDurationSeconds();
+        if (null !== $duration) {
+            $data->minutes = intdiv($duration, 60);
+            $data->seconds = $duration % 60;
+        }
 
         return $data;
     }
@@ -97,6 +109,22 @@ final class SetLogData
         }
 
         return $rpe;
+    }
+
+    /**
+     * The time typed, null without one: a field left empty counts for 0 when the other is filled.
+     */
+    public function durationSeconds(): ?int
+    {
+        return null === $this->minutes && null === $this->seconds ? null : 60 * ($this->minutes ?? 0) + ($this->seconds ?? 0);
+    }
+
+    #[Assert\Callback]
+    public function validateDuration(ExecutionContextInterface $context): void
+    {
+        if (0 === $this->durationSeconds()) {
+            $context->buildViolation('set_log.duration_zero')->atPath('seconds')->addViolation();
+        }
     }
 
     public function isRpeRequired(): bool

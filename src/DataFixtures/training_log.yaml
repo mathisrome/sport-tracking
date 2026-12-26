@@ -23,11 +23,10 @@
             done: [[12, '10', '9'], [11, '10', '10'], [10, '10', '10']]
           - prescription: { exercise: 'Horizontal Leg Press', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
             done: [[13, '90', '9.5'], [12, '90', '10'], [11, '90', '10']]
-          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, tempo: 'control', rest: 15 }
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, timed: true, tempo: 'control', rest: 15 }
             coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
-            done: [[100, 'PDC', ~]]
-            athleteNote: 'Temps : 7.5'
-          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, tempo: 'control', rest: 30 }
+            done: [[100, 'PDC', ~, 450]]
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, timed: true, tempo: 'control', rest: 30 }
             coachNotes: 'Faire le nombre de rep le + rapidement possible'
             done: [[50, 'PDC', ~]]
             athleteNote: 'J''ai pas chrono :('
@@ -80,14 +79,12 @@
           - prescription: { exercise: 'Horizontal Leg Press', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
             done: [[15, '90', '8'], [14, '90', '8.5']]
             athleteNote: 'Série 3 : Leg extension à la place 25kg, 10-12 reps, RPE 9-9,5'
-          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, tempo: 'control', rest: 15 }
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, timed: true, tempo: 'control', rest: 15 }
             coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
-            done: [[100, 'PDC', ~]]
-            athleteNote: '5m14'
-          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, tempo: 'control', rest: 30 }
+            done: [[100, 'PDC', ~, 314]]
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, timed: true, tempo: 'control', rest: 30 }
             coachNotes: 'Faire le nombre de rep le + rapidement possible'
-            done: [[50, 'PDC', ~]]
-            athleteNote: '2m51'
+            done: [[50, 'PDC', ~, 171]]
       - name: 'FULL BODY : LOWER FOCUS'
         played: '2026-10-02'
         exercises:
@@ -137,14 +134,13 @@
           - prescription: { exercise: 'Horizontal Leg Press', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
             done: [[11, '35', '9'], [12, '35', '9.5'], [10, '25', '10']]
             athleteNote: 'Leg Press'
-          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, tempo: 'control', rest: 15 }
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 100, timed: true, tempo: 'control', rest: 15 }
             coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
-            done: [[100, 'PDC', ~]]
-            athleteNote: '4m40'
-          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, tempo: 'control', rest: 30 }
+            done: [[100, 'PDC', ~, 280]]
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 50, timed: true, tempo: 'control', rest: 30 }
             coachNotes: 'Faire le nombre de rep le + rapidement possible'
-            done: [[50, 'PDC', ~]]
-            athleteNote: '1m22 (2x20 et 1x10) il en manquait 20 je suis un bouffon'
+            done: [[50, 'PDC', ~, 82]]
+            athleteNote: '(2x20 et 1x10) il en manquait 20 je suis un bouffon'
           - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: '3-0-3-0', rest: 120 }
             done: [[11, 'PDC', '8.5'], [10, 'PDC', '9.5']]
             athleteNote: 'Lombaire'
@@ -199,14 +195,14 @@
             athleteNote: 'Correction de la technique. Pensez à bien les coudes en arrière et pas les remonter… prochaine séance pense à réduire la masse'
           - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
             done: [[16, '25', '8'], [16, '25', '8.5'], [16, '25', '9']]
-          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 125, tempo: 'control', rest: 15 }
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 125, timed: true, tempo: 'control', rest: 15 }
             coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
-            done: [[125, 'PDC', ~]]
-            athleteNote: '4m30 pour les 100, 5.55 pour les 125'
-          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 65, tempo: 'control', rest: 30 }
+            done: [[125, 'PDC', ~, 355]]
+            athleteNote: '4m30 pour les 100'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 65, timed: true, tempo: 'control', rest: 30 }
             coachNotes: 'Faire le nombre de rep le + rapidement possible'
-            done: [[60, 'PDC', ~]]
-            athleteNote: '25+15+10+5+10, 3m42'
+            done: [[60, 'PDC', ~, 222]]
+            athleteNote: '25+15+10+5+10'
           - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: '3-0-3-0', rest: 120 }
             done: [[11, 'PDC', ~], [11, 'PDC', ~]]
             athleteNote: 'Lombaire'
@@ -261,14 +257,14 @@
             done: [[15, '10', ~], [13, '12.5', '9'], [11, '12.5', '10']]
           - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
             done: [[20, '25', '9'], [17, '25', '9'], [17, '25', '9']]
-          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 125, tempo: 'control', rest: 15 }
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 125, timed: true, tempo: 'control', rest: 15 }
             coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
-            done: [[125, 'PDC', ~]]
-            athleteNote: '100=4m40 et 125=6m06'
-          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 65, tempo: 'control', rest: 30 }
+            done: [[125, 'PDC', ~, 366]]
+            athleteNote: '100=4m40'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 65, timed: true, tempo: 'control', rest: 30 }
             coachNotes: 'Faire le nombre de rep le + rapidement possible'
-            done: [[65, 'PDC', ~]]
-            athleteNote: '4m30, Prendre le temps sur cet exo, pas grave si le temps ne s''améliore car mauvais technique pour le moment. Se mettre un peu plus haut sur la balle'
+            done: [[65, 'PDC', ~, 270]]
+            athleteNote: 'Prendre le temps sur cet exo, pas grave si le temps ne s''améliore car mauvais technique pour le moment. Se mettre un peu plus haut sur la balle'
           - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'straight_set', warmup: '0-1', sets: 3, reps: 'AMRAP', tempo: '3-0-3-0', rest: 120 }
             coachNotes: 'Uniquement au pdc'
             done: [[12, 'PDC', '9'], [12, 'PDC', '9'], [12, 'PDC', '9']]
@@ -322,14 +318,14 @@
             done: [[12, '12.5', '9.5'], [13, '12.5', '9.5'], [11, '12.5', '9.5']]
           - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'straight_set', warmup: '2-3', sets: 3, reps: '15-20', tempo: 'control', rest: 120 }
             done: [[18, '25', '9'], [18, '25', '9'], [16, '25', '9']]
-          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 140, tempo: 'control', rest: 15 }
+          - prescription: { exercise: 'Walking DB Lunges', muscle: 'quadriceps', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 140, timed: true, tempo: 'control', rest: 15 }
             coachNotes: "Faire le nombre de rep le + rapidement possible\nNoter le temps à la fin"
-            done: [[140, 'PDC', ~]]
-            athleteNote: '100 4m40 et 6m21 au total'
-          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 70, tempo: 'control', rest: 30 }
+            done: [[140, 'PDC', ~, 381]]
+            athleteNote: '100 4m40'
+          - prescription: { exercise: 'Swiss Ball Crunch', muscle: 'abs', technique: 'giant_set', warmup: '0-1', sets: 1, reps: 70, timed: true, tempo: 'control', rest: 30 }
             coachNotes: 'Faire le nombre de rep le + rapidement possible'
-            done: [[70, 'PDC', ~]]
-            athleteNote: '5m47 problème pour respirer je comprends pas a quel moment expirer et inspirer par contre j''ai plus senti mes abdos en me mettant haut comme tu le demandais'
+            done: [[70, 'PDC', ~, 347]]
+            athleteNote: 'problème pour respirer je comprends pas a quel moment expirer et inspirer par contre j''ai plus senti mes abdos en me mettant haut comme tu le demandais'
           - prescription: { exercise: '45° Spinal Extension', muscle: 'spinal', technique: 'straight_set', warmup: '0-1', sets: 3, reps: 'AMRAP', tempo: '3-0-3-0', rest: 120 }
             coachNotes: 'Uniquement au pdc'
             done: [[12, 'PDC', '9'], [11, 'PDC', '9'], [11, 'PDC', '9']]

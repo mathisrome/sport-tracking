@@ -115,7 +115,7 @@
                                     {% else %}
                                         <ol class="flex flex-wrap gap-x-4" aria-label="{{ 'workout.set.table'|trans({'%name%': row.exercise.name}) }}">
                                             {% for set in row.sets %}
-                                                <li data-test="workout-recap-set">{{ (set.rpe ? 'workout.recap.set_with_rpe' : 'workout.recap.set')|trans({'%reps%': set.reps|format_number, '%load%': set.load ? set.load|load : set.loadLabel, '%rpe%': set.rpe ? set.rpe|format_number : ''}) }}</li>
+                                                <li data-test="workout-recap-set">{{ (set.rpe ? 'workout.recap.set_with_rpe' : 'workout.recap.set')|trans({'%reps%': set.reps|format_number, '%load%': set.load ? set.load|load : set.loadLabel, '%rpe%': set.rpe ? set.rpe|format_number : ''}) }}{% if set.durationSeconds %}, {{ set.durationSeconds|set_time }}{% endif %}</li>
                                             {% endfor %}
                                         </ol>
                                     {% endif %}

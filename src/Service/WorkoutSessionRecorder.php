@@ -106,6 +106,7 @@ final readonly class WorkoutSessionRecorder
                 $data->loadLabel(),
                 $data->rpeValue(),
                 $this->clock->now(),
+                $data->durationSeconds(),
             );
             $this->flushChange($session, $wasSkipped || $set->getPerformance($unit) !== $before);
             // A set added once the session is over corrects it: nobody rests after it.

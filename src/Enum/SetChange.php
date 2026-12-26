@@ -9,7 +9,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * How a work set compares with the same set of the previous session (C4, §5.8): the load, then the reps
- * at equal load.
+ * at equal load, then the time at equal reps.
  */
 enum SetChange: string implements TranslatableInterface
 {
