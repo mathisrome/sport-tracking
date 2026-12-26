@@ -1,6 +1,5 @@
 app:
     name: Sport Tracking
-    tagline: Suivi d'entraînement
 
 locale:
     switcher_label: Langue
@@ -9,7 +8,6 @@ security:
     login:
         title: Connexion
         heading: Connexion à votre compte
-        intro: Saisissez votre e-mail pour vous connecter à votre compte
         email: E-mail
         password: Mot de passe
         forgot_password: Mot de passe oublié ?
@@ -61,13 +59,11 @@ home:
     greeting: Bonjour %name%
     coaching:
         title: Coaching
-        description: Suivez vos athlètes et préparez leurs programmes.
         dashboard: Tableau de bord coach
         athletes: Mes athlètes
         programs: Programmes
     admin:
         title: Administration
-        description: Gérez les comptes et la bibliothèque d'exercices globale.
         users: Utilisateurs
         exercises: Exercices
     workout:
@@ -111,7 +107,7 @@ coaching:
         empty: Vous ne suivez encore aucun athlète.
         no_match: Aucun athlète ne correspond à cette recherche.
         filter:
-            search: Rechercher un nom ou un e-mail…
+            search: Rechercher un nom ou un e-mail
         invited_on: Invité le %date%
         expires_on: Expire le %date%
         expired: Expirée
@@ -254,7 +250,7 @@ admin:
         self: Votre compte
         empty: Aucun utilisateur ne correspond à ces filtres.
         filter:
-            search: Rechercher un nom ou un e-mail…
+            search: Rechercher un nom ou un e-mail
             all_roles: Tous les rôles
             all_statuses: Tous les statuts
         new:
@@ -618,7 +614,7 @@ workout:
         video_title: "Vidéo : %name%"
         skipped: Ignoré
         note: Ma note
-        note_placeholder: Sensations, réglage de la machine…
+        note_placeholder: Sensations, réglage de la machine
     previous:
         open: Dernière séance
         title: Dernière séance
@@ -831,7 +827,7 @@ wellness:
         5: très bon
     field:
         note: Note
-        note_placeholder: Douleur, nuit courte, repas sauté…
+        note_placeholder: Douleur, nuit courte, repas sauté
     action:
         open: Indiquer ma forme
         edit: Modifier ma forme

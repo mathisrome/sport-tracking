@@ -21,7 +21,7 @@
                 <form method="post" action="{{ path('app_program_publish', back.query|merge({id: program.id})) }}" class="me-2">
                     <input type="hidden" name="_token" value="{{ csrf_token(publish_token_id) }}">
                     <twig:Button type="submit" size="sm" data-test="program-publish">
-                        <twig:ux:icon name="lucide:rocket" />
+                        <twig:ux:icon name="lucide:send" />
                         {{ 'program.action.publish'|trans }}
                     </twig:Button>
                 </form>
