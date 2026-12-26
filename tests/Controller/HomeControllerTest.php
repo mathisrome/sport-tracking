@@ -282,8 +282,7 @@ final class HomeControllerTest extends WebTestCase
         $start = new \DateTimeImmutable($startedAt);
         $session = WorkoutSession::start($day, 1, $start);
         $session->{$end}($start->modify('+1 hour'));
-        // No screen writes it yet (#39).
-        new \ReflectionProperty(WorkoutSession::class, 'coachComment')->setValue($session, $coachComment);
+        $session->comment($coachComment, $start->modify('+2 hours'));
         $em = self::getContainer()->get(EntityManagerInterface::class);
         $em->persist($session);
         $em->flush();

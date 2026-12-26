@@ -17,6 +17,7 @@ use App\Enum\SetType;
 use App\Enum\WeightUnit;
 use App\Enum\WellnessRating;
 use App\Service\ProgramEditor;
+use App\Service\SessionCommenter;
 use App\Service\WellnessCheckInRecorder;
 use App\Service\WorkoutSessionRecorder;
 use Doctrine\Bundle\FixturesBundle\Fixture;
@@ -30,7 +31,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * browser.sportif, who follows a published program (one week, one day, one exercise of browser.coach's
  * private library, with a video and French instructions), with two sessions completed on it (the coach's
  * review, C4, compares the second with the first and shows the check-in given before it, A3;
- * corrected after its end, A6) and one started,
+ * a check-in before each of the two gives the curves of the athlete's page, C2;
+ * corrected after its end, A6; commented by the coach) and one started,
  * with no check-in yet, so that their home page offers to resume it and the session links to the check-in.
  * browser.coach also trains, on a published program of their own (two days, nothing played yet): their home
  * page suggests a day. browser.superset trains alone and has a session started on a superset of 3 and 2 sets
@@ -54,6 +56,7 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         private readonly ProgramEditor $programEditor,
         private readonly WorkoutSessionRecorder $workoutSessionRecorder,
         private readonly WellnessCheckInRecorder $wellnessCheckInRecorder,
+        private readonly SessionCommenter $sessionCommenter,
     ) {
     }
 
@@ -81,10 +84,11 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         [$day] = $this->publishedDays($coach, $athlete, 'Browser check', $exercise, 1);
         $day->getOrderedExercises()[0]->getPrescription()->setWarmup('1-2');
         // Two sessions completed (the second reviewed against the first, C4, an RPE left out), then one in progress (the session screen, A4).
-        $this->complete($day, [[8, '80', '8'], [8, '80', '8,5'], [10, 'PDC', '9']]);
-        $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', ''], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn());
+        $this->complete($day, [[8, '80', '8'], [8, '80', '8,5'], [10, 'PDC', '9']], checkIn: $this->checkIn(WellnessRating::VeryGood));
+        $reviewed = $this->complete($day, [[8, '82,5', '8,5'], [7, '80', '9'], [10, 'PDC', ''], [6, '80', '9,5']], 'Épaule un peu raide au début.', $this->checkIn(WellnessRating::Bad, 'Nuit courte.'));
         // The second one corrected since: marked for the coach and in the athlete's history (A6).
         $this->workoutSessionRecorder->saveNote($reviewed->getExercises()[0], 'Épaule un peu raide au début, puis plus rien.');
+        $this->sessionCommenter->save($reviewed, "Belle progression au développé.\nGardez 80 kg la semaine prochaine, en descendant moins vite.");
         $this->workoutSessionRecorder->start($day);
         // The home page of an athlete with no session in progress (A1): a day suggested, another in the week.
         $this->publishedDays($coach, $coach, 'Browser check (coach)', $exercise, 2);
@@ -187,15 +191,15 @@ final class BrowserWalkFixtures extends Fixture implements FixtureGroupInterface
         return $session;
     }
 
-    private function checkIn(): WellnessCheckInData
+    private function checkIn(WellnessRating $sleep, ?string $note = null): WellnessCheckInData
     {
         $data = new WellnessCheckInData();
         $data->mood = WellnessRating::Good;
-        $data->sleep = WellnessRating::Bad;
+        $data->sleep = $sleep;
         $data->energy = WellnessRating::Average;
         $data->sorenessUpper = WellnessRating::VeryGood;
         $data->stress = WellnessRating::Good;
-        $data->note = 'Nuit courte.';
+        $data->note = $note;
 
         return $data;
     }

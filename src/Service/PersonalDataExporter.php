@@ -46,7 +46,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 4;
+    public const int FORMAT_VERSION = 5;
 
     public function __construct(
         private SerializerInterface $serializer,
@@ -212,6 +212,7 @@ final readonly class PersonalDataExporter
             'durationMinutes' => $session->getDurationMinutes(),
             'athleteNote' => $session->getAthleteNote(),
             'coachComment' => $session->getCoachComment(),
+            'coachCommentedAt' => $session->getCoachCommentedAt(),
             'exercises' => array_map(fn (SessionExercise $line): array => [
                 'letter' => $line->getLetter(),
                 'exercise' => $this->exerciseName($line->getExercise()),

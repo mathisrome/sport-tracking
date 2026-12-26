@@ -87,7 +87,6 @@ home:
         day_done: Done
         last_title: Last session
         last_finished: Finished on %date%
-        coach_comment: Coach comment
 
 coaching:
     dashboard:
@@ -147,6 +146,7 @@ coaching:
         tab:
             programs: Programs
             sessions: Sessions
+            wellness: Wellness
             progress: Progress
         sessions:
             empty: No session on your programs yet.
@@ -162,6 +162,16 @@ coaching:
                 actions: Actions
         programs:
             empty: You have not created a program for this athlete yet.
+        wellness:
+            empty: No check-in before a session on your programs.
+            empty_help: You see here how the athlete says they felt, if they wish to, before the sessions done on your programs since you started coaching them.
+            curves: How they felt before each session
+            curve: "How they felt before each session: %criterion%"
+            session: "%date%, %day%"
+            value: "%session%: %rating%"
+            actions: Actions
+            sessions: Sessions
+            date: Date
         progress:
             empty: No set logged on your programs.
             empty_help: Progress counts the sessions completed on your programs since you started coaching this athlete.
@@ -633,6 +643,7 @@ workout:
     back:
         athlete: "%name%'s sessions"
         athlete_progress: "%name%'s progress"
+        athlete_wellness: "%name%'s wellness"
     finish:
         action: Finish session
         confirm: Finish the session
@@ -708,6 +719,22 @@ workout:
         help:
             rpe: From 1 (very easy) to 10 (maximal effort).
             duration: "Calculated: %minutes% min. Correct it if needed, from 1 to 300 min."
+    comment:
+        title: Coach comment
+        field: Comment
+        help: "Your athlete is told, and finds it on this session. Keep to the training, without details about their health."
+        help_edit: "Your athlete sees it on this session. They are not told of a change. Empty the field to remove the comment."
+        send: Send the comment
+        save: Save the comment
+        written_on: "Written on %date%."
+        flash:
+            sent: Your comment is sent.
+            updated: Your comment is updated.
+            removed: Your comment is removed.
+        notice:
+            title: Your coach commented on a session
+            body: "%coach% commented on your session “%day%”."
+            cta: Read the comment
     review:
         open: See the review
         title: Session review
@@ -774,6 +801,7 @@ wellness:
     rating:
         none: Not set
         summary: "%value%/5, %label%"
+        short: "%value%/5"
         1: very bad
         2: bad
         3: average
@@ -862,9 +890,10 @@ publication:
     week:
         title: "Week %number% published"
         body: "%coach% published week %number% of your program “%program%”."
-    email:
-        cta: View the program
-        preferences: "To choose how you are told, or to stop, open your profile:"
+    cta: View the program
+
+coach_news:
+    preferences: "To choose how you are told, or to stop, open your profile:"
 
 inactivity:
     email:
@@ -968,7 +997,7 @@ health_data:
         check_in: "How you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation)."
         notes: Your notes, where you may mention a pain.
     purpose: They are used to adapt your training. You see them, and so does your coach for their programs, for as long as they coach you.
-    refusal: "If you refuse, your programs, sessions and sets stay. Only what you say about how you feel and your notes go away, even what is already saved."
+    refusal: "If you refuse, your programs, sessions and sets stay. Only what you say about how you feel and your notes go away, even what is already saved. The comments your coach has already written, which may mention it, are erased too."
     age: You must be at least 15 to agree.
     change: You can change your mind from your profile.
     answered:
@@ -982,12 +1011,12 @@ health_data:
         refuse: Refuse
         withdraw: Withdraw my consent
     confirm:
-        title: "Erase what you said about how you feel, and your notes?"
+        title: "Erase what you said about how you feel, your notes and your coach's comments?"
         description: "Everything already saved will be erased, for you and for your coach. This cannot be undone. Your sessions and your sets stay. To keep a copy, download your data from your profile first."
     flash:
         given: You can now say how you feel and write notes.
         refused: Your refusal is saved.
-        erased: What you said about how you feel and your notes have been erased.
+        erased: "What you said about how you feel, your notes and your coach's comments have been erased."
     more: All about your data
 
 privacy:
@@ -1007,13 +1036,13 @@ privacy:
         login: "To protect accounts (legitimate interest), we count failed login attempts from the same network address for 15 minutes."
     training:
         title: Your training
-        data: "We keep your programs, your sessions and your sets: reps, loads, RPE, duration and rests."
+        data: "We keep your programs, your sessions and your sets: reps, loads, RPE, duration and rests, along with your coach's comments on your sessions."
         basis: "This is what the service is for (contract): following your training and showing you your progress."
     health:
         title: Your health
         data: "Only if you agree, we keep how you feel before a session (mood, sleep, energy, soreness, nutrition, stress, motivation) and your notes on your sessions and exercises."
         basis: "They are used to adapt your training. This is sensitive data: we ask for your explicit consent, and the app works without it."
-        withdraw: "You can withdraw this consent at any time from your profile, under “My data”. This data is then erased."
+        withdraw: "You can withdraw this consent at any time from your profile, under “My data”. This data is then erased, along with your coach's comments, which may mention it."
     recipients:
         title: Who sees your data
         coach: "Your coach sees the programs they wrote for you and the sessions you do on them since they started coaching you: your results and, if you agree, how you feel and your notes. They don't see anything older, nor what you do alone or with another coach. Once they no longer coach you, they have access to nothing."
@@ -1025,7 +1054,7 @@ privacy:
         title: For how long
         account: "Your data is kept for as long as your account exists. When you delete it, the data is erased from the app."
         inactive: "An account unused for 2 years is deleted, with its data. We warn you by email at least 30 days before, and signing in is enough to keep it. This rule does not apply to administrators, coaches who still coach an athlete and deactivated accounts."
-        health: What you said about how you feel and your notes are erased earlier if you withdraw your consent.
+        health: "What you said about how you feel, your notes and your coach's comments are erased earlier if you withdraw your consent."
         coach: "If you are a coach, your athletes keep the programs you wrote for them, without your name."
     cookies:
         title: Cookies

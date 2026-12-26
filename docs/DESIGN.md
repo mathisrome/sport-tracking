@@ -255,6 +255,8 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
 - Chart.js draws on a canvas, which ignores the stylesheets: a Stimulus controller gives it the colours of
   the design tokens and the system font, and again when the appearance changes
   (`progress_chart_controller.js`).
+- Several measures on the same scale (the criteria of the check-ins, 1 to 5) are one small chart each, all with
+  the whole scale, so that their curves compare (`AthleteWellness`).
 - Two measures of different units or sizes are two plots on the same time axis (stacked axes), never two
   vertical axes over one plot. Bars start at zero; a line may start higher, its graduations say where.
 - The values of the point under the finger, the mouse or the arrow keys show above the chart (its date,
