@@ -82,6 +82,34 @@ final class ProgressChartFactoryTest extends KernelTestCase
         yield 'the line alone' => [30, 0];
     }
 
+    /**
+     * No legend, tooltip nor event of Chart.js: progress_chart_controller.js does it all. The two plots are stacked, a gap between them.
+     */
+    public function testTheProgressionIsDrawnAsTwoStackedPlots(): void
+    {
+        $chart = $this->draw([$this->week(0)], 'fr');
+
+        $axis = ['axis' => 'y', 'position' => 'left', 'stack' => 'progress'];
+        $ticks = ['ticks' => ['maxTicksLimit' => 5, 'autoSkip' => false]];
+        self::assertEquals($this->options([
+            'volume' => ['beginAtZero' => true, 'stackWeight' => 3] + $axis + $ticks,
+            'gap' => ['stackWeight' => 0.6, 'ticks' => ['display' => false], 'grid' => ['display' => false], 'border' => ['display' => false]] + $axis,
+            'load' => ['beginAtZero' => false, 'stackWeight' => 5] + $axis + $ticks,
+        ]), $chart->getOptions());
+        self::assertEquals([
+            ['yAxisID' => 'load'] + $this->line([80.0]),
+            ['type' => 'bar', 'yAxisID' => 'volume', 'data' => [800.0], 'maxBarThickness' => 24, 'borderRadius' => 4],
+        ], $chart->getData()['datasets']);
+    }
+
+    public function testTheCheckInsAreDrawnAsOneLineWithEveryRatingAsAGraduation(): void
+    {
+        $chart = $this->drawWellness(['2026-06-01'], [WellnessRating::Good]);
+
+        self::assertEquals($this->options(['y' => ['min' => 1, 'max' => 5, 'ticks' => ['stepSize' => 1, 'autoSkip' => false]]]), $chart->getOptions());
+        self::assertEquals([$this->line([4])], $chart->getData()['datasets']);
+    }
+
     public function testACheckInWithoutTheCriterionKeepsItsPlaceOnTheWholeScale(): void
     {
         $chart = $this->drawWellness(['2026-06-01', '2026-06-03', '2026-06-20'], [0 => WellnessRating::Good, 2 => WellnessRating::Bad]);
@@ -105,6 +133,34 @@ final class ProgressChartFactoryTest extends KernelTestCase
 
         self::assertSame(4, $this->drawWellness($dates, [7 => WellnessRating::Good])->getData()['datasets'][0]['pointRadius']);
         self::assertSame(0, $this->drawWellness($dates, [7 => WellnessRating::Good, 9 => WellnessRating::Good])->getData()['datasets'][0]['pointRadius']);
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $verticalAxes
+     *
+     * @return array<string, mixed>
+     */
+    private function options(array $verticalAxes): array
+    {
+        return [
+            'locale' => 'fr',
+            'maintainAspectRatio' => false,
+            'animation' => false,
+            'layout' => ['padding' => ['right' => 8]],
+            'events' => [],
+            'plugins' => ['legend' => ['display' => false], 'tooltip' => ['enabled' => false], 'colors' => ['enabled' => false]],
+            'scales' => ['x' => ['offset' => true, 'grid' => ['display' => false], 'ticks' => ['maxRotation' => 0, 'maxTicksLimit' => 6]]] + $verticalAxes,
+        ];
+    }
+
+    /**
+     * @param list<float|int> $values
+     *
+     * @return array<string, mixed>
+     */
+    private function line(array $values): array
+    {
+        return ['type' => 'line', 'data' => $values, 'spanGaps' => true, 'borderWidth' => 2, 'pointRadius' => 4, 'pointHoverRadius' => 6, 'clip' => false];
     }
 
     /**
