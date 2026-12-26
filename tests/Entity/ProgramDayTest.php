@@ -77,7 +77,7 @@ final class ProgramDayTest extends TestCase
     {
         $day = $this->day();
         [, $b] = $this->addExercises($day, 'Press', 'Squat', 'Curl');
-        $b->getPrescription()->setSets(5)->setReps(6, 8)->setTempo('control')->setTargetRpe('8,5')->setCoachNotes('Pieds');
+        $b->getPrescription()->setSets(5)->setReps(6, 8)->setTimed(true)->setTempo('control')->setTargetRpe('8,5')->setCoachNotes('Pieds');
         $snapshot = $b->getPrescription()->toArray();
         $day->removeExercise($b);
 
@@ -90,6 +90,9 @@ final class ProgramDayTest extends TestCase
 
         $day->insertExercise($b->getExercise(), 99, Prescription::fromArray($snapshot));
         self::assertSame(4, $day->getOrderedExercises()[3]->getPosition(), 'Past the end: appended.');
+
+        unset($snapshot['timed']);
+        self::assertFalse(Prescription::fromArray($snapshot)->isTimed(), 'Removed on a page older than the field.');
     }
 
     public function testConsecutiveExercisesAreGroupedIntoABlockAndUngrouped(): void

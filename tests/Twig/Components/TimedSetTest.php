@@ -97,6 +97,9 @@ final class TimedSetTest extends WebTestCase
         $crawler = $this->row($exercise)->render()->crawler();
         self::assertSame('Dernière fois : 100 répétitions en 4 min 40', $crawler->filter('[data-test="set-time-previous"]')->text());
 
+        $this->client->request('GET', \sprintf('/sessions/%d', $exercise->getSession()->getId()));
+        self::assertSelectorTextSame('[data-test="exercise-previous-time"]', '4 min 40', 'In the "Last session" drawer too.');
+
         // Without an RPE.
         $this->log($exercise, ['reps' => '100', 'load' => 'PDC', 'minutes' => '4', 'seconds' => '39']);
         self::assertResponseIsSuccessful();
@@ -113,6 +116,22 @@ final class TimedSetTest extends WebTestCase
             self::assertSelectorNotExists('[data-test="set-time-beaten"]');
         }
         self::assertNull($this->reload(SessionExercise::class, (int) $exercise->getId())->getSetLog(SetType::Work, 1)?->getDurationSeconds(), 'A set forgotten by the stopwatch is kept without a time.');
+    }
+
+    public function testATimedSetIsReopenedWithItsMinutesAndSeconds(): void
+    {
+        $this->timed();
+        foreach ([[299, '4', '59'], [300, '5', '0']] as [$duration, $minutes, $seconds]) {
+            $session = $this->session('today 10:00', $duration);
+            $exercise = $session->getExercises()[0];
+            $this->client->loginUser($this->athlete);
+            $crawler = $this->row($exercise)->render()->crawler();
+
+            foreach (['minutes' => [$minutes, '99'], 'seconds' => [$seconds, '59']] as $field => [$value, $max]) {
+                $input = $crawler->filter(\sprintf('[name="set_%d_work_1[%s]"]', $exercise->getId(), $field));
+                self::assertSame([$value, 'numeric', '0', $max, null], [$input->attr('value'), $input->attr('inputmode'), $input->attr('min'), $input->attr('max'), $input->attr('required')]);
+            }
+        }
     }
 
     public function testAnInvalidTimeIsReportedAndNotStored(): void

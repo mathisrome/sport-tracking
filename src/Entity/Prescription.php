@@ -23,7 +23,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  *
  * Reps are a range (repsMin – repsMax), a fixed value (repsMin only) or AMRAP (no reps at all).
  *
- * @phpstan-type PrescriptionValues array{targetMuscle: string, technique: string, groupKey: ?int, warmup: ?string, sets: int, repsMin: ?int, repsMax: ?int, amrap: bool, timed: bool, tempo: ?string, restSeconds: int, percentRm: ?int, targetRpe: ?string, coachNotes: ?string}
+ * @phpstan-type PrescriptionValues array{targetMuscle: string, technique: string, groupKey: ?int, warmup: ?string, sets: int, repsMin: ?int, repsMax: ?int, amrap: bool, timed?: bool, tempo: ?string, restSeconds: int, percentRm: ?int, targetRpe: ?string, coachNotes: ?string}
  */
 #[ORM\Embeddable]
 class Prescription
@@ -141,7 +141,7 @@ class Prescription
         $prescription->repsMin = $values['repsMin'];
         $prescription->repsMax = $values['repsMax'];
         $prescription->amrap = $values['amrap'];
-        $prescription->timed = $values['timed'];
+        $prescription->timed = $values['timed'] ?? false; // Missing from a removal kept by a page older than the field.
         $prescription->tempo = $values['tempo'];
         $prescription->restSeconds = $values['restSeconds'];
         $prescription->percentRm = $values['percentRm'];
