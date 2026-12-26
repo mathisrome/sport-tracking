@@ -152,6 +152,7 @@ coaching:
         tab:
             programs: Programmes
             sessions: Séances
+            wellness: Bien-être
             progress: Progression
         sessions:
             empty: Aucune séance sur vos programmes pour le moment.
@@ -167,6 +168,16 @@ coaching:
                 actions: Actions
         programs:
             empty: Vous n'avez pas encore créé de programme pour cet athlète.
+        wellness:
+            empty: Aucune forme indiquée avant une séance sur vos programmes.
+            empty_help: "Vous voyez ici ce que l'athlète indique, s'il le souhaite, avant les séances faites sur vos programmes depuis le début de votre suivi."
+            curves: Forme avant chaque séance
+            curve: "Forme avant chaque séance : %criterion%"
+            session: "%date%, %day%"
+            value: "%session% : %rating%"
+            actions: Actions
+            sessions: Séances
+            date: Date
         progress:
             empty: Aucune série enregistrée sur vos programmes.
             empty_help: La progression compte les séances terminées sur vos programmes depuis le début de votre suivi.
@@ -638,6 +649,7 @@ workout:
     back:
         athlete: Séances de %name%
         athlete_progress: Progression de %name%
+        athlete_wellness: Bien-être de %name%
     finish:
         action: Fin de séance
         confirm: Terminer la séance
@@ -795,6 +807,7 @@ wellness:
     rating:
         none: Non renseigné
         summary: "%value%/5, %label%"
+        short: "%value%/5"
         1: très mauvais
         2: mauvais
         3: moyen

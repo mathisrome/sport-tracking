@@ -1,5 +1,6 @@
 {#- C2 · One of the coach's athletes (Coaching\AthleteController::show): their programs (ProgramList),
-    their sessions (WorkoutSessionList) and their progression (AthleteProgress), one tab each. -#}
+    their sessions (WorkoutSessionList), how they felt before them (AthleteWellness) and their progression
+    (AthleteProgress), one tab each. -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ athlete.displayName }}{% endblock %}
@@ -30,17 +31,22 @@
     {% endif %}
 
     <twig:Tabs defaultValue="{{ tab }}" data-controller="tab-url" data-action="click->tab-url#keep" data-test="athlete-tabs">
-        {#- No icons on a phone: the three labels fit from 320 px. -#}
+        {#- No icons on a phone and a tighter padding, smaller labels under 375 px: the four fit from 320 px. -#}
+        {%- set tab_class = 'max-sm:px-1 max-[23.4rem]:text-xs' -%}
         <twig:Tabs:List>
-            <twig:Tabs:Trigger value="programs" data-test="athlete-tab-programs">
+            <twig:Tabs:Trigger value="programs" class="{{ tab_class }}" data-test="athlete-tab-programs">
                 <twig:ux:icon name="lucide:calendar-range" class="max-sm:hidden" aria-hidden="true" />
                 {{ 'coaching.athlete.tab.programs'|trans }}
             </twig:Tabs:Trigger>
-            <twig:Tabs:Trigger value="sessions" data-test="athlete-tab-sessions">
+            <twig:Tabs:Trigger value="sessions" class="{{ tab_class }}" data-test="athlete-tab-sessions">
                 <twig:ux:icon name="lucide:dumbbell" class="max-sm:hidden" aria-hidden="true" />
                 {{ 'coaching.athlete.tab.sessions'|trans }}
             </twig:Tabs:Trigger>
-            <twig:Tabs:Trigger value="progress" data-test="athlete-tab-progress">
+            <twig:Tabs:Trigger value="wellness" class="{{ tab_class }}" data-test="athlete-tab-wellness">
+                <twig:ux:icon name="lucide:heart-pulse" class="max-sm:hidden" aria-hidden="true" />
+                {{ 'coaching.athlete.tab.wellness'|trans }}
+            </twig:Tabs:Trigger>
+            <twig:Tabs:Trigger value="progress" class="{{ tab_class }}" data-test="athlete-tab-progress">
                 <twig:ux:icon name="lucide:chart-line" class="max-sm:hidden" aria-hidden="true" />
                 {{ 'coaching.athlete.tab.progress'|trans }}
             </twig:Tabs:Trigger>
@@ -50,6 +56,9 @@
         </twig:Tabs:Content>
         <twig:Tabs:Content value="sessions" class="pt-2" data-test="athlete-sessions">
             <twig:WorkoutSessionList :athlete="athlete" />
+        </twig:Tabs:Content>
+        <twig:Tabs:Content value="wellness" class="pt-2" data-test="athlete-wellness">
+            <twig:AthleteWellness :athlete="athlete" />
         </twig:Tabs:Content>
         <twig:Tabs:Content value="progress" class="pt-2" data-test="athlete-progress">
             <twig:AthleteProgress :athlete="athlete" />
