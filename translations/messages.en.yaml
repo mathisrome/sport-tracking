@@ -145,6 +145,7 @@ coaching:
         tab:
             programs: Programs
             sessions: Sessions
+            wellness: Wellness
             progress: Progress
         sessions:
             empty: No session on your programs yet.
@@ -160,6 +161,16 @@ coaching:
                 actions: Actions
         programs:
             empty: You have not created a program for this athlete yet.
+        wellness:
+            empty: No check-in before a session on your programs.
+            empty_help: You see here how the athlete says they felt, if they wish to, before the sessions done on your programs since you started coaching them.
+            curves: How they felt before each session
+            curve: "How they felt before each session: %criterion%"
+            session: "%date%, %day%"
+            value: "%session%: %rating%"
+            actions: Actions
+            sessions: Sessions
+            date: Date
         progress:
             empty: No set logged on your programs.
             empty_help: Progress counts the sessions completed on your programs since you started coaching this athlete.
@@ -630,6 +641,7 @@ workout:
     back:
         athlete: "%name%'s sessions"
         athlete_progress: "%name%'s progress"
+        athlete_wellness: "%name%'s wellness"
     finish:
         action: Finish session
         confirm: Finish the session
@@ -787,6 +799,7 @@ wellness:
     rating:
         none: Not set
         summary: "%value%/5, %label%"
+        short: "%value%/5"
         1: very bad
         2: bad
         3: average
