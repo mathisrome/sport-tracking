@@ -14,8 +14,6 @@ security:
         password: Password
         forgot_password: Forgot your password?
         submit: Sign in
-        no_account: Don't have an account?
-        sign_up: Sign up
     logout: Sign out
 
 layout:
@@ -110,33 +108,40 @@ coaching:
             submit: Send the invitation
         section:
             athletes: Coached athletes
-            invitations: Pending invitations
+            invitations: Unanswered invitations
         empty: You are not coaching any athlete yet.
         no_match: No athlete matches this search.
         filter:
             search: Search a name or an email…
         invited_on: Invited on %date%
-        invitations_empty: No pending invitation.
+        expires_on: Expires on %date%
+        expired: Expired
+        invitations_empty: No unanswered invitation.
         field:
             name: Name
             email: Email
             since: Coached since
             invited_at: Invited on
+            expires_at: Expires on
             actions: Actions
         action:
             remove: Remove the athlete
             cancel_invitation: Cancel the invitation
             keep_invitation: Keep the invitation
+            remove_invitation: Remove the invitation
         remove:
             title: Remove %name% from your athletes?
             description: You will no longer build their programs or follow their sessions. They keep their account and history.
         cancel_invitation:
             title: Cancel the invitation sent to %email%?
             description: The link in the email will stop working.
+            title_expired: Remove the invitation sent to %email% from the list?
+            description_expired: The link in the email no longer works. You can still invite this person again.
         flash:
             invited: Invitation sent.
             removed: The athlete was removed from your list.
             invitation_cancelled: The invitation was cancelled.
+            invitation_removed: The invitation was removed from the list.
     athlete:
         since: Coached since %date%
         tab:
@@ -184,19 +189,45 @@ invitation:
         submit: Create my account and accept
     invalid:
         title: Invitation not found
-        description: This link is no longer valid, the invitation was already accepted or cancelled. Ask your coach to send you a new one.
+        description: "This link is no longer valid: the invitation has expired, or was already accepted or cancelled. Ask your coach to send you a new one."
     flash:
         accepted: Invitation accepted, your coach now follows your training.
     email:
         subject: "%coach% invites you to Sport Tracking"
         body: "%coach% invites you to join their coaching on Sport Tracking: they will build your programs and follow your sessions."
         cta: View the invitation
+        expires: The link is valid for %days% days.
         ignore: If you do not know this person, just ignore this message.
 
 registration:
     field:
         password: Password
         password_repeat: Confirm the password
+
+reset_password:
+    request:
+        title: Forgot your password
+        intro: Enter the email address of your account to receive a link and choose a new password.
+        submit: Send the link
+    check_email:
+        title: Check your email
+        description: If an account exists with this address, an email has just been sent to it. Its link works for %minutes% minutes.
+        not_received: Nothing received? Check the address you typed and your spam folder. A new email can be sent %minutes% minutes after the previous one.
+    change:
+        title: Choose a new password
+        intro: "For the account %email%. Your devices already signed in will have to sign in again with this password."
+        submit: Change the password
+    invalid:
+        title: This link no longer works
+        description: This link has expired or has already been used. Ask for a new one to change your password.
+        action: Ask for a new link
+    flash:
+        changed: Your password has been changed.
+    email:
+        subject: Choose a new password
+        body: You asked to change the password of your Sport Tracking account. This link works once, for %minutes% minutes.
+        cta: Choose a new password
+        ignore: If you did not ask for this, ignore this message. Your password does not change.
 
 admin:
     title: Administration

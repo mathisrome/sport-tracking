@@ -106,8 +106,9 @@ Follow https://symfony.com/doc/current/best_practices.html:
   in the class. A YAML service definition is the last resort.
 - Controllers extend `AbstractController`, stay thin, and delegate to services.
 - **Persistence goes through a service**: only `Service/` writes through the EntityManager
-  (`persist`, `remove`, `flush`) and `Repository/` queries (its one write is Symfony's
-  `UserRepository::upgradePassword()`); fixtures are the other exception. A controller, a Live Component, a form, a
+  (`persist`, `remove`, `flush`) and `Repository/` queries (two of them also write, as a
+  bundle asks: Symfony's `UserRepository::upgradePassword()`, and `ResetPasswordRequestRepository`, the storage of
+  `symfonycasts/reset-password-bundle`, called by services only); fixtures are the other exception. A controller, a Live Component, a form, a
   voter or a listener never touches the EntityManager: it calls a service method named after the
   action (`ExerciseLibrary::save()`, `ProgramEditor::saveDay()`), tested as a service.
 - Use the framework for what it already does (Form, Validator, Serializer, Messenger, voters,

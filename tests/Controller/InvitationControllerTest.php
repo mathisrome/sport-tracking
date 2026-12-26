@@ -198,6 +198,38 @@ final class InvitationControllerTest extends WebTestCase
         }
     }
 
+    public function testAnExpiredInvitationCanNeitherBeOpenedNorAccepted(): void
+    {
+        $athlete = self::createUser(self::ATHLETE_EMAIL, [User::ROLE_ATHLETE]);
+        $token = self::createExpiredInvitation($this->coach, self::ATHLETE_EMAIL)->getToken();
+        $valid = self::createInvitation($this->coach, self::ATHLETE_EMAIL);
+
+        foreach (['', '/register', '/login'] as $suffix) {
+            $this->client->request('GET', '/invitation/'.$token.$suffix);
+            self::assertResponseStatusCodeSame(404);
+            self::assertSelectorTextContains('[data-test="invitation-invalid"]', 'l\'invitation a expiré');
+        }
+
+        // The page was opened before the expiry (its CSRF token is valid), the button pressed after.
+        $this->client->loginUser($athlete);
+        $crawler = $this->client->request('GET', '/invitation/'.$valid->getToken());
+        $csrfToken = $crawler->filter('input[name="_token"]')->last()->attr('value');
+        $this->client->request('POST', '/invitation/'.$token.'/accept', ['_token' => $csrfToken]);
+
+        self::assertResponseStatusCodeSame(404);
+        self::assertNull($this->activeCoachIdOf($athlete));
+    }
+
+    public function testAnInvitationStillWorksJustBeforeItExpires(): void
+    {
+        $sentAt = new \DateTimeImmutable(\sprintf('-%d days +1 minute', CoachAthlete::INVITATION_DAYS));
+        $link = self::persistLink(new CoachAthlete($this->coach, self::NEW_EMAIL, $sentAt));
+
+        $this->client->request('GET', '/invitation/'.$link->getToken());
+
+        self::assertResponseIsSuccessful();
+    }
+
     /**
      * The coach sends the invitation from C6 · My athletes; returns the link of the captured mail.
      */

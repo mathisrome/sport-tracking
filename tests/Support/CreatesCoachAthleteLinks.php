@@ -44,6 +44,12 @@ trait CreatesCoachAthleteLinks
         return self::persistLink(new CoachAthlete($coach, $email));
     }
 
+    /** An invitation whose link has just stopped working. */
+    private static function createExpiredInvitation(User $coach, string $email): CoachAthlete
+    {
+        return self::persistLink(new CoachAthlete($coach, $email, new \DateTimeImmutable(\sprintf('-%d days', CoachAthlete::INVITATION_DAYS))));
+    }
+
     /**
      * The repository of the current container: after a request the kernel has rebooted, so compare
      * the links and users it returns by id.

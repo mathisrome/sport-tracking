@@ -23,11 +23,18 @@
 ^src/Controller/SecurityController\.php$
 ^src/Controller/InvitationController\.php$
 ^src/Service/CoachingInvitations\.php$
+# The forgotten password: its links and their tokens.
+^src/Controller/ResetPasswordController\.php$
+^src/Service/PasswordReset\.php$
+^src/(Entity|Repository)/ResetPasswordRequest(Repository)?\.php$
+^config/packages/reset_password\.yaml$
 # Stored and served files (avatar uploads).
 ^src/Service/AvatarStorage\.php$
-# Users and roles.
-^src/Controller/Admin/
+# Users and roles (the admin pages are in watched-paths.txt).
 ^src/Service/UserAdministration\.php$
+# What erases an account or hands over all of a user's data.
+^src/Service/AccountEraser\.php$
+^src/Service/PersonalDataExporter\.php$
 # What frames the merge: workflows (CI, review), CI scripts, PR template, these lists. And everything
 # that guides or guards the agents: Claude Code hooks (including the merge gate, and guard-bash.sh
 # which calls it), settings and permissions, rules, and also skills and subagents
@@ -47,7 +54,9 @@
 # The review's own rules.
 ^REVIEW\.md$
 # Production: image, startup (the entrypoint migrates the database and may load fixtures) and
-# composition. A startup failure costs more to repair than a bug in a page.
+# composition. A startup failure costs more to repair than a bug in a page. All of
+# frankenphp/ but PHP's development settings (*.dev.ini, in watched-paths.txt): grep -E can't exclude, so
+# the second pattern lists every ending other than ".dev.ini".
 ^Dockerfile
-^frankenphp/
+^frankenphp.*([^i]|[^n]i|[^i]ni|[^.]ini|[^v]\.ini|[^e]v\.ini|[^d]ev\.ini|[^.]dev\.ini)$
 ^compose\.prod\.ya?ml$
