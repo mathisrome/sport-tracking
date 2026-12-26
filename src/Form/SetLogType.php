@@ -28,13 +28,12 @@ final class SetLogType extends AbstractType
             ])
             ->add('load', TextType::class, [
                 'label' => 'workout.set.field.load',
-                'required' => false,
-                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 50],
+                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 50, 'pattern' => SetLogData::LOAD_HTML_PATTERN],
             ])
             ->add('rpe', TextType::class, [
                 'label' => 'workout.set.field.rpe',
                 'required' => false,
-                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4],
+                'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4, 'pattern' => SetLogData::RPE_PATTERN],
             ]);
     }
 

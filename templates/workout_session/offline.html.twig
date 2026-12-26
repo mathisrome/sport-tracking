@@ -1,0 +1,19 @@
+{#- A4 · The session without a network (OfflinePlayer), of which the browser keeps a copy (assets/offline_sets.js). It
+    stands alone, with its own script: none of the app's other files is in the copy. -#}
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ session.programDay.name }}{% endblock %}
+
+{% block theme_color %}#f3f3f3{% endblock %}
+
+{% block importmap %}{{ importmap('offline') }}{% endblock %}
+
+{% block body %}
+    <main class="min-h-svh bg-grouped p-4 pb-0">
+        <div class="mx-auto flex max-w-xl flex-col gap-4">
+            <twig:OfflineSets />
+            <h1 class="truncate text-xl font-bold" data-test="offline-day">{{ session.programDay.name }}</h1>
+            <twig:OfflinePlayer :session="session" />
+        </div>
+    </main>
+{% endblock %}

@@ -6,7 +6,7 @@ namespace App\Tests\Support\Browser;
 
 /**
  * The app's service worker (public/sw.js), reached by Chromium's developer tools: push() sends it a notification as
- * the push service would, shown() lists what it shows for it, noted as it does (getNotifications(), called while
+ * the push service would, cutNetwork() plays the gym without a network, shown() lists what it shows for a push, noted as it does (getNotifications(), called while
  * Chromium displays a notification, can miss it for good).
  */
 final readonly class ServiceWorker
@@ -14,35 +14,32 @@ final readonly class ServiceWorker
     /** Chromium numbers the registrations of a browser from 0, and WebDriver doesn't tell the number: all are tried. */
     private const int REGISTRATIONS = 20;
 
+    private string $session;
+
     public function __construct(private Page $page)
     {
         $worker = $page->waitUntil(static fn (): ?array => array_find(
             $page->devTools('Target.getTargets')['targetInfos'],
             static fn (array $target): bool => 'service_worker' === $target['type'] && "$page->origin/sw.js" === $target['url'],
         ), 'a service worker at work');
-        $session = $page->devTools('Target.attachToTarget', ['targetId' => $worker['targetId'], 'flatten' => false])['sessionId'];
-        // The answer comes as an event, which WebDriver doesn't give: the worker talks to the page instead.
-        $page->devTools('Target.sendMessageToTarget', ['sessionId' => $session, 'message' => json_encode([
-            'id' => 1,
-            'method' => 'Runtime.evaluate',
-            'params' => ['expression' => <<<'JS'
-                (() => {
-                    let shown = [];
-                    const show = self.registration.showNotification.bind(self.registration);
-                    self.registration.showNotification = async (title, options) => {
-                        await show(title, options);
-                        shown.push([title, options.body, options.tag]);
-                    };
-                    self.testChannel = new BroadcastChannel('browser-test');
-                    self.testChannel.onmessage = ({ data }) => {
-                        if (data === 'empty') {
-                            shown = [];
-                        }
-                        self.testChannel.postMessage({ shown });
-                    };
-                })()
-                JS],
-        ], \JSON_THROW_ON_ERROR)]);
+        $this->session = $page->devTools('Target.attachToTarget', ['targetId' => $worker['targetId'], 'flatten' => false])['sessionId'];
+        $this->run(<<<'JS'
+            (() => {
+                let shown = [];
+                const show = self.registration.showNotification.bind(self.registration);
+                self.registration.showNotification = async (title, options) => {
+                    await show(title, options);
+                    shown.push([title, options.body, options.tag]);
+                };
+                self.testChannel = new BroadcastChannel('browser-test');
+                self.testChannel.onmessage = ({ data }) => {
+                    if (data === 'empty') {
+                        shown = [];
+                    }
+                    self.testChannel.postMessage({ shown });
+                };
+            })()
+            JS);
         $page->waitUntil(fn (): bool => [] === $this->ask('empty'), 'a service worker that answers');
     }
 
@@ -59,10 +56,29 @@ final readonly class ServiceWorker
         }
     }
 
+    /** Takes the network away from the page and from the worker, whose requests the page's tools don't see, or gives it back. */
+    public function cutNetwork(bool $cut = true): void
+    {
+        $this->run($cut ? "self.fetch = () => Promise.reject(new TypeError('No network.'))" : 'delete self.fetch');
+        // Its answer comes after the script above.
+        $this->ask('shown');
+        $this->page->devTools('Network.emulateNetworkConditions', ['offline' => $cut, 'latency' => 0, 'downloadThroughput' => -1, 'uploadThroughput' => -1]);
+    }
+
     /** @return list<array{string, string, string}>|null title, body and tag of each; null when the worker says nothing */
     public function shown(): ?array
     {
         return $this->ask('shown');
+    }
+
+    /** The answer comes as an event, which WebDriver doesn't give: the worker talks to the page instead. */
+    private function run(string $expression): void
+    {
+        $this->page->devTools('Target.sendMessageToTarget', ['sessionId' => $this->session, 'message' => json_encode([
+            'id' => 1,
+            'method' => 'Runtime.evaluate',
+            'params' => ['expression' => $expression],
+        ], \JSON_THROW_ON_ERROR)]);
     }
 
     /** @return list<array{string, string, string}>|null */

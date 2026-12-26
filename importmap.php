@@ -34,4 +34,5 @@ return [
     '@symfony/ux-live-component' => ['path' => './vendor/symfony/ux-live-component/assets/dist/live_controller.js'],
     'chart.js' => ['version' => '4.6.3'],
     '@kurkle/color' => ['version' => '0.6.6'],
+    'offline' => ['path' => './assets/offline.js', 'entrypoint' => true],
 ];

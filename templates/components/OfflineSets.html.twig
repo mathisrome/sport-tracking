@@ -1,0 +1,24 @@
+{#- What assets/offline_sets.js needs to send the sets kept without a network (App\Twig\Components\OfflineSets), and those the server refused, filled in by offline_sets_controller.js. -#}
+{%- if this.userId -%}
+    <div
+        id="offline-sets"
+        class="contents"
+        data-controller="offline-sets"
+        data-turbo-temporary
+        data-user="{{ this.userId }}"
+        data-token-header="{{ this.tokenHeader }}"
+        data-token="{{ csrf_token(this.tokenId) }}"
+    >
+        <div data-offline-sets-target="refused" hidden data-test="offline-refused">
+            <twig:Alert class="border-warning/30 bg-warning/10 *:[svg]:text-warning">
+                <twig:ux:icon name="lucide:info" />
+                <twig:Alert:Title>{{ 'workout.offline.refused.title'|trans }}</twig:Alert:Title>
+                <twig:Alert:Description class="flex flex-col gap-2">
+                    <p>{{ 'workout.offline.refused.description'|trans }}</p>
+                    <ul class="ms-4 list-disc" data-offline-sets-target="list"></ul>
+                    <twig:Button type="button" variant="outline" class="self-start" data-action="offline-sets#dismiss" data-test="offline-refused-dismiss">{{ 'workout.offline.refused.dismiss'|trans }}</twig:Button>
+                </twig:Alert:Description>
+            </twig:Alert>
+        </div>
+    </div>
+{%- endif -%}

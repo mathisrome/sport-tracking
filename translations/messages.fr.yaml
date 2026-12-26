@@ -533,6 +533,18 @@ remaining_time:
 
 workout:
     unsaved_sets: "Des séries saisies n'ont pas été validées : elles seront perdues. Continuer ?"
+    offline:
+        title: Pas de connexion
+        description: "Continuez à saisir vos séries : elles sont gardées sur ce téléphone et envoyées au retour du réseau. Les notes, le repos et la fin de séance attendent la connexion."
+        waiting: "Séries à envoyer :"
+        storage: "Ce navigateur refuse de garder la série. Notez-la, puis validez-la une fois la connexion revenue."
+        back: Connexion revenue
+        back_description: Vous pouvez reprendre la séance.
+        resume: Reprendre la séance
+        refused:
+            title: "Des séries saisies sans connexion n'ont pas pu être enregistrées"
+            description: "Leur séance est terminée depuis plus de 24 h, ou n'existe plus."
+            dismiss: "J'ai compris"
     week: Semaine %number%
     empty: Ce jour ne contient aucun exercice.
     status:
@@ -1009,6 +1021,7 @@ privacy:
         title: Votre entraînement
         data: "Nous gardons vos programmes, vos séances et vos séries : répétitions, charges, RPE, durée et repos."
         basis: "C'est l'objet même du service (contrat) : suivre votre entraînement et vous montrer votre progression."
+        phone: "Pour que vous puissiez saisir vos séries sans réseau, votre navigateur garde une copie de la séance en cours, sans votre forme ni vos notes. Elle est effacée à la fin de la séance, quand vous vous déconnectez, ou au bout de 24 heures. Les séries saisies sans réseau restent sur l'appareil jusqu'à leur envoi. Une note en cours de saisie quand le réseau se coupe y reste jusqu'à son envoi ou la fermeture de l'onglet."
     health:
         title: Votre santé
         data: "Avec votre accord seulement, nous gardons votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation) et vos notes sur vos séances et vos exercices."

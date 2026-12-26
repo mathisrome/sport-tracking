@@ -22,6 +22,11 @@ final class SetLogData
     /** Looks like a number (digits, separators, a sign): then it has to be a valid load, never a label. */
     private const string NUMERIC_PATTERN = '/^[\d\s.,+-]+$/';
 
+    /** The loads accepted, for the browser (a form's `pattern`): a number Load takes, or a label. */
+    public const string LOAD_HTML_PATTERN = '\s*\d{1,4}([.,]\d{1,3})?\s*|.*[^\d\s.,+\-].*';
+
+    public const string RPE_PATTERN = '(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)';
+
     #[Assert\NotNull(message: 'set_log.reps_required')]
     #[Assert\Range(notInRangeMessage: 'set_log.reps_range', min: 0, max: 200)]
     public ?int $reps = null;
@@ -30,7 +35,7 @@ final class SetLogData
     #[Assert\Length(max: 50)]
     public ?string $load = null;
 
-    #[Assert\Regex(pattern: '/^(?:[1-9](?:[.,][05])?|10(?:[.,]0)?)$/', message: 'set_log.rpe_invalid')]
+    #[Assert\Regex(pattern: '/^'.self::RPE_PATTERN.'$/', message: 'set_log.rpe_invalid')]
     public ?string $rpe = null;
 
     public function __construct(

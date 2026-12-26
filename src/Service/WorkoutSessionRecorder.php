@@ -94,26 +94,41 @@ final readonly class WorkoutSessionRecorder
     {
         // Together: a set stored without its rest would pass for a correction at the next try.
         return $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit): SetLog {
-            $session = $exercise->getSession();
-            $before = $exercise->getSetLog($type, $number)?->getPerformance($unit);
-            // Logging a set un-skips its exercise: a change by itself.
-            $wasSkipped = $exercise->isSkipped();
-            $set = $exercise->logSet(
-                $type,
-                $number,
-                (int) $data->reps,
-                $data->toLoad($unit),
-                $data->loadLabel(),
-                $data->rpeValue(),
-                $this->clock->now(),
-            );
-            $this->flushChange($session, $wasSkipped || $set->getPerformance($unit) !== $before);
+            $isNew = !$exercise->getSetLog($type, $number) instanceof SetLog;
+            $set = $this->store($exercise, $type, $number, $data, $unit, $this->clock->now());
             // A set added once the session is over corrects it: nobody rests after it.
-            if (null === $before && SetType::Work === $type && $session->isInProgress()) {
+            if ($isNew && SetType::Work === $type && $exercise->getSession()->isInProgress()) {
                 $this->restTimerManager->onSetLogged($set);
             }
 
             return $set;
+        });
+    }
+
+    /**
+     * Logs a set typed without a network (assets/offline_sets.js), performed at $loggedAt. The phone sends it until
+     * it gets an answer: logged since (a correction, or the same set already received), it stays as it is. No rest
+     * starts after it, the one running before it is over.
+     */
+    public function logOfflineSet(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit, \DateTimeImmutable $loggedAt): void
+    {
+        $session = $exercise->getSession();
+        $loggedAt = max($loggedAt, $session->getStartedAt());
+        $logged = $exercise->getSetLog($type, $number);
+        if ($logged instanceof SetLog && $logged->getLoggedAt() >= $loggedAt) {
+            return;
+        }
+
+        $this->entityManager->wrapInTransaction(function () use ($exercise, $type, $number, $data, $unit, $loggedAt, $logged, $session): void {
+            $this->store($exercise, $type, $number, $data, $unit, $loggedAt);
+            if (!$logged instanceof SetLog && SetType::Work === $type && $session->isInProgress()) {
+                $this->restTimerManager->skip($session);
+            }
+            // The blocks moved through without a network: the session resumes where the last set was done.
+            $block = array_find_key($session->getBlocks(), static fn (array $exercises): bool => \in_array($exercise, $exercises, true));
+            if ($session->isInProgress() && null !== $block) {
+                $this->goToBlock($session, $block + 1);
+            }
         });
     }
 
@@ -191,6 +206,25 @@ final readonly class WorkoutSessionRecorder
             $changed = array_any($before, static fn (int|string|null $answer, int $index): bool => null !== $answer && $answer !== $after[$index]);
             $this->flushChange($session, $changed);
         });
+    }
+
+    private function store(SessionExercise $exercise, SetType $type, int $number, SetLogData $data, WeightUnit $unit, \DateTimeImmutable $loggedAt): SetLog
+    {
+        $before = $exercise->getSetLog($type, $number)?->getPerformance($unit);
+        // Logging a set un-skips its exercise: a change by itself.
+        $wasSkipped = $exercise->isSkipped();
+        $set = $exercise->logSet(
+            $type,
+            $number,
+            (int) $data->reps,
+            $data->toLoad($unit),
+            $data->loadLabel(),
+            $data->rpeValue(),
+            $loggedAt,
+        );
+        $this->flushChange($exercise->getSession(), $wasSkipped || $set->getPerformance($unit) !== $before);
+
+        return $set;
     }
 
     /**

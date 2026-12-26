@@ -61,6 +61,9 @@ final class SetLogForm extends AbstractController
     #[LiveProp]
     public bool $saved = false;
 
+    /** On the page used without a network (workout_session/offline.html.twig): rendered once, its fields always open. */
+    public bool $offline = false;
+
     /** What takes the focus of the button (or the field) this request removed: "edit" once the row is locked, "form" once it is open. */
     private ?string $focusTarget = null;
 
@@ -138,7 +141,7 @@ final class SetLogForm extends AbstractController
      */
     public function canRemove(): bool
     {
-        return $this->editing && $this->canLog() && $this->getSetLog() instanceof SetLog;
+        return !$this->offline && $this->editing && $this->canLog() && $this->getSetLog() instanceof SetLog;
     }
 
     /**
@@ -146,7 +149,12 @@ final class SetLogForm extends AbstractController
      */
     public function isOpen(): bool
     {
-        return $this->canLog() && (!$this->getSetLog() instanceof SetLog || $this->editing);
+        return $this->canLog() && (!$this->getSetLog() instanceof SetLog || $this->editing || $this->offline);
+    }
+
+    public function getExerciseName(): string
+    {
+        return $this->exercise->getExercise()->getDisplayName(Locale::resolve($this->localeSwitcher->getLocale()));
     }
 
     public function getFocusTarget(): ?string

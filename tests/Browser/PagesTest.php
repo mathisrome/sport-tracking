@@ -58,6 +58,7 @@ final class PagesTest extends BrowserTestCase
         '/^app_profile_export$/' => 'downloads a JSON file (covered by ProfileControllerTest)',
         '/^app_not_found$/' => 'catch-all route of unknown URLs: always a 404 page (covered by ErrorPageTest)',
         '/^app_invitation_/' => 'reached with a secret token by a person who isn\'t signed in (covered by InvitationControllerTest)',
+        '/^app_workout_session_offline$/' => 'leads back to the session by itself when there is a network (covered, design rules included, by OfflineSetsTest)',
         '/^app_reset_password_(open|change)$/' => 'reached with the secret token of a mail (covered by ResetPasswordControllerTest)',
     ];
 
