@@ -72,7 +72,8 @@ Committing, pushing and opening the PR need no permission: once the task is done
 table pass, commit, push and open the PR right away, without asking. On `main`, branch first.
 Once the PR is open: turn on its Auto-fix in the Claude app (CI, conflicts and review comments) right
 away, without asking (if turning it on is refused, say so and carry on), follow it until green,
-publish the UX review's report as a PR comment starting with its marker (`<!-- local-review:ux -->`), then merge
+publish the UX review's report as a PR comment starting with its marker (`<!-- local-review:ux -->`) and the
+screenshots of the changed pages as another (`follow-pr` skill, "Screenshots"), then merge
 it yourself only through the command `.claude/hooks/merge-gate.sh` checks. A `risk:sensitive` PR, or
 one with no risk label, is merged by a human. The `follow-pr` skill has the
 details (merge conditions included): use it once the PR is open and before merging. Tags and releases

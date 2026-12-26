@@ -36,6 +36,23 @@ When the UI changes, publish the report of `/ux-review` as a PR comment starting
 first line, `<!-- local-review:ux -->`, and ending with `Commit <sha>` (the full sha), the commit holding the
 UI state it reviewed. The report, like the PR itself, is written for someone who didn't follow the session.
 
+## Screenshots
+
+A PR that changes a page, a Live Component or a Stimulus controller shows it: one comment, apart from the
+UX report, with a phone (375 px) screenshot of each changed page, plus a desktop one when the layout
+differs. A comment rather than the PR's body, whose every edit re-runs a check. Post it once the UI no
+longer moves (after the UX review), and again only if the UI changes after that:
+
+```bash
+gh pr comment <n> --body "Screenshots at <sha>" --attach '.browser/<file>.png#<what it shows>'
+```
+
+- The repository is public, so are the images: fixture accounts and data only, never the real ones of
+  the dev database. Look at each image before sending it.
+- It takes `gh` 2.99 or later, on the Mac. A cloud session can't upload an image (its proxy refuses it): it
+  copies the files to `.browser/` in the Mac's checkout, then a Remote Control session there runs the
+  command. Without the Mac, say the screenshots are still missing.
+
 ## Merge
 
 Merge the PR yourself, without asking, only when everything holds on the current head commit:

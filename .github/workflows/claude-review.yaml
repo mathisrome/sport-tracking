@@ -294,8 +294,8 @@ jobs:
             - Also read the description against `.base-rules/.github/pull_request_template.md`: a
               "Testing" section without proof (commands run and their result), an empty "Risk" or "How
               to revert" section are **nit** findings (an edited description doesn't re-run this review:
-              don't block the pull request for it). Never report a missing screenshot: `gh` can't attach
-              one, the author gets them another way. If the "Data model" section holds a Mermaid diagram,
+              don't block the pull request for it). Never report a missing screenshot: they come
+              in a comment, after this review. If the "Data model" section holds a Mermaid diagram,
               check that it tells the truth against the diff (entities, fields, relations,
               cardinalities): a gap is also a **nit**, on the first line of the diff it concerns.
 

@@ -13,8 +13,9 @@ support). The diff says how. -->
 
 ## Testing
 
-<!-- Proof, not "tested": the commands run with their result, the tests added, a screenshot of each
-changed page or Live Component. See "Before saying it's done" in CLAUDE.md. -->
+<!-- Proof, not "tested": the commands run with their result, the tests added. The screenshots of
+each changed page or Live Component go in a comment (`follow-pr` skill, "Screenshots"). See "Before
+saying it's done" in CLAUDE.md. -->
 
 | Acceptance criterion of the issue | Test that exercises it |
 |---|---|
@@ -23,6 +24,7 @@ changed page or Live Component. See "Before saying it's done" in CLAUDE.md. -->
 - [ ] Every finding of the CI's code and security reviews fixed, or answered on its thread
 - [ ] Once the CI is green: `/ux-review` run (375 px, tablet and desktop, FR and EN), report published
   as a comment (`<!-- local-review:ux -->`), or no UI file nor shared class changed
+- [ ] Screenshots of each changed page posted as a comment, or no page changed
 
 ## Data model
 

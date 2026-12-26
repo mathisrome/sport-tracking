@@ -39,6 +39,8 @@ What differs from the Mac:
   the Mac or by the user.
 - `gh pr` and `gh issue` fail (no GraphQL): use `gh api repos/mathisrome/sport-tracking/…` or the
   session's GitHub tools.
+- No image can be sent to GitHub from there (the proxy only lets JSON through, seen on 2026-12-26): a PR's
+  screenshots go through the Mac (`follow-pr` skill, "Screenshots").
 - The containers run as root, like the session, so both can write the same files.
 - The php image is rebuilt by running `cloud-start` again, never with `docker compose up --build`: that
   one has neither the session's certificates nor root.
