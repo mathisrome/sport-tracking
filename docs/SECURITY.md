@@ -4,8 +4,7 @@ What to protect, against whom, and which risks are accepted. It sets the proport
 writes or reviews code here: take the threats below seriously, and add nothing against the others. What to check
 in a diff stays in `REVIEW.md`, who may do what in `docs/cahier-des-charges.md` (§3).
 
-The repository is public. A weakness still open in the app is told to the owner privately, with GitHub's
-"Report a vulnerability" button (the repository's Security tab): never written in this file, an issue, a
+A weakness still open in the app is told to the owner directly: never written in this file, an issue, a
 commit or a pull request before it is fixed.
 
 ## What to protect, most important first
