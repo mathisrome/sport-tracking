@@ -26,7 +26,7 @@ tab_bar:
     programs: Programmes
     athletes: Athlètes
     users: Utilisateurs
-    exercises: Exercices
+    exercises: Bibliothèque
     sessions: Séances
     progress: Progression
     profile: Profil
@@ -64,7 +64,7 @@ home:
         dashboard: Tableau de bord coach
         athletes: Mes athlètes
         programs: Programmes
-        exercises: Exercices
+        exercises: Bibliothèque d'exercices
     admin:
         title: Administration
         description: Gérez les comptes de la plateforme.
