@@ -168,7 +168,9 @@ coaching:
             empty_help: You see here how the athlete says they felt, if they wish to, before the sessions done on your programs since you started coaching them.
             curves: How they felt before each session
             curve: "How they felt before each session: %criterion%"
-            value: "%date%: %rating%"
+            session: "%date%, %day%"
+            value: "%session%: %rating%"
+            actions: Actions
             sessions: Sessions
             date: Date
         progress:
@@ -642,6 +644,7 @@ workout:
     back:
         athlete: "%name%'s sessions"
         athlete_progress: "%name%'s progress"
+        athlete_wellness: "%name%'s wellness"
     finish:
         action: Finish session
         confirm: Finish the session

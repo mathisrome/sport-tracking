@@ -71,9 +71,9 @@ final class AthleteWellnessTest extends WebTestCase
             $tab->filter('[data-test^="wellness-curve-"]')->extract(['data-test']),
         );
         $sleep = $tab->filter('[data-test="wellness-curve-sleep"]');
-        self::assertSame('2/5, mauvais 8 juin 2026', $sleep->filter('[data-test="wellness-readout"]')->text());
+        self::assertSame('2/5, mauvais 8 juin 2026, Push', $sleep->filter('[data-test="wellness-readout"]')->text());
         self::assertSame(
-            [['0', '2 juin 2026 : 4/5, bon'], ['2', '8 juin 2026 : 2/5, mauvais']],
+            [['0', '2 juin 2026, Push : 4/5, bon'], ['2', '8 juin 2026, Push : 2/5, mauvais']],
             $sleep->filter('[data-progress-chart-target="point"]')->extract(['data-index', 'data-text']),
         );
         $view = json_decode((string) $sleep->filter('canvas')->attr('data-symfony--ux-chartjs--chart-view-value'), true, flags: \JSON_THROW_ON_ERROR);
@@ -86,7 +86,27 @@ final class AthleteWellnessTest extends WebTestCase
             array_map(static fn (WorkoutSession $session): string => 'wellness-session-'.$session->getId(), [$last, $second, $first]),
             $tab->filter('[data-test^="wellness-session-"]')->extract(['data-test']),
         );
-        self::assertSame(['—', '2/5', '—', '—', '—', '—', '—', '—'], $tab->filter('[data-test="wellness-session-'.$last->getId().'"] td:not(:first-child)')->each(static fn (Crawler $cell): string => $cell->text()));
+        self::assertSame(['—', '2/5', '—', '—', '—', '—', '—', '—', ''], $tab->filter('[data-test="wellness-session-'.$last->getId().'"] td:not(:first-child)')->each(static fn (Crawler $cell): string => $cell->text()));
+    }
+
+    public function testASessionOpenedFromItsCheckInLeadsBackToTheTab(): void
+    {
+        $this->checkIn('2026-06-02 18:00', [WellnessCriterion::Sleep->value => WellnessRating::Good]);
+        // In progress: no review yet, its page opens instead.
+        $this->checkIn('2026-06-08 18:00', [WellnessCriterion::Sleep->value => WellnessRating::Bad], completed: false);
+
+        $links = $this->openTab()->filter('[data-test="wellness-open"]')->extract(['href']);
+
+        self::assertCount(2, $links);
+        $this->client->followRedirects();
+        foreach ($links as $link) {
+            $crawler = $this->client->request('GET', $link);
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter(\sprintf('main a[href="/coaching/athletes/%d?tab=wellness"]', $this->athlete->getId())), $link);
+        }
+        // Another way in keeps its own way back.
+        $crawler = $this->client->request('GET', (string) strtok($links[1], '?'));
+        self::assertCount(1, $crawler->filter(\sprintf('main a[href="/coaching/athletes/%d?tab=sessions"]', $this->athlete->getId())));
     }
 
     public function testNothingIsLeftOnceTheAthleteWithdrawsTheirConsent(): void

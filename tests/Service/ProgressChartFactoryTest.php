@@ -175,6 +175,7 @@ final class ProgressChartFactoryTest extends KernelTestCase
         return $container->get(ProgressChartFactory::class)->createWellness(new WellnessCurve(
             WellnessCriterion::Sleep,
             array_map(static fn (string $date): \DateTimeImmutable => new \DateTimeImmutable($date), $dates),
+            array_map(static fn (): string => 'Push', $dates),
             $ratings,
         ));
     }

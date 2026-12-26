@@ -32,9 +32,10 @@ final readonly class WellnessHistoryProvider
 
         $oldestFirst = array_reverse($checkIns);
         $dates = array_map(static fn (WellnessCheckIn $checkIn): \DateTimeImmutable => $checkIn->getSession()->getStartedAt(), $oldestFirst);
+        $days = array_map(static fn (WellnessCheckIn $checkIn): string => $checkIn->getSession()->getProgramDay()->getName(), $oldestFirst);
 
         return new WellnessHistory($checkIns, array_map(
-            static fn (WellnessCriterion $criterion): WellnessCurve => new WellnessCurve($criterion, $dates, array_filter(
+            static fn (WellnessCriterion $criterion): WellnessCurve => new WellnessCurve($criterion, $dates, $days, array_filter(
                 array_map(static fn (WellnessCheckIn $checkIn): ?WellnessRating => $checkIn->getRating($criterion), $oldestFirst),
             )),
             WellnessCriterion::cases(),

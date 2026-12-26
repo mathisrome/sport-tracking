@@ -168,7 +168,9 @@ coaching:
             empty_help: "Vous voyez ici ce que l'athlète indique, s'il le souhaite, avant les séances faites sur vos programmes depuis le début de votre suivi."
             curves: Forme avant chaque séance
             curve: "Forme avant chaque séance : %criterion%"
-            value: "%date% : %rating%"
+            session: "%date%, %day%"
+            value: "%session% : %rating%"
+            actions: Actions
             sessions: Séances
             date: Date
         progress:
@@ -642,6 +644,7 @@ workout:
     back:
         athlete: Séances de %name%
         athlete_progress: Progression de %name%
+        athlete_wellness: Bien-être de %name%
     finish:
         action: Fin de séance
         confirm: Terminer la séance

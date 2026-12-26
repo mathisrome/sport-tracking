@@ -15,11 +15,13 @@ final readonly class WellnessCurve
 {
     /**
      * @param non-empty-list<\DateTimeImmutable> $dates   when each session with a check-in started, the oldest first
+     * @param non-empty-list<string>             $days    the name of the program day of each of these sessions
      * @param array<int, WellnessRating>         $ratings by position in $dates, without the check-ins that leave the criterion out
      */
     public function __construct(
         public WellnessCriterion $criterion,
         public array $dates,
+        public array $days,
         public array $ratings,
     ) {
     }
