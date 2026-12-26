@@ -7,6 +7,8 @@
 # Schema and data.
 ^src/Entity/
 ^migrations/
+# The admin pages: their display is not sensitive, what they allow is.
+^src/Controller/Admin/
 # The rest of the application's configuration (routes, bundle settings).
 ^config/
 # Dependencies: an added package runs with the application.
@@ -24,6 +26,8 @@
 ^tests/Support/
 # Development Docker stack (compose.prod.yaml is in sensitive-paths.txt).
 ^compose[^/]*\.ya?ml$
+# PHP's development settings (the rest of frankenphp/ is in sensitive-paths.txt).
+^frankenphp/.*\.dev\.ini$
 # Rules for the agents: CLAUDE.md and docs/ are never `low`, since Claude can merge `medium` itself; the
 # review gives `sensitive` to a diff that removes or loosens a rule there (REVIEW.md, "Risk grid").
 ^CLAUDE\.md$
