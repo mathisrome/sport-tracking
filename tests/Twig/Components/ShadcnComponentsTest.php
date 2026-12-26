@@ -54,6 +54,7 @@ final class ShadcnComponentsTest extends KernelTestCase
     public static function buttonTooltips(): iterable
     {
         yield 'an icon alone shows its name' => ['<twig:Button size="icon-sm" aria-label="{{ name }}"/>', 'Edit "L\'été"'];
+        yield 'an icon in a field too' => ['<twig:InputGroup:Button size="icon-xs" aria-label="{{ name }}"/>', 'Edit "L\'été"'];
         yield 'its own title wins' => ['<twig:Button size="icon" aria-label="{{ name }}" title="Other"/>', 'Other'];
         yield 'a visible text needs none' => ['<twig:Button aria-label="{{ name }}">Edit</twig:Button>', null];
         yield 'an icon without a name' => ['<twig:Button size="icon"/>', null];
