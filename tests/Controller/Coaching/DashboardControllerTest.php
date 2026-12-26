@@ -78,10 +78,10 @@ final class DashboardControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/coaching');
 
         $row = $crawler->filter(\sprintf('[data-test="dashboard-athlete-%d"]', $athlete->getId()));
-        self::assertSame('Aucun programme actif', $row->filter('[data-test="athlete-program"]')->text());
+        self::assertSame('Aucun programme actif de votre part', $row->filter('[data-test="athlete-program"]')->text());
         self::assertCount(0, $row->filter('[data-test="athlete-week"]'));
-        self::assertSame('Aucune séance terminée', $row->filter('[data-test="athlete-last-session"]')->text());
-        self::assertSelectorTextContains('[data-test="dashboard-no-session"]', 'Aucune séance terminée');
+        self::assertSame('Aucune séance terminée sur vos programmes', $row->filter('[data-test="athlete-last-session"]')->text());
+        self::assertSelectorTextContains('[data-test="dashboard-no-session"]', 'Aucune séance terminée sur vos programmes');
         self::assertSelectorNotExists('[data-test="dashboard-no-athlete"]');
     }
 
@@ -152,7 +152,7 @@ final class DashboardControllerTest extends WebTestCase
     private function createCompletedSession(User $athlete): WorkoutSession
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
-        $program = new Program($athlete, $athlete, 'Force', new \DateTimeImmutable('2026-11-30'))->activate();
+        $program = new Program($athlete, $this->coach, 'Force', new \DateTimeImmutable('2026-11-30'))->activate();
         $week = $program->addWeek()->publish();
         $day = $week->addDay('Haut du corps');
         $week->addDay('Bas du corps');

@@ -208,7 +208,7 @@ final class PreviousSetsProviderTest extends KernelTestCase
     private function values(SessionExercise $exercise): array
     {
         $values = [];
-        foreach (self::getContainer()->get(PreviousSetsProvider::class)->getPreviousPerformance($exercise)->sets ?? [] as $set) {
+        foreach (self::getContainer()->get(PreviousSetsProvider::class)->getPreviousPerformance($exercise, $exercise->getSession()->getAthlete())->sets ?? [] as $set) {
             $values[$set->getSetNumber()] = [$set->getReps(), $set->getLoad()?->value];
         }
 

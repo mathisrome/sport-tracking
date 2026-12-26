@@ -23,6 +23,11 @@
 ^src/Controller/SecurityController\.php$
 ^src/Controller/InvitationController\.php$
 ^src/Service/CoachingInvitations\.php$
+# The forgotten password: its links and their tokens.
+^src/Controller/ResetPasswordController\.php$
+^src/Service/PasswordReset\.php$
+^src/(Entity|Repository)/ResetPasswordRequest(Repository)?\.php$
+^config/packages/reset_password\.yaml$
 # Stored and served files (avatar uploads).
 ^src/Service/AvatarStorage\.php$
 # Users and roles (the admin pages are in watched-paths.txt).

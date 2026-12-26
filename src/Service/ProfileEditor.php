@@ -10,6 +10,7 @@ use App\Enum\Locale;
 use App\Enum\NotificationEvent;
 use App\EventListener\LocaleListener;
 use App\EventListener\PushDeviceListener;
+use App\Repository\ResetPasswordRequestRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -29,11 +30,13 @@ final readonly class ProfileEditor
         private AvatarStorage $avatarStorage,
         private RequestStack $requestStack,
         private PushDevices $pushDevices,
+        private ResetPasswordRequestRepository $resetPasswordRequestRepository,
     ) {
     }
 
     public function save(User $user, ProfileData $data): void
     {
+        $emailChanged = $user->getEmail() !== $data->email;
         $user
             ->setFirstName($data->firstName)
             ->setLastName($data->lastName)
@@ -57,6 +60,11 @@ final readonly class ProfileEditor
         }
 
         $this->entityManager->flush();
+
+        if ($emailChanged || null !== $data->newPassword) {
+            // A link sent before, maybe to an address they no longer hold, must not change the password.
+            $this->resetPasswordRequestRepository->removeRequests($user);
+        }
 
         if (null !== $data->newPassword) {
             // The other sessions are closed (User::isEqualTo()): a lost phone must not go on being notified.

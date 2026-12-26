@@ -1,7 +1,7 @@
 {#- Invitation mail (App\Service\CoachingInvitations::invite), rendered in the coach's language. -#}
 {% extends 'email/layout.html.twig' %}
 
-{% block body %}{{ 'invitation.email.body'|trans({'%coach%': coach_name}) }}{% endblock %}
+{% block body %}{{ 'invitation.email.body'|trans({'%coach%': coach_name}) }} {{ 'invitation.email.expires'|trans({'%days%': days}) }}{% endblock %}
 {% block url %}{{ url('app_invitation_show', {token: token}) }}{% endblock %}
 {% block cta %}{{ 'invitation.email.cta'|trans }}{% endblock %}
 {% block footer %}{{ 'invitation.email.ignore'|trans }}{% endblock %}

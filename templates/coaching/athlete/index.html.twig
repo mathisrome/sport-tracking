@@ -1,4 +1,4 @@
-{#- C6 · My athletes: active links, pending invitations and, at /coaching/athletes/invite, the invite form in a sheet over them (App\Twig\Components\InvitationForm). -#}
+{#- C6 · My athletes: active links, unanswered invitations and, at /coaching/athletes/invite, the invite form in a sheet over them (App\Twig\Components\InvitationForm). -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'coaching.athletes.title'|trans }}{% endblock %}
@@ -27,6 +27,7 @@
                     <twig:Table:Row>
                         <twig:Table:Head>{{ 'coaching.athletes.field.email'|trans }}</twig:Table:Head>
                         <twig:Table:Head class="hidden @3xl:table-cell">{{ 'coaching.athletes.field.invited_at'|trans }}</twig:Table:Head>
+                        <twig:Table:Head class="hidden @3xl:table-cell">{{ 'coaching.athletes.field.expires_at'|trans }}</twig:Table:Head>
                         <twig:Table:Head class="text-end">{{ 'coaching.athletes.field.actions'|trans }}</twig:Table:Head>
                     </twig:Table:Row>
                 </twig:Table:Header>
@@ -35,20 +36,34 @@
                         <twig:Table:Row data-test="invitation-row-{{ link.id }}">
                             <twig:Table:Cell class="font-medium whitespace-normal @3xl:whitespace-nowrap">
                                 <span class="break-all">{{ link.invitedEmail }}</span>
-                                {#- Under 48rem the date folds into this line (docs/DESIGN.md, mobile first). -#}
-                                <div class="mt-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="invitation-summary">{{ 'coaching.athletes.invited_on'|trans({'%date%': link.invitedAt|format_date('medium')}) }}</div>
+                                {#- Under 48rem the dates fold into this line (docs/DESIGN.md, mobile first). -#}
+                                <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="invitation-summary">
+                                    <span>{{ 'coaching.athletes.invited_on'|trans({'%date%': link.invitedAt|format_date('medium')}) }}</span>
+                                    {% if link.expired %}
+                                        <twig:Badge variant="warning">{{ 'coaching.athletes.expired'|trans }}</twig:Badge>
+                                    {% else %}
+                                        <span>{{ 'coaching.athletes.expires_on'|trans({'%date%': link.expiresAt|format_date('medium')}) }}</span>
+                                    {% endif %}
+                                </div>
                             </twig:Table:Cell>
                             <twig:Table:Cell class="hidden @3xl:table-cell">{{ link.invitedAt|format_date('medium') }}</twig:Table:Cell>
+                            <twig:Table:Cell class="hidden @3xl:table-cell">
+                                {% if link.expired %}
+                                    <twig:Badge variant="warning">{{ 'coaching.athletes.expired'|trans }}</twig:Badge>
+                                {% else %}
+                                    {{ link.expiresAt|format_date('medium') }}
+                                {% endif %}
+                            </twig:Table:Cell>
                             <twig:Table:Cell class="text-end">
                                 <twig:ConfirmDialog
                                     id="end-link-{{ link.id }}"
                                     action="{{ path('app_coaching_athlete_end', {id: link.id}) }}"
                                     tokenId="{{ end_token_id }}"
-                                    label="{{ 'coaching.athletes.action.cancel_invitation'|trans }}"
-                                    title="{{ 'coaching.athletes.cancel_invitation.title'|trans({'%email%': link.invitedEmail}) }}"
-                                    description="{{ 'coaching.athletes.cancel_invitation.description'|trans }}"
+                                    label="{{ (link.expired ? 'coaching.athletes.action.remove_invitation' : 'coaching.athletes.action.cancel_invitation')|trans }}"
+                                    title="{{ (link.expired ? 'coaching.athletes.cancel_invitation.title_expired' : 'coaching.athletes.cancel_invitation.title')|trans({'%email%': link.invitedEmail}) }}"
+                                    description="{{ (link.expired ? 'coaching.athletes.cancel_invitation.description_expired' : 'coaching.athletes.cancel_invitation.description')|trans }}"
                                     icon="lucide:x"
-                                    cancelLabel="{{ 'coaching.athletes.action.keep_invitation'|trans }}"
+                                    :cancelLabel="link.expired ? null : 'coaching.athletes.action.keep_invitation'|trans"
                                     testId="link-end"
                                     :carryListQuery="true"
                                 />
