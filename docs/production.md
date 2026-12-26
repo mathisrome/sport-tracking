@@ -111,7 +111,8 @@ and `latest`. Over SSH, it copies `compose.prod.yaml` to `<PROJECT_DIR>/compose.
 failed migration the old version keeps serving, except when health data is encrypted: see "Undoing the encryption of health data"), writes `TAG` into `.env` and restarts the stack. The job
 fails if `<APP_URL>/login` still doesn't answer 200 after 24 tries (a few minutes). It keeps the 10 latest images on GHCR.
 
-To roll back (a migration isn't undone), on the server: set `TAG=<older tag>` in `.env`, then
+To roll back (a migration isn't undone), on the server (to a version from before the encryption of health data, first
+follow "Undoing the encryption of health data" below): set `TAG=<older tag>` in `.env`, then
 `docker compose pull && docker compose up -d --remove-orphans && docker compose up -d --wait php`
 (`--wait` on `php` only: the worker has no healthcheck). That takes one of the 10 kept images. Re-running
 the workflow of an older tag also works, but only within 30 days of its run, and it rebuilds the image.

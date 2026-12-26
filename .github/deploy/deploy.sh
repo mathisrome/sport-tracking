@@ -17,7 +17,7 @@ docker compose pull
 
 # The new image migrates the database in a throwaway container before it replaces the old one (the
 # entrypoint migrates, then the command finds nothing left to do): if the migration fails, the script
-# stops here and the old version keeps serving.
+# stops here and the old version keeps serving (except the encryption of health data: docs/production.md).
 docker compose run --rm --no-deps -T php php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 
 # The tag a `docker compose up` run by hand on the server will take.
