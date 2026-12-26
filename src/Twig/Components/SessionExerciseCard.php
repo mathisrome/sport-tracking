@@ -301,7 +301,7 @@ final class SessionExerciseCard extends AbstractController
      */
     public function getPrevious(): ?PreviousPerformance
     {
-        $this->previous ??= ($this->canLog() ? $this->previousSetsProvider->getPreviousPerformance($this->exercise) : null) ?? false;
+        $this->previous ??= ($this->canLog() ? $this->previousSetsProvider->getPreviousPerformance($this->exercise, $this->exercise->getSession()->getAthlete()) : null) ?? false;
 
         return $this->previous ?: null;
     }

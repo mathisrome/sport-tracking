@@ -59,7 +59,8 @@ Remplacer le fichier Excel de programmation musculation par une application web 
 | Créer un programme | — | pour **ses** athlètes **et pour lui-même**, sans limite | pour lui-même, **1 seul au total** (même archivé ou supprimé ; hors programmes créés par son coach) |
 | Modifier un programme | — | ceux qu'il a créés | uniquement celui qu'il a créé |
 | Lancer une séance / saisir | — | ✅ sur **ses propres** programmes (❓ saisie pour un athlète en salle plus tard) | ✅ sur ses programmes actifs |
-| Voir les séances | — | les siennes + celles de ses athlètes | les siennes |
+| Voir les programmes | — | les siens + ceux qu'il a créés pour ses athlètes | ceux qu'il suit |
+| Voir les séances (résultats et check-in) | — | les siennes + celles de ses athlètes sur les programmes qu'il a créés, depuis le début de la collaboration | les siennes, sans limite |
 | Commenter une séance | — | ✅ | répondre ❓ |
 
 **Coach = athlète + capacités de coaching.** Concrètement, `ROLE_COACH` hérite de
@@ -75,6 +76,13 @@ Règles tranchées :
 - un athlète a **0 ou 1 coach** à la fois ;
 - un coach peut lui-même être suivi par un autre coach (il accepte l'invitation comme
   n'importe quel athlète) ; il ne peut pas être son propre coach ;
+- un coach ne voit d'un athlète que **ce qu'il a créé pour lui** : ses programmes, puis les
+  séances lancées dessus depuis que l'athlète a accepté l'invitation, avec leurs résultats
+  (séries, RPE, ressenti, notes) et leurs check-ins. Il ne voit ni ce que l'athlète fait seul,
+  ni les programmes et séances d'un autre coach, ni ce qui date d'avant la collaboration. La
+  progression, le tableau de bord et la comparaison avec la fois précédente ne comptent
+  que ces séances. Si la collaboration s'arrête puis reprend, elle repart de la nouvelle
+  acceptation. L'athlète garde tout son historique ;
 - quota athlète : **1 programme créé par lui-même au total**. Le compteur se base sur les
   programmes dont il est l'auteur, suppression comprise (suppression = archivage logique).
   Le paiement débloquera la suite (V2).
@@ -251,12 +259,18 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 
 ### 6.1 Communs
 - **Connexion** (fait).
+- **Mot de passe oublié** : depuis la connexion, l'e-mail du compte, puis un lien reçu par mail (une
+  seule utilisation, 1 heure) pour choisir un nouveau mot de passe. La réponse est la même que l'adresse
+  ait un compte ou non ; un compte désactivé ne reçoit rien.
 - **Layout sidebar** (fait) — entrées selon le rôle.
 - **Profil** : nom, prénom, email, mot de passe, langue (FR/EN), **unité de charge
   (kg/lb)**, photo ; préférences de séance : repos automatique après chaque série (off
   par défaut), notifications activées sur cet appareil ; préférences de notification :
   push et/ou mail pour « semaine ou programme publié » et « commentaire du coach ».
-- **Acceptation d'invitation coach** (lien mail → création de compte ou liaison).
+- **Acceptation d'invitation coach** (lien mail → création de compte ou liaison), valable 7 jours.
+- **Connexion limitée** : après 5 essais ratés pour une même adresse e-mail depuis la
+  même adresse réseau, il faut attendre 15 minutes. Au-delà de 25 essais ratés depuis une même adresse
+  réseau, toutes adresses e-mail confondues, l'attente est la même.
 
 ### 6.2 Athlète
 | Écran | Contenu | Actions |
@@ -272,10 +286,10 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 ### 6.3 Coach
 | Écran | Contenu | Actions |
 |---|---|---|
-| **C1 · Tableau de bord** 🖥️ | Liste des athlètes : programme actif, dernière séance, adhérence de la semaine, alertes (pas de séance depuis X jours, check-in bas, RPE ≥ 9,5 répétés). Fil des dernières séances terminées. | Ouvrir athlète, revoir séance, inviter |
-| **C2 · Fiche athlète** 🖥️ | Onglets : Programmes, Séances, Bien-être (courbes check-in), Progression. | Nouveau programme, dupliquer un programme |
+| **C1 · Tableau de bord** 🖥️ | Liste des athlètes : programme actif créé par le coach, dernière séance, adhérence de la semaine, alertes (pas de séance depuis X jours, check-in bas, RPE ≥ 9,5 répétés). Fil des dernières séances terminées. | Ouvrir athlète, revoir séance, inviter |
+| **C2 · Fiche athlète** 🖥️ | Onglets : Programmes, Séances, Bien-être (courbes check-in), Progression, limités à ce que le coach peut voir (§3). | Nouveau programme, dupliquer un programme |
 | **C3 · Éditeur de programme** 🖥️ | Infos générales ; **sélecteur de semaine** (S1, S2… avec statut brouillon/publiée) et bouton **« Dupliquer la semaine »** (choix de la semaine source) ; onglets jours (ajout jusqu'à 7, renommer, réordonner, dupliquer) ; tableau des exercices éditable en ligne (ajout via `Combobox` de la bibliothèque, glisser-déposer, grouper en Bi/Giant set) ; panneau latéral **récap volume** (sets / muscle, % du total, comme l'Excel). | Enregistrer brouillon, publier la semaine, dupliquer une semaine, archiver / dupliquer le programme |
-| **C4 · Revue de séance** 🖥️ | Check-in, puis par exercice : prescription, séries réalisées, delta vs semaine précédente (↑ ↓), notes athlète ; stats de séance (RPE moyen avec le nombre de séries couvertes, RPE manquant « non renseigné »). | Commenter, ajuster le programme |
+| **C4 · Revue de séance** 🖥️ | Check-in, puis par exercice : prescription, séries réalisées, delta vs semaine précédente (↑ ↓, parmi les séances que le coach peut voir), notes athlète ; stats de séance (RPE moyen avec le nombre de séries couvertes, RPE manquant « non renseigné »). | Commenter, ajuster le programme |
 | **C5 · Bibliothèque d'exercices** 🖥️ | Tableau filtrable (muscle, recherche, global/privé), indicateur « vidéo perso ». | Créer, modifier, supprimer (si non utilisé), **remplacer la vidéo** d'un exercice global par la sienne / revenir à la vidéo par défaut |
 | **C6 · Mes athlètes** 🖥️ | Liste + invitations en attente. | Inviter par email, retirer |
 
@@ -295,6 +309,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | Check-in | 8 notes 1–5, note | tous optionnels |
 | Fin de séance | RPE, durée, note | RPE 1–10 ; durée 1–300 min |
 | Invitation | email | email valide, pas déjà lié |
+| Mot de passe oublié | email, puis nouveau mot de passe deux fois | email valide ; 8 caractères minimum ; un mail au plus toutes les 15 minutes par compte |
 
 Implémentation : Symfony Form + Validator (`#[Assert\...]`) pour les formulaires classiques ;
 la saisie des séries en séance s'enregistre **série par série** (Stimulus + requête
@@ -331,6 +346,7 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   | Commentaire du coach sur une séance | athlète | push + mail |
   | Séance terminée | coach | dans le tableau de bord (push/mail ❓ V1.1) |
   | Invitation coach | athlète invité | mail |
+  | Mot de passe oublié | qui l'a demandé | mail |
   « Semaine publiée » couvre aussi la publication du programme. Une semaine publiée dans un programme encore
   en brouillon n'est pas annoncée : la publication du programme l'est. Rien n'est envoyé à qui publie son
   propre programme. Le push passe par `PushNotifier` (§5.7), l'e-mail par Symfony Mailer.
@@ -340,7 +356,8 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
 - UI : kit shadcn Symfony UX déjà en place (Card, Tabs, Sheet, Drawer, Table, Combobox,
   Slider, Badge, Progress).
 - Tests fonctionnels `WebTestCase` pour chaque écran et Voter.
-- RGPD : données de santé légères (check-in, poids plus tard) → export/suppression du compte.
+- RGPD : données de santé légères (check-in, poids plus tard), donc export et suppression du compte ;
+  un compte inutilisé depuis 2 ans est supprimé, 30 jours au moins après un e-mail.
   L'application demande une fois à chaque athlète (coach compris), depuis l'accueil, s'il accepte qu'elle garde
   ses check-ins et ses notes de séance. Accepter et refuser sont aussi simples l'un que l'autre. Sans
   accord, le reste fonctionne ; l'accord se donne ou se retire depuis le profil, et le retirer efface ces données.

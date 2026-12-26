@@ -26,6 +26,7 @@ use Symfony\Component\HttpKernel\Attribute\Cache;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Attribute\ValueResolver;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -155,13 +156,14 @@ final class WorkoutSessionController extends AbstractController
      * A5, A6 · The summary of a completed session, for its athlete: each exercise's sets against its prescription,
      * duration, records, and what they felt.
      * C4 · For their coach, at the same address, its review: each exercise against its prescription and the
-     * previous session. A session not completed has neither: back to the session. Opened from the
+     * previous session they may read. A session not completed has neither: back to the session. Opened from the
      * progression on an exercise (?exercise=), it leads back there.
      */
     #[Route('/{id<\d+>}/recap', name: 'recap', methods: ['GET'])]
     #[IsGranted(WorkoutSessionVoter::VIEW, 'session')]
     public function recap(
         WorkoutSession $session,
+        #[CurrentUser] User $user,
         #[ValueResolver(ListQueryValueResolver::class)] SessionHistoryFilter $history,
         #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $exercise = null,
     ): Response {
@@ -172,7 +174,7 @@ final class WorkoutSessionController extends AbstractController
         if ($this->isReviewedByCoach($session)) {
             return $this->render('workout_session/review.html.twig', [
                 'session' => $session,
-                'review' => $this->reviewProvider->build($session),
+                'review' => $this->reviewProvider->build($session, $user),
                 'adjust_url' => $this->adjustUrl($session),
                 'back' => $this->backLink($session, $history, $exercise),
             ]);
@@ -209,8 +211,7 @@ final class WorkoutSessionController extends AbstractController
     }
 
     /**
-     * The program's editor, open on the day that was played; null when the coach may not edit it (archived,
-     * or written by someone else).
+     * The program's editor, open on the day that was played; null when the coach may not edit it (archived).
      */
     private function adjustUrl(WorkoutSession $session): ?string
     {

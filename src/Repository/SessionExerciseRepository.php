@@ -43,12 +43,14 @@ class SessionExerciseRepository extends ServiceEntityRepository implements Exerc
      * be over, on the coach's review. The id settles two launches in the same second. With $sameSlot,
      * only in the same program, on the same day (its position in the week) and at the same letter: a Top Set and a
      * Back Off Set of one exercise in a day each find their own. Without, in any program and day; the
-     * first letter of the latest session then.
+     * first letter of the latest session then. A $viewer other than the athlete is their coach: only among
+     * the sessions they may read.
      */
-    public function findPreviousOccurrence(SessionExercise $current, bool $sameSlot): ?SessionExercise
+    public function findPreviousOccurrence(SessionExercise $current, bool $sameSlot, User $viewer): ?SessionExercise
     {
         $session = $current->getSession();
-        $qb = WorkoutSessionRepository::whereAthlete($this->createQueryBuilder('se')->join('se.session', 's'), 's', $session->getAthlete())
+        $athlete = $session->getAthlete();
+        $qb = WorkoutSessionRepository::whereAthlete($this->createQueryBuilder('se')->join('se.session', 's'), 's', $athlete)
             ->andWhere('se.exercise = :exercise')
             ->andWhere('s.status = :completed')
             ->andWhere('s.startedAt < :startedAt OR (s.startedAt = :startedAt AND s.id < :session)')
@@ -62,6 +64,9 @@ class SessionExerciseRepository extends ServiceEntityRepository implements Exerc
             ->addOrderBy('s.id', \SortDirection::Descending)
             ->addOrderBy('se.position', \SortDirection::Ascending)
             ->setMaxResults(1);
+        if ($viewer !== $athlete) {
+            CoachAthleteRepository::whereSessionFollowedBy($qb, $viewer);
+        }
         if ($sameSlot) {
             $qb->andWhere('p = :program')
                 ->andWhere('d.position = :day')

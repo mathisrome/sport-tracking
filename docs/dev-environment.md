@@ -132,7 +132,8 @@ itself: the mails below, and the end of a rest between two sets (`RestTimerElaps
 `DelayStamp` and handled within about a second of its time). The worker also tells an athlete that their coach
 published their program or a week of it (`PublicationNotice`: push and mail, as chosen in their profile;
 a push service that is down is tried again up to three times, `PushRetry`). Follow it with `docker compose logs -f worker`; after
-changing a message or its handler, `docker compose restart worker`.
+changing a message or its handler, `docker compose restart worker`. It doesn't run the daily tasks of production
+(`docs/production.md`): run their command by hand, e.g. `bin/console app:accounts:delete-inactive`.
 
 The worker also sends the notifications of a rest (`RestTimerReminder` 10 s before the end,
 then `RestTimerElapsed`) to the push services of the browsers. A dev stack makes its own VAPID keys, kept in
@@ -146,6 +147,9 @@ version can. The tests simulate the push service (`tests/Support/RegistersPushDe
 Mails are queued on the Messenger `async` transport and sent by the `worker` compose service to
 Mailpit (`http://mail.<project>.localhost`). In tests the transport is `in-memory://`: read mails with
 `assertQueuedEmailCount()` / `getMailerMessage()`.
+
+One exception: the worker sends the forgotten password mail straight to the mail server (`PasswordReset::sendLink()`), so
+that its link is never written in the queue's table. Tests read it with `assertEmailCount()` / `getMailerMessages()`.
 
 ## Databases and fixtures
 

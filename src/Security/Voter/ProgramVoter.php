@@ -18,7 +18,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  *   their active athletes, without limit; an athlete, for themself only, while they have written
  *   fewer than SELF_AUTHORED_LIMIT programs (archived ones count, programs written by their coach
  *   do not);
- * - VIEW: its athlete and their active coach (a former coach loses access to what they wrote);
+ * - VIEW: its athlete, and its author while they coach the athlete (a former coach loses access to what they
+ *   wrote; the active one sees nothing the athlete or another coach wrote);
  * - EDIT / ARCHIVE: its author only, while it is not archived; a coach writing for an athlete also
  *   has to still be their coach (EDIT covers its weeks: duplicate, publish). A program whose author
  *   deleted their account (no author) may be archived by its athlete, else an active one would block
@@ -67,9 +68,8 @@ final class ProgramVoter extends Voter
         }
 
         if (self::VIEW === $attribute) {
-            // Its author is one of them, unless they no longer coach the athlete.
             return $subject->getAthlete() === $user
-                || $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $subject->getAthlete());
+                || $subject->isAuthoredBy($user) && $this->accessDecisionManager->decide($token, [AthleteVoter::VIEW], $subject->getAthlete());
         }
 
         if (self::ARCHIVE === $attribute && !$subject->getAuthor() instanceof User && $subject->getAthlete() === $user) {

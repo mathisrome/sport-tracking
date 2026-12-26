@@ -5,4 +5,6 @@
 {{ 'invitation.email.cta'|trans }}
 {{ url('app_invitation_show', {token: token}) }}
 
+{{ 'invitation.email.expires'|trans({'%days%': days}) }}
+
 {{ 'invitation.email.ignore'|trans }}

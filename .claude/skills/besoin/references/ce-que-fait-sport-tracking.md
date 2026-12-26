@@ -19,7 +19,8 @@ y note ce qu'il a fait. L'application est en français et en anglais.
 - **Athlète autonome** (sans coach) : crée lui-même **un seul** programme au total, même archivé ou
   supprimé ; les programmes créés par un coach ne comptent pas.
 
-Un coach ne voit que ses athlètes et leurs programmes ; un athlète ne voit que ses propres
+Un coach ne voit que ses athlètes, les programmes qu'il leur a créés et les séances faites dessus depuis le début
+de la collaboration ; un athlète ne voit que ses propres
 programmes.
 
 ## Compte et profil
