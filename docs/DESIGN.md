@@ -376,7 +376,8 @@ Stimulus controller.
   `DropdownMenu/Content` and `DropdownMenu/SubContent` are `fixed` as popovers (`[&[popover]]:fixed`, the
   kit's `absolute`): their position fallbacks then measure the screen, not the page, so a menu opened low
   on a phone flips above its trigger instead of opening below the screen.
-  `Button` and `InputGroup/Button` show their `aria-label` as a `title` on their icon sizes ("8. Accessibility"), `Sidebar/Trigger` its `label`.
+  `Button` and `InputGroup/Button` show their `aria-label` as a `title` on their icon sizes ("8. Accessibility"), `Sidebar/Trigger` its `label`;
+  `Calendar`'s days, which show their number, have none (its controller rewrites their `aria-label` only).
   `Combobox/Input` takes a `triggerLabel` prop (the kit hardcodes "Toggle the list").
   Contrast (Apple HIG): `Button` has a `destructive-solid` variant, which `AlertDialog/Action` uses for
   `variant="destructive"` (a solid red confirm button; the kit's tinted one is about 3.7:1);

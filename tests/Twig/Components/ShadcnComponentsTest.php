@@ -69,4 +69,14 @@ final class ShadcnComponentsTest extends KernelTestCase
 
         self::assertSame($expected, new Crawler($html)->filter('button')->attr('title'));
     }
+
+    public function testACalendarDayHasNoTooltip(): void
+    {
+        $twig = self::getContainer()->get(Environment::class);
+
+        $days = new Crawler($twig->createTemplate('<twig:Calendar id="c"/>')->render())->filter('td button, [role=gridcell] button');
+
+        self::assertGreaterThan(27, $days->count());
+        self::assertSame([], array_filter($days->extract(['title'])));
+    }
 }
