@@ -64,11 +64,11 @@ home:
         dashboard: Tableau de bord coach
         athletes: Mes athlètes
         programs: Programmes
+        exercises: Exercices
     admin:
         title: Administration
-        description: Gérez les comptes et la bibliothèque d'exercices globale.
+        description: Gérez les comptes de la plateforme.
         users: Utilisateurs
-        exercises: Exercices
     workout:
         title: Séance du jour
         week: "%program%, semaine %number%"

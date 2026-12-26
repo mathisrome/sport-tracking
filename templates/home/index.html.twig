@@ -36,6 +36,14 @@
                         <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
                     </twig:Item>
                 </div>
+                <twig:Item:Separator />
+                <div role="listitem">
+                    <twig:Item as="a" href="{{ path('app_exercise_index') }}" data-test="home-coaching-exercises">
+                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:dumbbell" class="size-5" aria-hidden="true" /></twig:Item:Media>
+                        <twig:Item:Content class="font-medium break-words">{{ 'home.coaching.exercises'|trans }}</twig:Item:Content>
+                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
+                    </twig:Item>
+                </div>
             </twig:Item:Group>
             <p class="px-4 text-sm text-muted-foreground">{{ 'home.coaching.description'|trans }}</p>
         </section>
@@ -49,14 +57,6 @@
                     <twig:Item as="a" href="{{ path('app_admin_user_index') }}" data-test="home-admin-users">
                         <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:shield" class="size-5" aria-hidden="true" /></twig:Item:Media>
                         <twig:Item:Content class="font-medium break-words">{{ 'home.admin.users'|trans }}</twig:Item:Content>
-                        <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
-                    </twig:Item>
-                </div>
-                <twig:Item:Separator />
-                <div role="listitem">
-                    <twig:Item as="a" href="{{ path('app_exercise_index') }}" data-test="home-admin-exercises">
-                        <twig:Item:Media variant="icon"><twig:ux:icon name="lucide:dumbbell" class="size-5" aria-hidden="true" /></twig:Item:Media>
-                        <twig:Item:Content class="font-medium break-words">{{ 'home.admin.exercises'|trans }}</twig:Item:Content>
                         <twig:Item:Actions><twig:ux:icon name="lucide:chevron-right" class="size-4 text-muted-foreground" aria-hidden="true" /></twig:Item:Actions>
                     </twig:Item>
                 </div>

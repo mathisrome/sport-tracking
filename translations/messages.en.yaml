@@ -64,11 +64,11 @@ home:
         dashboard: Coach dashboard
         athletes: My athletes
         programs: Programs
+        exercises: Exercises
     admin:
         title: Administration
-        description: Manage the accounts and the global exercise library.
+        description: Manage the platform's accounts.
         users: Users
-        exercises: Exercises
     workout:
         title: Today's session
         week: "%program%, week %number%"

@@ -113,7 +113,7 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorExists('[data-test="today-workout"]');
         self::assertSelectorExists('[data-test="home-coaching"]');
         self::assertSame('/admin/users', $crawler->filter('[data-test="home-admin-users"]')->attr('href'));
-        self::assertSame('/exercises', $crawler->filter('[data-test="home-admin-exercises"]')->attr('href'));
+        self::assertSame('/exercises', $crawler->filter('[data-test="home-coaching"] [data-test="home-coaching-exercises"]')->attr('href'));
     }
 
     public function testTheNextDayNotDoneIsSuggestedThenResumedThenTheFollowingOne(): void
