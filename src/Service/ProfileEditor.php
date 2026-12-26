@@ -43,7 +43,8 @@ final readonly class ProfileEditor
             ->setEmail((string) $data->email)
             ->setLocale($data->locale)
             ->setWeightUnit($data->weightUnit)
-            ->setAutoStartRest($data->autoStartRest);
+            ->setAutoStartRest($data->autoStartRest)
+            ->setRpeRequired($data->rpeRequired);
 
         foreach (NotificationEvent::cases() as $event) {
             $user->setNotificationChannels($event, $data->notifications[$event->value] ?? []);

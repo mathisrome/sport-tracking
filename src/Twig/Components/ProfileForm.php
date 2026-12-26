@@ -11,6 +11,7 @@ use App\Enum\Locale;
 use App\Form\ProfileType;
 use App\Service\AvatarStorage;
 use App\Service\ProfileEditor;
+use App\Service\RpeRequirement;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -20,6 +21,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 
@@ -38,11 +40,24 @@ final class ProfileForm extends AbstractController
     use ComponentWithFormTrait;
     use DefaultActionTrait;
 
+    /**
+     * Whether the coach requires the RPE, as the page showed it: if they change their mind before "Save", the locked
+     * box isn't read as the user's own choice.
+     */
+    #[LiveProp]
+    public bool $rpeRequiredByCoach = false;
+
     public function __construct(
         private readonly ProfileEditor $profileEditor,
         private readonly AvatarStorage $avatarStorage,
         private readonly LocaleSwitcher $localeSwitcher,
+        private readonly RpeRequirement $rpeRequirement,
     ) {
+    }
+
+    public function mount(): void
+    {
+        $this->rpeRequiredByCoach = $this->rpeRequirement->isRequiredByCoach($this->viewer());
     }
 
     #[LiveAction]
@@ -77,6 +92,7 @@ final class ProfileForm extends AbstractController
 
         return $this->createForm(ProfileType::class, ProfileData::fromUser($user, Locale::from($this->localeSwitcher->getLocale())), [
             'has_avatar' => null !== $user->getAvatarPath(),
+            'rpe_required_by_coach' => $this->rpeRequiredByCoach,
         ]);
     }
 

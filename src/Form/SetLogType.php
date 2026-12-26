@@ -33,7 +33,7 @@ final class SetLogType extends AbstractType
             ])
             ->add('rpe', TextType::class, [
                 'label' => 'workout.set.field.rpe',
-                'required' => false,
+                'required' => $options['rpe_required'],
                 'attr' => ['inputmode' => 'decimal', 'autocomplete' => 'off', 'maxlength' => 4],
             ]);
     }
@@ -43,6 +43,8 @@ final class SetLogType extends AbstractType
         $resolver->setDefaults([
             'data_class' => SetLogData::class,
             'empty_data' => static fn (): SetLogData => new SetLogData(),
+            'rpe_required' => false,
         ]);
+        $resolver->setAllowedTypes('rpe_required', 'bool');
     }
 }

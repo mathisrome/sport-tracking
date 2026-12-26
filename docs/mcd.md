@@ -44,6 +44,7 @@ erDiagram
         string locale "fr | en"
         string weight_unit "kg | lb"
         bool auto_start_rest "défaut false"
+        bool rpe_required "choix de l'athlète, défaut false"
         json notification_prefs "push/mail par événement"
         string avatar_path "nullable"
         bool is_active
@@ -64,6 +65,7 @@ erDiagram
         datetime invited_at
         datetime accepted_at "nullable"
         datetime ended_at "nullable"
+        bool rpe_required "choix du coach, défaut false"
     }
 
     EXERCISE {

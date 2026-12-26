@@ -68,6 +68,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     #[ORM\Column(options: ['default' => false])]
     private bool $autoStartRest = false;
 
+    /** Session preference: the athlete makes the RPE of their work sets mandatory for themself. Their coach may too (App\Service\RpeRequirement). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $rpeRequired = false;
+
     /**
      * Channels chosen per NotificationEvent (§8); an event missing here uses its default channels.
      *
@@ -270,6 +274,18 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface, Equatab
     public function setAutoStartRest(bool $autoStartRest): static
     {
         $this->autoStartRest = $autoStartRest;
+
+        return $this;
+    }
+
+    public function isRpeRequired(): bool
+    {
+        return $this->rpeRequired;
+    }
+
+    public function setRpeRequired(bool $rpeRequired): static
+    {
+        $this->rpeRequired = $rpeRequired;
 
         return $this;
     }

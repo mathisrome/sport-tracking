@@ -18,6 +18,7 @@ use App\Enum\WeightUnit;
 use App\Enum\WorkoutSessionStatus;
 use App\Repository\WorkoutSessionRepository;
 use App\Service\RestTimerManager;
+use App\Service\RpeRequirement;
 use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesExercises;
 use App\Tests\Support\CreatesFrenchClient;
@@ -157,7 +158,8 @@ final class WorkoutSessionControllerTest extends WebTestCase
         // The coach's target stays in sight, in the empty field.
         $row = $this->setRow($press, SetType::Work, 1);
         $row->render();
-        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-rpe"][placeholder="8,5"]');
+        self::assertSelectorExists('[data-test="set-work-1"] input[data-test="set-rpe"][placeholder="8,5"]:not([required])');
+        self::assertSelectorTextSame(\sprintf('label[for="%s_rpe"]', $this->formName($press, SetType::Work, 1)), 'RPE');
         $row->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '']], 'save');
         self::assertResponseIsSuccessful();
         $set = $this->reloadExercise($press)->getSetLog(SetType::Work, 1) ?? self::fail('The set was not stored.');
@@ -173,6 +175,39 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[data-test="set-errors"]', 'Le RPE va de 1 à 10, par pas de 0,5.');
         self::assertNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
+    }
+
+    public function testAWorkSetNeedsItsRpeOnceTheCoachRequiresItButNotAWarmUp(): void
+    {
+        $this->client->loginUser($this->athlete);
+        $press = $this->start()->getExercises()[0];
+        $this->setRow($press, SetType::Work, 1)->submitForm([$this->formName($press, SetType::Work, 1) => ['reps' => '8', 'load' => '80', 'rpe' => '']], 'save');
+        // The row is on screen when the coach changes their mind: what counts is the choice at the time of the save.
+        $row = $this->setRow($press, SetType::Work, 2);
+        $this->requireRpe(true);
+
+        try {
+            $row->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '80', 'rpe' => '']], 'save');
+        } catch (\Throwable) {
+            // submitForm() throws on the 422 of an invalid form when exceptions are not caught.
+        }
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[data-test="set-errors"]', 'Indiquez le RPE de la série');
+        self::assertSelectorExists('input[data-test="set-rpe"][required]');
+        $stored = $this->reloadExercise($press);
+        self::assertNull($stored->getSetLog(SetType::Work, 2));
+        self::assertNull(($stored->getSetLog(SetType::Work, 1) ?? self::fail('The set logged before is gone.'))->getRpe(), 'A set logged before keeps its missing RPE.');
+
+        $this->setRow($press, SetType::Work, 2)->submitForm([$this->formName($press, SetType::Work, 2) => ['reps' => '8', 'load' => '80', 'rpe' => '8']], 'save');
+        self::assertNotNull($this->reloadExercise($press)->getSetLog(SetType::Work, 2));
+
+        $this->setRow($press, SetType::Warmup, 1)->submitForm([$this->formName($press, SetType::Warmup, 1) => ['reps' => '12', 'load' => '40', 'rpe' => '']], 'save');
+        self::assertResponseIsSuccessful();
+        self::assertNotNull($this->reloadExercise($press)->getSetLog(SetType::Warmup, 1));
+
+        $this->requireRpe(false);
+        $this->setRow($press, SetType::Work, 3)->submitForm([$this->formName($press, SetType::Work, 3) => ['reps' => '8', 'load' => '80', 'rpe' => '']], 'save');
+        self::assertNotNull($this->reloadExercise($press)->getSetLog(SetType::Work, 3));
     }
 
     public function testAnInvalidSetIsReportedAndNotStored(): void
@@ -1035,6 +1070,13 @@ final class WorkoutSessionControllerTest extends WebTestCase
      * Program by the coach for the athlete, active, its week 1 published: "Haut du corps" with A (a
      * detailed prescription), B and C.
      */
+    private function requireRpe(bool $required): void
+    {
+        $link = self::links()->findOneBy(['coach' => $this->coach->getId(), 'athlete' => $this->athlete->getId()]);
+        self::assertNotNull($link);
+        self::getContainer()->get(RpeRequirement::class)->saveCoachChoice($link, $required);
+    }
+
     private function createDay(Exercise $press, Exercise $squat, Exercise $curl): ProgramDay
     {
         $em = self::getContainer()->get(EntityManagerInterface::class);
