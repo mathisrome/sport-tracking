@@ -397,7 +397,8 @@ Stimulus controller.
   of 44 px at least without a border, its focus ring inside, at full strength (`in-data-[slot=item-group]:…`);
   `Table` is a white block too (`bg-card`, `rounded-xl`), its rows' first and last cells 16 px from its edge; `Card` has no
   ring inside `Sidebar/Inset`; `Empty` is a `bg-card` block that doesn't grow (the kit's `flex-1`)
-  nor has a dashed outline, and `Empty/Media`'s icon has no tinted tile (the kit's `border-dashed`, `bg-muted`). `Input`,
+  nor has a dashed outline, and `Empty/Media`'s icon has no tinted tile (the kit's `border-dashed`, `bg-muted`);
+  an `<h1>` in `Empty/Title` (a message page) has the size of a card's title. `Input`,
   `InputGroup`, `NativeSelect`, `Select/Trigger` and `Textarea` are in `bg-card` (the kit's `bg-transparent`), white on the grey page.
   `Item/Separator` starts at the text and has no margin above or below; `Item/Content` has `min-w-0`. An `Item`
   link shows when it is pressed (`[a]:active:bg-muted`), hovered at half that tint.
