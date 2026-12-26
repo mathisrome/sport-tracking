@@ -617,6 +617,7 @@ workout:
         edit: Edit %set%
         remove: Delete %set%
         remove_short: Delete
+        remove_whole: Delete set
         saved_warmup: Warm-up %number% saved
         saved_work: Set %number% saved
         add_drop: Drop
@@ -744,7 +745,7 @@ progress:
         week_values: "Week of %date%: top load %load%, volume %volume%"
         load: Top load
         volume: Volume
-        help: "Volume: reps × load of the work sets. Warm-ups and sets without a numeric load don't count."
+        help: "Volume: reps × load of the work sets. Warm-ups, drops and sets without a numeric load don't count."
         truncated: "The curve shows the last year, the table every session."
         none: "No numeric load on this exercise: there is no curve to draw."
     sessions:

@@ -89,7 +89,8 @@
                         {#- A logged set corrected by mistake (§8: corrected without leaving the session). -#}
                         <twig:Button type="button" variant="ghost" size="lg" class="ms-auto h-11 text-destructive hover:text-destructive" data-action="live#action" data-live-action-param="remove" data-loading="{{ busy }}" aria-label="{{ 'workout.set.remove'|trans({'%set%': row_object}) }}" data-test="set-remove">
                             <twig:ux:icon name="lucide:trash-2" data-icon="inline-start" />
-                            {{ 'workout.set.remove_short'|trans }}
+                            {#- Under the drops, each with its own bin, it says that the whole set goes. -#}
+                            {{ (form.drops|length > 0 ? 'workout.set.remove_whole' : 'workout.set.remove_short')|trans }}
                         </twig:Button>
                     {% endif %}
                 </div>

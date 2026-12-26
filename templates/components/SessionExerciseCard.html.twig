@@ -129,19 +129,19 @@
                                         <table class="w-full text-sm" data-test="exercise-previous-sets">
                                             <thead class="text-xs text-muted-foreground">
                                                 <tr>
-                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.column.number'|trans }}</th>
-                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.reps'|trans }}</th>
-                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.load'|trans }}</th>
-                                                    <th scope="col" class="py-1 text-start font-normal">{{ 'workout.set.field.rpe'|trans }}</th>
+                                                    <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.column.number'|trans }}</th>
+                                                    <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.reps'|trans }}</th>
+                                                    <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.load'|trans }}</th>
+                                                    <th scope="col" class="py-1 pe-2 text-start font-normal">{{ 'workout.set.field.rpe'|trans }}</th>
                                                 </tr>
                                             </thead>
                                             <tbody class="tabular-nums">
                                                 {% for set in previous.sets %}
                                                     <tr class="border-t" data-test="exercise-previous-set-{{ set.setNumber }}">
-                                                        <th scope="row" class="py-2 text-start font-medium">{{ set.setNumber }}</th>
-                                                        <td class="py-2">{{ set.reps ?? '—' }}</td>
-                                                        <td class="py-2">{{ set.load ? set.load|load : (set.loadLabel ?? '—') }}</td>
-                                                        <td class="py-2">{{ set.rpe ? set.rpe|format_number : '—' }}</td>
+                                                        <th scope="row" class="py-2 pe-2 text-start font-medium">{{ set.setNumber }}</th>
+                                                        <td class="py-2 pe-2">{{ set.reps ?? '—' }}</td>
+                                                        <td class="py-2 pe-2">{{ set.load ? set.load|load : (set.loadLabel ?? '—') }}</td>
+                                                        <td class="py-2 pe-2">{{ set.rpe ? set.rpe|format_number : '—' }}</td>
                                                     </tr>
                                                     {{ include('workout_session/_drop_rows.html.twig', {set: set, columns_left: 1}, with_context: false) }}
                                                 {% endfor %}

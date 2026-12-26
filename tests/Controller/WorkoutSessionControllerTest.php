@@ -226,6 +226,7 @@ final class WorkoutSessionControllerTest extends WebTestCase
         $row->call('edit');
         self::assertSelectorExists('[data-test="set-drop-1"] input[data-test="set-drop-load"][value="32,5"]');
         self::assertSelectorExists('[data-test="set-drop-2"] input[data-test="set-drop-load"][inputmode="text"][value="PDC"]');
+        self::assertSelectorTextContains('[data-test="set-remove"]', 'Supprimer la série');
         $row->call('removeDrop', ['index' => 0]);
         $row->call('save');
         self::assertSame(['PDC'], array_map(static fn (SetDrop $drop): ?string => $drop->getLoadLabel(), $this->reloadExercise($press)->getSetLog(SetType::Work, 1)?->getDrops() ?? []));
