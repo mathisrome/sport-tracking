@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * §7 "Série réalisée": reps 0–200, a load ≥ 0 with a decimal comma or a free label, an RPE 1–10 by
- * steps of 0.5, always optional.
+ * steps of 0.5, optional unless required.
  */
 final class SetLogDataTest extends KernelTestCase
 {
@@ -74,9 +74,16 @@ final class SetLogDataTest extends KernelTestCase
         self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', '0')));
     }
 
-    private function data(SetType $type, ?int $reps, ?string $load, ?string $rpe): SetLogData
+    public function testARequiredRpeIsAskedForOnAWorkSetOnly(): void
     {
-        $data = new SetLogData($type);
+        self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', null, true)));
+        self::assertSame([], $this->violations($this->data(SetType::Work, 8, '40', '8', true)));
+        self::assertSame([], $this->violations($this->data(SetType::Warmup, 8, '40', null, true)));
+    }
+
+    private function data(SetType $type, ?int $reps, ?string $load, ?string $rpe, bool $rpeRequired = false): SetLogData
+    {
+        $data = new SetLogData($type, $rpeRequired);
         $data->reps = $reps;
         $data->load = $load;
         $data->rpe = $rpe;

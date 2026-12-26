@@ -189,7 +189,9 @@ les modifications du coach n'altèrent pas l'historique), ordre, note athlète, 
 **SetLog** : sessionExercise, n° de série, reps (int), charge (décimal, nullable,
 valeur telle que tapée), unité de saisie (`kg` | `lb`, pour réafficher exactement ce que
 l'athlète a tapé sans arrondi parasite), libellé de charge (texte, nullable : « PDC »,
-« 1 noir + 2 rouges »), RPE (décimal, nullable), type (`warmup` | `work`). Les séries
+« 1 noir + 2 rouges »), RPE (décimal, nullable), type (`warmup` | `work`). Le RPE est facultatif,
+sauf si l'athlète (dans son profil) ou son coach actuel (sur la fiche athlète) l'a rendu obligatoire :
+une série de travail ne se valide alors pas sans lui, une série d'échauffement si. Les séries
 d'échauffement se saisissent comme les autres : autant de lignes que le minimum prescrit
 (2 pour « 2-3 »), les suivantes avec le bouton « + Échauffement ». Elles n'ont pas de repos
 et sont exclues du volume, des stats, des records et de la « semaine précédente ».
@@ -269,7 +271,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 - **Layout sidebar** (fait) — entrées selon le rôle.
 - **Profil** : nom, prénom, email, mot de passe, langue (FR/EN), **unité de charge
   (kg/lb)**, photo ; préférences de séance : repos automatique après chaque série (off
-  par défaut), notifications activées sur cet appareil ; préférences de notification :
+  par défaut), RPE obligatoire (off par défaut ; coché et non modifiable quand le coach l'exige), notifications activées sur cet appareil ; préférences de notification :
   push et/ou mail pour « semaine ou programme publié » et « commentaire du coach ».
 - **Acceptation d'invitation coach** (lien mail → création de compte ou liaison), valable 7 jours.
 - **Connexion limitée** : après 5 essais ratés pour une même adresse e-mail depuis la
@@ -291,7 +293,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | Écran | Contenu | Actions |
 |---|---|---|
 | **C1 · Tableau de bord** 🖥️ | Liste des athlètes : programme actif créé par le coach, dernière séance, adhérence de la semaine, alertes (pas de séance depuis X jours, check-in bas, RPE ≥ 9,5 répétés). Fil des dernières séances terminées. | Ouvrir athlète, revoir séance, inviter |
-| **C2 · Fiche athlète** 🖥️ | Onglets : Programmes, Séances, Bien-être (courbes check-in), Progression, limités à ce que le coach peut voir (§3). | Nouveau programme, dupliquer un programme |
+| **C2 · Fiche athlète** 🖥️ | Onglets : Programmes, Séances, Bien-être (courbes check-in), Progression, limités à ce que le coach peut voir (§3). | Nouveau programme, dupliquer un programme, rendre le RPE obligatoire ou facultatif pour cet athlète |
 | **C3 · Éditeur de programme** 🖥️ | Infos générales ; **sélecteur de semaine** (S1, S2… avec statut brouillon/publiée) et bouton **« Dupliquer la semaine »** (choix de la semaine source) ; onglets jours (ajout jusqu'à 7, renommer, réordonner, dupliquer) ; tableau des exercices éditable en ligne (ajout via `Combobox` de la bibliothèque, glisser-déposer, grouper en Bi/Giant set) ; panneau latéral **récap volume** (sets / muscle, % du total, comme l'Excel). | Enregistrer brouillon, publier la semaine, dupliquer une semaine, archiver / dupliquer le programme |
 | **C4 · Revue de séance** 🖥️ | Check-in, puis par exercice : prescription, séries réalisées, delta vs semaine précédente (↑ ↓, parmi les séances que le coach peut voir), notes athlète ; stats de séance (RPE moyen avec le nombre de séries couvertes, RPE manquant « non renseigné »). | Commenter, ajuster le programme |
 | **C5 · Bibliothèque d'exercices** 🖥️ | Tableau filtrable (muscle, recherche, global/privé), indicateur « vidéo perso ». | Créer, modifier, supprimer (si non utilisé), **remplacer la vidéo** d'un exercice global par la sienne / revenir à la vidéo par défaut |
@@ -309,7 +311,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | Jour | nom, jour de semaine | 1 à 7 jours par programme, positions uniques |
 | Exercice prescrit | cf. §5.4 | échauffement 0–10, nombre ou fourchette ; séries 1–10 ; repsMin ≤ repsMax ; AMRAP exclut les reps ; RPE 1–10 pas 0,5 ; repos 0–600 s |
 | Exercice (bibliothèque) | nom, muscle, muscles secondaires, URL YouTube, consignes | URL YouTube valide (watch, youtu.be, shorts) ; nom unique par propriétaire |
-| Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE facultatif, 1–10 pas 0,5 ; en drop set, jusqu'à 10 drops par série, chacun avec ses reps et sa charge |
+| Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE 1–10 pas 0,5, facultatif sauf si l'athlète ou son coach l'a rendu obligatoire (séries de travail) ; en drop set, jusqu'à 10 drops par série, chacun avec ses reps et sa charge |
 | Check-in | 8 notes 1–5, note | tous optionnels |
 | Fin de séance | RPE, durée, note | RPE 1–10 ; durée 1–300 min |
 | Invitation | email | email valide, pas déjà lié |
@@ -353,7 +355,8 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   | Mot de passe oublié | qui l'a demandé | mail |
   « Semaine publiée » couvre aussi la publication du programme. Une semaine publiée dans un programme encore
   en brouillon n'est pas annoncée : la publication du programme l'est. Rien n'est envoyé à qui publie son
-  propre programme. Le push passe par `PushNotifier` (§5.7), l'e-mail par Symfony Mailer.
+  propre programme. « Commentaire du coach » annonce un nouveau commentaire, pas ses modifications, et ne le cite
+  pas : il peut parler de santé. Le push passe par `PushNotifier` (§5.7), l'e-mail par Symfony Mailer.
 - **Minuteur de repos côté serveur** + notification Web Push (§5.7) ; l'app est
   installable en PWA.
 - Vidéo via `youtube-nocookie.com` (RGPD), chargée à la demande.
@@ -364,7 +367,8 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   un compte inutilisé depuis 2 ans est supprimé, 30 jours au moins après un e-mail.
   L'application demande une fois à chaque athlète (coach compris), depuis l'accueil, s'il accepte qu'elle garde
   ses check-ins et ses notes de séance. Accepter et refuser sont aussi simples l'un que l'autre. Sans
-  accord, le reste fonctionne ; l'accord se donne ou se retire depuis le profil, et le retirer efface ces données.
+  accord, le reste fonctionne ; l'accord se donne ou se retire depuis le profil, et le retirer efface ces données, ainsi que
+  les commentaires déjà écrits par le coach, qui peuvent en parler.
   Une nouvelle donnée de santé (poids, mensurations, photos) passe par le même accord, dont le texte est alors
   à compléter, et chacun est interrogé de nouveau. La page « Confidentialité » (`/privacy`), publique, dit ce qui est
   gardé, pourquoi, combien de temps et qui le voit : elle change avec l'application.

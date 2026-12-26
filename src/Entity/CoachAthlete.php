@@ -84,6 +84,10 @@ class CoachAthlete
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $endedAt = null;
 
+    /** The coach makes the RPE of the athlete's work sets mandatory, while the link is active (App\Service\RpeRequirement). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $rpeRequired = false;
+
     public function __construct(User $coach, string $invitedEmail, ?\DateTimeImmutable $invitedAt = null)
     {
         $this->coach = $coach;
@@ -200,5 +204,17 @@ class CoachAthlete
     public function getEndedAt(): ?\DateTimeImmutable
     {
         return $this->endedAt;
+    }
+
+    public function isRpeRequired(): bool
+    {
+        return $this->rpeRequired;
+    }
+
+    public function setRpeRequired(bool $rpeRequired): static
+    {
+        $this->rpeRequired = $rpeRequired;
+
+        return $this;
     }
 }

@@ -47,7 +47,7 @@ use Symfony\Component\Serializer\SerializerInterface;
  */
 final readonly class PersonalDataExporter
 {
-    public const int FORMAT_VERSION = 5;
+    public const int FORMAT_VERSION = 7;
 
     public function __construct(
         private SerializerInterface $serializer,
@@ -107,6 +107,7 @@ final readonly class PersonalDataExporter
             'locale' => $user->getLocale(),
             'weightUnit' => $user->getWeightUnit(),
             'autoStartRest' => $user->isAutoStartRest(),
+            'rpeRequired' => $user->isRpeRequired(),
             'notifications' => $notifications,
             'healthDataConsent' => [
                 'given' => $user->hasHealthDataConsent(),
@@ -138,6 +139,7 @@ final readonly class PersonalDataExporter
             'invitedAt' => $link->getInvitedAt(),
             'acceptedAt' => $link->getAcceptedAt(),
             'endedAt' => $link->getEndedAt(),
+            'rpeRequired' => $link->isRpeRequired(),
         ], $links);
     }
 
@@ -213,6 +215,7 @@ final readonly class PersonalDataExporter
             'durationMinutes' => $session->getDurationMinutes(),
             'athleteNote' => $session->getAthleteNote(),
             'coachComment' => $session->getCoachComment(),
+            'coachCommentedAt' => $session->getCoachCommentedAt(),
             'exercises' => array_map(fn (SessionExercise $line): array => [
                 'letter' => $line->getLetter(),
                 'exercise' => $this->exerciseName($line->getExercise()),

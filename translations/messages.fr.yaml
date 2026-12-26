@@ -1,6 +1,5 @@
 app:
     name: Sport Tracking
-    tagline: Suivi d'entraînement
 
 locale:
     switcher_label: Langue
@@ -9,7 +8,6 @@ security:
     login:
         title: Connexion
         heading: Connexion à votre compte
-        intro: Saisissez votre e-mail pour vous connecter à votre compte
         email: E-mail
         password: Mot de passe
         forgot_password: Mot de passe oublié ?
@@ -61,13 +59,11 @@ home:
     greeting: Bonjour %name%
     coaching:
         title: Coaching
-        description: Suivez vos athlètes et préparez leurs programmes.
         dashboard: Tableau de bord coach
         athletes: Mes athlètes
         programs: Programmes
     admin:
         title: Administration
-        description: Gérez les comptes et la bibliothèque d'exercices globale.
         users: Utilisateurs
         exercises: Exercices
     workout:
@@ -87,7 +83,6 @@ home:
         day_done: Fait
         last_title: Dernière séance
         last_finished: Terminée le %date%
-        coach_comment: Commentaire du coach
 
 coaching:
     dashboard:
@@ -112,7 +107,7 @@ coaching:
         empty: Vous ne suivez encore aucun athlète.
         no_match: Aucun athlète ne correspond à cette recherche.
         filter:
-            search: Rechercher un nom ou un e-mail…
+            search: Rechercher un nom ou un e-mail
         invited_on: Invité le %date%
         expires_on: Expire le %date%
         expired: Expirée
@@ -144,9 +139,16 @@ coaching:
             invitation_removed: L'invitation a été retirée de la liste.
     athlete:
         since: Suivi depuis le %date%
+        rpe_required:
+            label: RPE obligatoire
+            help: "Une fois activé, l'athlète ne peut pas valider une série de travail sans son RPE. Les séries d'échauffement ne sont pas concernées."
+            saving: Enregistrement…
+            saved: Enregistré
+            unsaved: "Non enregistré : vérifiez votre connexion et réessayez."
         tab:
             programs: Programmes
             sessions: Séances
+            wellness: Bien-être
             progress: Progression
         sessions:
             empty: Aucune séance sur vos programmes pour le moment.
@@ -162,6 +164,16 @@ coaching:
                 actions: Actions
         programs:
             empty: Vous n'avez pas encore créé de programme pour cet athlète.
+        wellness:
+            empty: Aucune forme indiquée avant une séance sur vos programmes.
+            empty_help: "Vous voyez ici ce que l'athlète indique, s'il le souhaite, avant les séances faites sur vos programmes depuis le début de votre suivi."
+            curves: Forme avant chaque séance
+            curve: "Forme avant chaque séance : %criterion%"
+            session: "%date%, %day%"
+            value: "%session% : %rating%"
+            actions: Actions
+            sessions: Séances
+            date: Date
         progress:
             empty: Aucune série enregistrée sur vos programmes.
             empty_help: La progression compte les séances terminées sur vos programmes depuis le début de votre suivi.
@@ -238,7 +250,7 @@ admin:
         self: Votre compte
         empty: Aucun utilisateur ne correspond à ces filtres.
         filter:
-            search: Rechercher un nom ou un e-mail…
+            search: Rechercher un nom ou un e-mail
             all_roles: Tous les rôles
             all_statuses: Tous les statuts
         new:
@@ -599,7 +611,7 @@ workout:
         video_title: "Vidéo : %name%"
         skipped: Ignoré
         note: Ma note
-        note_placeholder: Sensations, réglage de la machine…
+        note_placeholder: Sensations, réglage de la machine
     previous:
         open: Dernière séance
         title: Dernière séance
@@ -639,6 +651,7 @@ workout:
     back:
         athlete: Séances de %name%
         athlete_progress: Progression de %name%
+        athlete_wellness: Bien-être de %name%
     finish:
         action: Fin de séance
         confirm: Terminer la séance
@@ -692,7 +705,7 @@ workout:
             records: Records
         missing_rpe:
             title: '{1}1 série sans RPE|]1,Inf[%count% séries sans RPE'
-            description: "Le RPE est facultatif. Vous pouvez le compléter si vous vous en souvenez."
+            description: "Vous pouvez le compléter si vous vous en souvenez."
             action: Compléter le RPE
         records:
             title: Records
@@ -715,6 +728,22 @@ workout:
         help:
             rpe: De 1 (très facile) à 10 (effort maximal).
             duration: "Calculée : %minutes% min. Corrigez-la si besoin, de 1 à 300 min."
+    comment:
+        title: Commentaire du coach
+        field: Commentaire
+        help: "Votre athlète est prévenu et le retrouve sur cette séance. Restez sur l'entraînement, sans détailler sa santé."
+        help_edit: "Votre athlète le voit sur cette séance. Il n'est pas prévenu d'une modification. Videz le champ pour retirer le commentaire."
+        send: Envoyer le commentaire
+        save: Enregistrer le commentaire
+        written_on: "Écrit le %date%."
+        flash:
+            sent: Votre commentaire est envoyé.
+            updated: Votre commentaire est modifié.
+            removed: Votre commentaire est retiré.
+        notice:
+            title: Votre coach a commenté une séance
+            body: "%coach% a commenté votre séance « %day% »."
+            cta: Lire le commentaire
     review:
         open: Voir la revue
         title: Revue de séance
@@ -781,6 +810,7 @@ wellness:
     rating:
         none: Non renseigné
         summary: "%value%/5, %label%"
+        short: "%value%/5"
         1: très mauvais
         2: mauvais
         3: moyen
@@ -788,7 +818,7 @@ wellness:
         5: très bon
     field:
         note: Note
-        note_placeholder: Douleur, nuit courte, repas sauté…
+        note_placeholder: Douleur, nuit courte, repas sauté
     action:
         open: Indiquer ma forme
         edit: Modifier ma forme
@@ -869,9 +899,10 @@ publication:
     week:
         title: "Semaine %number% publiée"
         body: "%coach% a publié la semaine %number% de votre programme « %program% »."
-    email:
-        cta: Voir le programme
-        preferences: "Pour choisir comment être prévenu, ou ne plus l'être, ouvrez votre profil :"
+    cta: Voir le programme
+
+coach_news:
+    preferences: "Pour choisir comment être prévenu, ou ne plus l'être, ouvrez votre profil :"
 
 inactivity:
     email:
@@ -933,11 +964,14 @@ profile:
         locale: Langue
         weight_unit: Unité de charge
         auto_start_rest: Lancer le repos automatiquement après chaque série
+        rpe_required: RPE obligatoire
     help:
         avatar: JPEG, PNG ou WebP, 2 Mo maximum.
         password: Laissez ces champs vides pour garder votre mot de passe actuel.
         new_password: 8 caractères minimum.
         auto_start_rest: Le minuteur de repos démarre dès qu'une série est validée.
+        rpe_required: "Pour vos propres séances : une série de travail ne se valide pas sans son RPE. Les séries d'échauffement ne sont pas concernées."
+        rpe_required_by_coach: "Votre coach a rendu le RPE obligatoire : vous ne pouvez pas le changer ici."
         notifications: Comment être prévenu de chaque événement. Ne cochez rien pour ne pas être notifié.
     action:
         choose_avatar: Choisir une photo
@@ -975,7 +1009,7 @@ health_data:
         check_in: "Votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation)."
         notes: Vos notes, où vous pouvez parler d'une douleur.
     purpose: Elles servent à adapter votre entraînement. Vous les voyez, et votre coach aussi pour ses programmes, tant qu'il vous suit.
-    refusal: "Si vous refusez, vos programmes, séances et séries restent. Seules la forme du jour et les notes disparaissent, même celles déjà enregistrées."
+    refusal: "Si vous refusez, vos programmes, séances et séries restent. Seules la forme du jour et les notes disparaissent, même celles déjà enregistrées. Les commentaires déjà écrits par votre coach, qui peuvent en parler, sont aussi effacés."
     age: Vous devez avoir au moins 15 ans pour accepter.
     change: Vous pouvez changer d'avis depuis votre profil.
     answered:
@@ -989,12 +1023,12 @@ health_data:
         refuse: Refuser
         withdraw: Retirer mon accord
     confirm:
-        title: Effacer votre forme du jour et vos notes ?
-        description: "Toutes celles déjà enregistrées seront effacées, pour vous et pour votre coach. C'est définitif. Vos séances et vos séries restent. Pour garder une copie, téléchargez d'abord vos données depuis votre profil."
+        title: Effacer votre forme du jour, vos notes et les commentaires de votre coach ?
+        description: "Tout ce qui est déjà enregistré sera effacé, pour vous et pour votre coach. C'est définitif. Vos séances et vos séries restent. Pour garder une copie, téléchargez d'abord vos données depuis votre profil."
     flash:
         given: Vous pouvez maintenant indiquer votre forme et écrire des notes.
         refused: Votre refus est enregistré.
-        erased: Votre forme du jour et vos notes ont été effacées.
+        erased: Votre forme du jour, vos notes et les commentaires de votre coach ont été effacés.
     more: Tout savoir sur vos données
 
 privacy:
@@ -1014,13 +1048,13 @@ privacy:
         login: "Pour protéger les comptes (intérêt légitime), nous comptons pendant 15 minutes les essais de connexion ratés depuis une même adresse réseau."
     training:
         title: Votre entraînement
-        data: "Nous gardons vos programmes, vos séances et vos séries : répétitions, charges, RPE, durée et repos."
+        data: "Nous gardons vos programmes, vos séances et vos séries : répétitions, charges, RPE, durée et repos, ainsi que les commentaires de votre coach sur vos séances."
         basis: "C'est l'objet même du service (contrat) : suivre votre entraînement et vous montrer votre progression."
     health:
         title: Votre santé
         data: "Avec votre accord seulement, nous gardons votre forme avant une séance (humeur, sommeil, énergie, courbatures, nutrition, stress, motivation) et vos notes sur vos séances et vos exercices."
         basis: "Elles servent à adapter votre entraînement. Ce sont des données sensibles : nous vous demandons un accord explicite, et l'application fonctionne sans."
-        withdraw: "Vous pouvez retirer cet accord à tout moment depuis votre profil, rubrique « Mes données ». Ces données sont alors effacées."
+        withdraw: "Vous pouvez retirer cet accord à tout moment depuis votre profil, rubrique « Mes données ». Ces données sont alors effacées, avec les commentaires de votre coach, qui peuvent en parler."
     recipients:
         title: Qui voit vos données
         coach: "Votre coach voit les programmes qu'il a écrits pour vous et les séances que vous y faites depuis qu'il vous suit : vos résultats et, avec votre accord, votre forme et vos notes. Il ne voit ni ce qui date d'avant, ni ce que vous faites seul ou avec un autre coach. S'il ne vous suit plus, il n'a plus accès à rien."
@@ -1032,7 +1066,7 @@ privacy:
         title: Combien de temps
         account: "Vos données sont gardées tant que votre compte existe. Quand vous le supprimez, elles sont effacées de l'application."
         inactive: "Un compte inutilisé depuis 2 ans est supprimé, avec ses données. Nous vous prévenons par e-mail au moins 30 jours avant, et il suffit de vous connecter pour le garder. Cette règle ne concerne pas les administrateurs, les coachs qui suivent encore un athlète et les comptes désactivés."
-        health: Votre forme et vos notes sont effacées plus tôt si vous retirez votre accord.
+        health: "Votre forme, vos notes et les commentaires de votre coach sont effacés plus tôt si vous retirez votre accord."
         coach: "Si vous êtes coach, vos athlètes gardent les programmes que vous leur avez écrits, sans votre nom."
     cookies:
         title: Cookies

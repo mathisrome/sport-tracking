@@ -1,4 +1,4 @@
-{#- C4 · A completed session as its athlete's coach reviews it (WorkoutSessionController::recap(), App\Dto\SessionReview): stats, how the athlete felt before and after, then each exercise with its prescription, its work sets against last time's and the athlete's note. -#}
+{#- C4 · A completed session as its athlete's coach reviews it (WorkoutSessionController::recap(), App\Dto\SessionReview): stats, how the athlete felt before and after, then each exercise with its prescription, its work sets against last time's and the athlete's note, and the coach's comment (SessionCommentForm). -#}
 {% extends 'layout/app.html.twig' %}
 
 {% block title %}{{ 'workout.review.title'|trans }}{% endblock %}
@@ -162,6 +162,17 @@
                     <p class="rounded-xl bg-card p-4 text-sm text-muted-foreground">{{ 'workout.empty'|trans }}</p>
                 {% endfor %}
             </div>
+        </section>
+
+        <section class="flex flex-col gap-2" data-test="workout-review-comment">
+            <twig:SectionTitle id="workout-review-comment-title">{{ 'workout.comment.title'|trans }}</twig:SectionTitle>
+            <twig:Item:Group role="group" aria-labelledby="workout-review-comment-title">
+                <twig:Item>
+                    <twig:Item:Content>
+                        <twig:SessionCommentForm :session="session" :listQuery="list_query" />
+                    </twig:Item:Content>
+                </twig:Item>
+            </twig:Item:Group>
         </section>
 
         {#- The session block by block, its warm-ups included. -#}

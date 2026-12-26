@@ -145,8 +145,8 @@ An exception to a test goes in the test itself (`EXCEPTIONS`), with its reason.
   an account stay on the plain background (`--background`).
 - Settings, a menu of links and a read-only summary are grouped lists, as in iOS's Settings
   (the kit's `<twig:Item:Group>`, an `Item` per row and an `Item:Separator` between two): a title
-  above the group, its explanation below, rows of 44 px at least split by an inset separator. No card
-  around a group. A list the user filters or sorts stays a table ("3. Lists").
+  above the group, its explanation below (only when it says something the rows don't), rows of 44 px at least
+  split by an inset separator. No card around a group. A list the user filters or sorts stays a table ("3. Lists").
 - A section's title is `<twig:SectionTitle>` (an `<h2>`, small and grey, starting where the text of the
   block under it does), the one style on every page.
 - From 768 px, a page starts at the left, beside the sidebar: lists and dashboards take the whole width, the
@@ -240,7 +240,7 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
 
 - Filters and sort as in `docs/live-components.md`; their state is in the URL, so back, reload and
   sharing a link keep it, and so does coming back from a form (save, delete or cancel).
-- An empty list shows `<twig:Empty>` (a white block as high as its text, not stretched to the bottom of the page) with an icon and a title, and tells **"nothing yet"** apart from
+- An empty list shows `<twig:Empty>` (a white block as high as its text, not stretched to the bottom of the page) with a bare grey icon (no tinted tile behind it) and a title, and tells **"nothing yet"** apart from
   **"nothing matches the filters"** (`ProgramList`, `AthleteList`). When the user can fix it, add the
   action (create the first one, clear the filters).
 - Row actions sit in the last column, right-aligned, as icon buttons with an `aria-label`.
@@ -255,6 +255,8 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
 - Chart.js draws on a canvas, which ignores the stylesheets: a Stimulus controller gives it the colours of
   the design tokens and the system font, and again when the appearance changes
   (`progress_chart_controller.js`).
+- Several measures on the same scale (the criteria of the check-ins, 1 to 5) are one small chart each, all with
+  the whole scale, so that their curves compare (`AthleteWellness`).
 - Two measures of different units or sizes are two plots on the same time axis (stacked axes), never two
   vertical axes over one plot. Bars start at zero; a line may start higher, its graduations say where.
 - The values of the point under the finger, the mouse or the arrow keys show above the chart (its date,
@@ -320,7 +322,8 @@ The solid `default` is left to buttons. A role, a muscle or a library is no stat
 ## 8. Accessibility
 
 - One `<main>` landmark per page, one `<h1>`.
-- An icon-only button has an `aria-label`; a decorative icon `aria-hidden`.
+- An icon-only button has an `aria-label`, which `<twig:Button>` also shows as its tooltip (`title`) on its icon
+  sizes; a decorative icon `aria-hidden`.
 - Everything works with the keyboard: Tab order follows the page, focus is visible (the kit's
   `focus-visible` ring; a list row opened by its name's link, `data-row-link`, is ringed whole),
   Escape closes a dialog or a sheet, Enter submits a form. The first Tab stop of a signed-in page is
@@ -375,6 +378,10 @@ Stimulus controller.
   `DropdownMenu/Content` and `DropdownMenu/SubContent` are `fixed` as popovers (`[&[popover]]:fixed`, the
   kit's `absolute`): their position fallbacks then measure the screen, not the page, so a menu opened low
   on a phone flips above its trigger instead of opening below the screen.
+  `Checkbox` dims once, as a whole, when disabled (`has-disabled:opacity-50`; the kit dims the box, the field
+  and the mark, which hides the tick of a locked box).
+  `Button` and `InputGroup/Button` show their `aria-label` as a `title` on their icon sizes ("8. Accessibility"), `Sidebar/Trigger` its `label`;
+  `Calendar`'s days, which show their number, have none (its controller rewrites their `aria-label` only).
   `Combobox/Input` takes a `triggerLabel` prop (the kit hardcodes "Toggle the list").
   Contrast (Apple HIG): `Button` has a `destructive-solid` variant, which `AlertDialog/Action` uses for
   `variant="destructive"` (a solid red confirm button; the kit's tinted one is about 3.7:1);
@@ -396,7 +403,9 @@ Stimulus controller.
   gap, whose `role="list"` can be replaced (`role="group"` around form fields); an `Item` in it is a row
   of 44 px at least without a border, its focus ring inside, at full strength (`in-data-[slot=item-group]:…`);
   `Table` is a white block too (`bg-card`, `rounded-xl`), its rows' first and last cells 16 px from its edge; `Card` has no
-  ring inside `Sidebar/Inset`; `Empty` is a `bg-card` block that doesn't grow (the kit's `flex-1`). `Input`,
+  ring inside `Sidebar/Inset`; `Empty` is a `bg-card` block that doesn't grow (the kit's `flex-1`)
+  nor has a dashed outline, and `Empty/Media`'s icon has no tinted tile (the kit's `border-dashed`, `bg-muted`);
+  an `<h1>` in `Empty/Title` (a message page) has the size of a card's title. `Input`,
   `InputGroup`, `NativeSelect`, `Select/Trigger` and `Textarea` are in `bg-card` (the kit's `bg-transparent`), white on the grey page.
   `Item/Separator` starts at the text and has no margin above or below; `Item/Content` has `min-w-0`. An `Item`
   link shows when it is pressed (`[a]:active:bg-muted`), hovered at half that tint.

@@ -1,7 +1,7 @@
 <div
     data-slot="empty-title"
     {{ attributes.defaults({
-        class: 'cn-font-heading text-sm font-medium tracking-tight'|tailwind_classes,
+        class: 'cn-font-heading text-sm font-medium tracking-tight [&>h1]:text-xl [&>h1]:font-bold'|tailwind_classes,
     }) }}
 >
     {##- The title text of the empty state. -#}

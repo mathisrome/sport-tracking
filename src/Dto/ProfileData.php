@@ -73,6 +73,9 @@ final class ProfileData
 
     public bool $autoStartRest = false;
 
+    /** The user's own choice, whatever their coach asks for. */
+    public bool $rpeRequired = false;
+
     /** @var array<string, list<NotificationChannel>> NotificationEvent value => channels */
     public array $notifications = [];
 
@@ -87,6 +90,7 @@ final class ProfileData
         $data->locale = $user->getLocale() ?? $currentLocale;
         $data->weightUnit = $user->getWeightUnit();
         $data->autoStartRest = $user->isAutoStartRest();
+        $data->rpeRequired = $user->isRpeRequired();
         foreach (NotificationEvent::cases() as $event) {
             $data->notifications[$event->value] = $user->getNotificationChannels($event);
         }

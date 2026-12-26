@@ -1,0 +1,7 @@
+{#- What an athlete's coach did: a program or a week published, a session commented (App\Service\AthleteNotifier), in the athlete's language. -#}
+{% extends 'email/layout.html.twig' %}
+
+{% block body %}{{ body }}{% endblock %}
+{% block url %}{{ page_url }}{% endblock %}
+{% block cta %}{{ cta }}{% endblock %}
+{% block footer %}{{ 'coach_news.preferences'|trans }} <a href="{{ url('app_profile') }}">{{ url('app_profile') }}</a>{% endblock %}

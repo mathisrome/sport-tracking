@@ -115,6 +115,7 @@ final class WorkoutSessionController extends AbstractController
         WorkoutSession $session,
         #[ValueResolver(ListQueryValueResolver::class)] SessionHistoryFilter $history,
         #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $exercise = null,
+        #[MapQueryParameter(filter: \FILTER_VALIDATE_BOOL)] bool $wellness = false,
         #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $block = null,
     ): Response {
         $canPlay = $this->isGranted(WorkoutSessionVoter::PLAY, $session);
@@ -129,8 +130,8 @@ final class WorkoutSessionController extends AbstractController
             'check_in_given' => $canPlay && $this->checkInRecorder->isGiven($session),
             'reviewed' => $this->isReviewedByCoach($session),
             'opened_block' => $block,
-            'list_query' => $this->originQuery($history, $exercise),
-            'back' => $this->backLink($session, $history, $exercise),
+            'list_query' => $this->originQuery($history, $exercise, $wellness),
+            'back' => $this->backLink($session, $history, $exercise, $wellness),
         ]);
     }
 
@@ -156,7 +157,7 @@ final class WorkoutSessionController extends AbstractController
      * A5, A6 · The summary of a completed session, for its athlete: each exercise's sets against its prescription,
      * duration, records, and what they felt.
      * C4 · For their coach, at the same address, its review: each exercise against its prescription and the
-     * previous session they may read. A session not completed has neither: back to the session. Opened from the
+     * previous session they may read, then their comment (SessionCommentForm). A session not completed has neither: back to the session. Opened from the
      * progression on an exercise (?exercise=), it leads back there.
      */
     #[Route('/{id<\d+>}/recap', name: 'recap', methods: ['GET'])]
@@ -166,9 +167,10 @@ final class WorkoutSessionController extends AbstractController
         #[CurrentUser] User $user,
         #[ValueResolver(ListQueryValueResolver::class)] SessionHistoryFilter $history,
         #[MapQueryParameter(filter: \FILTER_VALIDATE_INT, flags: \FILTER_NULL_ON_FAILURE)] ?int $exercise = null,
+        #[MapQueryParameter(filter: \FILTER_VALIDATE_BOOL)] bool $wellness = false,
     ): Response {
         if (!$session->isCompleted()) {
-            return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()] + $this->originQuery($history, $exercise));
+            return $this->redirectToRoute('app_workout_session_show', ['id' => $session->getId()] + $this->originQuery($history, $exercise, $wellness));
         }
 
         if ($this->isReviewedByCoach($session)) {
@@ -176,7 +178,8 @@ final class WorkoutSessionController extends AbstractController
                 'session' => $session,
                 'review' => $this->reviewProvider->build($session, $user),
                 'adjust_url' => $this->adjustUrl($session),
-                'back' => $this->backLink($session, $history, $exercise),
+                'list_query' => $this->originQuery($history, $exercise, $wellness),
+                'back' => $this->backLink($session, $history, $exercise, $wellness),
             ]);
         }
 
@@ -184,8 +187,8 @@ final class WorkoutSessionController extends AbstractController
             'session' => $session,
             'recap' => $this->recapProvider->build($session),
             'correction_left' => $this->correctionLeft($session),
-            'list_query' => $this->originQuery($history, $exercise),
-            'back' => $this->backLink($session, $history, $exercise),
+            'list_query' => $this->originQuery($history, $exercise, $wellness),
+            'back' => $this->backLink($session, $history, $exercise, $wellness),
         ]);
     }
 
@@ -226,27 +229,35 @@ final class WorkoutSessionController extends AbstractController
     }
 
     /**
-     * Where the session was opened from, kept in the links between its pages: the history's filters, or the
-     * exercise of the progression.
+     * Where the session was opened from, kept in the links between its pages: the history's filters, the
+     * exercise of the progression, or the check-ins of the athlete's page.
      *
      * @return array<string, string>
      */
-    private function originQuery(SessionHistoryFilter $history, ?int $progressExercise): array
+    private function originQuery(SessionHistoryFilter $history, ?int $progressExercise, bool $wellness): array
     {
-        return null === $progressExercise ? $history->toQuery() : ['exercise' => (string) $progressExercise];
+        return match (true) {
+            null !== $progressExercise => ['exercise' => (string) $progressExercise],
+            $wellness => ['wellness' => '1'],
+            default => $history->toQuery(),
+        };
     }
 
     /**
      * Where a session's page leads back to (Apple HIG: a pushed page goes back, a close button only closes a modal view):
      * its coach to the athlete's page, its athlete to their history, as they left it; both to the progression
-     * on $progressExercise when they come from it.
+     * on $progressExercise when they come from it, and the coach to the check-ins with $wellness.
      *
      * @return array{url: string, label: TranslatableInterface}
      */
-    private function backLink(WorkoutSession $session, SessionHistoryFilter $history, ?int $progressExercise): array
+    private function backLink(WorkoutSession $session, SessionHistoryFilter $history, ?int $progressExercise, bool $wellness): array
     {
         $athlete = $session->getAthlete();
         if ($athlete !== $this->getUser() && $this->isGranted(AthleteVoter::VIEW, $athlete)) {
+            if ($wellness && null === $progressExercise) {
+                return ['url' => $this->generateUrl('app_coaching_athlete_show', ['id' => $athlete->getId(), 'tab' => 'wellness']), 'label' => new TranslatableMessage('workout.back.athlete_wellness', ['%name%' => $athlete->getDisplayName()])];
+            }
+
             return null === $progressExercise
                 ? ['url' => $this->generateUrl('app_coaching_athlete_show', ['id' => $athlete->getId(), 'tab' => 'sessions']), 'label' => new TranslatableMessage('workout.back.athlete', ['%name%' => $athlete->getDisplayName()])]
                 : ['url' => $this->generateUrl('app_coaching_athlete_show', ['id' => $athlete->getId(), 'tab' => 'progress', 'exercise' => $progressExercise]), 'label' => new TranslatableMessage('workout.back.athlete_progress', ['%name%' => $athlete->getDisplayName()])];

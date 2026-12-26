@@ -130,7 +130,7 @@ print_r($page->consoleErrors());
 The `worker` compose service consumes the `async` transport (Doctrine) without a break and restarts by
 itself: the mails below, and the end of a rest between two sets (`RestTimerElapsed`, sent with a
 `DelayStamp` and handled within about a second of its time). The worker also tells an athlete that their coach
-published their program or a week of it (`PublicationNotice`: push and mail, as chosen in their profile;
+published their program or a week of it (`PublicationNotice`), or commented a session (`CoachCommentNotice`: push and mail, as chosen in their profile;
 a push service that is down is tried again up to three times, `PushRetry`). Follow it with `docker compose logs -f worker`; after
 changing a message or its handler, `docker compose restart worker`. It doesn't run the daily tasks of production
 (`docs/production.md`): run their command by hand, e.g. `bin/console app:accounts:delete-inactive`.

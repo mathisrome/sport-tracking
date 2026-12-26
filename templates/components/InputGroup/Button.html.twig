@@ -20,7 +20,10 @@
 <twig:Button
     type="{{ type }}"
     variant="{{ variant }}"
-    {{ ...attributes.defaults({class: style.apply({size: size})|tailwind_classes}) }}
+    {{ ...attributes.defaults({
+        class: style.apply({size: size})|tailwind_classes,
+        title: size starts with 'icon' ? (attributes.all['aria-label'] ?? false) : false,
+    }) }}
 >
     {##- The button label and/or icon. -#}
     {{- block(outerBlocks.content) -}}
