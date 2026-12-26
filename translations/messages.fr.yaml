@@ -141,7 +141,7 @@ coaching:
         since: Suivi depuis le %date%
         rpe_required:
             label: RPE obligatoire
-            help: "Une fois activé, l'athlète ne peut pas valider une série de travail sans son RPE. Les séries d'échauffement ne sont pas concernées."
+            help: "Une fois activé, l'athlète ne peut pas valider une série de travail sans son RPE. Les séries d'échauffement et au chrono ne sont pas concernées."
             saving: Enregistrement…
             saved: Enregistré
             unsaved: "Non enregistré : vérifiez votre connexion et réessayez."
@@ -462,6 +462,7 @@ program:
         sets_reps: "%sets% × %reps%"
         sets_reps_range: "%sets% × %min%–%max%"
         sets_amrap: "%sets% × AMRAP"
+        timed: "%volume% au chrono"
         rest_none: Sans repos
         rest_seconds: "%seconds% s"
         rest_minutes: "%minutes% min"
@@ -524,11 +525,13 @@ program:
 
 prescription:
     help:
+        timed: "Le plus vite possible : l'athlète chronomètre chaque série."
         warmup: "Nombre de séries ou fourchette, sans repos. L'athlète saisit au moins le minimum : 0-1 est facultatif."
         tempo: "Contrôlé, Avec pause, ou en chiffres : 3-1-1"
         rest_seconds: "0 ou vide : enchaîner sans repos."
         technique_block: "Type du bloc : il se change dans l'en-tête du bloc."
     field:
+        timed: Au chrono
         target_muscle: Muscle ciblé
         technique: Technique
         warmup: Échauffement
@@ -618,6 +621,18 @@ workout:
         date: "%name%, %date%"
         empty: "Aucune séance terminée avec cet exercice : c'est la première fois."
     set:
+        time:
+            start: Lancer
+            type: Saisir le temps
+            type_label: Saisir le temps pour %set%
+            start_label: Lancer le chronomètre pour %set%
+            stop: Arrêter
+            stop_label: Arrêter le chronomètre pour %set%
+            cancel: Annuler
+            minutes_short: min
+            seconds_short: s
+            previous: "{0,1}Dernière fois : %count% répétition en %time%|]1,Inf[Dernière fois : %count% répétitions en %time%"
+            beaten: Temps battu
         table: Séries de %name%
         warmup_label: Échauffement %number%
         warmup_short: É%number%
@@ -645,6 +660,9 @@ workout:
             load: Charge (%unit%)
             action: Valider
         field:
+            time: Temps
+            minutes: "Temps, minutes"
+            seconds: "Temps, secondes"
             reps: Reps
             load: Charge
             rpe: RPE
@@ -970,7 +988,7 @@ profile:
         password: Laissez ces champs vides pour garder votre mot de passe actuel.
         new_password: 8 caractères minimum.
         auto_start_rest: Le minuteur de repos démarre dès qu'une série est validée.
-        rpe_required: "Pour vos propres séances : une série de travail ne se valide pas sans son RPE. Les séries d'échauffement ne sont pas concernées."
+        rpe_required: "Pour vos propres séances : une série de travail ne se valide pas sans son RPE. Les séries d'échauffement et au chrono ne sont pas concernées."
         rpe_required_by_coach: "Votre coach a rendu le RPE obligatoire : vous ne pouvez pas le changer ici."
         notifications: Comment être prévenu de chaque événement. Ne cochez rien pour ne pas être notifié.
     action:

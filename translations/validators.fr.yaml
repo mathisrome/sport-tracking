@@ -69,6 +69,9 @@ set_log:
     rpe_required: Indiquez le RPE de la série (de 1 à 10).
     load_required: "Indiquez la charge (ex. 82,5) ou un libellé (ex. PDC)."
     load_invalid: "La charge est un nombre positif (ex. 82,5) ou un libellé (ex. PDC)."
+    minutes_range: "Indiquez de {{ min }} à {{ max }} minutes."
+    seconds_range: "Indiquez de {{ min }} à {{ max }} secondes."
+    duration_zero: "Indiquez un temps d'au moins 1 seconde, ou laissez-le vide."
 user:
     first_name:
         required: Indiquez le prénom.

@@ -3,6 +3,8 @@ import { Controller } from '@hotwired/stimulus';
 // "Delete", in the row of a stored set being corrected only.
 const REMOVE = '[data-live-action-param="remove"]';
 const REMOVE_DROP = '[data-live-action-param="removeDrop"]';
+// "Stop", shown while the stopwatch of a timed set runs (stopwatch_controller.js).
+const RUNNING = '[data-stopwatch-target~="stop"]:not([hidden])';
 
 /**
  * Asks before leaving the sets on screen with values typed but not validated (§8: nothing lost): a set
@@ -15,6 +17,8 @@ const REMOVE_DROP = '[data-live-action-param="removeDrop"]';
  * `data-workout-leave-rows` ("Skip" in a grouped block takes the exercise's work sets out of the rounds:
  * `set_12_work_`). A link of the app outside the element (tab bar, sidebar, shown while a session is
  * corrected) is asked about as Turbo is about to follow it.
+ * A stopwatch that runs goes on when its page is left, but not after the end of the session: "End session"
+ * (`data-workout-leave="end"`) asks about its set too.
  */
 export default class extends Controller {
     static values = { message: String };
@@ -48,6 +52,9 @@ export default class extends Controller {
             const leave = event.target.closest('[data-workout-leave]');
             if (!leave) {
                 return;
+            }
+            if ('end' === leave.dataset.workoutLeave) {
+                this.element.querySelectorAll(RUNNING).forEach((button) => this.dirty.add(button.closest('form').getAttribute('name')));
             }
             if (!this.confirmLosing(leave.dataset.workoutLeaveRows ?? '')) {
                 event.preventDefault();

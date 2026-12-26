@@ -67,12 +67,13 @@ final readonly class SessionReviewProvider
     }
 
     /**
-     * The load decides, then the reps at equal load; the same label twice ("PDC") compares on reps only.
+     * The load decides, then the reps at equal load, then the time at equal reps, when both sets have one; the same
+     * label twice ("PDC") counts as an equal load.
      * Nothing says which of two labels weighs more, nor of a label and a number: no change then.
      */
     private function change(SetLog $set, ?PreviousPerformance $previous): ?SetChange
     {
-        $before = array_find($previous->sets ?? [], static fn (SetLog $other): bool => $other->getSetNumber() === $set->getSetNumber());
+        $before = $previous?->getSet($set->getSetNumber());
         if (!$before instanceof SetLog) {
             return null;
         }
@@ -91,7 +92,11 @@ final readonly class SessionReviewProvider
         return match ($set->getReps() <=> $before->getReps()) {
             1 => SetChange::Up,
             -1 => SetChange::Down,
-            default => SetChange::Equal,
+            default => match (true) {
+                $set->beatsTimeOf($before) => SetChange::Up,
+                $before->beatsTimeOf($set) => SetChange::Down,
+                default => SetChange::Equal,
+            },
         };
     }
 

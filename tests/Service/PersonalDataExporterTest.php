@@ -49,7 +49,7 @@ final class PersonalDataExporterTest extends KernelTestCase
 
         $program = new Program($this->athlete, $this->coach, 'Export block', new \DateTimeImmutable('-7 days'));
         $day = $program->addWeek()->publish()->addDay('Upper');
-        $day->addExercise($press)->getPrescription()->setSets(2)->setReps(5)->setTempo(Tempo::fromString('3-0-1-0'))->setCoachNotes('Pause at the chest');
+        $day->addExercise($press)->getPrescription()->setSets(2)->setReps(5)->setTimed(true)->setTempo(Tempo::fromString('3-0-1-0'))->setCoachNotes('Pause at the chest');
         $draft = $program->addWeek()->addDay('Draft day');
         $draft->addExercise($press)->getPrescription()->setCoachNotes('Not published yet');
         $program->activate();
@@ -62,7 +62,7 @@ final class PersonalDataExporterTest extends KernelTestCase
         $em->persist(new WellnessCheckIn($session)->rate(WellnessCriterion::Sleep, WellnessRating::Bad)->setNote('Short night'));
         $line = $session->getExercises()[0];
         $line->logSet(SetType::Warmup, 1, 10, Load::fromInput('40', WeightUnit::Kg), null, null, new \DateTimeImmutable('-1 day'));
-        $set = $line->logSet(SetType::Work, 1, 5, Load::fromInput('82.5', WeightUnit::Kg), null, '8', new \DateTimeImmutable('-1 day'));
+        $set = $line->logSet(SetType::Work, 1, 5, Load::fromInput('82.5', WeightUnit::Kg), null, '8', new \DateTimeImmutable('-1 day'), 95);
         $set->recordDrops([['reps' => 4, 'load' => null, 'loadLabel' => 'PDC']]);
         $rest = new RestTimer($set, 120, new \DateTimeImmutable('-1 day'));
         $rest->stop(new \DateTimeImmutable());
@@ -105,6 +105,8 @@ final class PersonalDataExporterTest extends KernelTestCase
         self::assertSame([[SetType::Warmup, 10, '40'], [SetType::Work, 5, '82.5']], array_map(static fn (array $set): array => [$set['type'], $set['reps'], $set['load']], $sets));
         self::assertSame(WeightUnit::Kg, $sets[1]['loadUnit']);
         self::assertSame([['reps' => 4, 'load' => null, 'loadUnit' => null, 'loadLabel' => 'PDC']], $sets[1]['drops']);
+        self::assertSame([null, 95], array_column($sets, 'durationSeconds'));
+        self::assertTrue($prescription['timed']);
 
         self::assertCount(1, $data['wellnessCheckIns']);
         $checkIn = $data['wellnessCheckIns'][0];

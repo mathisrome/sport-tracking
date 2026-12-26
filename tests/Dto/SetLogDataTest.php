@@ -14,7 +14,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
  * §7 "Série réalisée": reps 0–200, a load ≥ 0 with a decimal comma or a free label, an RPE 1–10 by
- * steps of 0.5, optional unless required.
+ * steps of 0.5, optional unless required; the time of a timed set, always optional.
  */
 final class SetLogDataTest extends KernelTestCase
 {
@@ -72,6 +72,23 @@ final class SetLogDataTest extends KernelTestCase
         self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', '8,3')));
         self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', '10,5')));
         self::assertSame(['rpe'], $this->violations($this->data(SetType::Work, 8, '40', '0')));
+    }
+
+    public function testTheTimeIsTypedInMinutesAndSeconds(): void
+    {
+        foreach ([[4, 40, 280], [5, null, 300], [null, 45, 45], [null, null, null]] as [$minutes, $seconds, $expected]) {
+            $data = $this->data(SetType::Work, 100, 'PDC', null);
+            [$data->minutes, $data->seconds] = [$minutes, $seconds];
+
+            self::assertSame([], $this->violations($data));
+            self::assertSame($expected, $data->durationSeconds());
+        }
+        foreach ([[4, 60], [0, 0], [null, 0]] as [$minutes, $seconds]) {
+            $data = $this->data(SetType::Work, 100, 'PDC', null);
+            [$data->minutes, $data->seconds] = [$minutes, $seconds];
+
+            self::assertSame(['seconds'], $this->violations($data));
+        }
     }
 
     public function testARequiredRpeIsAskedForOnAWorkSetOnly(): void

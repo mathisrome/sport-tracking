@@ -137,6 +137,7 @@ erDiagram
         int reps_min "nullable"
         int reps_max "nullable"
         bool amrap
+        bool timed "au chrono : le plus vite possible"
         string tempo "nullable"
         int rest_seconds "0–600, après l'exo"
         int percent_rm "nullable"
@@ -193,6 +194,7 @@ erDiagram
         string load_unit "nullable, kg | lb, requis si load"
         string load_label "nullable : PDC, élastiques"
         decimal rpe "nullable, 1–10 pas 0,5"
+        int duration_seconds "nullable, série au chrono"
         datetime logged_at
     }
 
@@ -376,7 +378,7 @@ progression par exercice (A7).
     de chaque exercice, et le commentaire du coach (26/12/2026), sont chiffrés par l'app avant d'arriver en base (`HealthDataCipher`, types Doctrine
     `encrypted_text` et `encrypted_integer`, colonnes en `_encrypted`, sauf `coach_comment`, qui n'avait jamais servi en clair). La clé est hors de la base
     (`docs/production.md`). En SQL, on sait seulement si une valeur existe : une moyenne ou un filtre se calcule en
-    PHP. Les séries (répétitions, charge, RPE), le RPE global et la durée restent en clair, pour les records et la progression.
+    PHP. Les séries (répétitions, charge, RPE, temps), le RPE global et la durée restent en clair, pour les records et la progression.
 
 ## 5. Vidéos personnalisées par coach (ajout du 26/11/2026)
 

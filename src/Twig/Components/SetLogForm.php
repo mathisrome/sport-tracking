@@ -13,6 +13,7 @@ use App\Enum\SetTechnique;
 use App\Enum\SetType;
 use App\Form\SetLogType;
 use App\Security\Voter\WorkoutSessionVoter;
+use App\Service\PreviousSetsProvider;
 use App\Service\RpeRequirement;
 use App\Service\WorkoutSessionRecorder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -34,6 +35,9 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
  * "PDC") and RPE, with the drops of a drop set, saved by "Validate" the moment it is done (§8: nothing is lost if the phone sleeps).
  * A logged set is then locked; "Edit" opens it to be corrected while the session is in progress, or for 24 h after its end (A6). Read-only values for
  * whoever may not log (the coach).
+ *
+ * A work set of a timed exercise also has its time, typed or taken from a stopwatch (stopwatch_controller.js), beside
+ * the time of the same set last time, and says when that one is beaten.
  *
  * Rendered by SessionExerciseCard, or SessionBlockRounds for the work sets of a grouped block, keyed by exercise, type and number. Its requests go to /_components:
  * each one needs WorkoutSessionVoter::VIEW, saving needs LOG.
@@ -67,10 +71,14 @@ final class SetLogForm extends AbstractController
     /** What takes the focus of the button (or the field) this request removed: "edit" once the row is locked, "form" once it is open, "add-drop" once a drop is added or removed. */
     private ?string $focusTarget = null;
 
+    /** The same set last time, read once per render: false without one. */
+    private SetLog|false|null $previousSet = null;
+
     public function __construct(
         private readonly WorkoutSessionRecorder $recorder,
         private readonly FormFactoryInterface $formFactory,
         private readonly LocaleSwitcher $localeSwitcher,
+        private readonly PreviousSetsProvider $previousSetsProvider,
         private readonly RpeRequirement $rpeRequirement,
     ) {
     }
@@ -226,6 +234,45 @@ final class SetLogForm extends AbstractController
     }
 
     /**
+     * Whether the set is done against the clock: the work sets of a timed exercise.
+     */
+    public function isTimed(): bool
+    {
+        return SetType::Work === $this->type && $this->exercise->getPrescription()->isTimed();
+    }
+
+    /**
+     * Whether the row has a stopwatch: only while the session is in progress, a time corrected afterwards is typed.
+     */
+    public function hasStopwatch(): bool
+    {
+        return $this->isTimed() && $this->exercise->getSession()->isInProgress();
+    }
+
+    /**
+     * The same set last time (§5.8), when it was timed; null for whoever may not log, as the "Last session" drawer.
+     */
+    public function getPreviousTimedSet(): ?SetLog
+    {
+        if (!$this->isTimed() || !$this->canLog()) {
+            return null;
+        }
+        $this->previousSet ??= $this->previousSetsProvider->getPreviousPerformance($this->exercise, $this->exercise->getSession()->getAthlete())?->getSet($this->number) ?? false;
+
+        return $this->previousSet instanceof SetLog && null !== $this->previousSet->getDurationSeconds() ? $this->previousSet : null;
+    }
+
+    /**
+     * Whether the logged set beat the time of last time, with the same reps.
+     */
+    public function isTimeBeaten(): bool
+    {
+        $previous = $this->getPreviousTimedSet();
+
+        return $previous instanceof SetLog && true === $this->getSetLog()?->beatsTimeOf($previous);
+    }
+
+    /**
      * Prescribed reps as a hint in the empty reps field: "8–12", "10", nothing for AMRAP.
      */
     public function getRepsHint(): ?string
@@ -272,7 +319,7 @@ final class SetLogForm extends AbstractController
      */
     private function fieldPaths(array $rows): array
     {
-        $paths = ['reps', 'load', 'rpe'];
+        $paths = ['reps', 'load', 'rpe', ...($this->isTimed() ? ['minutes', 'seconds'] : [])];
         foreach (array_keys($rows) as $row) {
             array_push($paths, \sprintf('drops.%d.reps', $row), \sprintf('drops.%d.load', $row));
         }
@@ -298,15 +345,15 @@ final class SetLogForm extends AbstractController
     protected function instantiateForm(): FormInterface
     {
         $set = $this->getSetLog();
-        // Read again on each request: the coach may have changed it since the page was opened.
-        $rpeRequired = $this->rpeRequirement->isRequiredFor($this->exercise->getSession()->getAthlete());
+        // Read again on each request: the coach may have changed it since the page was opened. Never on a timed set.
+        $rpeRequired = !$this->isTimed() && $this->rpeRequirement->isRequiredFor($this->exercise->getSession()->getAthlete());
         $data = $set instanceof SetLog ? SetLogData::fromSetLog($set, $this->viewer()->getWeightUnit(), $this->decimalSeparator(), $rpeRequired) : new SetLogData($this->type, $rpeRequired);
 
         return $this->formFactory->createNamed(
             \sprintf('set_%d_%s_%d', $this->exercise->getId(), $this->type->value, $this->number),
             SetLogType::class,
             $data,
-            ['rpe_required' => $data->isRpeRequired()],
+            ['timed' => $this->isTimed(), 'rpe_required' => $data->isRpeRequired()],
         );
     }
 

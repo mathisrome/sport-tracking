@@ -49,6 +49,10 @@ class SetLog
     #[ORM\Column(type: Types::DECIMAL, precision: 3, scale: 1, nullable: true)]
     private ?string $rpe = null;
 
+    /** How long the set took, on a timed exercise (Prescription::isTimed()); null when the athlete did not time it. */
+    #[ORM\Column(type: Types::SMALLINT, nullable: true)]
+    private ?int $durationSeconds = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $loggedAt;
 
@@ -76,11 +80,12 @@ class SetLog
     /**
      * @param numeric-string|null $rpe
      */
-    public function record(int $reps, ?Load $load, ?string $loadLabel, ?string $rpe, \DateTimeImmutable $loggedAt): static
+    public function record(int $reps, ?Load $load, ?string $loadLabel, ?string $rpe, \DateTimeImmutable $loggedAt, ?int $durationSeconds = null): static
     {
         $this->reps = $reps;
         $this->recordLoad($load, $loadLabel);
         $this->rpe = $rpe;
+        $this->durationSeconds = $durationSeconds;
         $this->loggedAt = $loggedAt;
 
         return $this;
@@ -112,7 +117,7 @@ class SetLog
      * What was performed, its drops included, the load as shown in $unit, to tell a correction from the same values validated again
      * (a load shown converted, since the athlete changed their unit, included).
      *
-     * @return array{?int, ?string, ?string, ?float, list<array{int, ?string, ?string}>}
+     * @return array{?int, ?string, ?string, ?float, ?int, list<array{int, ?string, ?string}>}
      */
     public function getPerformance(WeightUnit $unit): array
     {
@@ -121,6 +126,7 @@ class SetLog
             $this->getLoad()?->in($unit),
             $this->loadLabel,
             null === $this->rpe ? null : (float) $this->rpe,
+            $this->durationSeconds,
             array_map(static fn (SetDrop $drop): array => [$drop->getReps(), $drop->getLoad()?->in($unit), $drop->getLoadLabel()], $this->getDrops()),
         ];
     }
@@ -156,6 +162,21 @@ class SetLog
     public function getRpe(): ?string
     {
         return $this->rpe;
+    }
+
+    public function getDurationSeconds(): ?int
+    {
+        return $this->durationSeconds;
+    }
+
+    /**
+     * Whether this set did the same reps as $previous in less time. With other reps, or without both times,
+     * nothing says so.
+     */
+    public function beatsTimeOf(self $previous): bool
+    {
+        return null !== $this->durationSeconds && null !== $previous->durationSeconds
+            && $this->reps === $previous->reps && $this->durationSeconds < $previous->durationSeconds;
     }
 
     public function getLoggedAt(): \DateTimeImmutable

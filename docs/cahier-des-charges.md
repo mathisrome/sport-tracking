@@ -171,6 +171,7 @@ suggéré (optionnel, ex. lundi).
 | warm-up | nombre de séries ou fourchette (0 à 10), sans repos | 2-3 |
 | séries* | int 1–10 | 1 |
 | reps min / reps max / AMRAP | int, int, bool | 6 – 8 |
+| au chrono | bool : le plus vite possible, l'athlète note le temps de chaque série | non |
 | tempo | texte (Control, Paused, 3-1-1) | Control |
 | repos | secondes, **après** cet exercice (0 = enchaîner) | 120 |
 | %RM | int, optionnel | — |
@@ -189,9 +190,10 @@ les modifications du coach n'altèrent pas l'historique), ordre, note athlète, 
 **SetLog** : sessionExercise, n° de série, reps (int), charge (décimal, nullable,
 valeur telle que tapée), unité de saisie (`kg` | `lb`, pour réafficher exactement ce que
 l'athlète a tapé sans arrondi parasite), libellé de charge (texte, nullable : « PDC »,
-« 1 noir + 2 rouges »), RPE (décimal, nullable), type (`warmup` | `work`). Le RPE est facultatif,
-sauf si l'athlète (dans son profil) ou son coach actuel (sur la fiche athlète) l'a rendu obligatoire :
-une série de travail ne se valide alors pas sans lui, une série d'échauffement si. Les séries
+« 1 noir + 2 rouges »), RPE (décimal, nullable), temps en secondes (nullable, exercice au chrono seulement),
+type (`warmup` | `work`). Le RPE est facultatif, sauf si l'athlète (dans son profil) ou son coach actuel
+(sur la fiche athlète) l'a rendu obligatoire : une série de travail ne se valide alors pas sans lui,
+une série d'échauffement ou au chrono si. Les séries
 d'échauffement se saisissent comme les autres : autant de lignes que le minimum prescrit
 (2 pour « 2-3 »), les suivantes avec le bouton « + Échauffement ». Elles n'ont pas de repos
 et sont exclues du volume, des stats, des records et de la « semaine précédente ».
@@ -284,7 +286,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | **A1 · Tableau de bord** 📱 | Carte « Séance du jour » (nom du jour, nb d'exos, muscles, durée estimée), progression de la semaine (jours faits / prévus), dernière séance et commentaire coach, mini-graphe RPE/volume. | Lancer / reprendre la séance, voir le programme |
 | **A2 · Mon programme** 📱🖥️ | En-tête (nom, coach, semaine n/N), onglets Jour 1…7, liste des exercices avec prescription compacte, récap volume par muscle. | Lancer un jour précis, modifier (si auteur) |
 | **A3 · Lancement — check-in** 📱 | 8 curseurs 1–5 (humeur, sommeil…), note. | Valider / Passer |
-| **A4 · Lancement — bloc** 📱 | Progression (bloc 3/11), badge muscle, nom, lettre, technique, warm-up, séries × reps, tempo, repos, RPE cible, notes coach ; bouton **Vidéo** (panneau `Sheet`/`Drawer` avec iframe YouTube + consignes) ; tableau de saisie par série (reps, charge, RPE) avec **valeurs de la semaine précédente** en grisé en placeholder ; note athlète. Après chaque série : barre **« Lancer le repos »** (durée du coach), puis compte à rebours serveur avec +15 s / Passer. **Bloc groupé** : une fiche compacte par exercice puis la saisie **par tours en alternance**, avec le repos indiqué entre chaque exercice. | Valider série, lancer le repos, ajouter une série, bloc précédent/suivant, **Fin de séance** (dernier bloc), pause (✕) |
+| **A4 · Lancement — bloc** 📱 | Progression (bloc 3/11), badge muscle, nom, lettre, technique, warm-up, séries × reps, tempo, repos, RPE cible, notes coach ; bouton **Vidéo** (panneau `Sheet`/`Drawer` avec iframe YouTube + consignes) ; tableau de saisie par série (reps, charge, RPE) avec **valeurs de la semaine précédente** en grisé en placeholder ; note athlète. Exercice **au chrono** : un chronomètre par série, qui reprend au bon temps après un rechargement et remplit le temps (corrigeable), à côté du temps de la dernière fois ; un temps battu à répétitions égales est signalé. Après chaque série : barre **« Lancer le repos »** (durée du coach), puis compte à rebours serveur avec +15 s / Passer. **Bloc groupé** : une fiche compacte par exercice puis la saisie **par tours en alternance**, avec le repos indiqué entre chaque exercice. | Valider série, lancer le repos, ajouter une série, bloc précédent/suivant, **Fin de séance** (dernier bloc), pause (✕) |
 | **A5 · Récap de séance** 📱 | Séance déjà clôturée par « Fin de séance » : récap (séries, durée calculée, records), rappel des séries sans RPE à compléter, RPE séance, durée modifiable, note, tous facultatifs. | Enregistrer le ressenti |
 | **A6 · Historique** 📱🖥️ | Liste des séances par semaine, filtres. Détail séance = prescrit vs réalisé. | Ouvrir, corriger une saisie **pendant 24 h** après la fin de séance (ensuite figée, le coach voit « corrigée » si modifiée) |
 | **A7 · Progression d'un exercice** 📱🖥️ | Courbe charge max / volume par semaine, tableau des séances. | — |
@@ -311,7 +313,7 @@ Légende : 📱 = mobile-first (utilisé à la salle), 🖥️ = desktop d'abord
 | Jour | nom, jour de semaine | 1 à 7 jours par programme, positions uniques |
 | Exercice prescrit | cf. §5.4 | échauffement 0–10, nombre ou fourchette ; séries 1–10 ; repsMin ≤ repsMax ; AMRAP exclut les reps ; RPE 1–10 pas 0,5 ; repos 0–600 s |
 | Exercice (bibliothèque) | nom, muscle, muscles secondaires, URL YouTube, consignes | URL YouTube valide (watch, youtu.be, shorts) ; nom unique par propriétaire |
-| Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE 1–10 pas 0,5, facultatif sauf si l'athlète ou son coach l'a rendu obligatoire (séries de travail) ; en drop set, jusqu'à 10 drops par série, chacun avec ses reps et sa charge |
+| Série réalisée | type (travail / échauffement), reps, charge (kg ou lb selon le profil) **ou** libellé, RPE, temps (minutes et secondes, exercice au chrono) | reps 0–200 ; charge ≥ 0, virgule acceptée ; RPE 1–10 pas 0,5, facultatif sauf si l'athlète ou son coach l'a rendu obligatoire (séries de travail, hors chrono) ; temps facultatif, de 1 s à 99 min 59 ; en drop set, jusqu'à 10 drops par série, chacun avec ses reps et sa charge |
 | Check-in | 8 notes 1–5, note | tous optionnels |
 | Fin de séance | RPE, durée, note | RPE 1–10 ; durée 1–300 min |
 | Invitation | email | email valide, pas déjà lié |

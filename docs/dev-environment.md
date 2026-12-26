@@ -89,10 +89,10 @@ docker compose exec -T php bin/console doctrine:fixtures:load --group=browser --
 .claude/bin/heavy-queue run docker compose exec -T php bin/phpunit tests/Browser/PagesTest.php --filter 'coach, phone'
 ```
 
-- They have their own accounts, `browser.{admin,coach,sportif,superset,rest}@sport-tracking.test`
+- They have their own accounts, `browser.{admin,coach,sportif,superset,rest,timed}@sport-tracking.test`
   (`src/DataFixtures/BrowserWalkFixtures.php`): browser.coach coaches browser.sportif, who follows a
   published program with two completed sessions and a started one; browser.coach also trains, on a published
-  program of their own; browser.superset has a session started on a superset, browser.rest one on an exercise with a rest, after a completed one of two blocks. A new dev database gets them with the other fixtures;
+  program of their own; browser.superset has a session started on a superset, browser.rest one on an exercise with a rest, after a completed one of two blocks, browser.timed one on a timed exercise, after a completed one. A new dev database gets them with the other fixtures;
   the second command adds them to an existing one without purging it, and does nothing once they are
   there (delete them first to get data added since). The `claude.*` accounts stay untouched.
 - They run on the dev stack and its database, not on the test one. A test leaves the data as it found them; one that

@@ -109,6 +109,7 @@ final readonly class WorkoutSessionRecorder
                 $data->loadLabel(),
                 $data->rpeValue(),
                 $this->clock->now(),
+                $data->durationSeconds(),
             );
             $set->recordDrops(array_map(
                 static fn (SetDropData $drop): array => ['reps' => (int) $drop->reps, 'load' => $drop->toLoad($unit), 'loadLabel' => $drop->loadLabel()],

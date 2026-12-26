@@ -242,6 +242,26 @@ final class WorkoutSessionControllerTest extends WebTestCase
         self::assertSame([], $this->reloadExercise($press)->getSetLog(SetType::Work, 1)?->getDrops(), 'A drop set without a drop stays valid.');
     }
 
+    public function testATimedDropSetKeepsItsTimeAndItsDrops(): void
+    {
+        $this->prescribeDropSet(timed: true);
+        $this->client->loginUser($this->athlete);
+        $press = $this->start()->getExercises()[0];
+        $name = $this->formName($press, SetType::Work, 1);
+        $row = $this->setRow($press, SetType::Work, 1);
+        $row->call('addDrop');
+        foreach (['reps' => '12', 'load' => '40', 'minutes' => '1', 'seconds' => '5', 'drops.0.reps' => '6', 'drops.0.load' => '30'] as $field => $value) {
+            $row->set($name.'.'.$field, $value);
+        }
+        $row->call('save');
+
+        $set = $this->reloadExercise($press)->getSetLog(SetType::Work, 1);
+        self::assertSame(65, $set?->getDurationSeconds());
+        self::assertSame([6], array_map(static fn (SetDrop $drop): int => $drop->getReps(), $set->getDrops()));
+        self::assertSelectorExists('[data-test="set-time"]');
+        self::assertSelectorExists('[data-test="set-drop-1"]');
+    }
+
     public function testDropsAreShownWithTheirSetWhereverItIsReadBack(): void
     {
         $this->prescribeDropSet();
@@ -1216,9 +1236,9 @@ final class WorkoutSessionControllerTest extends WebTestCase
     /**
      * The day's first exercise, as a drop set.
      */
-    private function prescribeDropSet(): void
+    private function prescribeDropSet(bool $timed = false): void
     {
-        $this->day->getOrderedExercises()[0]->getPrescription()->setTechnique(SetTechnique::DropSet);
+        $this->day->getOrderedExercises()[0]->getPrescription()->setTechnique(SetTechnique::DropSet)->setTimed($timed);
         self::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 
