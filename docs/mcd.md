@@ -32,6 +32,7 @@ erDiagram
     SESSION_EXERCISE ||--|| PRESCRIPTION : "embarque (copie)"
     SESSION_EXERCISE ||--o{ SET_LOG : "séries"
     WORKOUT_SESSION ||--o{ REST_TIMER : "minuteurs"
+    SET_LOG ||--o{ SET_DROP : "drops"
     SET_LOG |o--o{ REST_TIMER : "déclenche"
 
     USER {
@@ -193,6 +194,16 @@ erDiagram
         datetime logged_at
     }
 
+    SET_DROP {
+        int id PK
+        int set_log_id FK
+        int position "1, 2… dans l'ordre d'exécution"
+        int reps "0–200"
+        decimal load "nullable, valeur tapée"
+        string load_unit "nullable, kg | lb, requis si load"
+        string load_label "nullable : PDC, élastiques"
+    }
+
     REST_TIMER {
         int id PK
         int session_id FK
@@ -260,6 +271,7 @@ lancement de séance devient un simple `clone`.
 | `wellness_check_in` | unique `(session_id)` | 1–1 optionnel |
 | `set_log` | unique `(session_exercise_id, type, set_number)` | numérotation séparée échauffement / travail |
 | `set_log` | `CHECK ((load IS NULL) = (load_unit IS NULL))` | une unité seulement s'il y a une charge chiffrée (« PDC » n'en a pas) |
+| `set_drop` | unique `(set_log_id, position)`, même `CHECK` sur `load` et `load_unit` | ordre des drops d'une série |
 | `rest_timer` | unique `(running_session_id)`, comme `coach_athlete` | un seul minuteur actif (§5.5) |
 | `push_subscription` | unique `(endpoint_hash)` (l'endpoint est trop long pour un index) | un abonnement par appareil |
 
@@ -296,6 +308,10 @@ progression par exercice (A7).
    stats (records, progression, volume). Si les stats deviennent lentes, on pourra
    ajouter une colonne générée (`AS (…) PERSISTENT`) sans changer
    la saisie.
+   **Drops d'un drop set** (`set_drop`, révision du 26/12/2026) : rattachés à leur série plutôt
+   qu'enregistrés comme des séries de plus, qui fausseraient le nombre de séries, le volume et le repos.
+   Une série et ses drops comptent pour une série, avec un seul RPE et un seul repos, lancé à la fin.
+   Volume, records et statistiques ne lisent que la série elle-même.
 4. **`session_exercise.source_program_exercise_id`** (ajouté) : lien nullable vers la ligne
    prescrite d'origine (écart prescrit / réalisé). `ON DELETE SET NULL` : l'historique reste
    intact via la copie embarquée. La recherche « même jour, même lettre » de la semaine
@@ -308,7 +324,7 @@ progression par exercice (A7).
 6. **Préférences de notification** en JSON sur `user` plutôt qu'une table dédiée : peu
    d'événements, jamais requêtées en SQL.
 7. **Suppression** : `ProgramWeek`, `ProgramDay`, `ProgramExercise`, `SessionExercise`,
-   `SetLog` en cascade (`orphanRemoval`) depuis leur parent ; `WellnessCheckIn` et `RestTimer` par
+   `SetLog`, `SetDrop` en cascade (`orphanRemoval`) depuis leur parent ; `WellnessCheckIn` et `RestTimer` par
    la base seule (`ON DELETE CASCADE`), car la séance ne les connaît pas (Doctrine relirait le check-in à
    chaque séance d'une liste) ; `rest_timer.trigger_set_log_id` en `SET NULL` : supprimer une série n'arrête
    pas le repos en cours ; `PushSubscription` part avec le compte (`ON DELETE CASCADE`), à la déconnexion

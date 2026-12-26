@@ -619,6 +619,11 @@ workout:
         remove_short: Supprimer
         saved_warmup: Échauffement %number% enregistré
         saved_work: Série %number% enregistrée
+        add_drop: Drop
+        add_drop_label: Ajouter un drop à %set%
+        remove_drop: Supprimer le drop %drop% de %set%
+        drop_label: Drop %drop% de %set%
+        drop_short: D%drop%
         load_keyboard: Clavier texte ou numérique (libellé comme « PDC »)
         load_keyboard_letters: ABC
         load_keyboard_numbers: "123"
@@ -671,6 +676,7 @@ workout:
         finished_on: "Terminée le %date%"
         set: "%reps% × %load%"
         set_with_rpe: "%reps% × %load% (RPE %rpe%)"
+        drop: "drop %reps% × %load%"
         prescribed: Prescrit
         prescribed_rpe: RPE %rpe%
         prescribed_percent_rm: "%percent% % du max"

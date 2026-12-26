@@ -9,6 +9,7 @@ use App\Entity\SessionExercise;
 use App\Entity\SetLog;
 use App\Entity\User;
 use App\Enum\Locale;
+use App\Enum\SetTechnique;
 use App\Enum\SetType;
 use App\Form\SetLogType;
 use App\Security\Voter\WorkoutSessionVoter;
@@ -20,6 +21,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Translation\LocaleSwitcher;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
+use Symfony\UX\LiveComponent\Attribute\LiveArg;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
 use Symfony\UX\LiveComponent\Attribute\PostHydrate;
 use Symfony\UX\LiveComponent\ComponentToolsTrait;
@@ -28,7 +30,7 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 
 /**
  * A4 · One set row of an exercise (§7 "Série réalisée"): reps, load (profile unit, or a label such as
- * "PDC") and RPE, saved by "Validate" the moment it is done (§8: nothing is lost if the phone sleeps).
+ * "PDC") and RPE, with the drops of a drop set, saved by "Validate" the moment it is done (§8: nothing is lost if the phone sleeps).
  * A logged set is then locked; "Edit" opens it to be corrected while the session is in progress, or for 24 h after its end (A6). Read-only values for
  * whoever may not log (the coach).
  *
@@ -61,7 +63,7 @@ final class SetLogForm extends AbstractController
     #[LiveProp]
     public bool $saved = false;
 
-    /** What takes the focus of the button (or the field) this request removed: "edit" once the row is locked, "form" once it is open. */
+    /** What takes the focus of the button (or the field) this request removed: "edit" once the row is locked, "form" once it is open, "add-drop" once a drop is added or removed. */
     private ?string $focusTarget = null;
 
     public function __construct(
@@ -89,8 +91,10 @@ final class SetLogForm extends AbstractController
         /** @var SetLogData $data */
         $data = $this->getForm()->getData();
         $wasSkipped = $this->exercise->isSkipped();
-        $isNew = !$this->getSetLog() instanceof SetLog;
-        $this->recorder->logSet($this->exercise, $this->type, $this->number, $data, $this->viewer()->getWeightUnit());
+        $before = $this->getSetLog();
+        $isNew = !$before instanceof SetLog;
+        $dropsBefore = \count($before?->getDrops() ?? []);
+        $set = $this->recorder->logSet($this->exercise, $this->type, $this->number, $data, $this->viewer()->getWeightUnit());
         $this->saved = true;
         $this->editing = false;
         $this->focusTarget = 'edit';
@@ -102,7 +106,8 @@ final class SetLogForm extends AbstractController
             // Logging un-skips the exercise: its card shows it, and so do the rounds of its block, which are not its parent.
             $this->emit('exercise:skip-changed');
         }
-        if ($isNew) {
+        // A drop added afterwards starts the running rest again.
+        if ($isNew || \count($set->getDrops()) > $dropsBefore) {
             $this->refreshRest(true);
         }
     }
@@ -114,6 +119,46 @@ final class SetLogForm extends AbstractController
         $this->saved = false;
         $this->editing = true;
         $this->focusTarget = 'form';
+    }
+
+    /**
+     * "+ Drop": one more row under the set, stored with it by "Validate" (App\Dto\SetLogData::$drops).
+     */
+    #[LiveAction]
+    public function addDrop(): void
+    {
+        $this->denyAccessUnlessGranted(WorkoutSessionVoter::LOG, $this->exercise->getSession());
+        if (!$this->canAddDrop()) {
+            return;
+        }
+        $rows = $this->dropRows();
+        $rows[[] === $rows ? 0 : max(array_keys($rows)) + 1] = [];
+        $this->formValues['drops'] = $rows;
+        // Else the new row would show its fields as missing before anything is typed.
+        $this->isValidated = false;
+        $this->saved = false;
+        $this->focusTarget = $this->canAddDrop() ? 'add-drop' : 'form';
+    }
+
+    #[LiveAction]
+    public function removeDrop(#[LiveArg] int $index): void
+    {
+        $this->denyAccessUnlessGranted(WorkoutSessionVoter::LOG, $this->exercise->getSession());
+        $rows = $this->dropRows();
+        unset($rows[$index]);
+        $this->formValues['drops'] = $rows;
+        $this->focusTarget = $this->canAddDrop() ? 'add-drop' : 'form';
+    }
+
+    /**
+     * Whether the row offers "+ Drop": a work set of an exercise prescribed as a drop set. A set without any drop
+     * stays valid: the coach may want one on the last set only.
+     */
+    public function canAddDrop(): bool
+    {
+        return SetType::Work === $this->type
+            && SetTechnique::DropSet === $this->exercise->getPrescription()->getTechnique()
+            && \count($this->dropRows()) < SetLogData::MAX_DROPS;
     }
 
     /**
@@ -165,11 +210,12 @@ final class SetLogForm extends AbstractController
     }
 
     /**
-     * Whether the load typed is a label ("PDC"): its field then keeps a text keyboard.
+     * Whether the load typed for the set, or for the drop of row $drop, is a label ("PDC"): its field then keeps a text keyboard.
      */
-    public function hasLoadLabel(): bool
+    public function hasLoadLabel(?int $drop = null): bool
     {
-        $load = $this->formValues['load'] ?? null;
+        $values = null === $drop ? $this->formValues : $this->dropRows()[$drop] ?? [];
+        $load = $values['load'] ?? null;
 
         return \is_string($load) && SetLogData::isLoadLabel($load);
     }
@@ -198,6 +244,18 @@ final class SetLogForm extends AbstractController
         }
 
         return str_replace('.', $this->decimalSeparator(), rtrim(rtrim($rpe, '0'), '.'));
+    }
+
+    /**
+     * The drops being typed, by row; written by the browser.
+     *
+     * @return array<int, array<mixed>>
+     */
+    private function dropRows(): array
+    {
+        $rows = $this->formValues['drops'] ?? null;
+
+        return \is_array($rows) ? array_filter($rows, static fn (mixed $row, int|string $index): bool => \is_int($index) && \is_array($row), \ARRAY_FILTER_USE_BOTH) : [];
     }
 
     /**

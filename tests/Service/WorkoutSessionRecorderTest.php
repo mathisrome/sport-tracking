@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service;
 
 use App\Dto\SessionFeedbackData;
+use App\Dto\SetDropData;
 use App\Dto\SetLogData;
 use App\Entity\Program;
 use App\Entity\SessionExercise;
@@ -64,6 +65,7 @@ final class WorkoutSessionRecorderTest extends KernelTestCase
         yield 'another RPE' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '80', '8,5'), true];
         yield 'a set forgotten' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 2, 8, '80', '8'), true];
         yield 'the same set validated again' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '80', '8'), false];
+        yield 'a drop added' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => self::log($r, $e, 1, 8, '80', '8', drops: [[5, '60']]), true];
         yield 'a set deleted' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->removeSet($e, SetType::Work, 1), true];
         yield 'an empty set deleted' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->removeSet($e, SetType::Work, 3), false];
         yield 'the exercise skipped' => [static fn (WorkoutSessionRecorder $r, SessionExercise $e) => $r->setSkipped($e, true), true];
@@ -113,6 +115,27 @@ final class WorkoutSessionRecorderTest extends KernelTestCase
         self::assertTrue($this->stored()->isCorrected());
     }
 
+    public function testDropsAreStoredWithTheirSetAndCorrected(): void
+    {
+        self::log($this->recorder, $this->exercise(), 2, 14, '40', '10', drops: [[5, '30'], [8, 'PDC']]);
+        self::assertSame([[5, '30', null], [8, null, 'PDC']], $this->drops(2));
+        self::assertCount(2, $this->exercise()->getSetLogs(SetType::Work), 'A set and its drops are one set.');
+        $this->recorder->finish($this->session);
+
+        self::log($this->recorder, $this->exercise(), 2, 14, '40', '10', drops: [[5, '30'], [8, 'PDC']]);
+        self::assertFalse($this->stored()->isCorrected(), 'The same drops.');
+
+        self::log($this->recorder, $this->exercise(), 2, 14, '40', '10', drops: [[6, '30'], [8, 'PDC'], [3, '10']]);
+        self::assertSame([[6, '30', null], [8, null, 'PDC'], [3, '10', null]], $this->drops(2));
+        self::assertTrue($this->stored()->isCorrected(), 'A drop corrected.');
+
+        self::log($this->recorder, $this->exercise(), 2, 14, '40', '10', drops: [[8, 'PDC']]);
+        self::assertSame([[8, null, 'PDC']], $this->drops(2), 'The first and the last drops removed.');
+
+        $this->recorder->removeSet($this->exercise(), SetType::Work, 2);
+        self::assertNull($this->exercise()->getSetLog(SetType::Work, 2), 'Its drops go with it.');
+    }
+
     public function testGivingTheFeedbackIsNoCorrectionChangingItIs(): void
     {
         $this->recorder->finish($this->session);
@@ -136,12 +159,28 @@ final class WorkoutSessionRecorderTest extends KernelTestCase
         $this->recorder->saveFeedback($this->stored(), $data);
     }
 
-    private static function log(WorkoutSessionRecorder $recorder, SessionExercise $exercise, int $number, int $reps, string $load, string $rpe, WeightUnit $unit = WeightUnit::Kg): void
+    /**
+     * @return list<array{int, ?string, ?string}> reps, load and label of each drop of work set $number
+     */
+    private function drops(int $number): array
+    {
+        return $this->exercise()->getSetLog(SetType::Work, $number)?->getPerformance(WeightUnit::Kg)[4] ?? self::fail('The set is gone.');
+    }
+
+    /**
+     * @param list<array{int, string}> $drops
+     */
+    private static function log(WorkoutSessionRecorder $recorder, SessionExercise $exercise, int $number, int $reps, string $load, string $rpe, WeightUnit $unit = WeightUnit::Kg, array $drops = []): void
     {
         $data = new SetLogData(SetType::Work);
         $data->reps = $reps;
         $data->load = $load;
         $data->rpe = $rpe;
+        foreach ($drops as $index => [$dropReps, $dropLoad]) {
+            $data->drops[$index] = new SetDropData();
+            $data->drops[$index]->reps = $dropReps;
+            $data->drops[$index]->load = $dropLoad;
+        }
         $recorder->logSet($exercise, SetType::Work, $number, $data, $unit);
     }
 

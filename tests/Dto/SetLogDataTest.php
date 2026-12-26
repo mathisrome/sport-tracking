@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Dto;
 
+use App\Dto\SetDropData;
 use App\Dto\SetLogData;
 use App\Enum\SetType;
 use App\Enum\WeightUnit;
@@ -49,6 +50,19 @@ final class SetLogDataTest extends KernelTestCase
         self::assertSame([], $this->violations($this->data(SetType::Work, 10, '40', null)));
     }
 
+    public function testEachDropIsCheckedLikeItsSet(): void
+    {
+        $data = $this->data(SetType::Work, 14, '40', '10');
+        $data->drops = [$this->drop(5, '32,5'), $this->drop(8, 'PDC')];
+        self::assertSame([], $this->violations($data));
+
+        $data->drops = [$this->drop(null, '30'), $this->drop(5, '-5'), $this->drop(5, null)];
+        self::assertSame(['drops[0].reps', 'drops[1].load', 'drops[2].load'], $this->violations($data));
+
+        $data->drops = array_fill(0, SetLogData::MAX_DROPS + 1, $this->drop(5, '30'));
+        self::assertSame(['drops'], $this->violations($data));
+    }
+
     public function testInvalidValuesAreReported(): void
     {
         self::assertSame(['reps'], $this->violations($this->data(SetType::Work, null, '40', '8')));
@@ -78,5 +92,14 @@ final class SetLogDataTest extends KernelTestCase
         $violations = self::getContainer()->get(ValidatorInterface::class)->validate($data);
 
         return array_values(array_map(static fn (ConstraintViolationInterface $v): string => $v->getPropertyPath(), iterator_to_array($violations)));
+    }
+
+    private function drop(?int $reps, ?string $load): SetDropData
+    {
+        $drop = new SetDropData();
+        $drop->reps = $reps;
+        $drop->load = $load;
+
+        return $drop;
     }
 }

@@ -1,0 +1,12 @@
+{#- The drops of `set` under its row in a table of sets (number, reps, load, then `columns_left` columns a drop has no value for: the RPE is the whole set's). -#}
+{% for drop in set.drops %}
+    <tr class="text-muted-foreground" data-test="set-{{ set.setNumber }}-drop-{{ drop.position }}">
+        <th scope="row" class="pe-2 pb-2 text-start font-normal">
+            <span aria-hidden="true">{{ 'workout.set.drop_short'|trans({'%drop%': drop.position}) }}</span>
+            <span class="sr-only">{{ 'workout.set.drop_label'|trans({'%drop%': drop.position, '%set%': set.type.rowObject(set.setNumber)|trans}) }}</span>
+        </th>
+        <td class="pe-2 pb-2">{{ drop.reps }}</td>
+        <td class="pe-2 pb-2 wrap-anywhere">{{ drop.load ? drop.load|load : drop.loadLabel }}</td>
+        <td colspan="{{ columns_left }}"></td>
+    </tr>
+{% endfor %}

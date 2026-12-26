@@ -819,12 +819,10 @@
             done: [[14, '15', '10'], [14, '15', '10'], [11, '15', '10']]
           - prescription: { exercise: 'Leg Extension', muscle: 'quadriceps', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'paused', rest: 120, rpe: 10 }
             coachNotes: 'Faire 1 drop - 15/20% directement'
-            done: [[14, '40', '10'], [10, '45', ~]]
-            athleteNote: 'Série 1 : 14+5 à 40+30. Série 2 : 10+6 à 45+30.'
+            done: [[14, '40', '10', [[5, '30']]], [10, '45', ~, [[6, '30']]]]
           - prescription: { exercise: 'Lying Leg Curl', muscle: 'hamstrings', technique: 'drop_set', warmup: '1-2', sets: 2, reps: '12-16', tempo: 'control', rest: 120, rpe: 10 }
             coachNotes: 'Faire 1 drop - 15/20% directement'
-            done: [[14, '25', '10'], [7, '30', ~]]
-            athleteNote: 'Série 1 : 14+6 à 25+20. Série 2 : 7+7 à 30+25.'
+            done: [[14, '25', '10', [[6, '20']]], [7, '30', ~, [[7, '25']]]]
           - prescription: { exercise: '45° Hip Extension', muscle: 'hamstrings', technique: 'straight_set', warmup: '0-1', sets: 2, reps: 'AMRAP', tempo: 'control', rest: 60, rpe: 10 }
             done: [[13, 'PDC', ~]]
       - name: 'FULL BODY / LOWER'

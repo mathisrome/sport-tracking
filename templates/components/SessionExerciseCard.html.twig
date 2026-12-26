@@ -143,6 +143,7 @@
                                                         <td class="py-2">{{ set.load ? set.load|load : (set.loadLabel ?? '—') }}</td>
                                                         <td class="py-2">{{ set.rpe ? set.rpe|format_number : '—' }}</td>
                                                     </tr>
+                                                    {{ include('workout_session/_drop_rows.html.twig', {set: set, columns_left: 1}, with_context: false) }}
                                                 {% endfor %}
                                             </tbody>
                                         </table>
