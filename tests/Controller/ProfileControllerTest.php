@@ -16,6 +16,8 @@ use App\Enum\WeightUnit;
 use App\EventListener\PushDeviceListener;
 use App\Repository\PushSubscriptionRepository;
 use App\Service\PersonalDataExporter;
+use App\Service\RpeRequirement;
+use App\Tests\Support\CreatesCoachAthleteLinks;
 use App\Tests\Support\CreatesUsers;
 use App\Tests\Support\RegistersPushDevices;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,6 +37,7 @@ use Symfony\UX\LiveComponent\Test\TestLiveComponent;
  */
 final class ProfileControllerTest extends WebTestCase
 {
+    use CreatesCoachAthleteLinks;
     use CreatesUsers;
     use InteractsWithLiveComponents;
     use RegistersPushDevices;
@@ -130,6 +133,46 @@ final class ProfileControllerTest extends WebTestCase
         self::assertTrue($user->isAutoStartRest());
         self::assertSame([NotificationChannel::Push], $user->getNotificationChannels(NotificationEvent::WeekPublished));
         self::assertSame([], $user->getNotificationChannels(NotificationEvent::CoachComment));
+    }
+
+    public function testUserMakesTheRpeMandatoryForThemself(): void
+    {
+        $this->profilePage();
+        self::assertCheckboxNotChecked('profile[rpeRequired]');
+        self::assertSelectorExists('input[name="profile[rpeRequired]"]:not([required]):not([disabled])');
+        self::assertSelectorTextSame('label[for="profile_rpeRequired"]', 'Mandatory RPE');
+
+        $this->profileForm()->submitForm(['profile' => ['rpeRequired' => '1'] + self::REQUIRED], 'save');
+
+        self::assertResponseRedirects('/profile', 303);
+        self::assertTrue($this->reloadUser()->isRpeRequired());
+    }
+
+    /**
+     * Ticked and locked, with the reason; the user's own choice isn't touched, even when the coach changes their mind
+     * while the page is open.
+     */
+    public function testTheRpeRequiredByTheCoachIsLocked(): void
+    {
+        $coach = self::createUser('profile-coach@sport-tracking.test', [User::ROLE_COACH]);
+        $link = self::createActiveLink($coach, $this->user)->setRpeRequired(true);
+        self::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $this->profilePage();
+        self::assertSelectorExists('input[name="profile[rpeRequired]"][checked][disabled]');
+        self::assertSelectorTextContains('#profile_rpeRequired_help', 'Your coach made the RPE mandatory');
+
+        $this->profileForm()->submitForm(['profile' => ['rpeRequired' => '1'] + self::REQUIRED], 'save');
+        self::assertResponseRedirects('/profile', 303);
+        self::assertFalse($this->reloadUser()->isRpeRequired());
+
+        $form = $this->profileForm();
+        $form->render();
+        $link = self::links()->find($link->getId());
+        self::assertNotNull($link);
+        self::getContainer()->get(RpeRequirement::class)->saveCoachChoice($link, false);
+        $form->submitForm(['profile' => self::REQUIRED], 'save');
+        self::assertFalse($this->reloadUser()->isRpeRequired(), "The coach's choice does not become the user's.");
     }
 
     public function testChosenLanguageAppliesOnReload(): void

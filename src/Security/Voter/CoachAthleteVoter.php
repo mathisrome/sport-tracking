@@ -13,7 +13,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * A coach's rights on their own links (C6): END removes an athlete or cancels an invitation, on a
- * link that has not ended yet.
+ * link that has not ended yet; REQUIRE_RPE makes the RPE mandatory or optional for an athlete they coach now.
  *
  * Usage: #[IsGranted(CoachAthleteVoter::END, 'link')].
  *
@@ -22,10 +22,11 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 final class CoachAthleteVoter extends Voter
 {
     public const string END = 'COACH_ATHLETE_END';
+    public const string REQUIRE_RPE = 'COACH_ATHLETE_REQUIRE_RPE';
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return self::END === $attribute && $subject instanceof CoachAthlete;
+        return \in_array($attribute, [self::END, self::REQUIRE_RPE], true) && $subject instanceof CoachAthlete;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
@@ -40,6 +41,12 @@ final class CoachAthleteVoter extends Voter
 
         if (CoachAthleteStatus::Ended === $subject->getStatus()) {
             $vote?->addReason('The link has already ended.');
+
+            return false;
+        }
+
+        if (self::REQUIRE_RPE === $attribute && !$subject->isActive()) {
+            $vote?->addReason('The invitation has not been accepted.');
 
             return false;
         }

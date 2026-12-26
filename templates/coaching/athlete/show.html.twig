@@ -26,6 +26,10 @@
         {% endif %}
     </header>
 
+    {% if link %}
+        <twig:AthleteRpeSetting :link="link" />
+    {% endif %}
+
     <twig:Tabs defaultValue="{{ tab }}" data-controller="tab-url" data-action="click->tab-url#keep" data-test="athlete-tabs">
         {#- No icons on a phone and a tighter padding, smaller labels under 375 px: the four fit from 320 px. -#}
         {%- set tab_class = 'max-sm:px-1 max-[23.4rem]:text-xs' -%}

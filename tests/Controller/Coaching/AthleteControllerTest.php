@@ -500,6 +500,48 @@ final class AthleteControllerTest extends WebTestCase
         self::assertStringNotContainsString($stranger->getDisplayName(), $back->text(), 'The name of an athlete who is not theirs stays unknown.');
     }
 
+    public function testCoachMakesTheRpeMandatoryForOneAthlete(): void
+    {
+        $other = self::createUser('second@athlete-controller.test', [User::ROLE_ATHLETE]);
+        $otherLink = self::createActiveLink($this->coach, $other);
+        $link = $this->activeLinkOf($this->athlete);
+        $this->client->loginUser($this->coach);
+        $this->client->request('GET', \sprintf('/coaching/athletes/%d', $this->athlete->getId()));
+        self::assertSelectorExists('[data-test="athlete-rpe-switch"]:not([checked])');
+
+        $this->rpeSetting($link)->set('required', true)->call('save');
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->activeLinkOf($this->athlete)->isRpeRequired());
+        self::assertFalse($this->activeLinkOf($other)->isRpeRequired(), 'The other athletes are not concerned.');
+        self::assertNotSame($link->getId(), $otherLink->getId());
+
+        $this->client->request('GET', \sprintf('/coaching/athletes/%d', $this->athlete->getId()));
+        self::assertSelectorExists('[data-test="athlete-rpe-switch"][checked]');
+        $this->rpeSetting($this->activeLinkOf($this->athlete))->set('required', false)->call('save');
+        self::assertFalse($this->activeLinkOf($this->athlete)->isRpeRequired());
+    }
+
+    public function testOnlyTheCurrentCoachChangesTheRpeSetting(): void
+    {
+        $link = $this->activeLinkOf($this->athlete);
+        $otherCoach = self::createUser('other-coach@athlete-controller.test', [User::ROLE_COACH]);
+        foreach ([$otherCoach, $this->athlete] as $user) {
+            $this->client->loginUser($user);
+            self::assertSame(403, $this->rpeSetting($link)->response()->getStatusCode());
+        }
+
+        // Their page is still open when the coaching ends.
+        $this->client->loginUser($this->coach);
+        $setting = $this->rpeSetting($link)->set('required', true);
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $ended = self::links()->find($link->getId()) ?? self::fail('The link is gone.');
+        $ended->end();
+        $em->flush();
+        $setting->call('save');
+        self::assertResponseStatusCodeSame(403);
+        self::assertFalse((self::links()->find($link->getId()) ?? self::fail('The link is gone.'))->isRpeRequired());
+    }
+
     public function testACoachCannotOpenTheAthletePageOfAnotherCoach(): void
     {
         $otherCoach = self::createUser('other-coach@athlete-controller.test', [User::ROLE_COACH]);
@@ -553,6 +595,21 @@ final class AthleteControllerTest extends WebTestCase
     private function invitationForm(array $listQuery = []): TestLiveComponent
     {
         $component = $this->createLiveComponent('InvitationForm', ['listQuery' => $listQuery], $this->client);
+        $this->client->catchExceptions(true);
+
+        return $component;
+    }
+
+    private function activeLinkOf(User $athlete): CoachAthlete
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return self::links()->findOneBy(['athlete' => $athlete->getId(), 'status' => CoachAthleteStatus::Active]) ?? self::fail('No active link.');
+    }
+
+    private function rpeSetting(CoachAthlete $link): TestLiveComponent
+    {
+        $component = $this->createLiveComponent('AthleteRpeSetting', ['link' => $link], $this->client);
         $this->client->catchExceptions(true);
 
         return $component;

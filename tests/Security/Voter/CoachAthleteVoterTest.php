@@ -58,6 +58,27 @@ final class CoachAthleteVoterTest extends KernelTestCase
         self::assertFalse($this->canEnd($link), 'The athlete is not a coach.');
     }
 
+    public function testOnlyTheCoachOfAnActiveLinkDecidesOnTheRpe(): void
+    {
+        $link = self::activeLink($this->coach, $this->athlete);
+
+        self::authenticateAs($this->coach);
+        self::assertTrue($this->canRequireRpe($link));
+        self::assertFalse($this->canRequireRpe(new CoachAthlete($this->coach, 'pending@coach-athlete-voter.test')), 'Not accepted yet.');
+        self::assertFalse($this->canRequireRpe(self::activeLink($this->coach, $this->athlete)->end()), 'A former athlete.');
+
+        self::authenticateAs(self::createUser('other@coach-athlete-voter.test', [User::ROLE_COACH]));
+        self::assertFalse($this->canRequireRpe($link), 'Another coach.');
+
+        self::authenticateAs($this->athlete);
+        self::assertFalse($this->canRequireRpe($link), 'The athlete.');
+    }
+
+    private function canRequireRpe(CoachAthlete $link): bool
+    {
+        return self::getContainer()->get(AuthorizationCheckerInterface::class)->isGranted(CoachAthleteVoter::REQUIRE_RPE, $link);
+    }
+
     private function canEnd(CoachAthlete $link): bool
     {
         return self::getContainer()->get(AuthorizationCheckerInterface::class)->isGranted(CoachAthleteVoter::END, $link);
