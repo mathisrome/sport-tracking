@@ -153,7 +153,7 @@ erDiagram
         int session_rpe "nullable, 1–10"
         int duration_minutes "nullable"
         text athlete_note_encrypted "chiffré, nullable"
-        text coach_comment "nullable"
+        text coach_comment "chiffré, nullable"
         datetime coach_commented_at "nullable"
         datetime corrected_at "nullable, modif. < 24 h"
     }
@@ -357,8 +357,8 @@ progression par exercice (A7).
     début, un numéro recalculé changerait pour toutes les anciennes séances ; le stocker
     fige la semaine au moment de la séance (comme la copie de la prescription).
 11. **Données de santé chiffrées** (25/12/2026) : les notes et le texte du check-in, la note de séance et celle
-    de chaque exercice sont chiffrés par l'app avant d'arriver en base (`HealthDataCipher`, types Doctrine
-    `encrypted_text` et `encrypted_integer`, colonnes en `_encrypted`). La clé est hors de la base
+    de chaque exercice, et le commentaire du coach (26/12/2026), sont chiffrés par l'app avant d'arriver en base (`HealthDataCipher`, types Doctrine
+    `encrypted_text` et `encrypted_integer`, colonnes en `_encrypted`, sauf `coach_comment`, qui n'avait jamais servi en clair). La clé est hors de la base
     (`docs/production.md`). En SQL, on sait seulement si une valeur existe : une moyenne ou un filtre se calcule en
     PHP. Les séries (répétitions, charge, RPE), le RPE global et la durée restent en clair, pour les records et la progression.
 

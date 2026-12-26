@@ -351,7 +351,8 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   | Mot de passe oublié | qui l'a demandé | mail |
   « Semaine publiée » couvre aussi la publication du programme. Une semaine publiée dans un programme encore
   en brouillon n'est pas annoncée : la publication du programme l'est. Rien n'est envoyé à qui publie son
-  propre programme. Le push passe par `PushNotifier` (§5.7), l'e-mail par Symfony Mailer.
+  propre programme. « Commentaire du coach » annonce un nouveau commentaire, pas ses modifications, et ne le cite
+  pas : il peut parler de santé. Le push passe par `PushNotifier` (§5.7), l'e-mail par Symfony Mailer.
 - **Minuteur de repos côté serveur** + notification Web Push (§5.7) ; l'app est
   installable en PWA.
 - Vidéo via `youtube-nocookie.com` (RGPD), chargée à la demande.
@@ -362,7 +363,8 @@ la saisie des séries en séance s'enregistre **série par série** (Stimulus + 
   un compte inutilisé depuis 2 ans est supprimé, 30 jours au moins après un e-mail.
   L'application demande une fois à chaque athlète (coach compris), depuis l'accueil, s'il accepte qu'elle garde
   ses check-ins et ses notes de séance. Accepter et refuser sont aussi simples l'un que l'autre. Sans
-  accord, le reste fonctionne ; l'accord se donne ou se retire depuis le profil, et le retirer efface ces données.
+  accord, le reste fonctionne ; l'accord se donne ou se retire depuis le profil, et le retirer efface ces données, ainsi que
+  les commentaires déjà écrits par le coach, qui peuvent en parler.
   Une nouvelle donnée de santé (poids, mensurations, photos) passe par le même accord, dont le texte est alors
   à compléter, et chacun est interrogé de nouveau. La page « Confidentialité » (`/privacy`), publique, dit ce qui est
   gardé, pourquoi, combien de temps et qui le voit : elle change avec l'application.

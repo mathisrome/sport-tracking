@@ -214,6 +214,7 @@ final readonly class PersonalDataExporter
             'durationMinutes' => $session->getDurationMinutes(),
             'athleteNote' => $session->getAthleteNote(),
             'coachComment' => $session->getCoachComment(),
+            'coachCommentedAt' => $session->getCoachCommentedAt(),
             'exercises' => array_map(fn (SessionExercise $line): array => [
                 'letter' => $line->getLetter(),
                 'exercise' => $this->exerciseName($line->getExercise()),

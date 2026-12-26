@@ -67,6 +67,9 @@
                                         data-row-link
                                         data-test="history-open"
                                     >{{ session.programDay.name }}</a>
+                                    {% if session.coachComment is not null %}
+                                        <p class="text-xs font-normal text-muted-foreground" data-test="history-commented">{{ 'workout.comment.title'|trans }}</p>
+                                    {% endif %}
                                     {#- Under 48rem the other columns fold into this line (docs/DESIGN.md, mobile first). -#}
                                     <div class="mt-2 flex flex-wrap items-center gap-2 text-xs font-normal text-muted-foreground @3xl:hidden" data-test="history-summary">
                                         <span>{{ session.startedAt|format_date('medium') }}</span>
